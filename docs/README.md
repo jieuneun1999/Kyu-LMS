@@ -11,20 +11,21 @@
 
 ## Supporting, editable documents
 
-4. [Visual Direction Handoff v1.0](design/VISUAL_DIRECTION_HANDOFF_v1.0.md) — visual generation order, component consistency, reference-screen checklist, responsive states. Not an approved visual theme or alternate UX freeze.
-5. [Third-Party Reuse Ledger](licenses/THIRD_PARTY_REUSE.md) — actual third-party package/copy adoption and license evidence; no packages adopted yet.
+4. [Brand Direction Lite + UI Design System Lite v0.1](design/QCU_Academic_Hub_Brand_Direction_and_Design_System_Lite_v0.1.md) — **Working, non-frozen component and visual-token proposal** derived from the Linear-first baseline; includes latest S03 critique and paired-review acceptance checks.
+5. [Visual Direction Handoff v1.0](design/VISUAL_DIRECTION_HANDOFF_v1.0.md) — visual generation order, component consistency, reference-screen checklist, responsive states. Not an approved visual theme or alternate UX freeze.
+6. [Third-Party Reuse Ledger](licenses/THIRD_PARTY_REUSE.md) — actual third-party package/copy adoption and license evidence; no packages adopted yet.
 
 ## Document precedence
 
 - Screens, button behavior, navigation or labels: **Frozen Screen Structure** prevails.
 - Architecture, integrations, AI privacy, or milestones: **Implementation Plan** prevails unless it conflicts with the UX contract.
-- Visual style and reference hierarchy: **Frozen Visual Reference Baseline** prevails; use **Visual Direction Handoff** for screen-by-screen production and review without inventing functionality.
+- Visual style and reference hierarchy: **Frozen Visual Reference Baseline** prevails; use the **working Brand + UI Lite v0.1** for candidate tokens/component recipes and **Visual Direction Handoff** for screen-by-screen production. Neither changes frozen screen behavior.
 - Any conflict or change to a frozen decision requires an explicit proposal with affected screens, actions, milestones, and team approval. Do not silently overwrite a baseline.
 - A design reference does **not** prove real data synchronization, provider consent, AI access, or official submission.
 
 ## Next activity
 
-Create exploratory **S03 Home mobile + desktop** references using the visual handoff. Review them against the frozen visual baseline first, then freeze exact design tokens in a later design-system document and carry them across S04/S05/U02 and the remaining screens.
+Create exploratory **S03 Home mobile + desktop** references using the visual handoff. Refine and review them against the frozen visual baseline and working brand/UI-lite proposal first, then freeze exact design tokens in a later design-system document and carry them across S04/S05/U02 and the remaining screens.
 
 ## Future structure
 
