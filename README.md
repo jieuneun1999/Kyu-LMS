@@ -15,6 +15,7 @@ The core student loop is **Connect or enter information â†’ Review next tasks â†
 - [Documentation index and precedence](docs/README.md)
 - [Frozen Screen Structure and UX Flow Contract v1.0](docs/product/QCU_Academic_Hub_Frozen_Screen_Structure_v1.0.md)
 - [Frozen Implementation Plan v1.0](docs/product/QCU_Academic_Hub_Implementation_Plan_v1.0.md)
+- [Frozen Linear-First Visual Reference Baseline v1.0](docs/design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md)
 - [Visual Direction Handoff v1.0](docs/design/VISUAL_DIRECTION_HANDOFF_v1.0.md)
 - [Third-Party Reuse Ledger](docs/licenses/THIRD_PARTY_REUSE.md)
 
@@ -46,4 +47,4 @@ The implementation plan has detailed tasks and acceptance criteria.
 - Personal **Done** does **not** mean LMS **Submitted**. Source links open the original provider; the hub does not submit.
 - Never show sample/mock data as real synchronized data, or expose private student records to an unapproved AI provider.
 - Prefer audited MIT upstream libraries, record actual reuse in the ledger, and work milestone-by-milestone in reviewed branches.
-- **No image references have been approved yet.** Begin with S03 Home mobile + desktop to establish visual identity, then propagate approved tokens and patterns across the other frozen screens.
+- **Linear-first Quiet Academic is the approved visual baseline; no individual image references have been approved yet.** Begin with S03 Home mobile + desktop to validate and finalize precise design tokens, then propagate approved patterns across the other frozen screens.
