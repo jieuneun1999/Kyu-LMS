@@ -16,6 +16,7 @@ The core student loop is **Connect or enter information â†’ Review next tasks â†
 - [Frozen Screen Structure and UX Flow Contract v1.0](docs/product/QCU_Academic_Hub_Frozen_Screen_Structure_v1.0.md)
 - [Frozen Implementation Plan v1.0](docs/product/QCU_Academic_Hub_Implementation_Plan_v1.0.md)
 - [Frozen Linear-First Visual Reference Baseline v1.0](docs/design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md)
+- [Brand Direction Lite + UI Design System Lite v0.1 (working proposal)](docs/design/QCU_Academic_Hub_Brand_Direction_and_Design_System_Lite_v0.1.md)
 - [Visual Direction Handoff v1.0](docs/design/VISUAL_DIRECTION_HANDOFF_v1.0.md)
 - [Third-Party Reuse Ledger](docs/licenses/THIRD_PARTY_REUSE.md)
 
