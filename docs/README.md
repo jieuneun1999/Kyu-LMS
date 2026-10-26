@@ -1,32 +1,43 @@
 # QCU Academic Hub — Documentation Index
 
-## Frozen sources of truth
+**Active MVP:** v1.1, approved October 26, 2026 · **Presentation target:** November 26, 2026.
 
-1. [Frozen Screen Structure v1.0](product/QCU_Academic_Hub_Frozen_Screen_Structure_v1.0.md) — **UX authority:** S01–S10 and U01–U02; four primary destinations; shared actions, state, and cross-screen test cases.
-2. [Implementation Plan v1.0](product/QCU_Academic_Hub_Implementation_Plan_v1.0.md) — **Engineering authority:** Next.js/Supabase stack, DeepSeek via OpenRouter with privacy gate, read-only LMS integration strategy, database contracts, M0–M5 execution and MIT reuse catalog.
+> **Scope summary:** Student-first centralized academic workspace; **Google Classroom + Microsoft Teams** are November target providers. Provider-native upload/submit/verify is enabled only for authorized/eligible assignments. Google uses a Classroom **Draft add-on pilot**; Teams uses **Graph Education with tenant admin consent**. Canvas deferred. No universal submission promise. Historical v1.0 UX/engineering docs are superseded by v1.1 but deliberately preserved.
 
-## Frozen visual reference direction
+## Read these first — active sources of truth
 
-3. [Frozen Visual Reference Baseline v1.0](design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md) — **Art direction authority:** Linear-first Quiet Academic minimalism, source-honest task-first composition, excluded MyStudyLife aesthetics; exact design tokens remain pending S03 approval.
+1. [Frozen Screen Structure & UX Flow v1.1](product/QCU_Academic_Hub_Frozen_Screen_Structure_v1.1.md) — **highest UX authority:** four destinations, S01–S10/U01–U02, provider-dependent S05 submissions, official-vs-local state and edge cases.
+2. [Master Implementation Plan v1.1](product/QCU_Academic_Hub_Implementation_Plan_v1.1.md) — **engineering authority:** Next.js/Supabase stack, data contract, Google/Teams adapters, permissions, submission safety and M0–M5.
+3. [ADR-001: Provider Scope & Student Submissions](decisions/ADR-001_MVP_Provider_Submission_Revision_v1.1.md) — formally documents the read-only → eligible-submission change and why Canvas was deferred.
+4. [Frozen Visual Reference Baseline v1.0](design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md) — **art-direction authority remains frozen:** Linear-first Quiet Academic.
+5. [Submission UX Design Addendum v1.1](design/QCU_Academic_Hub_Submission_Design_Addendum_v1.1.md) — S05 upload, confirm, error, verified receipt, fallback and status components; complements the unchanged visual baseline.
+6. [Visual Reference Handoff v1.1](design/VISUAL_DIRECTION_HANDOFF_v1.1.md) — **active reference generation order** and consistent Google/Teams demo fixture, without Canvas.
+7. [Brand Direction + UI System Lite v0.1](design/QCU_Academic_Hub_Brand_Direction_and_Design_System_Lite_v0.1.md) — candidate visual/component tokens, not production-frozen; v1.1 submission addendum takes precedence for new UI.
 
-## Supporting, editable documents
+## Provider implementation checklists
 
-4. [Brand Direction Lite + UI Design System Lite v0.1](design/QCU_Academic_Hub_Brand_Direction_and_Design_System_Lite_v0.1.md) — **Working, non-frozen component and visual-token proposal** derived from the Linear-first baseline; includes latest S03 critique and paired-review acceptance checks.
-5. [Visual Direction Handoff v1.0](design/VISUAL_DIRECTION_HANDOFF_v1.0.md) — visual generation order, component consistency, reference-screen checklist, responsive states. Not an approved visual theme or alternate UX freeze.
-6. [Third-Party Reuse Ledger](licenses/THIRD_PARTY_REUSE.md) — actual third-party package/copy adoption and license evidence; no packages adopted yet.
+- [Google Classroom Add-on Draft Test Plan v1.1](integrations/GOOGLE_CLASSROOM_ADDON_DRAFT_TEST_PLAN_v1.1.md) — teacher-attached add-on, permitted student OAuth, Drive attachment, Classroom turnIn and official read-back. Draft/testing ≠ production Marketplace publication.
+- [Microsoft Graph Admin Consent Request v1.1](integrations/MICROSOFT_GRAPH_ADMIN_CONSENT_REQUEST_v1.1.md) — school tenant admin's approval of delegated `EduAssignments.ReadWrite`, file-upload permissions and teacher/student test scenario. Not granted yet.
 
-## Document precedence
+## Supporting references and retained history
 
-- Screens, button behavior, navigation or labels: **Frozen Screen Structure** prevails.
-- Architecture, integrations, AI privacy, or milestones: **Implementation Plan** prevails unless it conflicts with the UX contract.
-- Visual style and reference hierarchy: **Frozen Visual Reference Baseline** prevails; use the **working Brand + UI Lite v0.1** for candidate tokens/component recipes and **Visual Direction Handoff** for screen-by-screen production. Neither changes frozen screen behavior.
-- Any conflict or change to a frozen decision requires an explicit proposal with affected screens, actions, milestones, and team approval. Do not silently overwrite a baseline.
-- A design reference does **not** prove real data synchronization, provider consent, AI access, or official submission.
+- [Third-Party Reuse Ledger](licenses/THIRD_PARTY_REUSE.md) — adopted packages/copies and license audit; use v1.0 plan's MIT reuse catalog for candidates, not authorization to deploy.
+- [Historical Screen Structure v1.0](product/QCU_Academic_Hub_Frozen_Screen_Structure_v1.0.md) — original read-only contract; superseded for active scope.
+- [Historical Implementation Plan v1.0](product/QCU_Academic_Hub_Implementation_Plan_v1.0.md) — original read-only plan; superseded for active scope.
+- [Historical Visual Handoff v1.0](design/VISUAL_DIRECTION_HANDOFF_v1.0.md) — pre-submission screenshot workflow; superseded by v1.1.
+- **Frozen visual v1.0 is not superseded**; its stable art direction stays approved.
 
-## Next activity
+## Precedence and live-demo claims
 
-Create exploratory **S03 Home mobile + desktop** references using the visual handoff. Refine and review them against the frozen visual baseline and working brand/UI-lite proposal first, then freeze exact design tokens in a later design-system document and carry them across S04/S05/U02 and the remaining screens.
+- Screen navigation, interactions, local-vs-provider states: **UX v1.1**.
+- Architecture, OAuth, integrations, data and milestone gates: **Master Plan v1.1** + ADR-001.
+- Core look/feel: **Frozen Visual Baseline v1.0**; latest v1.1 design addendum governs submission components.
+- Candidate colors/dimensions in UI Lite v0.1 are **not** a final token freeze.
+- Historical v1.0 UX or technical statements excluding submission **do not apply to v1.1**.
+- **Approved scope ≠ access granted ≠ production launch ≠ successfully tested integration.** Test real provider submissions and read back official states before claiming they work; label mock/Draft/test conditions.
 
-## Future structure
+## Next engineering action
 
-Create additional folders only when actual artifacts exist: `design/references/`, `decisions/`, `engineering/`, `qa/`, and application code, tests and migrations. Do not add empty scaffolding as evidence of progress.
+Run the earliest thin vertical-slice test: Google Draft add-on with eligible test teacher/student and assignment attachment; in parallel submit Graph consent request to QCU IT. Implement the student app and manual/CSV workflows independently of external approval. Do not add Canvas, n8n on submit path, or instructor gradebook for November.
+
+Create folders only for real artifacts, not empty scaffolding. Use reviewed branches/milestones for implementation.
