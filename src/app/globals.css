@@ -1,0 +1,304 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-hairline: var(--hairline);
+  --color-hairline-subtle: var(--hairline-subtle);
+
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+
+  /* Dynamic active accent */
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-subtle-border: var(--accent-subtle-border);
+  --color-accent-text: var(--accent-text);
+
+  /* 5 Specific Accent Palettes */
+  --color-campus-blue: #1D4ED8;
+  --color-campus-blue-subtle: #EFF6FF;
+  --color-campus-blue-border: #BFDBFE;
+
+  --color-teal: #0D9488;
+  --color-teal-subtle: #F0FDFA;
+  --color-teal-border: #99F6E4;
+
+  --color-violet: #7C3AED;
+  --color-violet-subtle: #F5F3FF;
+  --color-violet-border: #DDD6FE;
+
+  --color-clay: #C2410C;
+  --color-clay-subtle: #FFF7ED;
+  --color-clay-border: #FED7AA;
+
+  --color-graphite: #334155;
+  --color-graphite-subtle: #F1F5F9;
+  --color-graphite-border: #CBD5E1;
+
+  /* Semantic status colors (fixed per spec) */
+  --color-success: #15803D;
+  --color-success-bg: #DCFCE7;
+  --color-warning: #B45309;
+  --color-warning-bg: #FEF3C7;
+  --color-danger: #B91C1C;
+  --color-danger-bg: #FEE2E2;
+
+  /* Sidebar Frame tokens */
+  --color-sidebar-bg: var(--sidebar-bg);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active-bg: var(--sidebar-active-bg);
+  --color-sidebar-active-text: var(--sidebar-active-text);
+  --color-sidebar-card-bg: var(--sidebar-card-bg);
+  --color-sidebar-card-border: var(--sidebar-card-border);
+  --color-sidebar-btn: var(--sidebar-btn);
+
+  --sidebar-width: 256px;
+  --header-height: 56px;
+  --bottom-nav-height: 60px;
+  --content-max-width: 1280px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Central Theme Palette tokens */
+  --color-sidebar-dark: #16141e;
+  --color-dashboard-bg: #F9FAFB;
+  --color-calendar-container: #F3F4F6;
+
+  /* Course Pastels */
+  --color-net101-bg: #EFF6FF;
+  --color-net101-text: #1E3A8A;
+  --color-infomgmt-bg: #ECFDF5;
+  --color-infomgmt-text: #064E3B;
+  --color-dsa-bg: #FAF5FF;
+  --color-dsa-text: #581C87;
+}
+
+/* =========================================================
+   LIGHT THEME (Default)
+========================================================= */
+:root {
+  --canvas: #F9FAFB;
+  --surface: #FFFFFF;
+  --surface-subtle: #F9FAFB;
+  --hairline: #E5E7EB;
+  --hairline-subtle: #F3F4F6;
+  --ink: #111827;
+  --muted: #6B7280;
+  --faint: #9CA3AF;
+
+  /* Default accent: Signature Campus Blue (#265dad) */
+  --accent-primary: #265dad;
+  --accent-hover: #1e4a8a;
+  --accent-subtle: #EFF6FF;
+  --accent-subtle-border: #BFDBFE;
+  --accent-text: #1E3A8A;
+
+  /* Default frame: Night (signature look #16141e) */
+  --sidebar-bg: #16141e;
+  --sidebar-border: #1F2937;
+  --sidebar-text: #F9FAFB;
+  --sidebar-muted: #9CA3AF;
+  --sidebar-active-bg: #265dad;
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-card-bg: #1F2937;
+  --sidebar-card-border: #374151;
+  --sidebar-btn: #265dad;
+
+  /* Density defaults */
+  --density-row-py: 0.75rem;
+  --density-card-p: 1.25rem;
+}
+
+/* =========================================================
+   DARK THEME
+========================================================= */
+[data-theme="dark"],
+.dark {
+  --canvas: #0B0F17;
+  --surface: #111827;
+  --surface-subtle: #162032;
+  --hairline: #1F293D;
+  --hairline-subtle: #172033;
+  --ink: #F8FAFC;
+  --muted: #94A3B8;
+  --faint: #64748B;
+
+  --accent-subtle: #172554;
+  --accent-subtle-border: #1E3A8A;
+  --accent-text: #93C5FD;
+}
+
+/* =========================================================
+   ACCENT COLOR VARIANTS
+========================================================= */
+[data-accent="campus-blue"] {
+  --accent-primary: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-subtle: #EFF6FF;
+  --accent-subtle-border: #BFDBFE;
+  --accent-text: #1D4ED8;
+}
+
+[data-accent="teal"] {
+  --accent-primary: #0D9488;
+  --accent-hover: #0F766E;
+  --accent-subtle: #F0FDFA;
+  --accent-subtle-border: #99F6E4;
+  --accent-text: #0D9488;
+}
+
+[data-accent="violet"] {
+  --accent-primary: #7C3AED;
+  --accent-hover: #6D28D9;
+  --accent-subtle: #F5F3FF;
+  --accent-subtle-border: #DDD6FE;
+  --accent-text: #7C3AED;
+}
+
+[data-accent="clay"] {
+  --accent-primary: #C2410C;
+  --accent-hover: #9A3412;
+  --accent-subtle: #FFF7ED;
+  --accent-subtle-border: #FED7AA;
+  --accent-text: #C2410C;
+}
+
+[data-accent="graphite"] {
+  --accent-primary: #334155;
+  --accent-hover: #1E293B;
+  --accent-subtle: #F1F5F9;
+  --accent-subtle-border: #CBD5E1;
+  --accent-text: #334155;
+}
+
+/* =========================================================
+   WORKSPACE FRAME VARIANTS
+========================================================= */
+/* Night Frame */
+[data-frame="night"] {
+  --sidebar-bg: #16141e;
+  --sidebar-border: #1F2937;
+  --sidebar-text: #F9FAFB;
+  --sidebar-muted: #9CA3AF;
+  --sidebar-active-bg: #265dad;
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-card-bg: #1F2937;
+  --sidebar-card-border: #374151;
+  --sidebar-btn: #265dad;
+}
+
+/* Quiet Frame */
+[data-frame="quiet"] {
+  --sidebar-bg: #FFFFFF;
+  --sidebar-border: #E2E8F0;
+  --sidebar-text: #0F172A;
+  --sidebar-muted: #64748B;
+  --sidebar-active-bg: var(--accent-subtle);
+  --sidebar-active-text: var(--accent-text);
+  --sidebar-card-bg: #F8FAFC;
+  --sidebar-card-border: #E2E8F0;
+  --sidebar-btn: var(--accent-primary);
+}
+
+/* Campus Frame (Tints with current accent color) */
+[data-frame="campus"] {
+  --sidebar-bg: color-mix(in srgb, var(--accent-primary) 12%, #0F172A);
+  --sidebar-border: color-mix(in srgb, var(--accent-primary) 24%, #1E293B);
+  --sidebar-text: #F8FAFC;
+  --sidebar-muted: color-mix(in srgb, var(--accent-primary) 20%, #94A3B8);
+  --sidebar-active-bg: var(--accent-primary);
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-card-bg: color-mix(in srgb, var(--accent-primary) 18%, #172235);
+  --sidebar-card-border: color-mix(in srgb, var(--accent-primary) 32%, #22324D);
+  --sidebar-btn: var(--accent-primary);
+}
+
+/* =========================================================
+   DENSITY MODES
+========================================================= */
+[data-density="compact"] {
+  --density-row-py: 0.5rem;
+  --density-card-p: 0.875rem;
+}
+
+[data-density="comfortable"] {
+  --density-row-py: 0.75rem;
+  --density-card-p: 1.25rem;
+}
+
+/* Base resets */
+@layer base {
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* =========================================================
+   INSPIRATION AESTHETICS (Siren UIX / Floe / Soft Academic)
+   Ultra-soft ambient elevations, organic curvature & paper sheets
+========================================================= */
+.soft-card {
+  border-radius: 1.5rem; /* 24px rounded-3xl */
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.04), 0 4px 12px -2px rgba(15, 23, 42, 0.02);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.soft-card:hover {
+  box-shadow: 0 20px 40px -6px rgba(15, 23, 42, 0.07), 0 8px 16px -4px rgba(15, 23, 42, 0.03);
+  transform: translateY(-2px);
+}
+
+.paper-sheet {
+  background: #ffffff;
+  border-radius: 0.875rem; /* 14px */
+  box-shadow: 0 6px 18px -3px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+:is(.dark) .paper-sheet {
+  background: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* =========================================================
+   SVG MICRO-ANIMATIONS (Draw checkmark, tactile pulses, timeline entrance)
+========================================================= */
+@keyframes drawCheck {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-draw-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: drawCheck 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes timelineFadeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-timeline-enter {
+  animation: timelineFadeSlide 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

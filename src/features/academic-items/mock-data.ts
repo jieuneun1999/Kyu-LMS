@@ -1,0 +1,58 @@
+import type { AcademicItem } from "./types";
+
+export const DEMO_ITEMS: AcademicItem[] = [
+  {
+    id: "demo-net-101",
+    type: "assignment",
+    title: "Static Routing Activity",
+    description:
+      "Configure IPv4 static and default routes according to Topology Diagram 3. Submit your finalized .pkt topology file along with a PDF report.",
+    courseId: "course-net101",
+    courseName: "Networking Fundamentals",
+    courseCode: "NET101",
+    source: "microsoft_teams",
+    dueAt: new Date("2026-10-26T23:59:00+08:00"),
+    createdAt: new Date("2026-10-20T09:00:00+08:00"),
+    updatedAt: new Date("2026-10-24T14:00:00+08:00"),
+    personalProgress: "todo",
+    officialStatus: "not_submitted",
+    lastSyncedAt: new Date("2026-10-24T15:30:00+08:00"),
+    isDemo: true,
+  },
+  {
+    id: "demo-im-201",
+    type: "assignment",
+    title: "SQL Database Exercise",
+    description:
+      "Complete the normalization exercise for the student records database. Apply 1NF through 3NF and document each step.",
+    courseId: "course-im201",
+    courseName: "Information Management",
+    courseCode: "IM201",
+    source: "google_classroom",
+    dueAt: new Date("2026-10-28T23:59:00+08:00"),
+    createdAt: new Date("2026-10-18T10:00:00+08:00"),
+    updatedAt: new Date("2026-10-23T16:00:00+08:00"),
+    personalProgress: "in_progress",
+    officialStatus: "not_submitted",
+    lastSyncedAt: new Date("2026-10-24T15:30:00+08:00"),
+    isDemo: true,
+  },
+  {
+    id: "demo-dsa-301",
+    type: "assignment",
+    title: "Stacks and Queues Assessment",
+    description:
+      "Implement stack and queue operations using linked list data structures. Include time complexity analysis.",
+    courseId: "course-dsa301",
+    courseName: "Data Structures and Algorithms",
+    courseCode: "DSA301",
+    source: "microsoft_teams",
+    dueAt: new Date("2026-10-30T23:59:00+08:00"),
+    createdAt: new Date("2026-10-22T08:00:00+08:00"),
+    updatedAt: new Date("2026-10-24T10:00:00+08:00"),
+    personalProgress: "todo",
+    officialStatus: "not_submitted",
+    lastSyncedAt: new Date("2026-10-24T15:30:00+08:00"),
+    isDemo: true,
+  },
+];
