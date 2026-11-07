@@ -7,6 +7,7 @@ import { ItemDetailHeader } from "@/components/organisms/item-detail-header";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
 import { useAcademicStore } from "@/stores/academic-store";
 import { DEMO_CAPABILITIES } from "@/features/submissions/mock-data";
+import { m1Capability } from "@/features/submissions/safety";
 import {
   SoftFileTextIcon,
   SoftChevronLeftIcon,
@@ -46,17 +47,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     );
   }
 
-  const capability = DEMO_CAPABILITIES[item.id] || {
-    provider: item.source === "google_classroom" ? "google_classroom" : "microsoft_teams",
-    canSubmit: true,
-    reason: "ready" as const,
-    acceptedMimeTypes: ["application/pdf", "application/vnd.ms-excel", "application/zip"],
-    maxBytes: 15000000,
-    originalLmsUrl:
-      item.source === "google_classroom"
-        ? "https://classroom.google.com"
-        : "https://teams.microsoft.com",
-  };
+  const capability = m1Capability(DEMO_CAPABILITIES[item.id]);
 
   const providerLabel =
     item.source === "google_classroom"
@@ -191,12 +182,12 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
           <div className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-4 text-xs text-slate-600 space-y-1.5 shadow-2xs">
             <div className="flex items-center gap-1.5 font-semibold text-gray-900">
               <SoftShieldCheckIcon className="h-4 w-4 text-[#265dad]" />
-              <span>Official Turn-in Protocol</span>
+              <span>Submission availability</span>
             </div>
             <p className="text-[11px] leading-relaxed">
-              When you submit through this hub, your file is delivered directly to the institution&apos;s
-              learning platform via authenticated APIs. Your instructor sees the exact submission timestamp
-              and file metadata.
+              This is demo coursework. Kyu does not send files or submit assignments in M1.
+              Use the original learning platform for real coursework. A future integration must verify
+              the provider&apos;s official status before showing a submission receipt.
             </p>
           </div>
         </div>

@@ -11,13 +11,10 @@ export const DEMO_CAPABILITIES: Record<string, SubmissionCapability> = {
   },
   "demo-im-201": {
     provider: "google_classroom",
-    canSubmit: true,
-    reason: "available",
-    acceptedMimeTypes: [
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    ],
-    maxBytes: 10485760,
+    canSubmit: false,
+    reason: "needs_addon_attachment",
+    acceptedMimeTypes: [],
+    maxBytes: null,
     originalLmsUrl: "https://classroom.google.com",
   },
   "demo-dsa-301": {

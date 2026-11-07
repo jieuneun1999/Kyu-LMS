@@ -16,7 +16,6 @@ import {
   SoftShieldAlertIcon,
 } from "@/components/atoms";
 import { cn } from "@/lib/utils";
-import { DEMO_STUDENT } from "@/lib/constants";
 
 interface ActionButton {
   label: string;
@@ -38,7 +37,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     id: "m-welcome",
     role: "assistant",
     content:
-      `Hello ${DEMO_STUDENT.firstName}! I am your read-only academic study assistant. I synthesize instructions, clarify grading rubrics, and track deadlines from your enrolled QCU courses and synced LMS records.\n\nHow can I assist your coursework today?`,
+      "Hello! This is a demo academic assistant using synthetic coursework. No live AI service or provider synchronization is connected.\n\nExplore the sample coursework below.",
     actions: [
       {
         label: "Open NET101 Lab 4",
