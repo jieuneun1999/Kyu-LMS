@@ -129,16 +129,16 @@ export function SoftDropdown({
         />
       </button>
 
-      {/* Dropdown Menu Container with Smooth Vertical Slide & Soft Fade */}
+      {/* Dropdown Menu Container with Hardware-Accelerated Scale & Fade Animation */}
       <div
         role="listbox"
         aria-label={label}
         className={cn(
-          "absolute left-0 top-full mt-1.5 z-50 rounded-xl border border-gray-100 bg-white p-1.5 shadow-lg shadow-black/5 transition-all duration-200 ease-out origin-top",
-          fullWidth ? "w-full min-w-full" : "min-w-[200px]",
+          "absolute left-0 top-full mt-1.5 z-50 rounded-xl border border-gray-100 bg-white p-1.5 shadow-lg shadow-black/5 origin-top",
           isOpen
-            ? "opacity-100 translate-y-0 scale-100 pointer-events-auto visible"
-            : "opacity-0 -translate-y-2 scale-95 pointer-events-none invisible",
+            ? "transition-all duration-200 ease-out opacity-100 translate-y-0 scale-100 pointer-events-auto visible"
+            : "transition-all duration-150 ease-in opacity-0 -translate-y-2 scale-95 pointer-events-none invisible",
+          fullWidth ? "w-full min-w-full" : "min-w-[200px]",
           menuClassName
         )}
       >

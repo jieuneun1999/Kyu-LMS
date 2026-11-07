@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import {
   SoftFolderIcon,
-  SoftFolderOpenIcon,
   SoftSparkleIcon,
   SoftPlusIcon,
   SoftBellIcon,
@@ -259,11 +258,29 @@ export function Sidebar() {
             {coursesOpen && (
               <div className="relative ml-5 mt-1 pl-3.5 space-y-0.5 py-0.5">
                 {courses.map((course, idx) => {
-                  const colorKey = courseColors[course.id] || "campus-blue";
-                  const pastel = getPastelScheme(colorKey);
+                  const defaultColorKey =
+                    course.code === "IM201" || course.name.toLowerCase().includes("information management")
+                      ? "teal"
+                      : course.code === "DSA301" || course.code === "DSA"
+                      ? "violet"
+                      : "campus-blue";
+                  const colorKey = courseColors[course.id] || defaultColorKey;
                   const isActive = pathname === `/courses/${course.id}`;
                   const label = getCourseSidebarLabel(course);
                   const isLast = idx === courses.length - 1;
+
+                  // High-contrast, vibrant soft colors matching each course theme against dark #16141e
+                  const iconColorClass = isActive
+                    ? "text-white"
+                    : colorKey === "teal"
+                    ? "text-emerald-400"
+                    : colorKey === "violet"
+                    ? "text-purple-400"
+                    : colorKey === "clay"
+                    ? "text-amber-400"
+                    : colorKey === "graphite"
+                    ? "text-slate-300"
+                    : "text-blue-400";
 
                   return (
                     <div key={course.id} className="relative flex items-center group">
@@ -288,7 +305,7 @@ export function Sidebar() {
                             : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                         )}
                       >
-                        <SoftFolderOpenIcon className={cn("h-3.5 w-3.5 shrink-0", isActive ? "text-white" : pastel.folderIconClass)} />
+                        <SoftFolderIcon className={cn("h-3.5 w-3.5 shrink-0", iconColorClass)} />
                         <span className="truncate">{label}</span>
                       </Link>
                     </div>

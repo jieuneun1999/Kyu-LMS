@@ -32,6 +32,21 @@ export const DEMO_EVENTS: ActivityEvent[] = [
     isDemo: true,
   },
   {
+    id: "event-dsa",
+    title: "Module 3: Linked Lists Assessment Uploaded",
+    content:
+      "Good day class, the practical assessment for Singly and Doubly Linked Lists is now available. Please ensure your repositories are synced before starting the benchmark test cases. The starter code contains the node interfaces and test harness.",
+    author: "Prof. Alvin Reyes",
+    courseCode: "DSA",
+    courseName: "Data Structures and Algorithms",
+    courseId: "course-dsa301",
+    source: "microsoft_teams",
+    timestamp: new Date("2026-10-25T08:30:00+08:00"),
+    isRead: false,
+    relatedItemId: "demo-dsa-301",
+    isDemo: true,
+  },
+  {
     id: "event-3",
     title: "Midterm Exam Scope & Room Assignments",
     content:

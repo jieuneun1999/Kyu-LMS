@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { SoftArrowRightIcon, SoftDocumentIcon, SoftFolderTabSvg } from "@/components/atoms";
+import { SoftArrowRightIcon, SoftDocumentIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import type { ActivityEvent } from "@/features/updates/types";
 import { useThemeStore } from "@/stores/theme-store";
@@ -96,28 +96,43 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
         </div>
       </div>
 
-      {/* 3-Column Updates Folder-Type Cards Grid with Dynamic Pastel Wash Binding */}
+      {/* 3-Column Updates Folder-Type Cards Grid with Solid Pastel Wash Binding */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 pt-1 w-full transition-all duration-300 ease-in-out">
         {displayedEvents.map((event) => {
           const isNet = event.courseCode === "NET101";
+          const isDSA = event.courseCode === "DSA" || event.courseCode === "DSA301";
+          const isIM = event.courseCode === "IM201" || event.courseCode.toLowerCase().includes("info");
+
           const courseId =
             event.courseId ||
-            (event.courseCode === "NET101"
+            (isNet
               ? "course-net101"
-              : event.courseCode === "IM201" || event.courseCode.toLowerCase().includes("info")
+              : isIM
               ? "course-im201"
-              : event.courseCode === "DSA301" || event.courseCode === "DSA"
+              : isDSA
               ? "course-dsa301"
               : "course-net101");
 
-          const colorKey = courseColors[courseId] || "campus-blue";
+          const defaultColorKey = isIM ? "teal" : isDSA ? "violet" : "campus-blue";
+          const colorKey = courseColors[courseId] || defaultColorKey;
           const pastel = getPastelScheme(colorKey);
-          const tabLabel =
-            event.courseCode === "IM201"
-              ? "Info Mgmt"
-              : event.courseCode === "DSA301"
-              ? "DSA"
-              : event.courseCode;
+
+          const tabLabel = isIM ? "Info Mgmt" : isDSA ? "DSA" : event.courseCode;
+
+          const metaHeader = isNet
+            ? "Networking Fundamentals · Teams · Demo"
+            : isDSA
+            ? "Data Structures and Algorithms · Teams · Demo"
+            : "Information Management · Classroom · Demo";
+
+          const postedDate = event.timestamp
+            ? format(event.timestamp, "MMM d")
+            : isNet
+            ? "Oct 24"
+            : isDSA
+            ? "Oct 25"
+            : "Oct 23";
+
           const isExpanded = !!expandedIds[event.id];
 
           return (
@@ -132,69 +147,63 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                   toggleExpand(event.id);
                 }
               }}
-              className="group relative block transition-all duration-200 hover:-translate-y-0.5 cursor-pointer select-none"
+              className="group relative block transition-all duration-300 hover:-translate-y-1 cursor-pointer select-none"
               aria-expanded={isExpanded}
             >
-              {/* 1. Top-Left Seamless Physical Folder Tab */}
+              {/* 1. Top-Left Seamless Physical Folder Tab (zero bottom border/radius) */}
               <div className="flex">
-                <SoftFolderTabSvg
-                  label={tabLabel}
-                  bgColor={pastel.cardBgHex}
-                  borderColor={pastel.borderHex}
-                  textColor={pastel.textHex}
-                />
+                <div
+                  style={{
+                    backgroundColor: pastel.folderPocketBg,
+                    color: pastel.textHex,
+                  }}
+                  className="relative z-10 -mb-px inline-flex items-center rounded-t-xl rounded-b-none px-4 py-1.5 text-xs font-bold tracking-wide transition-colors"
+                >
+                  <span>{tabLabel}</span>
+                </div>
               </div>
 
-              {/* 2. Folder-Type Card Body: Full-Body Pastel Wash with Seamless Top Integration */}
+              {/* 2. Folder-Type Card Body: Solid Pastel Wash with Diffused Drop Shadow */}
               <div
                 style={{
-                  backgroundColor: pastel.cardBgHex,
-                  borderColor: pastel.borderHex,
+                  backgroundColor: pastel.folderPocketBg,
                 }}
-                className={cn(
-                  "relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none border p-5 shadow-xs transition-all duration-300 hover:shadow-md",
-                  pastel.cardBorderHover
-                )}
+                className="relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-5 shadow-md shadow-slate-200/60 transition-all duration-300 hover:shadow-xl hover:shadow-slate-300/60"
               >
                 <div className="flex items-start justify-between gap-4">
                   {/* Left: Metadata, Title, Description */}
                   <div className="flex-1 min-w-0">
                     <span
                       style={{ color: pastel.textHex }}
-                      className="text-xs font-semibold tracking-tight block"
+                      className="text-xs font-bold tracking-tight block"
                     >
-                      {isNet
-                        ? "Networking Fundamentals · Teams · Demo"
-                        : "Information Management · Classroom · Demo"}
+                      {metaHeader}
                     </span>
 
-                    <h3 className="mt-1.5 text-sm sm:text-base font-bold tracking-tight text-gray-900 group-hover:text-ink transition-colors leading-snug line-clamp-1">
+                    <h3 className="mt-1.5 text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-snug line-clamp-1 group-hover:text-black transition-colors">
                       {event.title}
                     </h3>
                     <p
                       className={cn(
-                        "mt-1 text-xs text-gray-700 leading-relaxed transition-all duration-300",
+                        "mt-1 text-xs text-slate-600 leading-relaxed transition-all duration-300",
                         isExpanded ? "line-clamp-none" : "line-clamp-2"
                       )}
                     >
-                      {event.content ||
-                        (isNet
-                          ? "Updated steps for the static routing lab, including the topology and the addressing table."
-                          : "Sample databases and practice queries are ready ahead of the SQL exercise.")}
+                      {event.content}
                     </p>
                   </div>
 
-                  {/* Right: Tactile Overlapping Paper Document Graphic with Course-Tinted Horizontal Lines */}
+                  {/* Right: Tactile Overlapping Paper Document Graphic */}
                   <SoftDocumentIcon
                     linePrimary={pastel.docLinePrimary}
-                    lineSecondary={pastel.docLineSecondary}
-                    borderColor={pastel.borderHex}
+                    lineSecondary="#CBD5E1"
+                    borderColor="transparent"
                   />
                 </div>
 
                 {/* Card Footer: Unread Indicator (Left) & Next Navigation Redirection Link (Right) */}
                 <div
-                  style={{ borderColor: `${pastel.borderHex}99` }}
+                  style={{ borderColor: "rgba(0, 0, 0, 0.06)" }}
                   className="mt-3 flex items-center justify-between border-t pt-2.5"
                 >
                   <div className="flex items-center gap-2 text-xs">
@@ -202,17 +211,11 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       style={{ backgroundColor: event.isRead ? "#94A3B8" : pastel.dotHex }}
                       className={cn("h-2 w-2 rounded-full", !event.isRead && "animate-pulse")}
                     />
-                    <span
-                      style={{ color: pastel.textHex }}
-                      className="font-bold text-xs"
-                    >
+                    <span className="font-bold text-xs text-slate-800">
                       {event.isRead ? "Read" : "Unread"}
                     </span>
-                    <span
-                      style={{ color: `${pastel.textHex}B3` }}
-                      className="text-xs font-medium"
-                    >
-                      Posted {event.timestamp ? format(event.timestamp, "MMM d") : (isNet ? "Oct 24" : "Oct 23")}
+                    <span className="text-xs font-medium text-slate-500">
+                      Posted {postedDate}
                     </span>
                   </div>
 
@@ -223,11 +226,10 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       e.stopPropagation();
                     }}
                     style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.8)",
-                      borderColor: `${pastel.borderHex}CC`,
+                      backgroundColor: "rgba(255, 255, 255, 0.9)",
                       color: pastel.textHex,
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold shadow-2xs hover:bg-white hover:scale-105 transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs hover:bg-white hover:scale-105 transition-all duration-200 cursor-pointer"
                     title="View updates"
                   >
                     <span>Next</span>

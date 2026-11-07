@@ -8,7 +8,6 @@ import {
   SoftCheckIcon,
   SoftAlertCircleIcon,
   SoftSparkleIcon,
-  SoftFolderIcon,
   SoftDownloadIcon,
   SoftArrowRightIcon,
   MaterialLabManualIcon,
@@ -20,7 +19,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore, AccentColor } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
-import { getPastelScheme, PASTEL_SCHEMES } from "@/lib/course-pastels";
+import { getPastelScheme } from "@/lib/course-pastels";
 
 interface CourseWorkspacePageProps {
   params: Promise<{ courseId: string }>;
@@ -86,113 +85,102 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
   return (
     <PageContainer className="space-y-6">
-      {/* Folder Tab & Streamlined Unified Hero Header Banner */}
-      <div className="space-y-0">
-        {/* Physical Folder Tab Lip */}
-        <div className="flex items-center">
-          <div
-            style={{
-              backgroundColor: pastel.cardBgHex,
-              borderColor: pastel.borderHex,
-              color: pastel.textHex,
-            }}
-            className="inline-flex items-center gap-2 rounded-t-xl border-t border-x px-4 py-1.5 text-xs font-bold font-mono tracking-wide transition-colors -mb-[1px] relative z-10 shadow-2xs"
-          >
-            <SoftFolderIcon className={cn("h-3.5 w-3.5", pastel.folderIconClass)} />
-            <span>{course.code} Workspace</span>
-          </div>
-        </div>
-
-        {/* Main Tinted Folder Header Body: Unified Soft Container */}
+      {/* ═══ HERO: Streamlined Folder with Tab (Paperless) ═══ */}
+      <div className="relative">
+        {/* Solid pastel folder tab: flush left-0, seamlessly fused with body */}
         <div
-          style={{
-            backgroundColor: pastel.cardBgHex,
-            borderColor: pastel.borderHex,
-          }}
-          className="rounded-b-2xl rounded-tr-2xl rounded-tl-none border p-6 sm:p-7 shadow-2xs space-y-4 transition-colors"
+          className="w-40 sm:w-48 h-8 sm:h-9 rounded-t-2xl transition-colors"
+          style={{ backgroundColor: pastel.folderBackBg }}
+        />
+
+        {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
+        <div
+          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-slate-200/70 transition-colors -mt-px"
+          style={{ backgroundColor: pastel.folderPocketBg }}
         >
-          {/* Top Row: Breadcrumb Navigation & Provider Badge */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Back Navigation Link ("< Courses / NET101") */}
-            <div className="flex items-center gap-1.5 text-xs text-muted">
+            {/* Breadcrumb + Provider badge */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 text-xs">
+                <Link
+                  href="/courses"
+                  className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-gray-900 transition-colors group"
+                >
+                  <SoftChevronLeftIcon className="h-3.5 w-3.5 text-slate-400 group-hover:text-gray-900 transition-colors" />
+                  <span>Courses</span>
+                  <span className="text-slate-300">/</span>
+                  <span className="font-bold text-gray-900">{course.code}</span>
+                </Link>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "rounded-md px-2.5 py-0.5 text-xs font-bold transition-colors shadow-2xs",
+                    pastel.badgeBg,
+                    pastel.badgeText
+                  )}
+                >
+                  {providerLabel}
+                </span>
+                <span className="rounded-md bg-white/90 border border-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600 shadow-2xs">
+                  Demo source
+                </span>
+              </div>
+            </div>
+
+            {/* Title + metadata */}
+            <div className="space-y-1">
+              <h1
+                className="text-2xl font-black tracking-tight sm:text-3xl"
+                style={{ color: pastel.codeTextColor }}
+              >
+                {course.name}
+              </h1>
+              <p className="text-xs font-semibold text-slate-500">
+                {courseItems.length} open requirement · 3 materials · 1 unread update
+              </p>
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-200/50">
+              <a
+                href={
+                  course.provider === "google_classroom"
+                    ? "https://classroom.google.com"
+                    : "https://teams.microsoft.com"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-900 shadow-2xs hover:bg-slate-50 transition-colors border border-slate-200/80 hover:border-slate-300"
+              >
+                <span>Open in {providerLabel}</span>
+                <SoftExternalLinkIcon className="h-3 w-3 text-slate-500" />
+              </a>
+
               <Link
-                href="/courses"
-                className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-gray-900 transition-colors group"
+                href="/work"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:text-gray-900 hover:bg-slate-50 transition-colors shadow-2xs hover:border-slate-300"
               >
-                <SoftChevronLeftIcon className="h-3.5 w-3.5 text-slate-400 group-hover:text-gray-900 transition-colors" />
-                <span>Courses</span>
-                <span className="text-slate-300">/</span>
-                <span className="font-bold text-gray-900">{course.code}</span>
+                <span>View in My Work</span>
               </Link>
-            </div>
 
-            {/* Provider Badge ("Microsoft Teams Demo source") */}
-            <div className="flex items-center gap-2">
-              <span
-                className={cn(
-                  "rounded-md px-2.5 py-0.5 text-xs font-bold transition-colors shadow-2xs",
-                  pastel.badgeBg,
-                  pastel.badgeText
-                )}
+              <button
+                type="button"
+                onClick={() =>
+                  openAIWithContext({
+                    title: `${course.code}: ${course.name}`,
+                    courseCode: course.code,
+                    url: `/courses/${course.id}`,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#265dad] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#1e4a8a] transition-colors cursor-pointer"
               >
-                {providerLabel}
-              </span>
-              <span className="rounded-md bg-white/90 border border-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600 shadow-2xs">
-                Demo source
-              </span>
+                <SoftSparkleIcon className="h-3.5 w-3.5 text-white" />
+                <span>Ask AI about {course.code}</span>
+              </button>
             </div>
-          </div>
-
-          {/* Main Course Title & Metadata */}
-          <div className="space-y-1">
-            <h1 className="text-2xl font-black tracking-tight text-gray-900 sm:text-3xl">
-              {course.name}
-            </h1>
-            <p className="text-xs font-semibold text-muted">
-              {courseItems.length} open requirement · 3 materials · 1 unread update
-            </p>
-          </div>
-
-          {/* Action Buttons Row */}
-          <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-200/60">
-            <a
-              href={
-                course.provider === "google_classroom"
-                  ? "https://classroom.google.com"
-                  : "https://teams.microsoft.com"
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-gray-900 shadow-2xs hover:bg-slate-50 transition-colors border border-slate-200/80 hover:border-slate-300"
-            >
-              <span>Open in {providerLabel}</span>
-              <SoftExternalLinkIcon className="h-3 w-3 text-slate-500" />
-            </a>
-
-            <Link
-              href="/work"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:text-gray-900 hover:bg-slate-50 transition-colors shadow-2xs hover:border-slate-300"
-            >
-              <span>View in My Work</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() =>
-                openAIWithContext({
-                  title: `${course.code}: ${course.name}`,
-                  courseCode: course.code,
-                  url: `/courses/${course.id}`,
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#265dad] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#1e4a8a] transition-colors cursor-pointer"
-            >
-              <SoftSparkleIcon className="h-3.5 w-3.5 text-white" />
-              <span>Ask AI about {course.code}</span>
-            </button>
           </div>
         </div>
-      </div>
 
       {/* Tabbed Navigation Menu (Clean - No Redundant Search Bar) */}
       <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">

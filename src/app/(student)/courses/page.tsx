@@ -135,8 +135,8 @@ export default function CoursesPage() {
         </div>
       </div>
 
-      {/* 2. Course Cards (Exact Layered Folder Architecture matching Baseline PDF) */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 pt-2">
+      {/* 2. Course Cards (Skeuomorphic layered folder grid) */}
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 pt-6">
         {filteredCourses.map((course) => (
           <CourseCard
             key={course.id}
@@ -145,10 +145,10 @@ export default function CoursesPage() {
           />
         ))}
 
-        {/* 3. "Connect a Source" Card (Dashed physical folder style matching PDF) */}
+        {/* 3. "Connect a Source" Card */}
         <Link
           href="/settings"
-          className="group relative flex min-h-[240px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white/70 p-6 text-center transition-all duration-300 hover:border-[#265dad] hover:bg-white focus-visible:outline-hidden shadow-2xs hover:shadow-md mt-6"
+          className="group relative flex min-h-[260px] flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-slate-200 bg-white/70 p-6 text-center transition-all duration-300 hover:border-[#265dad] hover:bg-white focus-visible:outline-hidden shadow-2xs hover:shadow-md"
         >
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600 group-hover:bg-[#265dad] group-hover:text-white transition-all shadow-2xs">
             <SoftPlusIcon className="h-5 w-5" />

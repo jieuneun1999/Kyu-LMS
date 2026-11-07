@@ -21,8 +21,10 @@ export interface PastelPalette {
   textHex: string;
   docLinePrimary: string;
   docLineSecondary: string;
-  folderBackBg: string;
-  folderBackBorder: string;
+  /* Skeuomorphic solid-fill tokens */
+  folderBackBg: string;       // Darker pastel wash for back body & tab
+  folderPocketBg: string;     // Lighter pastel wash for front pocket
+  codeTextColor: string;      // High-contrast primary text (e.g. text-blue-950)
   pillBg: string;
   pillBorder: string;
   pillText: string;
@@ -32,8 +34,8 @@ export const PASTEL_SCHEMES: Record<AccentColor, PastelPalette> = {
   "campus-blue": {
     id: "campus-blue",
     label: "Campus Blue",
-    dotClass: "bg-[#265dad]",
-    dotHex: "#265dad",
+    dotClass: "bg-[#2563EB]",
+    dotHex: "#2563EB",
     folderIconClass: "text-[#1E3A8A] fill-[#BFDBFE]/40",
     folderIconHex: "#265dad",
     folderHeaderBg: "bg-[#EFF6FF]",
@@ -48,13 +50,14 @@ export const PASTEL_SCHEMES: Record<AccentColor, PastelPalette> = {
     cardBgHex: "#EFF6FF",
     borderHex: "#BFDBFE",
     textHex: "#1E3A8A",
-    docLinePrimary: "#60A5FA",
-    docLineSecondary: "#93C5FD",
-    folderBackBg: "#DCEBFB",
-    folderBackBorder: "#C0DAFA",
-    pillBg: "bg-[#EFF6FF]",
-    pillBorder: "border-[#BFDBFE]",
-    pillText: "text-[#1E3A8A]",
+    docLinePrimary: "#93C5FD",
+    docLineSecondary: "#BFDBFE",
+    folderBackBg: "#CBE0F8",        // Solid darker pastel blue (matches PDF)
+    folderPocketBg: "#EFF6FF",      // Solid lighter pastel blue front pocket
+    codeTextColor: "#172554",       // Deep blue-950
+    pillBg: "bg-blue-100",
+    pillBorder: "border-transparent",
+    pillText: "text-blue-900",
   },
   teal: {
     id: "teal",
@@ -75,13 +78,14 @@ export const PASTEL_SCHEMES: Record<AccentColor, PastelPalette> = {
     cardBgHex: "#ECFDF5",
     borderHex: "#A7F3D0",
     textHex: "#064E3B",
-    docLinePrimary: "#34D399",
-    docLineSecondary: "#6EE7B7",
-    folderBackBg: "#D6F1E1",
-    folderBackBorder: "#AEE5C3",
-    pillBg: "bg-[#ECFDF5]",
-    pillBorder: "border-[#A7F3D0]",
-    pillText: "text-[#064E3B]",
+    docLinePrimary: "#6EE7B7",
+    docLineSecondary: "#A7F3D0",
+    folderBackBg: "#BEE8D2",        // Solid darker pastel green (matches PDF)
+    folderPocketBg: "#ECFDF5",      // Solid lighter pastel green front pocket
+    codeTextColor: "#022c22",       // Deep emerald-950
+    pillBg: "bg-emerald-100",
+    pillBorder: "border-transparent",
+    pillText: "text-emerald-900",
   },
   violet: {
     id: "violet",
@@ -90,25 +94,26 @@ export const PASTEL_SCHEMES: Record<AccentColor, PastelPalette> = {
     dotHex: "#7C3AED",
     folderIconClass: "text-[#581C87] fill-[#E9D5FF]/40",
     folderIconHex: "#7C3AED",
-    folderHeaderBg: "bg-[#FAF5FF]",
-    folderHeaderBorder: "border-[#E9D5FF]",
-    badgeBg: "bg-[#FAF5FF]",
+    folderHeaderBg: "bg-[#F5F3FF]",
+    folderHeaderBorder: "border-[#DDD6FE]",
+    badgeBg: "bg-[#F5F3FF]",
     badgeText: "text-[#581C87]",
     accentText: "text-[#581C87]",
     tabAccentBorder: "border-b-2 border-[#7C3AED]",
     cardBorderHover: "hover:border-[#7C3AED]",
-    cardTabBg: "bg-[#FAF5FF]",
-    cardTabBorder: "border-[#E9D5FF]",
-    cardBgHex: "#FAF5FF",
-    borderHex: "#E9D5FF",
+    cardTabBg: "bg-[#F5F3FF]",
+    cardTabBorder: "border-[#DDD6FE]",
+    cardBgHex: "#F5F3FF",
+    borderHex: "#DDD6FE",
     textHex: "#581C87",
-    docLinePrimary: "#A78BFA",
-    docLineSecondary: "#C4B5FD",
-    folderBackBg: "#EBE0FA",
-    folderBackBorder: "#DAC7F7",
-    pillBg: "bg-[#FAF5FF]",
-    pillBorder: "border-[#E9D5FF]",
-    pillText: "text-[#581C87]",
+    docLinePrimary: "#C4B5FD",
+    docLineSecondary: "#DDD6FE",
+    folderBackBg: "#DDD6FA",        // Solid darker pastel purple (matches PDF)
+    folderPocketBg: "#FAF5FF",      // Solid lighter pastel purple front pocket
+    codeTextColor: "#3b0764",       // Deep purple-950
+    pillBg: "bg-purple-100",
+    pillBorder: "border-transparent",
+    pillText: "text-purple-900",
   },
   clay: {
     id: "clay",
@@ -129,13 +134,14 @@ export const PASTEL_SCHEMES: Record<AccentColor, PastelPalette> = {
     cardBgHex: "#FEF3C7",
     borderHex: "#FDE68A",
     textHex: "#92400E",
-    docLinePrimary: "#FBBF24",
+    docLinePrimary: "#FCD34D",
     docLineSecondary: "#FDE68A",
-    folderBackBg: "#FDECCF",
-    folderBackBorder: "#FCE0AC",
-    pillBg: "bg-[#FEF3C7]",
-    pillBorder: "border-[#FDE68A]",
-    pillText: "text-[#92400E]",
+    folderBackBg: "#FCE39E",        // Solid darker pastel amber
+    folderPocketBg: "#FFFBEB",      // Solid lighter pastel amber front pocket
+    codeTextColor: "#451a03",       // Deep amber-950
+    pillBg: "bg-amber-100",
+    pillBorder: "border-transparent",
+    pillText: "text-amber-900",
   },
   graphite: {
     id: "graphite",
@@ -156,13 +162,14 @@ export const PASTEL_SCHEMES: Record<AccentColor, PastelPalette> = {
     cardBgHex: "#F3F4F6",
     borderHex: "#E5E7EB",
     textHex: "#374151",
-    docLinePrimary: "#9CA3AF",
-    docLineSecondary: "#D1D5DB",
-    folderBackBg: "#E7EBF0",
-    folderBackBorder: "#D3D9E2",
-    pillBg: "bg-[#F3F4F6]",
-    pillBorder: "border-[#E5E7EB]",
-    pillText: "text-[#374151]",
+    docLinePrimary: "#CBD5E1",
+    docLineSecondary: "#E2E8F0",
+    folderBackBg: "#DCE2EA",        // Solid darker pastel slate
+    folderPocketBg: "#F8FAFC",      // Solid lighter pastel slate front pocket
+    codeTextColor: "#020617",       // Deep slate-950
+    pillBg: "bg-slate-200",
+    pillBorder: "border-transparent",
+    pillText: "text-slate-800",
   },
 };
 
