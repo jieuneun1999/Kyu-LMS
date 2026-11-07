@@ -1,5 +1,7 @@
 # Kyu M1 execution record
 
+Latest continuity record: [November 8 checkpoint](checkpoints/M1_2026-11-08.md). The owner subsequently authorized pushing this branch and updating PROJECT MANAGEMENT LMS through Alagad ni Mae, while deferring real-account testing. Those specific follow-up actions supersede the original packet's no-push/no-external-update boundary; PR, merge, deployment, and new feature work remain closed.
+
 ## Run packet
 
 Owner request on November 7, 2026 authorizes the supplied M1 implementation prompt, a local development branch and reviewable commits, Supabase CLI use, and creation/configuration of a development project named Kyu in organization QCU. This is the GUARDED strategy and scope approval for authentication and database ownership work. No production deployment, merge, push, PR, provider OAuth, or external student communication is authorized. The explicit instruction not to create a PR yet controls.
