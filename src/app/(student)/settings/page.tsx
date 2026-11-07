@@ -25,7 +25,8 @@ import {
   SoftThemePreviewSystem,
 } from "@/components/atoms";
 import { getPastelScheme } from "@/lib/course-pastels";
-import { DEMO_STUDENT } from "@/lib/constants";
+import { useStudent } from "@/components/auth/student-provider";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 
 interface CourseFolderColorOption {
   id: AccentColor;
@@ -80,6 +81,7 @@ const COURSE_FOLDER_PALETTES: CourseFolderColorOption[] = [
 ];
 
 export default function SettingsPage() {
+  const student = useStudent();
   const [activeTab, setActiveTab] = useState<"appearance" | "connections" | "account">("appearance");
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
 
@@ -747,17 +749,19 @@ export default function SettingsPage() {
             <div className="rounded-2xl border border-slate-200/70 bg-[#F9FAFB]/60 p-5 space-y-3 shadow-2xs">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#265dad] text-sm font-black text-white shadow-xs shrink-0">
-                  {DEMO_STUDENT.initials}
+                  {student.initials}
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-gray-900">{DEMO_STUDENT.fullName}</h2>
-                  <p className="text-muted">{DEMO_STUDENT.email} · {DEMO_STUDENT.institution}</p>
+                  <h2 className="text-sm font-bold text-gray-900">{student.fullName}</h2>
+                  <p className="text-muted break-all">{student.email}</p>
                 </div>
               </div>
               <div className="rounded-lg bg-white p-3 text-[11px] text-muted border border-slate-200">
-                QCU Student ID: {DEMO_STUDENT.studentNumber} · {DEMO_STUDENT.department}
+                Student account · {student.timezone}
               </div>
             </div>
+
+            <SignOutButton />
 
             <div className="rounded-2xl border border-slate-200/70 bg-[#F9FAFB]/60 p-5 space-y-2 shadow-2xs">
               <h3 className="font-bold text-gray-900">Personal Data Retention</h3>

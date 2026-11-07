@@ -6,7 +6,7 @@ import { NextUpSection } from "@/components/organisms/next-up-section";
 import { ThisWeekSection } from "@/components/organisms/this-week-section";
 import { LatestUpdates } from "@/components/organisms/latest-updates";
 import { useAcademicStore } from "@/stores/academic-store";
-import { DEMO_STUDENT_FIRST_NAME, DEMO_STUDENT_NAME } from "@/lib/constants";
+import { useStudent } from "@/components/auth/student-provider";
 
 export default function HomePage() {
   const { items, events } = useAcademicStore();
@@ -24,7 +24,7 @@ export default function HomePage() {
     }
   }, []);
 
-  const firstName = DEMO_STUDENT_FIRST_NAME || DEMO_STUDENT_NAME.split(" ")[0];
+  const { firstName } = useStudent();
 
   const dueCount = items.filter((i) => i.personalProgress === "todo").length;
   const inProgressCount = items.filter((i) => i.personalProgress === "in_progress").length;

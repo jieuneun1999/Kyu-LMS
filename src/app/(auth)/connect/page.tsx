@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import {
   SoftArrowRightIcon,
   SoftShieldCheckIcon,
-  SoftCheckCircleIcon,
   SoftAlertCircleIcon,
 } from "@/components/atoms";
-import { DEMO_WORKSPACE_LABEL, DEMO_STUDENT } from "@/lib/constants";
+import { DEMO_WORKSPACE_LABEL } from "@/lib/constants";
+import { useStudent } from "@/components/auth/student-provider";
 
 export default function ConnectSourcesPage() {
+  const student = useStudent();
   const router = useRouter();
 
   const handleFinish = () => {
@@ -29,7 +30,7 @@ export default function ConnectSourcesPage() {
             Connect Academic Sources
           </h1>
           <p className="text-xs text-muted max-w-sm mx-auto">
-            Authorize your QCU learning accounts to synchronize coursework, deadlines, and announcements.
+            Provider linking is not available in M1. Explore demo coursework with your authenticated student account.
           </p>
           <div className="inline-block rounded bg-surface px-2 py-0.5 text-[10px] text-faint border border-hairline">
             {DEMO_WORKSPACE_LABEL}
@@ -47,13 +48,13 @@ export default function ConnectSourcesPage() {
                   Synchronizes coursework, drive templates, and add-on assignments.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-md bg-success-bg px-2 py-0.5 text-[11px] font-medium text-success">
-                <SoftCheckCircleIcon className="h-3 w-3" />
-                Connected
+              <span className="inline-flex items-center gap-1 rounded-md bg-canvas px-2 py-0.5 text-[11px] font-medium text-muted">
+                <SoftAlertCircleIcon className="h-3 w-3" />
+                Not connected
               </span>
             </div>
             <div className="text-[11px] text-faint">
-              Account: {DEMO_STUDENT.email} · Scope: classroom.coursework.me
+              Hub account: {student.email} · No provider permissions granted
             </div>
           </div>
 
@@ -70,11 +71,11 @@ export default function ConnectSourcesPage() {
               </div>
               <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] font-medium text-warning">
                 <SoftAlertCircleIcon className="h-3 w-3" />
-                Consent Pending
+                Not connected
               </span>
             </div>
             <div className="text-[11px] text-faint">
-              Account: {DEMO_STUDENT.email} · Requires QCU Entra IT admin consent
+              Hub account: {student.email} · Future connection requires QCU Entra IT admin consent
             </div>
           </div>
         </div>

@@ -21,9 +21,10 @@ import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { getPastelScheme } from "@/lib/course-pastels";
-import { DEMO_STUDENT } from "@/lib/constants";
+import { useStudent } from "@/components/auth/student-provider";
 
 export function Sidebar() {
+  const student = useStudent();
   const pathname = usePathname();
   const {
     sidebarOpen,
@@ -139,9 +140,9 @@ export function Sidebar() {
           <Link
             href="/settings"
             className="flex h-9 w-9 aspect-square items-center justify-center rounded-xl bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 border border-slate-200/70 shadow-sm hover:ring-2 hover:ring-blue-600 transition-all"
-            title={`${DEMO_STUDENT.fullName} - Settings`}
+            title={`${student.fullName} - Settings`}
           >
-            {DEMO_STUDENT.initials}
+            {student.initials}
           </Link>
         </div>
       </div>
