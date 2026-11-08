@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-11-09  
 **Active Branch:** `UI-UX-Version-1`  
-**Current Baseline Commit:** `f70464f`  
+**Current Baseline Commit:** `1e0dd2e` (code at `f70464f`)  
 **Governance:** `AGENTS.md` v4.0
 
 ---
@@ -160,6 +160,14 @@
      - Muted/tertiary text: `text-textTertiary`.
      - Zero hardcoded gray/slate utilities in active components.
 
+### M-08: Kyu Appearance Theme System (7 Themes x Light/Dark)
+- **Status:** `READY` — handoff prepared 2026-11-09; implementation not started.
+- **Decision:** [ADR-004](docs/decisions/ADR-004_2026-11-09_APPEARANCE_THEME_SYSTEM.md) — Cobalt Porcelain, Milkglass Mint, Lilac Soda, Peach Cloud, **Blueberry Sorbet (default)**, Citrus Bloom, Midnight Sundae; all selectable in Settings → Appearance; colour is the only variable.
+- **Handoff (read first):** [`docs/design/appearance/KYU_APPEARANCE_THEMES_HANDOFF_v1.0.md`](docs/design/appearance/KYU_APPEARANCE_THEMES_HANDOFF_v1.0.md)
+- **Canonical tokens:** [`kyu-appearance-tokens.json`](docs/design/appearance/kyu-appearance-tokens.json) · reference CSS [`kyu-appearance-themes.reference.css`](docs/design/appearance/kyu-appearance-themes.reference.css)
+- **Evidence:** computed contrast of token pairs, 682 pairs / 0 failures — [`evidence/appearance-tokens-contrast-2026-11-09.json`](evidence/appearance-tokens-contrast-2026-11-09.json). Runtime: `UNTESTED`.
+- **Known gaps to close (G1–G9 in handoff):** 3 themes missing; course colours hard-coded in `src/lib/course-pastels.ts`; hue-named course vars; `data-accent` and Night frame override theme colours; hero text hard-coded white; hard-coded blue/emerald/purple utilities; Blueberry values off-spec (likely transcription slips).
+
 ---
 
 ## 2. Verification Log
@@ -175,4 +183,5 @@
 
 ## 3. Session Continuity & Next Steps
 - **Branch:** `UI-UX-Version-1`
-- **Ready for Review & Staging.**
+- **Last checkpoint:** [`checkpoints/checkpoint-UI-UX-SPRINT-03-APPEARANCE-HANDOFF.md`](checkpoints/checkpoint-UI-UX-SPRINT-03-APPEARANCE-HANDOFF.md)
+- **Next action:** Claude Code executes M-08 Phase 1 per the appearance handoff, verifying after each phase. Sprint 02 work (M-02…M-07) remains `DEMO_READY` for review.

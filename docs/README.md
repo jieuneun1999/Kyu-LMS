@@ -13,6 +13,7 @@
 5. [Submission UX Design Addendum v1.1](design/QCU_Academic_Hub_Submission_Design_Addendum_v1.1.md) — S05 upload, confirm, error, verified receipt, fallback and status components; complements the unchanged visual baseline.
 6. [Visual Reference Handoff v1.1](design/VISUAL_DIRECTION_HANDOFF_v1.1.md) — **active reference generation order** and consistent Google/Teams demo fixture, without Canvas.
 7. [Brand Direction + UI System Lite v0.1](design/QCU_Academic_Hub_Brand_Direction_and_Design_System_Lite_v0.1.md) — candidate visual/component tokens, not production-frozen; v1.1 submission addendum takes precedence for new UI.
+8. [Kyu Appearance Themes Handoff v1.0](design/appearance/KYU_APPEARANCE_THEMES_HANDOFF_v1.0.md) + [ADR-004](decisions/ADR-004_2026-11-09_APPEARANCE_THEME_SYSTEM.md) — **colour authority for appearances:** 7 themes x light/dark, Blueberry Sorbet default, canonical tokens JSON.
 
 ## Provider implementation checklists
 
