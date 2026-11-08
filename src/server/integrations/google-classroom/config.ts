@@ -1,0 +1,28 @@
+import "server-only";
+import { GoogleConnectionError } from "./oauth";
+
+export function googleConfig() {
+  const clientId = process.env.GOOGLE_CLASSROOM_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLASSROOM_CLIENT_SECRET;
+  const encodedKey = process.env.GOOGLE_CLASSROOM_TOKEN_KEY;
+  const redirectUri = process.env.GOOGLE_CLASSROOM_REDIRECT_URI;
+  const origin = process.env.NEXT_PUBLIC_SITE_URL;
+  const serviceKey = process.env.SUPABASE_SECRET_KEY;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!clientId || !clientId.endsWith(".apps.googleusercontent.com") || !clientSecret ||
+    !encodedKey || !/^[A-Za-z0-9+/]{43}=$/.test(encodedKey) || !redirectUri || !origin || !serviceKey || !supabaseUrl ||
+    process.env.GOOGLE_CLASSROOM_PILOT_ENABLED !== "true") throw new GoogleConnectionError("UNAVAILABLE");
+  try {
+    const site = new URL(origin);
+    const callback = new URL(redirectUri);
+    if (site.origin !== origin || site.username || site.password ||
+      callback.href !== `${origin}/api/connections/google/callback` ||
+      (site.protocol !== "https:" && !(site.protocol === "http:" && ["localhost", "127.0.0.1"].includes(site.hostname))) ||
+      (process.env.NODE_ENV === "production" && site.protocol !== "https:")) throw new Error();
+    const key = Buffer.from(encodedKey, "base64");
+    if (key.length !== 32) throw new Error();
+    return { clientId, clientSecret, redirectUri, origin, key, serviceKey, supabaseUrl };
+  } catch {
+    throw new GoogleConnectionError("UNAVAILABLE");
+  }
+}

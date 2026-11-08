@@ -19,6 +19,7 @@
 - [M3A: Personal Google Account Classroom API Pilot v1.2](integrations/GOOGLE_CLASSROOM_PERSONAL_ACCOUNT_API_PILOT_v1.2.md) — teacher OAuth, project-created assignment, student OAuth, real sync, attachment and official read-back gates.
 - [M3B: Simulated External LMS API v1.2](integrations/SIMULATED_LMS_PROVIDER_TEST_PLAN_v1.2.md) — independent mock API and explicitly synthetic receipts.
 - [M1 backend reference](M1_BACKEND.md), [M1 execution record](M1_EXECPLAN.md), and [Nov 8 checkpoint](checkpoints/M1_2026-11-08.md) — maintained in the M1 implementation branch, not yet merged into main.
+- [M3A execution record](M3A_EXECPLAN.md), [owner-requested checkpoint](checkpoints/M3A_2026-11-08.md), and [Google setup](integrations/M3A_GOOGLE_SETUP.md) — OAuth preparation on the M3A branch, paused before live G0 acceptance. Final build checks remain open.
 
 ## Future institutional provider references (NOT November pilot prerequisites)
 

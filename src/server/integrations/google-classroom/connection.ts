@@ -1,0 +1,85 @@
+import "server-only";
+import { googleConfig } from "./config";
+import { GoogleCredentialStorage } from "./storage";
+import { authorizationRequest, GoogleConnectionError, GoogleOAuth, hashState, object, parseStoredTokens, seal, unseal } from "./oauth";
+
+export function googleConnection() {
+  const config = googleConfig();
+  const storage = new GoogleCredentialStorage(config);
+  const oauth = new GoogleOAuth(config);
+  const context = (userId: string, purpose: string) => `kyu:google:${userId}:${config.clientId}:${purpose}`;
+  const encrypt = (userId: string, purpose: string, data: unknown) => seal(JSON.stringify(data), config.key, context(userId, purpose));
+  const decrypt = (userId: string, purpose: string, ciphertext: unknown): unknown => {
+    if (typeof ciphertext !== "string") throw new GoogleConnectionError("UNAVAILABLE");
+    try {
+      return JSON.parse(unseal(ciphertext, config.key, context(userId, purpose)));
+    } catch {
+      throw new GoogleConnectionError("UNAVAILABLE");
+    }
+  };
+
+  return {
+    config,
+    async begin(userId: string) {
+      const request = authorizationRequest(config);
+      const result = await storage.command(userId, { action: "begin", args: {
+        state_hash: hashState(request.state), ciphertext: encrypt(userId, "flow", { verifier: request.verifier }),
+      } });
+      if (!result) throw new GoogleConnectionError("UNAVAILABLE");
+      return { state: request.state, url: request.url };
+    },
+    async callback(userId: string, state: string, code: string) {
+      const flow = await storage.command(userId, { action: "consume", args: { state_hash: hashState(state) } });
+      if (!flow || typeof flow.flow_id !== "string") throw new GoogleConnectionError("INVALID_INPUT");
+      const secret = object(decrypt(userId, "flow", flow.ciphertext));
+      if (typeof secret.verifier !== "string") throw new GoogleConnectionError("UNAVAILABLE");
+      const grant = await oauth.exchange({ code, verifier: secret.verifier });
+      if (flow.expected_sub !== null && flow.expected_sub !== grant.identity.sub) throw new GoogleConnectionError("WRONG_ACCOUNT");
+      const result = await storage.command(userId, { action: "save", args: {
+        flow_id: flow.flow_id, sub: grant.identity.sub, display_name: grant.identity.displayName,
+        scopes: grant.tokens.scopes, ciphertext: encrypt(userId, grant.identity.sub, grant.tokens),
+      } });
+      if (!result || typeof result.account_id !== "string") throw new GoogleConnectionError("INVALID_INPUT");
+      return { accountId: result.account_id, status: "read_only", scopes: grant.tokens.scopes, syncedAt: null, canSubmit: false };
+    },
+    async accessToken(userId: string) {
+      const current = await storage.command(userId, { action: "read" });
+      if (!current || typeof current.sub !== "string" || typeof current.version !== "string" || current.status === "expired") throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      const tokens = parseStoredTokens(decrypt(userId, current.sub, current.ciphertext));
+      if (tokens.expiresAt > Date.now() + 60_000) return tokens.accessToken;
+      if (current.refresh_locked === true) throw new GoogleConnectionError("UNAVAILABLE");
+      const lease = await storage.command(userId, { action: "refresh_claim", args: { version: current.version } });
+      if (!lease || typeof lease.version !== "string") throw new GoogleConnectionError("UNAVAILABLE");
+      let refreshed;
+      try {
+        refreshed = await oauth.refresh(tokens);
+      } catch (error) {
+        if (error instanceof GoogleConnectionError && error.code === "RECONNECT_REQUIRED") {
+          await storage.command(userId, { action: "expire", args: { version: lease.version } });
+        } else {
+          await storage.command(userId, { action: "refresh_release", args: { version: lease.version } });
+        }
+        throw error;
+      }
+      const updated = await storage.command(userId, { action: "refresh", args: {
+        version: lease.version, scopes: refreshed.scopes, ciphertext: encrypt(userId, current.sub, refreshed),
+      } });
+      if (!updated) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      return refreshed.accessToken;
+    },
+    async disconnect(userId: string) {
+      const current = await storage.command(userId, { action: "disconnect_begin" });
+      if (!current) return { disconnected: true, revocation: "no_stored_grant" };
+      if (typeof current.version !== "string") throw new GoogleConnectionError("UNAVAILABLE");
+      let revocation: "revoked" | "already_invalid" | "no_stored_grant" = "no_stored_grant";
+      if (current.ciphertext !== null) {
+        if (typeof current.sub !== "string") throw new GoogleConnectionError("UNAVAILABLE");
+        const tokens = parseStoredTokens(decrypt(userId, current.sub, current.ciphertext));
+        revocation = (await oauth.revoke(tokens.refreshToken)).status;
+      }
+      const result = await storage.command(userId, { action: "disconnect_finish", args: { version: current.version } });
+      if (!result) throw new GoogleConnectionError("UNAVAILABLE");
+      return { disconnected: true, revocation };
+    },
+  };
+}

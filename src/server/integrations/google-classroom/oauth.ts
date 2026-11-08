@@ -1,0 +1,182 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+
+export const STUDENT_READ_SCOPES = [
+  "openid",
+  "https://www.googleapis.com/auth/classroom.courses.readonly",
+  "https://www.googleapis.com/auth/classroom.coursework.me.readonly",
+];
+
+export type OAuthConfig = { clientId: string; clientSecret: string; redirectUri: string };
+export type GoogleTokens = { accessToken: string; refreshToken: string; expiresAt: number; scopes: string[] };
+export type GoogleIdentity = { sub: string; displayName: string };
+export type GoogleGrant = { identity: GoogleIdentity; tokens: GoogleTokens };
+
+export class GoogleConnectionError extends Error {
+  readonly code: "INVALID_INPUT" | "UNAVAILABLE" | "RECONNECT_REQUIRED" | "WRONG_ACCOUNT";
+
+  constructor(code: GoogleConnectionError["code"]) {
+    const messages = {
+      INVALID_INPUT: "Google authorization could not be validated. Start the connection again.",
+      UNAVAILABLE: "Google connection is unavailable. Try again after checking the pilot configuration.",
+      RECONNECT_REQUIRED: "Google authorization expired or required permissions were not granted. Reconnect Google Classroom.",
+      WRONG_ACCOUNT: "Use the Google account already linked to this Kyu account. Disconnect before changing accounts.",
+    };
+    super(messages[code]);
+    this.code = code;
+  }
+}
+
+export function hashState(state: string) {
+  return createHash("sha256").update(state).digest("hex");
+}
+
+export function authorizationRequest(config: OAuthConfig) {
+  const state = randomBytes(32).toString("base64url");
+  const verifier = randomBytes(32).toString("base64url");
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    response_type: "code",
+    scope: STUDENT_READ_SCOPES.join(" "),
+    access_type: "offline",
+    prompt: "consent select_account",
+    include_granted_scopes: "false",
+    state,
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    code_challenge_method: "S256",
+  }).toString();
+  return { state, verifier, url: url.href };
+}
+
+export function validateCallback(params: URLSearchParams, cookieState: string | undefined) {
+  const state = params.get("state");
+  if (!state || !cookieState || !/^[A-Za-z0-9_-]{43}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(cookieState) ||
+    params.getAll("state").length !== 1 || state.length !== cookieState.length ||
+    !timingSafeEqual(Buffer.from(state), Buffer.from(cookieState))) throw new GoogleConnectionError("INVALID_INPUT");
+  if (params.has("error")) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+  const code = params.get("code");
+  if (!code || params.getAll("code").length !== 1) throw new GoogleConnectionError("INVALID_INPUT");
+  return code;
+}
+
+export function requireSameOrigin(request: Request, origin: string) {
+  if (request.headers.get("origin") !== origin ||
+    new URL(request.url).origin !== origin ||
+    request.headers.get("sec-fetch-site") === "cross-site") throw new GoogleConnectionError("INVALID_INPUT");
+}
+
+export function seal(plaintext: string, key: Buffer, context: string) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from(context));
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), encrypted.toString("base64url")].join(".");
+}
+
+export function unseal(value: string, key: Buffer, context: string) {
+  try {
+    const parts = value.split(".");
+    if (parts.length !== 4 || parts[0] !== "v1") throw new Error();
+    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(parts[1], "base64url"));
+    decipher.setAAD(Buffer.from(context));
+    decipher.setAuthTag(Buffer.from(parts[2], "base64url"));
+    return Buffer.concat([decipher.update(Buffer.from(parts[3], "base64url")), decipher.final()]).toString("utf8");
+  } catch {
+    throw new GoogleConnectionError("UNAVAILABLE");
+  }
+}
+
+export function object(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new GoogleConnectionError("UNAVAILABLE");
+  return value as Record<string, unknown>;
+}
+
+function parseTokens(value: unknown, previous?: Pick<GoogleTokens, "refreshToken" | "scopes">): GoogleTokens {
+  const data = object(value);
+  const refreshToken = data.refresh_token ?? previous?.refreshToken;
+  const scopes = typeof data.scope === "string" ? data.scope.split(/\s+/).filter(Boolean) : previous?.scopes;
+  if (typeof data.access_token !== "string" || !data.access_token ||
+    typeof refreshToken !== "string" || !refreshToken ||
+    typeof data.token_type !== "string" || data.token_type.toLowerCase() !== "bearer" ||
+    typeof data.expires_in !== "number" || !Number.isFinite(data.expires_in) || data.expires_in <= 0 ||
+    !scopes || STUDENT_READ_SCOPES.some((scope) => !scopes.includes(scope))) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+  return { accessToken: data.access_token, refreshToken, scopes, expiresAt: Date.now() + data.expires_in * 1000 };
+}
+
+export function parseStoredTokens(value: unknown): GoogleTokens {
+  const data = object(value);
+  const scopes = data.scopes;
+  if (typeof data.accessToken !== "string" || !data.accessToken || typeof data.refreshToken !== "string" || !data.refreshToken ||
+    typeof data.expiresAt !== "number" || !Number.isFinite(data.expiresAt) ||
+    !Array.isArray(scopes) || !scopes.every((s): s is string => typeof s === "string") ||
+    STUDENT_READ_SCOPES.some((scope) => !scopes.includes(scope))) throw new GoogleConnectionError("UNAVAILABLE");
+  return { accessToken: data.accessToken, refreshToken: data.refreshToken, expiresAt: data.expiresAt, scopes };
+}
+
+export class GoogleOAuth {
+  private config: OAuthConfig;
+  private transport: typeof fetch;
+
+  constructor(config: OAuthConfig, transport: typeof fetch = fetch) {
+    this.config = config;
+    this.transport = transport;
+  }
+
+  private async request(url: string, options: RequestInit) {
+    try {
+      return await this.transport(url, { ...options, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15_000) });
+    } catch {
+      throw new GoogleConnectionError("UNAVAILABLE");
+    }
+  }
+
+  private async tokenRequest(params: Record<string, string>) {
+    const response = await this.request("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      body: new URLSearchParams({ ...params, client_id: this.config.clientId, client_secret: this.config.clientSecret }),
+    });
+    if (!response.ok) throw new GoogleConnectionError(response.status === 400 || response.status === 401 ? "RECONNECT_REQUIRED" : "UNAVAILABLE");
+    try {
+      return await response.json() as unknown;
+    } catch {
+      throw new GoogleConnectionError("UNAVAILABLE");
+    }
+  }
+
+  async exchange({ code, verifier }: { code: string; verifier: string }): Promise<GoogleGrant> {
+    const tokens = parseTokens(await this.tokenRequest({
+      grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.config.redirectUri,
+    }));
+    const response = await this.request("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: `Bearer ${tokens.accessToken}` },
+    });
+    if (!response.ok) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+    let data: Record<string, unknown>;
+    try {
+      data = object(await response.json());
+    } catch {
+      throw new GoogleConnectionError("UNAVAILABLE");
+    }
+    if (typeof data.sub !== "string" || !data.sub || data.sub.length > 255) throw new GoogleConnectionError("UNAVAILABLE");
+    return { identity: { sub: data.sub, displayName: typeof data.name === "string" ? data.name : "Google account" }, tokens };
+  }
+
+  async refresh(previous: Pick<GoogleTokens, "refreshToken" | "scopes">) {
+    return parseTokens(await this.tokenRequest({ grant_type: "refresh_token", refresh_token: previous.refreshToken }), previous);
+  }
+
+  async revoke(token: string) {
+    const response = await this.request("https://oauth2.googleapis.com/revoke", { method: "POST", body: new URLSearchParams({ token }) });
+    if (response.ok) return { status: "revoked" as const };
+    if (response.status === 400) {
+      try {
+        const data = object(await response.json());
+        if (data.error === "invalid_token") return { status: "already_invalid" as const };
+      } catch {
+        throw new GoogleConnectionError("UNAVAILABLE");
+      }
+    }
+    throw new GoogleConnectionError("UNAVAILABLE");
+  }
+}
