@@ -1,7 +1,7 @@
 export type Provider = "google_classroom" | "microsoft_teams";
 export type ItemSource = Provider | "personal" | "imported";
 export type AcademicItemType = "assignment" | "activity" | "announcement" | "resource" | "personal_task";
-export type PersonalProgress = "todo" | "in_progress" | "done";
+export type PersonalProgress = "todo" | "done";
 export type OfficialSubmissionState = "not_submitted" | "submitted" | "returned" | "unknown";
 
 export interface AcademicItem {

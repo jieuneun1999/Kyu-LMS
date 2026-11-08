@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-type PersonalStatusType = "todo" | "in_progress" | "done";
+type PersonalStatusType = "todo" | "done";
 
 interface PersonalStatusProps {
   status: PersonalStatusType;
@@ -11,10 +11,6 @@ const STATUS_CONFIG: Record<PersonalStatusType, { label: string; classes: string
   todo: {
     label: "To do",
     classes: "bg-canvas text-muted border border-hairline",
-  },
-  in_progress: {
-    label: "In progress",
-    classes: "bg-blue-subtle text-campus-blue",
   },
   done: {
     label: "Done",

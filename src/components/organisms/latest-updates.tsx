@@ -37,25 +37,25 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
       {/* Section Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-ink">
+          <h2 className="text-lg font-bold tracking-tight text-textPrimary transition-colors duration-300">
             Latest Updates
           </h2>
-          <p className="text-xs text-muted font-medium">
+          <p className="text-xs text-textSecondary font-medium transition-colors duration-300">
             Recent announcements from your courses.
           </p>
         </div>
 
         {/* Filter Pills + Link to Updates Page */}
         <div className="flex items-center gap-3">
-          <div className="inline-flex items-center rounded-full bg-[#F3F4F6] p-1 border border-slate-200/60 text-xs">
+          <div className="inline-flex items-center rounded-full bg-canvas p-1 border border-border text-xs transition-colors duration-300">
             <button
               type="button"
               onClick={() => setFilter("unread")}
               className={cn(
                 "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                 filter === "unread"
-                  ? "bg-white text-gray-900 shadow-sm font-bold"
-                  : "bg-transparent text-gray-500 hover:text-gray-800"
+                  ? "bg-surface text-textPrimary shadow-sm font-bold"
+                  : "bg-transparent text-textSecondary hover:text-textPrimary"
               )}
             >
               <span>Unread</span>
@@ -64,8 +64,8 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                   className={cn(
                     "flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-[10px] font-bold",
                     filter === "unread"
-                      ? "bg-[#EFF6FF] text-blue-900 border border-blue-200/60"
-                      : "bg-slate-200/70 text-slate-700"
+                      ? "bg-primary/10 text-primary border border-primary/20"
+                      : "bg-canvas text-textTertiary"
                   )}
                 >
                   {unreadCount}
@@ -78,8 +78,8 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                 filter === "all"
-                  ? "bg-white text-gray-900 shadow-sm font-bold"
-                  : "bg-transparent text-gray-500 hover:text-gray-800"
+                  ? "bg-surface text-textPrimary shadow-sm font-bold"
+                  : "bg-transparent text-textSecondary hover:text-textPrimary"
               )}
             >
               All
@@ -88,10 +88,10 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
 
           <Link
             href="/updates"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#265dad] hover:underline shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0 group transition-colors duration-300"
           >
             <span>View updates</span>
-            <SoftArrowRightIcon className="h-3.5 w-3.5" />
+            <SoftArrowRightIcon className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
       </div>
@@ -102,6 +102,8 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
           const isNet = event.courseCode === "NET101";
           const isDSA = event.courseCode === "DSA" || event.courseCode === "DSA301";
           const isIM = event.courseCode === "IM201" || event.courseCode.toLowerCase().includes("info");
+          const isPM = event.courseCode === "PM101" || event.courseCode.toLowerCase().includes("pm");
+          const isOOP = event.courseCode === "OOP201" || event.courseCode.toLowerCase().includes("oop");
 
           const courseId =
             event.courseId ||
@@ -111,18 +113,42 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               ? "course-im201"
               : isDSA
               ? "course-dsa301"
+              : isPM
+              ? "course-pm101"
+              : isOOP
+              ? "course-oop201"
               : "course-net101");
 
-          const defaultColorKey = isIM ? "teal" : isDSA ? "violet" : "campus-blue";
+          const defaultColorKey = isIM
+            ? "teal"
+            : isDSA
+            ? "violet"
+            : isPM
+            ? "clay"
+            : isOOP
+            ? "graphite"
+            : "campus-blue";
           const colorKey = courseColors[courseId] || defaultColorKey;
           const pastel = getPastelScheme(colorKey);
 
-          const tabLabel = isIM ? "Info Mgmt" : isDSA ? "DSA" : event.courseCode;
+          const tabLabel = isIM
+            ? "Info Mgmt"
+            : isDSA
+            ? "DSA"
+            : isPM
+            ? "Proj Mgmt"
+            : isOOP
+            ? "OOP"
+            : event.courseCode;
 
           const metaHeader = isNet
             ? "Networking Fundamentals · Teams · Demo"
             : isDSA
             ? "Data Structures and Algorithms · Teams · Demo"
+            : isPM
+            ? "Project Management · Classroom · Demo"
+            : isOOP
+            ? "Object Oriented Programming · Classroom · Demo"
             : "Information Management · Classroom · Demo";
 
           const postedDate = event.timestamp

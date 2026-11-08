@@ -25,8 +25,7 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
     e.preventDefault();
     e.stopPropagation();
     const nextStatus: Record<PersonalProgress, PersonalProgress> = {
-      todo: "in_progress",
-      in_progress: "done",
+      todo: "done",
       done: "todo",
     };
     updatePersonalProgress(item.id, nextStatus[item.personalProgress]);
@@ -46,9 +45,9 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
 
   return (
     <div className={cn("group relative block transition-all duration-200 hover:-translate-y-0.5", className)}>
-      {/* Clean Standard Rounded Rectangle Card Body: bg-white with soft shadow-sm */}
+      {/* Clean Standard Rounded Rectangle Card Body: bg-surface with soft shadow-sm */}
       <div
-        className="flex min-h-[185px] flex-col justify-between rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm transition-all hover:shadow-md"
+        className="flex min-h-[185px] flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-sm transition-all hover:shadow-md"
       >
         <div>
           {/* Top Row: Circular Checkbox/State (Left) & Status Badge Pill (Right) */}
@@ -56,21 +55,15 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
             <button
               type="button"
               onClick={handleCycleStatus}
-              className="flex items-center justify-center p-0.5 cursor-pointer text-slate-400 hover:text-slate-600 transition-colors"
-              title="Click to cycle personal status: To do -> In progress -> Done"
+              className="flex items-center justify-center p-0.5 cursor-pointer text-textTertiary hover:text-textPrimary transition-colors"
+              title="Click to toggle personal status: To do <-> Done"
             >
-              {item.personalProgress === "done" && (
+              {item.personalProgress === "done" ? (
                 <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-2xs">
                   <SoftCheckCircleIcon className="h-4.5 w-4.5" />
                 </div>
-              )}
-              {item.personalProgress === "in_progress" && (
-                <div className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-blue-600">
-                  <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
-                </div>
-              )}
-              {item.personalProgress === "todo" && (
-                <div className="h-5 w-5 rounded-full border-2 border-slate-300 hover:border-slate-400 transition-colors" />
+              ) : (
+                <div className="h-5 w-5 rounded-full border-2 border-border hover:border-textTertiary transition-colors" />
               )}
             </button>
 
@@ -80,25 +73,20 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
               onClick={handleCycleStatus}
               className={cn(
                 "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
-                item.personalProgress === "done" &&
-                  "bg-emerald-50 text-emerald-700 border border-emerald-200/80",
-                item.personalProgress === "in_progress" &&
-                  "bg-blue-50 text-blue-700 border border-blue-200/80",
-                item.personalProgress === "todo" &&
-                  "text-slate-500 hover:text-slate-700"
+                item.personalProgress === "done"
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800"
+                  : "text-textTertiary hover:text-textPrimary"
               )}
-              title="Click to cycle personal status: To do -> In progress -> Done"
+              title="Click to toggle personal status: To do <-> Done"
             >
-              {item.personalProgress === "done" && <span>Done</span>}
-              {item.personalProgress === "in_progress" && <span>In progress</span>}
-              {item.personalProgress === "todo" && <span>To do</span>}
+              {item.personalProgress === "done" ? <span>Done</span> : <span>To do</span>}
             </button>
           </div>
 
           {/* Task Title & Source Description */}
           <div className="mt-3.5">
             <Link href={`/work/${item.id}`} className="block group/link">
-              <h3 className="text-base font-bold tracking-tight text-gray-900 transition-colors group-hover/link:text-[var(--color-accent-primary)] leading-snug">
+              <h3 className="text-base font-bold tracking-tight text-textPrimary transition-colors group-hover/link:text-primary leading-snug">
                 {item.title}
               </h3>
               <div className="mt-2 flex items-center gap-2">
@@ -113,11 +101,11 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
                   <SoftFolderIcon className="h-3 w-3" />
                   {item.courseCode}
                 </span>
-                <span className="text-xs font-semibold text-gray-600 truncate">
+                <span className="text-xs font-semibold text-textSecondary truncate">
                   {item.courseName}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-gray-400 font-medium">
+              <p className="mt-1 text-[11px] text-textTertiary font-medium">
                 {item.source === "google_classroom"
                   ? "Google Classroom"
                   : "Microsoft Teams"}{" "}
@@ -128,12 +116,12 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
         </div>
 
         {/* Card Footer: Due Date with Calendar Icon + Relative time */}
-        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-          <div className="flex items-center gap-1.5 text-gray-600 font-medium">
-            <SoftCalendarIcon className="h-3.5 w-3.5 text-slate-400" />
+        <div className="mt-5 flex items-center justify-between border-t border-border pt-3 text-xs">
+          <div className="flex items-center gap-1.5 text-textSecondary font-medium">
+            <SoftCalendarIcon className="h-3.5 w-3.5 text-textTertiary" />
             <span>{item.dueAt ? `Due ${format(item.dueAt, "EEE, MMM d")}` : "No due date"}</span>
           </div>
-          <span className="text-gray-400 text-xs font-normal">
+          <span className="text-textTertiary text-xs font-normal">
             {item.dueAt ? getRelativeText(item.dueAt) : ""}
           </span>
         </div>

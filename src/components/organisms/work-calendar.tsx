@@ -112,7 +112,15 @@ export function WorkCalendar() {
                       const isIM =
                         item.courseCode === "IM201" ||
                         item.courseName.toLowerCase().includes("information");
-                      const code = isIM ? "Info Mgmt" : item.courseCode === "DSA301" ? "DSA" : item.courseCode;
+                      const code = isIM
+                        ? "Info Mgmt"
+                        : item.courseCode === "DSA301" || item.courseCode === "DSA"
+                        ? "DSA"
+                        : item.courseCode === "PM101"
+                        ? "Proj Mgmt"
+                        : item.courseCode === "OOP201"
+                        ? "OOP"
+                        : item.courseCode;
                       const colorKey = courseColors[item.courseId] || "campus-blue";
                       const pastel = getPastelScheme(colorKey);
 

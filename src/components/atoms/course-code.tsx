@@ -21,6 +21,10 @@ export function CourseCode({ code, courseId, className }: CourseCodeProps) {
       ? "course-im201"
       : code === "DSA301" || code === "DSA"
       ? "course-dsa301"
+      : code === "PM101" || code.toLowerCase().includes("pm")
+      ? "course-pm101"
+      : code === "OOP201" || code.toLowerCase().includes("oop")
+      ? "course-oop201"
       : "course-net101");
 
   const colorKey = courseColors[resolvedCourseId] || "campus-blue";

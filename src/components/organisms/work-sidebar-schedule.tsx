@@ -13,9 +13,7 @@ import {
 import { CompactCalendar } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
-import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
-import { getPastelScheme } from "@/lib/course-pastels";
 
 interface WorkSidebarScheduleProps {
   className?: string;
@@ -24,7 +22,6 @@ interface WorkSidebarScheduleProps {
 export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
   const { items } = useAcademicStore();
   const { setTaskSheetOpen } = useUIStore();
-  const courseColors = useThemeStore((s) => s.courseColors);
 
   // Reference date: Saturday, October 24, 2026
   const referenceToday = new Date(2026, 9, 24);
@@ -59,9 +56,6 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
         items={items}
       />
 
-      {/* Subtle Divider */}
-      <div className="border-t border-slate-200/70" />
-
       {/* =========================================================
           BOTTOM RIGHT: DAILY TIMELINE (Selected Day Tasks)
       ========================================================= */}
@@ -81,7 +75,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
             className={cn(
               "rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-tight",
               selectedDayItems.length > 0
-                ? "bg-blue-50 text-[#1E3A8A] border border-blue-200/60"
+                ? "bg-blue-100 text-[#1E3A8A]"
                 : "bg-slate-100 text-slate-500"
             )}
           >
@@ -97,10 +91,74 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
               {selectedDayItems.map((item) => {
                 const isIM =
                   item.courseCode === "IM201" ||
-                  item.courseName.toLowerCase().includes("information");
-                const code = isIM ? "Info Mgmt" : item.courseCode === "DSA301" ? "DSA" : item.courseCode;
-                const colorKey = courseColors[item.courseId] || "campus-blue";
-                const pastel = getPastelScheme(colorKey);
+                  item.courseName.toLowerCase().includes("information") ||
+                  item.courseName.toLowerCase().includes("info");
+                const isDSA =
+                  item.courseCode === "DSA301" ||
+                  item.courseName.toLowerCase().includes("data structure") ||
+                  item.courseName.toLowerCase().includes("dsa");
+                const isPM =
+                  item.courseCode === "PM101" ||
+                  item.courseName.toLowerCase().includes("project management") ||
+                  item.courseName.toLowerCase().includes("project");
+                const isOOP =
+                  item.courseCode === "OOP201" ||
+                  item.courseName.toLowerCase().includes("object oriented") ||
+                  item.courseName.toLowerCase().includes("oop");
+
+                const code = isIM
+                  ? "Info Mgmt"
+                  : isDSA
+                  ? "DSA"
+                  : isPM
+                  ? "Proj Mgmt"
+                  : isOOP
+                  ? "OOP"
+                  : item.courseCode;
+
+                // Dynamic solid pastel theme:
+                // bg-green-50 for Info Mgmt, bg-blue-50 for NET101, bg-purple-50 for DSA,
+                // bg-orange-50 for Clay (Project Management), bg-slate-100/80 for Graphite (OOP)
+                const theme = isIM
+                  ? {
+                      cardBg: "bg-green-50 hover:bg-green-100/70",
+                      tagBg: "bg-green-100",
+                      tagText: "text-green-800",
+                      iconText: "text-green-600",
+                      nodeHex: "#22c55e",
+                    }
+                  : isDSA
+                  ? {
+                      cardBg: "bg-purple-50 hover:bg-purple-100/70",
+                      tagBg: "bg-purple-100",
+                      tagText: "text-purple-800",
+                      iconText: "text-purple-600",
+                      nodeHex: "#a855f7",
+                    }
+                  : isPM
+                  ? {
+                      cardBg: "bg-orange-50 hover:bg-orange-100/70",
+                      tagBg: "bg-orange-100",
+                      tagText: "text-orange-800",
+                      iconText: "text-orange-600",
+                      nodeHex: "#ea580c",
+                    }
+                  : isOOP
+                  ? {
+                      cardBg: "bg-slate-100/80 hover:bg-slate-200/70",
+                      tagBg: "bg-slate-200",
+                      tagText: "text-slate-800",
+                      iconText: "text-slate-600",
+                      nodeHex: "#64748b",
+                    }
+                  : {
+                      cardBg: "bg-blue-50 hover:bg-blue-100/70",
+                      tagBg: "bg-blue-100",
+                      tagText: "text-blue-800",
+                      iconText: "text-blue-600",
+                      nodeHex: "#3b82f6",
+                    };
+
                 const dueTimeStr = item.dueAt ? format(item.dueAt, "h:mm a") : "End of day";
 
                 return (
@@ -118,43 +176,40 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                     {/* Timeline Vertical Track & Node */}
                     <div className="flex flex-col items-center self-stretch shrink-0 pt-1.5">
                       <div
-                        style={{ backgroundColor: pastel.borderHex }}
+                        style={{ backgroundColor: theme.nodeHex }}
                         className="h-2 w-2 rounded-full border border-white ring-1.5 ring-slate-300/80 shrink-0"
                       />
                       <div className="w-px grow bg-slate-200/70 mt-1" />
                     </div>
 
-                    {/* Right: Pastel Task Card with Official Brand Logo */}
+                    {/* Right: Solid Pastel Task Card with Diffused Drop Shadow (No Outlines) */}
                     <Link
                       href={`/work/${item.id}`}
-                      style={{
-                        backgroundColor: pastel.cardBgHex,
-                        borderColor: pastel.borderHex,
-                      }}
-                      className="flex-1 rounded-xl border p-2.5 shadow-2xs hover:shadow-xs transition-all hover:scale-[1.01] block group/card min-w-0"
+                      className={cn(
+                        "flex-1 rounded-xl p-3 shadow-md shadow-slate-200/60 hover:shadow-lg transition-all hover:scale-[1.01] block group/card min-w-0 border-none",
+                        theme.cardBg
+                      )}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        {/* Course Pill with Custom Pastel SVG Folder Icon */}
+                        {/* Course Pill with Custom Solid Pastel SVG Folder Icon */}
                         <span
-                          style={{
-                            backgroundColor: `${pastel.cardBgHex}`,
-                            borderColor: `${pastel.borderHex}`,
-                            color: pastel.textHex,
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-2xs"
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-[10px] font-black uppercase tracking-wider border-none",
+                            theme.tagBg,
+                            theme.tagText
+                          )}
                         >
                           <SoftFolderIcon
-                            className="h-3 w-3 shrink-0"
-                            style={{ color: pastel.dotHex }}
+                            className={cn("h-3 w-3 shrink-0", theme.iconText)}
                           />
                           <span>{code}</span>
                         </span>
 
-                        {/* Substantially Increased Brand Integration Logo in Clean Micro-Container */}
+                        {/* Solid White Micro-Container Logo (No Gray Outline) */}
                         <SourceBrandBadge
                           source={item.source}
                           size="sm"
-                          className="w-7 h-7 rounded-md bg-white border border-slate-200/90 shadow-sm p-1 shrink-0"
+                          className="w-7 h-7 rounded-md bg-white shadow-2xs p-1 shrink-0 border-none"
                         />
                       </div>
 

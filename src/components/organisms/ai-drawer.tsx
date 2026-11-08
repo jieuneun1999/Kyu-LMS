@@ -9,11 +9,8 @@ import {
   SoftCloseIcon,
   SoftSendIcon,
   SoftFileTextIcon,
-  SoftBookIcon,
   SoftArrowRightIcon,
   SoftPinIcon,
-  SoftExternalLinkIcon,
-  SoftShieldAlertIcon,
 } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import { DEMO_STUDENT } from "@/lib/constants";
@@ -66,7 +63,7 @@ const SUGGESTED_QUERIES = [
 
 export function AIDrawer() {
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
-  const { courses, items } = useAcademicStore();
+  const { courses } = useAcademicStore();
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
@@ -95,14 +92,12 @@ export function AIDrawer() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [aiDrawerOpen, setAIDrawerOpen]);
 
-  if (!aiDrawerOpen) return null;
-
   const handleSendMessage = (textToSend: string) => {
     const query = textToSend.trim();
     if (!query) return;
 
     const userMessage: ChatMessage = {
-      id: `usr-${Date.now()}`,
+      id: `usr-${messages.length + 1}`,
       role: "user",
       content: query,
       contextTag: aiContext ? aiContext.title : undefined,
@@ -180,7 +175,7 @@ export function AIDrawer() {
           "• **Mon, Oct 26 · 5:00 PM:** Midterm Review Checklist (CS202 · Google Classroom)\n" +
           "• **Wed, Oct 28 · 11:59 PM:** Lab Exercise 4: OSPF Routing (NET101 · Microsoft Teams)\n" +
           "• **Fri, Oct 30 · 11:59 PM:** Relational Normalization 3 (IM201 · Google Classroom)\n\n" +
-          "Your current Personal Progress reflects 1 task In Progress and 2 To Do.";
+          "Your current Personal Progress reflects 3 tasks To Do.";
         replyActions = [
           {
             label: "Open My Work >",
@@ -237,6 +232,8 @@ export function AIDrawer() {
   const handleClearContext = () => {
     setAIContext(null);
   };
+
+  if (!aiDrawerOpen) return null;
 
   return (
     <div

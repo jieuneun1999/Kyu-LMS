@@ -61,19 +61,19 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
           <div className="flex items-center gap-2 text-xs">
             <span className="text-muted font-medium">Personal Progress:</span>
             <div className="inline-flex items-center rounded-full bg-[#F3F4F6] p-1 border border-slate-200/60">
-              {(["todo", "in_progress", "done"] as const).map((st) => (
+              {(["todo", "done"] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => handleStatusChange(st)}
                   className={cn(
-                    "rounded-full px-3 py-1 text-[11px] font-semibold capitalize transition-all cursor-pointer",
+                    "rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer",
                     item.personalProgress === st
                       ? "bg-white text-gray-900 shadow-sm font-bold"
                       : "text-gray-500 hover:text-gray-900"
                   )}
                 >
-                  {st.replace("_", " ")}
+                  {st === "todo" ? "To do" : "Done"}
                 </button>
               ))}
             </div>

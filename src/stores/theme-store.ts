@@ -6,6 +6,11 @@ export type ColorMode = "light" | "dark" | "system";
 export type AccentColor = "campus-blue" | "teal" | "violet" | "clay" | "graphite";
 export type WorkspaceFrame = "night" | "quiet" | "campus";
 export type ListDensity = "comfortable" | "compact";
+export type WorkspaceTheme =
+  | "milkglass-mint"
+  | "lilac-soda"
+  | "blueberry-sorbet"
+  | "midnight-sundae";
 
 export interface CourseColorConfig {
   id: string;
@@ -18,6 +23,7 @@ interface ThemeState {
   colorMode: ColorMode;
   accentColor: AccentColor;
   workspaceFrame: WorkspaceFrame;
+  workspaceTheme: WorkspaceTheme;
   density: ListDensity;
   courseColors: Record<string, AccentColor>;
   hasHydrated: boolean;
@@ -25,6 +31,7 @@ interface ThemeState {
   setColorMode: (mode: ColorMode) => void;
   setAccentColor: (accent: AccentColor) => void;
   setWorkspaceFrame: (frame: WorkspaceFrame) => void;
+  setWorkspaceTheme: (theme: WorkspaceTheme) => void;
   setDensity: (density: ListDensity) => void;
   setCourseColor: (courseId: string, color: AccentColor) => void;
   resetTheme: () => void;
@@ -35,10 +42,14 @@ const DEFAULT_COURSE_COLORS: Record<string, AccentColor> = {
   "course-net101": "campus-blue",
   "course-im201": "teal",
   "course-dsa301": "violet",
+  "course-pm101": "clay",
+  "course-oop201": "graphite",
   NET101: "campus-blue",
   IM201: "teal",
   DSA301: "violet",
   DSA: "violet",
+  PM101: "clay",
+  OOP201: "graphite",
 };
 
 function getStoredCourseColors(): Record<string, AccentColor> {
@@ -71,6 +82,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   colorMode: getStoredItem<ColorMode>("qcu-theme-mode", "light"),
   accentColor: getStoredItem<AccentColor>("qcu-accent-color", "campus-blue"),
   workspaceFrame: getStoredItem<WorkspaceFrame>("qcu-workspace-frame", "night"), // Default to 'night' as featured in the Soft Academic Baseline!
+  workspaceTheme: getStoredItem<WorkspaceTheme>("qcu-workspace-theme", "blueberry-sorbet"), // Default to Blueberry Sorbet!
   density: getStoredItem<ListDensity>("qcu-density", "comfortable"),
   courseColors: getStoredCourseColors(),
   hasHydrated: typeof window !== "undefined",
@@ -79,7 +91,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ colorMode });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-theme-mode", colorMode);
-      applyThemeToDOM(colorMode, get().accentColor, get().workspaceFrame, get().density);
+      applyThemeToDOM(colorMode, get().accentColor, get().workspaceFrame, get().density, get().workspaceTheme);
     }
   },
 
@@ -87,7 +99,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ accentColor });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-accent-color", accentColor);
-      applyThemeToDOM(get().colorMode, accentColor, get().workspaceFrame, get().density);
+      applyThemeToDOM(get().colorMode, accentColor, get().workspaceFrame, get().density, get().workspaceTheme);
     }
   },
 
@@ -95,7 +107,15 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ workspaceFrame });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-workspace-frame", workspaceFrame);
-      applyThemeToDOM(get().colorMode, get().accentColor, workspaceFrame, get().density);
+      applyThemeToDOM(get().colorMode, get().accentColor, workspaceFrame, get().density, get().workspaceTheme);
+    }
+  },
+
+  setWorkspaceTheme: (workspaceTheme) => {
+    set({ workspaceTheme });
+    if (typeof window !== "undefined") {
+      localStorage.setItem("qcu-workspace-theme", workspaceTheme);
+      applyThemeToDOM(get().colorMode, get().accentColor, get().workspaceFrame, get().density, workspaceTheme);
     }
   },
 
@@ -103,7 +123,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ density });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-density", density);
-      applyThemeToDOM(get().colorMode, get().accentColor, get().workspaceFrame, density);
+      applyThemeToDOM(get().colorMode, get().accentColor, get().workspaceFrame, density, get().workspaceTheme);
     }
   },
 
@@ -121,6 +141,12 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         updated["course-dsa301"] = color;
         updated["DSA301"] = color;
         updated["DSA"] = color;
+      } else if (courseId === "course-pm101" || courseId === "PM101") {
+        updated["course-pm101"] = color;
+        updated["PM101"] = color;
+      } else if (courseId === "course-oop201" || courseId === "OOP201") {
+        updated["course-oop201"] = color;
+        updated["OOP201"] = color;
       }
 
       if (typeof window !== "undefined") {
@@ -135,6 +161,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       colorMode: "light",
       accentColor: "campus-blue",
       workspaceFrame: "night",
+      workspaceTheme: "blueberry-sorbet",
       density: "comfortable",
       courseColors: DEFAULT_COURSE_COLORS,
     });
@@ -142,9 +169,10 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       localStorage.removeItem("qcu-theme-mode");
       localStorage.removeItem("qcu-accent-color");
       localStorage.removeItem("qcu-workspace-frame");
+      localStorage.removeItem("qcu-workspace-theme");
       localStorage.removeItem("qcu-density");
       localStorage.removeItem("qcu-course-colors");
-      applyThemeToDOM("light", "campus-blue", "night", "comfortable");
+      applyThemeToDOM("light", "campus-blue", "night", "comfortable", "blueberry-sorbet");
     }
   },
 
@@ -153,6 +181,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const savedMode = (localStorage.getItem("qcu-theme-mode") as ColorMode) || "light";
     const savedAccent = (localStorage.getItem("qcu-accent-color") as AccentColor) || "campus-blue";
     const savedFrame = (localStorage.getItem("qcu-workspace-frame") as WorkspaceFrame) || "night";
+    const savedTheme = (localStorage.getItem("qcu-workspace-theme") as WorkspaceTheme) || "blueberry-sorbet";
     const savedDensity = (localStorage.getItem("qcu-density") as ListDensity) || "comfortable";
     
     let savedCourseColors = DEFAULT_COURSE_COLORS;
@@ -169,23 +198,26 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       colorMode: savedMode,
       accentColor: savedAccent,
       workspaceFrame: savedFrame,
+      workspaceTheme: savedTheme,
       density: savedDensity,
       courseColors: savedCourseColors,
       hasHydrated: true,
     });
 
-    applyThemeToDOM(savedMode, savedAccent, savedFrame, savedDensity);
+    applyThemeToDOM(savedMode, savedAccent, savedFrame, savedDensity, savedTheme);
   },
 }));
 
-function applyThemeToDOM(
+export function applyThemeToDOM(
   mode: ColorMode,
   accent: AccentColor,
   frame: WorkspaceFrame,
-  density: ListDensity
+  density: ListDensity,
+  theme: WorkspaceTheme = "blueberry-sorbet"
 ) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  const body = document.body;
 
   // Resolve mode if 'system'
   let resolvedMode = mode;
@@ -197,10 +229,21 @@ function applyThemeToDOM(
   root.setAttribute("data-accent", accent);
   root.setAttribute("data-frame", frame);
   root.setAttribute("data-density", density);
+  root.setAttribute("data-workspace-theme", theme);
+
+  if (body) {
+    body.setAttribute("data-theme", resolvedMode);
+    body.setAttribute("data-accent", accent);
+    body.setAttribute("data-frame", frame);
+    body.setAttribute("data-density", density);
+    body.setAttribute("data-workspace-theme", theme);
+  }
 
   if (resolvedMode === "dark") {
     root.classList.add("dark");
+    if (body) body.classList.add("dark");
   } else {
     root.classList.remove("dark");
+    if (body) body.classList.remove("dark");
   }
 }

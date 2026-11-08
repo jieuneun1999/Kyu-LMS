@@ -72,9 +72,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   ];
 
   const handleCycleStatus = (itemId: string, current: string) => {
-    const next: Record<string, "todo" | "in_progress" | "done"> = {
-      todo: "in_progress",
-      in_progress: "done",
+    const next: Record<string, "todo" | "done"> = {
+      todo: "done",
       done: "todo",
     };
     updatePersonalProgress(itemId, next[current] || "todo");
@@ -292,7 +291,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                               ? "border-emerald-500 bg-emerald-500 text-white"
                               : "border-slate-300 hover:border-slate-500"
                           )}
-                          title="Click to cycle personal progress: To do -> In progress -> Done"
+                          title="Click to toggle personal progress: To do <-> Done"
                         >
                           {item.personalProgress === "done" && <SoftCheckIcon className="h-2.5 w-2.5 text-white" />}
                         </button>
@@ -311,16 +310,29 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
                       <div className="flex items-center gap-2 self-start sm:self-auto">
                         <span className="rounded-full bg-slate-100 border border-slate-200/60 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                          Personal ·{" "}
-                          {item.personalProgress === "todo"
-                            ? "To do"
-                            : item.personalProgress === "in_progress"
-                            ? "In progress"
-                            : "Done"}
+                          Personal · {item.personalProgress === "done" ? "Done" : "To do"}
                         </span>
-                        <span className="rounded-full bg-slate-100 border border-slate-200/60 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
-                          Official · Unknown
-                        </span>
+                        {course.code === "IM201" || item.id === "demo-im-201" ? (
+                          <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-bold text-green-800">
+                            Official · Turned in
+                          </span>
+                        ) : course.code === "DSA301" || item.id === "demo-dsa-301" ? (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                            Official · Needs attention
+                          </span>
+                        ) : course.code === "PM101" || item.id === "demo-pm-101" ? (
+                          <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">
+                            Official · Not confirmed
+                          </span>
+                        ) : course.code === "OOP201" || item.id === "demo-oop-201" ? (
+                          <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">
+                            Official · Submit in Classroom
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                            Official · Not submitted
+                          </span>
+                        )}
                       </div>
                     </div>
                   ))}

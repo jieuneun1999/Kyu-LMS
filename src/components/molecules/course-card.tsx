@@ -30,8 +30,20 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
   const isNet = course.code === "NET101";
   const isIM = course.code === "IM201" || course.name.toLowerCase().includes("information management");
   const isDSA = course.code === "DSA301" || course.code === "DSA";
+  const isPM = course.code === "PM101" || course.name.toLowerCase().includes("project management");
+  const isOOP = course.code === "OOP201" || course.name.toLowerCase().includes("object oriented");
 
-  const defaultColorKey = isNet ? "campus-blue" : isIM ? "teal" : isDSA ? "violet" : "campus-blue";
+  const defaultColorKey = isNet
+    ? "campus-blue"
+    : isIM
+    ? "teal"
+    : isDSA
+    ? "violet"
+    : isPM
+    ? "clay"
+    : isOOP
+    ? "graphite"
+    : "campus-blue";
   const colorKey = courseColors[course.id] || defaultColorKey;
   const pastel = getPastelScheme(colorKey);
 
@@ -47,6 +59,10 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
       case "DSA301":
       case "DSA":
         return { dueText: "1 open · Due Fri, Oct 30", updatesText: "1 new" };
+      case "PM101":
+        return { dueText: "1 open · Due Thu, Oct 29", updatesText: "1 new" };
+      case "OOP201":
+        return { dueText: "1 open · Due Sat, Oct 31", updatesText: "1 new" };
       default:
         return { dueText: `${course.upcomingCount || 1} open requirement`, updatesText: "1 new" };
     }
@@ -58,6 +74,10 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
     ? "Information Management"
     : isDSA
     ? "DSA"
+    : isPM
+    ? "Project Management"
+    : isOOP
+    ? "OOP"
     : course.code;
 
   const secondaryTitle = isNet
@@ -66,6 +86,10 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
     ? "Databases"
     : isDSA
     ? "Data Structures and Algorithms"
+    : isPM
+    ? "Software PM"
+    : isOOP
+    ? "Object Oriented Programming"
     : course.name;
 
   return (

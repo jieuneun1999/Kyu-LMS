@@ -44,6 +44,7 @@ export default function RootLayout({
                 var accent = localStorage.getItem('qcu-accent-color') || 'campus-blue';
                 var frame = localStorage.getItem('qcu-workspace-frame') || 'night';
                 var density = localStorage.getItem('qcu-density') || 'comfortable';
+                var theme = localStorage.getItem('qcu-workspace-theme') || 'blueberry-sorbet';
                 var root = document.documentElement;
                 var resolvedMode = mode;
                 if (mode === 'system') {
@@ -53,6 +54,7 @@ export default function RootLayout({
                 root.setAttribute('data-accent', accent);
                 root.setAttribute('data-frame', frame);
                 root.setAttribute('data-density', density);
+                root.setAttribute('data-workspace-theme', theme);
                 if (resolvedMode === 'dark') {
                   root.classList.add('dark');
                 } else {

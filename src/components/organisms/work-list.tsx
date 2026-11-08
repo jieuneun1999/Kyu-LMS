@@ -5,7 +5,6 @@ import { useState } from "react";
 import {
   SoftCheckCircleIcon,
   SoftCircleIcon,
-  SoftSpinnerIcon,
   SoftAlertCircleIcon,
   SoftPlusIcon,
   CourseCode,
@@ -16,9 +15,67 @@ import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
-import type { ItemSource, PersonalProgress } from "@/features/academic-items/types";
+import type { AcademicItem, ItemSource, PersonalProgress } from "@/features/academic-items/types";
 import { format, formatDistanceToNow } from "date-fns";
 import { getPastelScheme } from "@/lib/course-pastels";
+
+function renderOfficialStatus(item: AcademicItem) {
+  if (item.source === "personal") {
+    return (
+      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-medium text-slate-500 shrink-0">
+        Personal
+      </span>
+    );
+  }
+
+  // 1. IM201: State 05 (Verified submission / Turned in) -> Solid green pill
+  if (item.id === "demo-im-201" || item.courseCode === "IM201") {
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-800 shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+        Turned in
+      </span>
+    );
+  }
+
+  // 2. DSA301: State 06 (Attached, not turned in) -> Solid amber pill (Needs attention)
+  if (item.id === "demo-dsa-301" || item.courseCode === "DSA301") {
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+        Needs attention
+      </span>
+    );
+  }
+
+  // 3. PM101: State 07 (Couldn't confirm) -> Solid clay/orange pill (Not confirmed)
+  if (item.id === "demo-pm-101" || item.courseCode === "PM101") {
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-orange-100 px-2.5 py-0.5 text-[10px] font-bold text-orange-800 shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
+        Not confirmed
+      </span>
+    );
+  }
+
+  // 4. OOP201: State 08 (Not eligible / Submit in Classroom) -> Solid graphite/slate pill
+  if (item.id === "demo-oop-201" || item.courseCode === "OOP201") {
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-600" />
+        Submit in Classroom
+      </span>
+    );
+  }
+
+  // 5. NET101 (and default): Normal/Default state -> Soft gray/blue pill (Not submitted)
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 shrink-0">
+      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+      Not submitted
+    </span>
+  );
+}
 
 export function WorkList() {
   const { items, courses, filters, setFilter, updatePersonalProgress } = useAcademicStore();
@@ -29,13 +86,11 @@ export function WorkList() {
 
   const totalCount = items.length;
   const todoCount = items.filter((i) => i.personalProgress === "todo").length;
-  const inProgressCount = items.filter((i) => i.personalProgress === "in_progress").length;
   const doneCount = items.filter((i) => i.personalProgress === "done").length;
 
   const filteredItems = items.filter((item) => {
     // Top filter pills
     if (activeFilterPill === "todo" && item.personalProgress !== "todo") return false;
-    if (activeFilterPill === "in_progress" && item.personalProgress !== "in_progress") return false;
     if (activeFilterPill === "done" && item.personalProgress !== "done") return false;
 
     // Dropdown filters
@@ -45,17 +100,11 @@ export function WorkList() {
     return true;
   });
 
-  const getCourseDotColor = (courseId: string) => {
-    const color = courseColors[courseId] || "campus-blue";
-    return getPastelScheme(color).dotClass;
-  };
-
   const handleCycleStatus = (e: React.MouseEvent, itemId: string, current: PersonalProgress) => {
     e.preventDefault();
     e.stopPropagation();
     const next: Record<PersonalProgress, PersonalProgress> = {
-      todo: "in_progress",
-      in_progress: "done",
+      todo: "done",
       done: "todo",
     };
     updatePersonalProgress(itemId, next[current]);
@@ -134,19 +183,6 @@ export function WorkList() {
 
           <button
             type="button"
-            onClick={() => setActiveFilterPill("in_progress")}
-            className={cn(
-              "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
-              activeFilterPill === "in_progress"
-                ? "bg-white text-gray-900 shadow-sm font-bold"
-                : "text-gray-500 hover:text-gray-900"
-            )}
-          >
-            In progress {inProgressCount}
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveFilterPill("done")}
             className={cn(
               "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
@@ -183,18 +219,16 @@ export function WorkList() {
       <div className="rounded-2xl border border-slate-200/70 bg-white overflow-hidden shadow-2xs">
         {/* Table Header */}
         <div className="grid grid-cols-12 gap-3 border-b border-slate-200/70 bg-[#F9FAFB] px-4 py-2.5 text-[11px] font-bold text-slate-500 tracking-wider">
-          <div className="col-span-5 md:col-span-4 2xl:col-span-4">Item · Due this week</div>
-          <div className="hidden sm:block col-span-3 2xl:col-span-2">Source</div>
-          <div className="col-span-4 sm:col-span-2 2xl:col-span-2">Due</div>
-          <div className="col-span-3 sm:col-span-3 2xl:col-span-2 min-w-[100px]">Personal</div>
-          <div className="col-span-2 hidden 2xl:block text-right">Official</div>
+          <div className="col-span-4 md:col-span-4 2xl:col-span-4">Item · Due this week</div>
+          <div className="hidden sm:block sm:col-span-2 2xl:col-span-2">Source</div>
+          <div className="col-span-3 sm:col-span-2 2xl:col-span-2">Due</div>
+          <div className="col-span-2 sm:col-span-2 2xl:col-span-2 min-w-[70px]">Personal</div>
+          <div className="col-span-3 sm:col-span-2 2xl:col-span-2 text-right">Official</div>
         </div>
 
         {/* Table Rows Container Constrained to 6 rows with seamless custom scrollbar */}
         <div className="divide-y divide-slate-100 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full">
           {filteredItems.map((item) => {
-            const isIM = item.courseCode === "IM201";
-
             return (
               <Link
                 key={item.id}
@@ -209,13 +243,9 @@ export function WorkList() {
                     className="shrink-0 p-1 text-slate-400 hover:text-slate-700 focus:outline-hidden cursor-pointer"
                     title="Toggle Personal Status"
                   >
-                    {item.personalProgress === "done" && (
+                    {item.personalProgress === "done" ? (
                       <SoftCheckCircleIcon className="h-4 w-4 text-emerald-600" />
-                    )}
-                    {item.personalProgress === "in_progress" && (
-                      <SoftSpinnerIcon className="h-4 w-4 text-[#265dad]" />
-                    )}
-                    {item.personalProgress === "todo" && (
+                    ) : (
                       <SoftCircleIcon className="h-4 w-4 text-slate-300" />
                     )}
                   </button>
@@ -262,40 +292,22 @@ export function WorkList() {
                   </p>
                 </div>
 
-                {/* Column 4: Personal Status (Protected with whitespace-nowrap and generous min-width) */}
-                <div className="col-span-3 sm:col-span-3 2xl:col-span-2 min-w-[100px] flex items-center">
-                  {item.personalProgress === "done" && (
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 shrink-0">
+                {/* Column 4: Personal Status */}
+                <div className="col-span-2 sm:col-span-2 2xl:col-span-2 min-w-[70px] flex items-center">
+                  {item.personalProgress === "done" ? (
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-800 shrink-0">
                       Done
                     </span>
-                  )}
-                  {item.personalProgress === "in_progress" && (
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-blue-50 border border-blue-200/60 px-2.5 py-0.5 text-[10px] font-bold text-[#1E3A8A] shrink-0">
-                      In progress
-                    </span>
-                  )}
-                  {item.personalProgress === "todo" && (
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 border border-slate-200/60 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 shrink-0">
+                  ) : (
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 shrink-0">
                       To do
                     </span>
                   )}
                 </div>
 
-                {/* Column 5: Official Status (Separated clearly) */}
-                <div className="col-span-2 hidden 2xl:block text-right min-w-0">
-                  {item.source === "personal" ? (
-                    <>
-                      <p className="font-semibold text-muted text-[11px]">Personal</p>
-                      <p className="text-[10px] text-faint font-medium">Local only</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="font-bold text-slate-600 text-xs">Unknown</p>
-                      <p className="text-[10px] text-faint font-medium">
-                        {isIM ? "Add-on test" : "In Teams"}
-                      </p>
-                    </>
-                  )}
+                {/* Column 5: Official Status (Solid-color status pill) */}
+                <div className="col-span-3 sm:col-span-2 2xl:col-span-2 flex items-center justify-end min-w-0">
+                  {renderOfficialStatus(item)}
                 </div>
               </Link>
             );
@@ -331,14 +343,16 @@ export function WorkList() {
           </button>
         </div>
 
-        {/* Card 2: Personal ≠ Official Notice */}
-        <div className="flex items-start gap-3.5 rounded-2xl border border-amber-200/80 bg-[#FFFBEB] p-5 text-xs shadow-2xs">
-          <SoftAlertCircleIcon className="mt-0.5 h-4.5 w-4.5 text-amber-700 shrink-0" />
+        {/* Card 2: Personal ≠ Official Notice (Solid Amber Wash, Borderless) */}
+        <div className="flex items-start gap-3.5 rounded-2xl bg-amber-50 p-5 text-xs shadow-2xs">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 mt-0.5">
+            <SoftAlertCircleIcon className="h-4.5 w-4.5" />
+          </div>
           <div className="space-y-1 min-w-0">
             <h4 className="font-bold text-amber-900 text-sm tracking-tight">
               Personal ≠ Official
             </h4>
-            <p className="text-xs text-amber-800 leading-relaxed">
+            <p className="text-xs text-amber-800 leading-relaxed font-normal">
               Marking Done here never submits. Official status comes only from Google Classroom or Microsoft Teams.
             </p>
           </div>

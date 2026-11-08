@@ -1,15 +1,40 @@
 @import "tailwindcss";
 
 @theme {
+  --color-ground: var(--ground);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-subtle: var(--surface-subtle);
   --color-hairline: var(--hairline);
   --color-hairline-subtle: var(--hairline-subtle);
 
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-link: var(--link);
+  --color-hero: var(--today-hero);
+  --color-today-hero: var(--today-hero);
+  --color-sidebar: var(--sidebar);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-textPrimary: var(--text-primary);
+  --color-textSecondary: var(--text-secondary);
+  --color-textTertiary: var(--text-tertiary);
+
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
+
+  /* Course Pastels */
+  --color-course-baby-blue-bg: var(--course-baby-blue-bg);
+  --color-course-baby-blue-text: var(--course-baby-blue-text);
+  --color-course-orchid-bg: var(--course-orchid-bg);
+  --color-course-orchid-text: var(--course-orchid-text);
+  --color-course-salmon-bg: var(--course-salmon-bg);
+  --color-course-salmon-text: var(--course-salmon-text);
+  --color-course-mint-bg: var(--course-mint-bg);
+  --color-course-mint-text: var(--course-mint-text);
 
   /* Dynamic active accent */
   --color-accent-primary: var(--accent-primary);
@@ -67,49 +92,68 @@
   --radius-xl: 16px;
 
   /* Central Theme Palette tokens */
-  --color-sidebar-dark: #16141e;
-  --color-dashboard-bg: #F9FAFB;
+  --color-sidebar-dark: #121729;
+  --color-dashboard-bg: var(--canvas);
   --color-calendar-container: #F3F4F6;
-
-  /* Course Pastels */
-  --color-net101-bg: #EFF6FF;
-  --color-net101-text: #1E3A8A;
-  --color-infomgmt-bg: #ECFDF5;
-  --color-infomgmt-text: #064E3B;
-  --color-dsa-bg: #FAF5FF;
-  --color-dsa-text: #581C87;
 }
 
 /* =========================================================
-   LIGHT THEME (Default)
+   LIGHT THEME (Default: Blueberry Sorbet)
+   From "PROMPT FOR MAE" Specification
 ========================================================= */
 :root {
-  --canvas: #F9FAFB;
+  --ground: #DCE2EC;
+  --canvas: #F2F5FA;
   --surface: #FFFFFF;
-  --surface-subtle: #F9FAFB;
-  --hairline: #E5E7EB;
-  --hairline-subtle: #F3F4F6;
-  --ink: #111827;
-  --muted: #6B7280;
-  --faint: #9CA3AF;
+  --sidebar: #121729;
+  --text-primary: #141B2E;
+  --text-secondary: #465069;
+  --text-tertiary: #57617A;
+  --primary: #3F5585;
+  --link: #345BAD;
+  --border: #DFE5EF;
+  --today-hero: #415788;
+  --hero: #415788;
 
-  /* Default accent: Signature Campus Blue (#265dad) */
-  --accent-primary: #265dad;
-  --accent-hover: #1e4a8a;
-  --accent-subtle: #EFF6FF;
-  --accent-subtle-border: #BFDBFE;
-  --accent-text: #1E3A8A;
+  /* Typography aliases */
+  --textPrimary: var(--text-primary);
+  --textSecondary: var(--text-secondary);
+  --textTertiary: var(--text-tertiary);
 
-  /* Default frame: Night (signature look #16141e) */
-  --sidebar-bg: #16141e;
-  --sidebar-border: #1F2937;
-  --sidebar-text: #F9FAFB;
-  --sidebar-muted: #9CA3AF;
-  --sidebar-active-bg: #265dad;
+  /* Aliases for UI components */
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --faint: var(--text-tertiary);
+  --hairline: var(--border);
+  --hairline-subtle: #E8EDF5;
+  --surface-subtle: #F2F5FA;
+
+  /* Sidebar frame defaults (Night mode palette matching spec) */
+  --sidebar-bg: var(--sidebar);
+  --sidebar-border: #1E2538;
+  --sidebar-text: #F2F5FA;
+  --sidebar-muted: #8E99B3;
+  --sidebar-active-bg: var(--primary);
   --sidebar-active-text: #FFFFFF;
-  --sidebar-card-bg: #1F2937;
-  --sidebar-card-border: #374151;
-  --sidebar-btn: #265dad;
+  --sidebar-card-bg: #1B2238;
+  --sidebar-card-border: #2A3554;
+  --sidebar-btn: var(--primary);
+
+  --accent-primary: var(--primary);
+  --accent-hover: #334670;
+  --accent-subtle: #EDF2FA;
+  --accent-subtle-border: var(--border);
+  --accent-text: var(--primary);
+
+  /* Blueberry Sorbet Course Pastels (Light Mode) */
+  --course-baby-blue-bg: #C8DDF8;
+  --course-baby-blue-text: #3B4065;
+  --course-orchid-bg: #E5CDEE;
+  --course-orchid-text: #534150;
+  --course-salmon-bg: #FBD3C2;
+  --course-salmon-text: #66453A;
+  --course-mint-bg: #CBEBDF;
+  --course-mint-text: #395A4E;
 
   /* Density defaults */
   --density-row-py: 0.75rem;
@@ -117,22 +161,219 @@
 }
 
 /* =========================================================
-   DARK THEME
+   DARK THEME (Blueberry Sorbet Dark)
+   From "PROMPT FOR MAE" Specification
 ========================================================= */
 [data-theme="dark"],
-.dark {
-  --canvas: #0B0F17;
-  --surface: #111827;
-  --surface-subtle: #162032;
-  --hairline: #1F293D;
-  --hairline-subtle: #172033;
-  --ink: #F8FAFC;
-  --muted: #94A3B8;
-  --faint: #64748B;
+.dark,
+html.dark,
+body.dark,
+html[data-theme="dark"],
+body[data-theme="dark"] {
+  --ground: #070A14;
+  --canvas: #0E1210;
+  --surface: #161829;
+  --sidebar: #04060C;
+  --text-primary: #E7EBF5;
+  --text-secondary: #AEB6C8;
+  --text-tertiary: #9098AF;
+  --border: #2B2D40;
+  --primary: #9EB0F7;
+  --primary-text: #0E1430;
+  --link: #9EB0F7;
+  --today-hero: #415788;
+  --hero: #415788;
 
-  --accent-subtle: #172554;
-  --accent-subtle-border: #1E3A8A;
-  --accent-text: #93C5FD;
+  /* Typography aliases */
+  --textPrimary: var(--text-primary);
+  --textSecondary: var(--text-secondary);
+  --textTertiary: var(--text-tertiary);
+
+  /* Aliases for UI components */
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --faint: var(--text-tertiary);
+  --hairline: var(--border);
+  --hairline-subtle: #1D2033;
+  --surface-subtle: #1C2033;
+
+  --sidebar-bg: var(--sidebar);
+  --sidebar-border: #131726;
+  --sidebar-text: #E7EBF5;
+  --sidebar-muted: #6C748C;
+  --sidebar-active-bg: var(--primary);
+  --sidebar-active-text: #0E1430;
+  --sidebar-card-bg: #0D101C;
+  --sidebar-card-border: #1C2237;
+  --sidebar-btn: var(--primary);
+
+  --accent-primary: var(--primary);
+  --accent-hover: #BAC6F9;
+  --accent-subtle: #1C233B;
+  --accent-subtle-border: var(--border);
+  --accent-text: var(--primary);
+
+  /* Course Pastels (Dark Mode)
+     CRITICAL CONTRAST RULE: Course fills stay vivid; text on them is near-black #04060C. Never light text. */
+  --course-baby-blue-bg: #8088F2;
+  --course-baby-blue-text: #04060C;
+  --course-orchid-bg: #C79BDD;
+  --course-orchid-text: #04060C;
+  --course-salmon-bg: #F4A68A;
+  --course-salmon-text: #04060C;
+  --course-mint-bg: #84D2B6;
+  --course-mint-text: #04060C;
+}
+
+/* =========================================================
+   WORKSPACE THEMES (Design System Specifications)
+========================================================= */
+
+/* Milkglass Mint */
+[data-workspace-theme="milkglass-mint"]:not(.dark):not([data-theme="dark"]) {
+  --ground: #DCE5E2;
+  --canvas: #F2F7F5;
+  --surface: #FFFFFF;
+  --sidebar: #10201C;
+  --text-primary: #12221E;
+  --text-secondary: #44564F;
+  --text-tertiary: #556760;
+  --primary: #2A7564;
+  --link: #25705F;
+  --border: #DDE8E4;
+  --today-hero: #2A7564;
+
+  --course-baby-blue-bg: #C9E3F7;
+  --course-baby-blue-text: #3D5365;
+  --course-orchid-bg: #E2D8F6;
+  --course-orchid-text: #504665;
+  --course-salmon-bg: #FBD3C2;
+  --course-salmon-text: #66453A;
+  --course-mint-bg: #D2EBDC;
+  --course-mint-text: #3D5A4B;
+}
+
+[data-workspace-theme="milkglass-mint"].dark,
+[data-workspace-theme="milkglass-mint"][data-theme="dark"] {
+  --ground: #071110;
+  --canvas: #0D1817;
+  --surface: #152321;
+  --sidebar: #040A09;
+  --text-primary: #E3F1EC;
+  --text-secondary: #A9C2BA;
+  --text-tertiary: #8CA69E;
+  --border: #22352F;
+  --primary: #7FD6BC;
+  --primary-text: #0B1A16;
+  --link: #7FD6BC;
+  --today-hero: #2A7262;
+
+  --course-baby-blue-bg: #8EC3EC;
+  --course-baby-blue-text: #040A0A;
+  --course-orchid-bg: #B9A3EC;
+  --course-orchid-text: #040A0A;
+  --course-salmon-bg: #F4A68A;
+  --course-salmon-text: #040A0A;
+  --course-mint-bg: #8ED3AE;
+  --course-mint-text: #040A0A;
+}
+
+/* Lilac Soda */
+[data-workspace-theme="lilac-soda"]:not(.dark):not([data-theme="dark"]) {
+  --ground: #E3DFEC;
+  --canvas: #F6F4FA;
+  --surface: #FFFFFF;
+  --sidebar: #1A1428;
+  --text-primary: #1E1830;
+  --text-secondary: #504866;
+  --text-tertiary: #625A78;
+  --primary: #6B57A8;
+  --link: #6450A0;
+  --border: #E6E1F0;
+  --today-hero: #6B57A8;
+
+  --course-baby-blue-bg: #CBDDF5;
+  --course-baby-blue-text: #3E4E64;
+  --course-orchid-bg: #DCCBF6;
+  --course-orchid-text: #4D4164;
+  --course-salmon-bg: #F6CFE2;
+  --course-salmon-text: #644454;
+  --course-mint-bg: #CBEBDD;
+  --course-mint-text: #3A5B4C;
+}
+
+[data-workspace-theme="lilac-soda"].dark,
+[data-workspace-theme="lilac-soda"][data-theme="dark"] {
+  --ground: #0C0A12;
+  --canvas: #141119;
+  --surface: #1D1924;
+  --sidebar: #060509;
+  --text-primary: #EEE9F6;
+  --text-secondary: #BAB1CB;
+  --text-tertiary: #9C93AE;
+  --border: #2E2838;
+  --primary: #C2AEF5;
+  --primary-text: #17112A;
+  --link: #C2AEF5;
+  --today-hero: #6650A8;
+
+  --course-baby-blue-bg: #94BBEE;
+  --course-baby-blue-text: #07060B;
+  --course-orchid-bg: #B79CEE;
+  --course-orchid-text: #07060B;
+  --course-salmon-bg: #F0A3C8;
+  --course-salmon-text: #07060B;
+  --course-mint-bg: #86D4B2;
+  --course-mint-text: #07060B;
+}
+
+/* Midnight Sundae */
+[data-workspace-theme="midnight-sundae"]:not(.dark):not([data-theme="dark"]) {
+  --ground: #DEE0EA;
+  --canvas: #F4F4F9;
+  --surface: #FFFFFF;
+  --sidebar: #14142A;
+  --text-primary: #161629;
+  --text-secondary: #494A63;
+  --text-tertiary: #5B5C76;
+  --primary: #4B4FC4;
+  --link: #4549BC;
+  --border: #E2E2EE;
+  --today-hero: #4B4FC4;
+
+  --course-baby-blue-bg: #C9E9FA;
+  --course-baby-blue-text: #3C5768;
+  --course-orchid-bg: #E8D5FA;
+  --course-orchid-text: #504567;
+  --course-salmon-bg: #FDE2C3;
+  --course-salmon-text: #695036;
+  --course-mint-bg: #E1F7D5;
+  --course-mint-text: #4A613E;
+}
+
+[data-workspace-theme="midnight-sundae"].dark,
+[data-workspace-theme="midnight-sundae"][data-theme="dark"] {
+  --ground: #08080F;
+  --canvas: #0F1019;
+  --surface: #181926;
+  --sidebar: #05050A;
+  --text-primary: #ECECF6;
+  --text-secondary: #B3B4C9;
+  --text-tertiary: #9596AE;
+  --border: #2A2B3D;
+  --primary: #A9A8FF;
+  --primary-text: #121230;
+  --link: #A9A8FF;
+  --today-hero: #B9A0F0;
+
+  --course-baby-blue-bg: #8CCBF2;
+  --course-baby-blue-text: #050509;
+  --course-orchid-bg: #B9A0F0;
+  --course-orchid-text: #050509;
+  --course-salmon-bg: #F5B97E;
+  --course-salmon-text: #050509;
+  --course-mint-bg: #A9DC8E;
+  --course-mint-text: #050509;
 }
 
 /* =========================================================
@@ -233,14 +474,84 @@
   --density-card-p: 1.25rem;
 }
 
-/* Base resets */
+/* Base resets & Hardware-Accelerated Transitions */
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Universal hardware-accelerated color transition for seamless theme toggling */
+  html,
   body {
     background-color: var(--canvas);
     color: var(--ink);
     font-family: var(--font-geist-sans), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+  }
+
+  /* Foundational layout and structural elements crossfade without overriding transform */
+  header,
+  nav,
+  main,
+  aside,
+  section,
+  article,
+  div,
+  p,
+  span,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  ul,
+  li,
+  table,
+  tr,
+  td,
+  th,
+  button,
+  input,
+  textarea,
+  select {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+  }
+
+  /* SVG elements & graphics fluidity: fills and strokes fade smoothly over 300ms */
+  svg,
+  svg *,
+  path,
+  circle,
+  rect,
+  line,
+  polyline,
+  polygon,
+  text {
+    transition-property: fill, stroke, color, background-color, border-color;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+  }
+
+  /* Respect prefers-reduced-motion for accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after,
+    html,
+    body,
+    svg,
+    svg * {
+      transition-duration: 0ms !important;
+    }
   }
 }
 

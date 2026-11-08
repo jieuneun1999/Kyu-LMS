@@ -1,96 +1,86 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { PageContainer } from "@/components/layouts/page-container";
+import { ThisWeekSummaryCard } from "@/components/organisms/this-week-summary-card";
 import { NextUpSection } from "@/components/organisms/next-up-section";
 import { ThisWeekSection } from "@/components/organisms/this-week-section";
 import { LatestUpdates } from "@/components/organisms/latest-updates";
 import { useAcademicStore } from "@/stores/academic-store";
-import { DEMO_STUDENT_FIRST_NAME, DEMO_STUDENT_NAME } from "@/lib/constants";
 
 export default function HomePage() {
   const { items, events } = useAcademicStore();
 
-  const [greeting, setGreeting] = useState("Good afternoon");
-
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) {
-      setGreeting("Good morning");
-    } else if (hour >= 12 && hour < 18) {
-      setGreeting("Good afternoon");
-    } else {
-      setGreeting("Good evening");
-    }
-  }, []);
-
-  const firstName = DEMO_STUDENT_FIRST_NAME || DEMO_STUDENT_NAME.split(" ")[0];
-
-  const dueCount = items.filter((i) => i.personalProgress === "todo").length;
-  const inProgressCount = items.filter((i) => i.personalProgress === "in_progress").length;
-  const doneCount = items.filter((i) => i.personalProgress === "done").length;
-  const totalTasks = dueCount + inProgressCount + doneCount || 1;
-
-  const duePercent = Math.max(10, Math.round((dueCount / totalTasks) * 100));
-  const inProgressPercent = Math.max(10, Math.round((inProgressCount / totalTasks) * 100));
-  const donePercent = doneCount > 0 ? Math.round((doneCount / totalTasks) * 100) : 0;
-
   return (
-    <PageContainer className="space-y-8">
-      {/* Top Header Row: Date & Greeting (Left) + "This week" Progress Summary Block (Right) */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pt-1">
-        {/* Left: Date & Greeting */}
-        <div>
-          <p className="text-xs font-semibold text-muted tracking-tight">
-            Saturday, October 24, 2026
-          </p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-ink md:text-3xl">
-            {greeting}, {firstName}.
-          </h1>
-        </div>
+    <PageContainer className="space-y-8 pb-12">
+      {/* ============================================================== */}
+      {/* SECTION 1: HERO & STATS (2 COLUMNS)                            */}
+      {/* ============================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left Container: Hero Banner ("Good evening, Alex") consuming bg-hero (#415788) */}
+        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-white p-6 sm:p-8 shadow-2xl shadow-blue-950/20 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
+          {/* Subtle Dotted Background Pattern */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-35"
+            style={{
+              backgroundImage:
+                "radial-gradient(rgba(255, 255, 255, 0.4) 1.5px, transparent 1.5px)",
+              backgroundSize: "16px 16px",
+            }}
+            aria-hidden="true"
+          />
 
-        {/* Right: "This week" Summary Block with Segmented Progress Bar */}
-        <div className="flex flex-col justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs sm:w-80">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-gray-900 tracking-tight">This week</span>
-            <span className="text-[11px] font-medium text-gray-500">
-              {dueCount} due · {inProgressCount} in progress · {doneCount} done
+          {/* Header Meta Badges: SAT OCT on left, 0 due today on right */}
+          <div className="relative z-10 flex items-center justify-between gap-2.5">
+            <span className="rounded-md bg-white/20 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-white">
+              SAT OCT
+            </span>
+            <span className="rounded-full bg-white/20 px-3.5 py-1 text-xs font-semibold text-white">
+              0 due today
             </span>
           </div>
 
-          {/* Segmented Horizontal Progress Bar with Distinct Colors matching PDF Baseline */}
-          <div className="flex h-2 w-full items-center gap-1 rounded-full bg-gray-100 overflow-hidden">
-            {/* Due Segment (Campus Blue #265dad) */}
-            <div
-              className="h-full rounded-l-full bg-[#265dad] transition-all"
-              style={{ width: `${duePercent}%` }}
-              title={`${dueCount} due`}
-            />
-            {/* In Progress Segment (Sky Blue) */}
-            <div
-              className="h-full bg-[#38BDF8] transition-all"
-              style={{ width: `${inProgressPercent}%` }}
-              title={`${inProgressCount} in progress`}
-            />
-            {/* Done Segment (Emerald) */}
-            {donePercent > 0 && (
-              <div
-                className="h-full rounded-r-full bg-[#10B981] transition-all"
-                style={{ width: `${donePercent}%` }}
-                title={`${doneCount} done`}
-              />
-            )}
+          {/* Prominent Greeting & Context Copy */}
+          <div className="relative z-10 mt-6 max-w-xl">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              Good evening, Alex.
+            </h1>
+            <p className="mt-2 text-sm sm:text-base font-normal text-white/85 leading-relaxed">
+              Nothing due today. Next:{" "}
+              <span className="font-semibold text-white">
+                Static Routing Activity
+              </span>
+              , Monday.
+            </p>
           </div>
+
+          {/* Giant Cropped "24" Watermark on the Right Edge (Solid White, Scaled Up) */}
+          <div
+            aria-hidden="true"
+            className="absolute -right-4 -bottom-14 sm:-right-6 sm:-bottom-18 select-none pointer-events-none text-[15rem] sm:text-[18rem] font-black text-white leading-none z-0 overflow-hidden"
+          >
+            24
+          </div>
+        </div>
+
+        {/* Right Container: Clean White Stats Card */}
+        <div className="lg:col-span-4">
+          <ThisWeekSummaryCard items={items} />
         </div>
       </div>
 
-      {/* 1. Next Up (Task-First Focal Zone with Physical Folder-Type Cards) */}
+      {/* ============================================================== */}
+      {/* SECTION 2: NEXT UP (FULL WIDTH, 3-CARD HORIZONTAL GRID)        */}
+      {/* ============================================================== */}
       <NextUpSection items={items} />
 
-      {/* 2. This Week (Horizontal 7-Day Calendar Row with Today Card & Pastel Task Blocks) */}
+      {/* ============================================================== */}
+      {/* SECTION 3: CALENDAR & MOMENTUM (LEFT CALENDAR + RIGHT MOMENTUM) */}
+      {/* ============================================================== */}
       <ThisWeekSection items={items} />
 
-      {/* 3. Latest Updates (Physical Folder-Type Cards with Stylized Overlapping Paper Sheets) */}
+      {/* ============================================================== */}
+      {/* SECTION 4: LATEST UPDATES (FULL WIDTH FOLDERS GRID)            */}
+      {/* ============================================================== */}
       <LatestUpdates events={events} />
     </PageContainer>
   );

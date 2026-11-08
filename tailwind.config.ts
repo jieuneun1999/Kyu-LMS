@@ -6,12 +6,24 @@ const config: Config = {
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
+  darkMode: ["class", '[data-theme="dark"]'],
   theme: {
     extend: {
       colors: {
+        ground: "var(--ground)",
+        canvas: "var(--canvas)",
+        surface: "var(--surface)",
+        sidebar: "var(--sidebar)",
+        hero: "var(--today-hero)",
+        primary: "var(--primary)",
+        textPrimary: "var(--text-primary)",
+        textSecondary: "var(--text-secondary)",
+        textTertiary: "var(--text-tertiary)",
+        border: "var(--border)",
+        link: "var(--link)",
         sidebarDark: "#111827",
         primaryBlue: "#2563EB",
-        dashboardBg: "#F9FAFB",
+        dashboardBg: "var(--canvas)",
         calendarContainer: "#F3F4F6",
         net101: {
           bg: "#EFF6FF",

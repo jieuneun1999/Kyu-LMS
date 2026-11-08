@@ -16,6 +16,8 @@ const REASON_MESSAGES: Record<SubmissionCapabilityReason, string> = {
     "Direct submission requires QCU Microsoft Entra administrator approval for assignment scopes.",
   needs_addon_attachment:
     "This coursework does not have the QCU Academic Hub Add-on attached by the instructor.",
+  not_eligible:
+    "This assignment wasn't created through Kyu, so Google only allows turning it in from Classroom.",
   wrong_account: "Your connected account does not match the enrolled student.",
   not_assigned: "This assignment is not assigned to your account.",
   closed: "This assignment is closed for submissions in the provider LMS.",

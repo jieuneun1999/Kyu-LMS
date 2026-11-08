@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
@@ -50,6 +50,15 @@ export function PersonalTaskSheet() {
     }),
   ];
 
+  const handleClose = useCallback(() => {
+    setTitle("");
+    setCourseId("");
+    setDueDate("");
+    setProgress("todo");
+    setNotes("");
+    setTaskSheetOpen(false);
+  }, [setTaskSheetOpen]);
+
   // Focus Title input when modal opens & register Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -63,18 +72,9 @@ export function PersonalTaskSheet() {
       setTimeout(() => inputRef.current?.focus(), 100);
     }
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [taskSheetOpen]);
+  }, [taskSheetOpen, handleClose]);
 
   if (!taskSheetOpen) return null;
-
-  const handleClose = () => {
-    setTitle("");
-    setCourseId("");
-    setDueDate("");
-    setProgress("todo");
-    setNotes("");
-    setTaskSheetOpen(false);
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,11 +210,10 @@ export function PersonalTaskSheet() {
             <label className="block font-semibold text-ink text-xs">
               Progress
             </label>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-hairline bg-canvas/70 p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-hairline bg-canvas/70 p-1">
               {(
                 [
                   { id: "todo", label: "To do" },
-                  { id: "in_progress", label: "In progress" },
                   { id: "done", label: "Done" },
                 ] as const
               ).map((opt) => {
