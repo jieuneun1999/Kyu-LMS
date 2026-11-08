@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AcademicItem } from "@/features/academic-items/types";
+import { useThemeStore } from "@/stores/theme-store";
+import { getPastelScheme } from "@/lib/course-pastels";
 
 interface ThisWeekSectionProps {
   items: AcademicItem[];
@@ -16,14 +18,10 @@ interface CalendarDay {
   dateKey: string;
   isToday: boolean;
   hasDeadline: boolean;
-  dotColor?: string;
   itemId?: string;
   itemTitle?: string;
   courseCode?: string;
   dueTime?: string;
-  cardBg?: string;
-  cardBorder?: string;
-  cardHeaderColor?: string;
 }
 
 /**
@@ -46,7 +44,7 @@ function CircularProgressDonut({ done, total }: { done: number; total: number })
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          className="stroke-border transition-colors duration-300"
+          className="stroke-track-off transition-colors duration-300"
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -58,7 +56,7 @@ function CircularProgressDonut({ done, total }: { done: number; total: number })
           r={radius}
           className={cn(
             "transition-all duration-300 ease-out",
-            done > 0 ? "stroke-emerald-500" : "stroke-primary"
+            done > 0 ? "stroke-done" : "stroke-primary"
           )}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
@@ -70,7 +68,7 @@ function CircularProgressDonut({ done, total }: { done: number; total: number })
 
       {/* Top Accent Dot at 12 o'clock (as shown in Reference Image 1) */}
       <span
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface shadow-xs z-10 transition-colors duration-300"
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-done ring-2 ring-surface shadow-xs z-10 transition-colors duration-300"
         aria-hidden="true"
       />
 
@@ -92,6 +90,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
   const totalTasks = weekTasks.length || 3;
   const doneTasks = weekTasks.filter((t) => t.personalProgress === "done").length;
   const dueTasks = totalTasks - doneTasks;
+  const courseColors = useThemeStore((s) => s.courseColors);
 
   // 7 Days corresponding to the reference calendar (SAT 24 through FRI 30)
   const calendarDays: CalendarDay[] = [
@@ -115,14 +114,10 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
       dateKey: "2026-10-26",
       isToday: false,
       hasDeadline: true,
-      dotColor: "bg-[#265DAD] dark:bg-[#9EB0F7]",
       itemId: "demo-net-101",
       itemTitle: "Static Routing Activity",
       courseCode: "NET101",
       dueTime: "11:59 PM",
-      cardBg: "bg-[#EEF4FE] dark:bg-[#1C233B] transition-colors duration-300",
-      cardBorder: "border-[#D5E3FC] dark:border-[#2B3556] transition-colors duration-300",
-      cardHeaderColor: "text-blue-700 dark:text-[#9EB0F7] transition-colors duration-300",
     },
     {
       dayName: "TUE",
@@ -137,14 +132,10 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
       dateKey: "2026-10-28",
       isToday: false,
       hasDeadline: true,
-      dotColor: "bg-[#059669] dark:bg-[#84D2B6]",
       itemId: "demo-im-201",
       itemTitle: "SQL Database Exercise",
       courseCode: "IM201",
       dueTime: "11:59 PM",
-      cardBg: "bg-[#EDF9F3] dark:bg-[#182822] transition-colors duration-300",
-      cardBorder: "border-[#CCEEDB] dark:border-[#244237] transition-colors duration-300",
-      cardHeaderColor: "text-emerald-700 dark:text-[#84D2B6] transition-colors duration-300",
     },
     {
       dayName: "THU",
@@ -159,14 +150,10 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
       dateKey: "2026-10-30",
       isToday: false,
       hasDeadline: true,
-      dotColor: "bg-[#7C3AED] dark:bg-[#C79BDD]",
       itemId: "demo-dsa-301",
       itemTitle: "Stacks and Queues Assessment",
       courseCode: "DSA301",
       dueTime: "11:59 PM",
-      cardBg: "bg-[#F6EEFA] dark:bg-[#251D2E] transition-colors duration-300",
-      cardBorder: "border-[#E9D6F3] dark:border-[#3C2A4D] transition-colors duration-300",
-      cardHeaderColor: "text-purple-700 dark:text-[#C79BDD] transition-colors duration-300",
     },
   ];
 
@@ -206,7 +193,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                 key={day.dateKey}
                 className={cn(
                   "flex flex-col justify-between min-h-[220px] transition-colors duration-300",
-                  day.isToday ? "bg-hero/10" : "bg-surface"
+                  day.isToday ? "bg-today-band" : "bg-surface"
                 )}
               >
                 {/* 1. Day Header */}
@@ -214,7 +201,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                   <span
                     className={cn(
                       "text-xs font-bold font-mono tracking-wider transition-colors duration-300",
-                      day.isToday ? "text-primary" : "text-textTertiary"
+                      day.isToday ? "text-link" : "text-textTertiary"
                     )}
                   >
                     {day.dayName}
@@ -222,7 +209,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                   <span
                     className={cn(
                       "text-lg sm:text-2xl font-black leading-none transition-colors duration-300",
-                      day.isToday ? "text-primary" : "text-textPrimary"
+                      day.isToday ? "text-link" : "text-textPrimary"
                     )}
                   >
                     {day.dayNumber}
@@ -232,12 +219,12 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                 {/* 2. Timeline Dot Area (centered on the horizontal track at top-[60px/68px]) */}
                 <div className="h-7 sm:h-8 flex items-center justify-center relative">
                   {day.isToday ? (
-                    <span className="w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-surface shadow-xs transition-colors duration-300" />
+                    <span className="w-3.5 h-3.5 rounded-full bg-spot ring-4 ring-today-band shadow-xs transition-colors duration-300" />
                   ) : day.hasDeadline ? (
                     <span
                       className={cn(
                         "w-3.5 h-3.5 rounded-full ring-4 ring-surface shadow-xs transition-colors duration-300",
-                        day.dotColor || "bg-primary"
+                        getPastelScheme(courseColors[day.courseCode ?? ""]).dotClass
                       )}
                     />
                   ) : (
@@ -249,23 +236,25 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                 <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-start">
                   {day.isToday ? (
                     <div className="pt-2 px-1 text-left">
-                      <span className="text-xs font-semibold text-primary transition-colors duration-300">
+                      <span className="text-xs font-semibold text-link transition-colors duration-300">
                         Today · free
                       </span>
                     </div>
                   ) : day.hasDeadline && day.itemId ? (
                     <Link
                       href={`/work/${day.itemId}`}
-                      className={cn(
-                        "block p-2.5 rounded-xl border shadow-2xs hover:shadow-xs transition-all duration-300 text-left group/card",
-                        day.cardBg,
-                        day.cardBorder
-                      )}
+                      className="block p-2.5 rounded-xl border shadow-2xs hover:shadow-xs transition-all duration-300 text-left group/card"
+                      style={{
+                        backgroundColor: getPastelScheme(courseColors[day.courseCode ?? ""]).cardBgHex,
+                        borderColor: getPastelScheme(courseColors[day.courseCode ?? ""]).borderHex,
+                        ["--chip-ink" as string]: getPastelScheme(courseColors[day.courseCode ?? ""]).textHex,
+                        ["--chip-title" as string]: getPastelScheme(courseColors[day.courseCode ?? ""]).titleHex,
+                      }}
                     >
                       <p
                         className={cn(
                           "text-[10px] font-mono font-bold leading-tight truncate",
-                          day.cardHeaderColor
+                          "text-[var(--chip-ink)] transition-colors duration-300"
                         )}
                       >
                         {day.courseCode} ·
@@ -273,12 +262,12 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                       <p
                         className={cn(
                           "text-[10px] font-mono leading-tight truncate mt-0.5",
-                          day.cardHeaderColor
+                          "text-[var(--chip-ink)] transition-colors duration-300"
                         )}
                       >
                         {day.dueTime}
                       </p>
-                      <p className="text-xs font-bold text-textPrimary leading-snug mt-1.5 group-hover/card:text-primary transition-colors duration-300 line-clamp-2">
+                      <p className="text-xs font-bold text-[var(--chip-title)] leading-snug mt-1.5 group-hover/card:text-[var(--chip-ink)] transition-colors duration-300 line-clamp-2">
                         {day.itemTitle}
                       </p>
                     </Link>
@@ -325,7 +314,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                 key={idx}
                 className={cn(
                   "h-1.5 rounded-full transition-colors duration-300",
-                  idx < doneTasks ? "bg-emerald-500" : "bg-border"
+                  idx < doneTasks ? "bg-done" : "bg-track-off"
                 )}
                 aria-hidden="true"
               />

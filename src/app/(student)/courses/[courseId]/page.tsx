@@ -16,10 +16,10 @@ import {
 } from "@/components/atoms";
 import { PageContainer } from "@/components/layouts/page-container";
 import { useAcademicStore } from "@/stores/academic-store";
-import { useThemeStore, AccentColor } from "@/stores/theme-store";
+import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { COURSE_KEYS, courseSlotName, getPastelScheme } from "@/lib/course-pastels";
 
 interface CourseWorkspacePageProps {
   params: Promise<{ courseId: string }>;
@@ -28,7 +28,7 @@ interface CourseWorkspacePageProps {
 function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const resolvedParams = use(params);
   const { courses, items, updatePersonalProgress } = useAcademicStore();
-  const { courseColors, setCourseColor } = useThemeStore();
+  const { courseColors, setCourseColor, workspaceTheme } = useThemeStore();
   const { openAIWithContext } = useUIStore();
 
   const [activeTab, setActiveTab] = useState<"requirements" | "materials" | "updates">("requirements");
@@ -44,7 +44,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
         </p>
         <Link
           href="/courses"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#265dad] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline"
         >
           <SoftChevronLeftIcon className="h-3.5 w-3.5" />
           <span>Return to Courses</span>
@@ -57,19 +57,10 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const currentColor = courseColors[course.id] || "campus-blue";
   const pastel = getPastelScheme(currentColor);
 
-  const colorOptions: {
-    id: AccentColor;
-    label: string;
-    bgHex: string;
-    borderHex: string;
-    iconHex: string;
-  }[] = [
-    { id: "campus-blue", label: "Campus Blue", bgHex: "#EFF6FF", borderHex: "#BFDBFE", iconHex: "#1E3A8A" },
-    { id: "teal", label: "Teal", bgHex: "#ECFDF5", borderHex: "#A7F3D0", iconHex: "#064E3B" },
-    { id: "violet", label: "Violet", bgHex: "#FAF5FF", borderHex: "#E9D5FF", iconHex: "#581C87" },
-    { id: "clay", label: "Clay", bgHex: "#FEF3C7", borderHex: "#FDE68A", iconHex: "#92400E" },
-    { id: "graphite", label: "Graphite", bgHex: "#F3F4F6", borderHex: "#E5E7EB", iconHex: "#374151" },
-  ];
+  const colorOptions = COURSE_KEYS.map((id) => {
+    const p = getPastelScheme(id);
+    return { id, label: courseSlotName(workspaceTheme, id), bgHex: p.cardBgHex, dotHex: p.dotHex, iconHex: p.textHex };
+  });
 
   const handleCycleStatus = (itemId: string, current: string) => {
     const next: Record<string, "todo" | "done"> = {
@@ -94,20 +85,24 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
         {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
         <div
-          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-slate-200/70 transition-colors -mt-px"
-          style={{ backgroundColor: pastel.folderPocketBg }}
+          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-black/5 transition-colors -mt-px"
+          style={{
+            backgroundColor: pastel.folderPocketBg,
+            ["--f-title" as string]: pastel.titleHex,
+            ["--f-copy" as string]: pastel.copyHex,
+          }}
         >
             {/* Breadcrumb + Provider badge */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 text-xs">
                 <Link
                   href="/courses"
-                  className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-gray-900 transition-colors group"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--f-copy)] hover:text-[var(--f-title)] transition-colors group"
                 >
-                  <SoftChevronLeftIcon className="h-3.5 w-3.5 text-slate-400 group-hover:text-gray-900 transition-colors" />
+                  <SoftChevronLeftIcon className="h-3.5 w-3.5 text-[var(--f-copy)] group-hover:text-[var(--f-title)] transition-colors" />
                   <span>Courses</span>
-                  <span className="text-slate-300">/</span>
-                  <span className="font-bold text-gray-900">{course.code}</span>
+                  <span className="text-[var(--f-copy)]">/</span>
+                  <span className="font-bold text-[var(--f-title)]">{course.code}</span>
                 </Link>
               </div>
 
@@ -121,7 +116,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 >
                   {providerLabel}
                 </span>
-                <span className="rounded-md bg-white/90 border border-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600 shadow-2xs">
+                <span className="rounded-md bg-paper/90 border border-black/10 px-2 py-0.5 text-[11px] font-medium text-[var(--f-copy)] shadow-2xs">
                   Demo source
                 </span>
               </div>
@@ -135,13 +130,13 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               >
                 {course.name}
               </h1>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-[var(--f-copy)]">
                 {courseItems.length} open requirement · 3 materials · 1 unread update
               </p>
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-200/50">
+            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/10">
               <a
                 href={
                   course.provider === "google_classroom"
@@ -150,15 +145,15 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-900 shadow-2xs hover:bg-slate-50 transition-colors border border-slate-200/80 hover:border-slate-300"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-4 py-2 text-xs font-bold text-textPrimary shadow-2xs hover:bg-canvas transition-colors border border-border/80 hover:border-divider-dash"
               >
                 <span>Open in {providerLabel}</span>
-                <SoftExternalLinkIcon className="h-3 w-3 text-slate-500" />
+                <SoftExternalLinkIcon className="h-3 w-3 text-textSecondary" />
               </a>
 
               <Link
                 href="/work"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:text-gray-900 hover:bg-slate-50 transition-colors shadow-2xs hover:border-slate-300"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-surface px-4 py-2 text-xs font-bold text-textSecondary hover:text-textPrimary hover:bg-canvas transition-colors shadow-2xs hover:border-divider-dash"
               >
                 <span>View in My Work</span>
               </Link>
@@ -172,9 +167,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                     url: `/courses/${course.id}`,
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#265dad] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#1e4a8a] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-xs hover:bg-primary-hover transition-colors cursor-pointer"
               >
-                <SoftSparkleIcon className="h-3.5 w-3.5 text-white" />
+                <SoftSparkleIcon className="h-3.5 w-3.5 text-primary-text" />
                 <span>Ask AI about {course.code}</span>
               </button>
             </div>
@@ -182,17 +177,17 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
         </div>
 
       {/* Tabbed Navigation Menu (Clean - No Redundant Search Bar) */}
-      <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
+      <div className="flex items-center justify-between border-b border-border/70 pb-3">
         {/* 3 Tabs: Requirements, Materials, Updates */}
-        <div className="inline-flex items-center rounded-full bg-[#F3F4F6] p-1 border border-slate-200/60 text-xs">
+        <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 text-xs">
           <button
             type="button"
             onClick={() => setActiveTab("requirements")}
             className={cn(
               "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
               activeTab === "requirements"
-                ? "bg-white text-gray-900 shadow-sm font-bold"
-                : "text-gray-500 hover:text-gray-900"
+                ? "bg-surface text-textPrimary shadow-sm font-bold"
+                : "text-textSecondary hover:text-textPrimary"
             )}
           >
             <span>Requirements</span>
@@ -201,7 +196,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 "rounded-full px-2 py-0.5 text-[10px] font-bold",
                 activeTab === "requirements"
                   ? pastel.badgeBg + " " + pastel.badgeText
-                  : "bg-slate-200/80 text-slate-700"
+                  : "bg-pressed/80 text-textSecondary"
               )}
             >
               {courseItems.length}
@@ -214,8 +209,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
             className={cn(
               "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
               activeTab === "materials"
-                ? "bg-white text-gray-900 shadow-sm font-bold"
-                : "text-gray-500 hover:text-gray-900"
+                ? "bg-surface text-textPrimary shadow-sm font-bold"
+                : "text-textSecondary hover:text-textPrimary"
             )}
           >
             <span>Materials</span>
@@ -224,7 +219,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 "rounded-full px-2 py-0.5 text-[10px] font-bold",
                 activeTab === "materials"
                   ? pastel.badgeBg + " " + pastel.badgeText
-                  : "bg-slate-200/80 text-slate-700"
+                  : "bg-pressed/80 text-textSecondary"
               )}
             >
               3
@@ -237,8 +232,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
             className={cn(
               "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
               activeTab === "updates"
-                ? "bg-white text-gray-900 shadow-sm font-bold"
-                : "text-gray-500 hover:text-gray-900"
+                ? "bg-surface text-textPrimary shadow-sm font-bold"
+                : "text-textSecondary hover:text-textPrimary"
             )}
           >
             <span>Updates</span>
@@ -247,7 +242,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 "rounded-full px-2 py-0.5 text-[10px] font-bold",
                 activeTab === "updates"
                   ? pastel.badgeBg + " " + pastel.badgeText
-                  : "bg-slate-200/80 text-slate-700"
+                  : "bg-pressed/80 text-textSecondary"
               )}
             >
               1
@@ -263,23 +258,23 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           {/* Tab 1: Requirements */}
           {activeTab === "requirements" && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 tracking-wider">
+              <div className="flex items-center justify-between text-[11px] font-bold text-textSecondary tracking-wider">
                 <span>OPEN REQUIREMENTS · {courseItems.length}</span>
               </div>
 
               {courseItems.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200/70 bg-white p-8 text-center space-y-2 shadow-2xs">
-                  <p className="text-xs font-semibold text-gray-900">No open requirements</p>
+                <div className="rounded-2xl border border-border/70 bg-surface p-8 text-center space-y-2 shadow-2xs">
+                  <p className="text-xs font-semibold text-textPrimary">No open requirements</p>
                   <p className="text-[11px] text-muted">
                     All coursework in {course.code} is complete.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/70 bg-white overflow-hidden shadow-2xs">
+                <div className="divide-y divide-border rounded-2xl border border-border/70 bg-surface overflow-hidden shadow-2xs">
                   {courseItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between text-xs hover:bg-slate-50/60 transition-colors"
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between text-xs hover:bg-canvas/60 transition-colors"
                     >
                       <div className="flex items-start gap-3">
                         <button
@@ -288,17 +283,17 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                           className={cn(
                             "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors cursor-pointer",
                             item.personalProgress === "done"
-                              ? "border-emerald-500 bg-emerald-500 text-white"
-                              : "border-slate-300 hover:border-slate-500"
+                              ? "border-done-border bg-done text-surface"
+                              : "border-divider-dash hover:border-textSecondary"
                           )}
                           title="Click to toggle personal progress: To do <-> Done"
                         >
-                          {item.personalProgress === "done" && <SoftCheckIcon className="h-2.5 w-2.5 text-white" />}
+                          {item.personalProgress === "done" && <SoftCheckIcon className="h-2.5 w-2.5 text-surface" />}
                         </button>
                         <div>
                           <Link
                             href={`/work/${item.id}`}
-                            className="font-bold text-gray-900 hover:text-[#265dad] text-sm transition-colors"
+                            className="font-bold text-textPrimary hover:text-link text-sm transition-colors"
                           >
                             {item.title}
                           </Link>
@@ -309,27 +304,27 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                       </div>
 
                       <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <span className="rounded-full bg-slate-100 border border-slate-200/60 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                        <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
                           Personal · {item.personalProgress === "done" ? "Done" : "To do"}
                         </span>
                         {course.code === "IM201" || item.id === "demo-im-201" ? (
-                          <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-bold text-green-800">
+                          <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-bold text-success">
                             Official · Turned in
                           </span>
                         ) : course.code === "DSA301" || item.id === "demo-dsa-301" ? (
-                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                          <span className="rounded-full bg-warning-bg px-2.5 py-0.5 text-[11px] font-bold text-warning">
                             Official · Needs attention
                           </span>
                         ) : course.code === "PM101" || item.id === "demo-pm-101" ? (
-                          <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">
+                          <span className="rounded-full bg-warning-bg px-2.5 py-0.5 text-[11px] font-bold text-warning">
                             Official · Not confirmed
                           </span>
                         ) : course.code === "OOP201" || item.id === "demo-oop-201" ? (
-                          <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">
+                          <span className="rounded-full bg-pressed px-2.5 py-0.5 text-[11px] font-bold text-textPrimary">
                             Official · Submit in Classroom
                           </span>
                         ) : (
-                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                          <span className="rounded-full bg-button-secondary px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
                             Official · Not submitted
                           </span>
                         )}
@@ -340,8 +335,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               )}
 
               {/* Demo Notice */}
-              <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-muted shadow-2xs">
-                <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-border bg-canvas p-3.5 text-xs text-muted shadow-2xs">
+                <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
                 <p className="text-[11px] leading-relaxed">
                   This is demo data. Connect {providerLabel} to bring in every {course.code} requirement,
                   including completed and returned work.
@@ -353,18 +348,18 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           {/* Tab 2: Materials with Custom Bespoke SVG Icon Set */}
           {activeTab === "materials" && (
             <div className="space-y-4">
-              <span className="text-[11px] font-bold text-slate-500 tracking-wider">
+              <span className="text-[11px] font-bold text-textSecondary tracking-wider">
                 COURSE MATERIALS · 3 FILES
               </span>
-              <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/70 bg-white overflow-hidden shadow-2xs text-xs">
+              <div className="divide-y divide-border rounded-2xl border border-border/70 bg-surface overflow-hidden shadow-2xs text-xs">
                 {/* 1. Lab Manual: Custom Blue Document Icon */}
-                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-slate-50/70 transition-colors">
+                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-canvas/70 transition-colors">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50/90 border border-blue-100 shadow-2xs group-hover:bg-blue-100/70 transition-colors">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-info-bg border border-info-border shadow-2xs group-hover:brightness-95 transition-colors">
                       <MaterialLabManualIcon className="h-6 w-6" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-gray-900 truncate">Packet Tracer Lab Manual v3.pdf</p>
+                      <p className="font-bold text-textPrimary truncate">Packet Tracer Lab Manual v3.pdf</p>
                       <p className="text-[11px] text-muted truncate">Lab guide and network topologies</p>
                     </div>
                   </div>
@@ -372,7 +367,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                     <span className="text-[11px] font-medium text-faint">1.8 MB</span>
                     <button
                       type="button"
-                      className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 text-slate-500 hover:text-gray-900 transition-colors cursor-pointer shadow-2xs"
+                      className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
                       title="Download Packet Tracer Lab Manual v3.pdf"
                     >
                       <SoftDownloadIcon className="h-3.5 w-3.5" />
@@ -381,13 +376,13 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 </div>
 
                 {/* 2. Topology Diagram: Custom Green Schematic Icon */}
-                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-slate-50/70 transition-colors">
+                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-canvas/70 transition-colors">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50/90 border border-emerald-100 shadow-2xs group-hover:bg-emerald-100/70 transition-colors">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-bg/90 border border-success-border shadow-2xs group-hover:bg-success-bg/70 transition-colors">
                       <MaterialTopologyIcon className="h-6 w-6" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-gray-900 truncate">Routing Tables & Topology Diagram.pdf</p>
+                      <p className="font-bold text-textPrimary truncate">Routing Tables & Topology Diagram.pdf</p>
                       <p className="text-[11px] text-muted truncate">Reference schema for assignments 1 to 4</p>
                     </div>
                   </div>
@@ -395,7 +390,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                     <span className="text-[11px] font-medium text-faint">920 KB</span>
                     <button
                       type="button"
-                      className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 text-slate-500 hover:text-gray-900 transition-colors cursor-pointer shadow-2xs"
+                      className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
                       title="Download Routing Tables & Topology Diagram.pdf"
                     >
                       <SoftDownloadIcon className="h-3.5 w-3.5" />
@@ -404,13 +399,13 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 </div>
 
                 {/* 3. Syllabus: Custom Multi-Layered Purple Document Stack Icon */}
-                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-slate-50/70 transition-colors">
+                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-canvas/70 transition-colors">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-50/90 border border-purple-100 shadow-2xs group-hover:bg-purple-100/70 transition-colors">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-button-secondary border border-border shadow-2xs group-hover:bg-pressed transition-colors">
                       <MaterialSyllabusIcon className="h-6 w-6" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-gray-900 truncate">Syllabus & Grading Criteria.pdf</p>
+                      <p className="font-bold text-textPrimary truncate">Syllabus & Grading Criteria.pdf</p>
                       <p className="text-[11px] text-muted truncate">Term grading breakdown and policies</p>
                     </div>
                   </div>
@@ -418,7 +413,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                     <span className="text-[11px] font-medium text-faint">450 KB</span>
                     <button
                       type="button"
-                      className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-100 text-slate-500 hover:text-gray-900 transition-colors cursor-pointer shadow-2xs"
+                      className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
                       title="Download Syllabus & Grading Criteria.pdf"
                     >
                       <SoftDownloadIcon className="h-3.5 w-3.5" />
@@ -432,17 +427,17 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           {/* Tab 3: Updates */}
           {activeTab === "updates" && (
             <div className="space-y-4">
-              <span className="text-[11px] font-bold text-slate-500 tracking-wider">
+              <span className="text-[11px] font-bold text-textSecondary tracking-wider">
                 COURSE ANNOUNCEMENTS · 1 POST
               </span>
-              <div className="rounded-2xl border border-slate-200/70 bg-white p-5 space-y-3 text-xs shadow-2xs">
+              <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-3 text-xs shadow-2xs">
                 <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-slate-100 border border-slate-200/60 px-3 py-0.5 text-[11px] font-bold text-gray-900">
+                  <span className="rounded-full bg-button-secondary border border-border/60 px-3 py-0.5 text-[11px] font-bold text-textPrimary">
                     Professor Roberto Santos
                   </span>
                   <span className="text-[11px] text-faint">Oct 24, 2026</span>
                 </div>
-                <h3 className="font-bold text-gray-900 text-sm">New routing instructions posted</h3>
+                <h3 className="font-bold text-textPrimary text-sm">New routing instructions posted</h3>
                 <p className="text-[12px] leading-relaxed text-muted">
                   Updated steps for the static routing lab have been attached. Please ensure you configure
                   IPv4 static and default routes strictly according to Topology Diagram 3.
@@ -455,29 +450,29 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
         {/* Right Column: Source Integration Details + Personal Folder Color Picker */}
         <div className="space-y-6 lg:col-span-4">
           {/* Source Details Card */}
-          <div className="rounded-2xl border border-slate-200/70 bg-white p-5 space-y-4 text-xs shadow-2xs">
-            <span className="text-[11px] font-bold text-slate-500 tracking-wider">
+          <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-4 text-xs shadow-2xs">
+            <span className="text-[11px] font-bold text-textSecondary tracking-wider">
               SOURCE DETAILS
             </span>
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-muted">Platform</span>
-                <span className="font-bold text-gray-900">{providerLabel}</span>
+                <span className="font-bold text-textPrimary">{providerLabel}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted">Sync Status</span>
-                <span className="font-bold text-amber-600">Demo (Not connected)</span>
+                <span className="font-bold text-warning">Demo (Not connected)</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted">Folder Code</span>
-                <span className="font-mono font-bold text-gray-900">{course.code}</span>
+                <span className="font-mono font-bold text-textPrimary">{course.code}</span>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-100">
+            <div className="pt-2 border-t border-border">
               <Link
                 href="/settings"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#265dad] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-link hover:underline"
               >
                 <span>Manage connected sources</span>
                 <SoftArrowRightIcon className="h-3 w-3" />
@@ -486,9 +481,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           </div>
 
           {/* Folder Color Customization Card */}
-          <div className="rounded-2xl border border-slate-200/70 bg-white p-5 space-y-3.5 text-xs shadow-2xs">
+          <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-3.5 text-xs shadow-2xs">
             <div>
-              <span className="text-[11px] font-bold text-slate-500 tracking-wider">
+              <span className="text-[11px] font-bold text-textSecondary tracking-wider">
                 PERSONAL FOLDER COLOR
               </span>
               <p className="mt-1 text-[11px] text-muted">
@@ -508,8 +503,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                     className={cn(
                       "flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-all cursor-pointer",
                       isSelected
-                        ? "border-[#265dad] ring-2 ring-[#265dad]/20 shadow-xs"
-                        : "border-slate-200 hover:border-slate-300"
+                        ? "border-primary ring-2 ring-primary/20 shadow-xs"
+                        : "border-border hover:border-divider-dash"
                     )}
                     style={{ backgroundColor: opt.bgHex }}
                     title={`Select ${opt.label}`}
@@ -517,11 +512,11 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                     <span
                       className="h-4 w-4 rounded-full border shadow-2xs"
                       style={{
-                        backgroundColor: opt.borderHex,
+                        backgroundColor: opt.dotHex,
                         borderColor: opt.iconHex,
                       }}
                     />
-                    <span className="text-[10px] font-bold text-gray-800 line-clamp-1">
+                    <span className="text-[10px] font-bold line-clamp-1" style={{ color: opt.iconHex }}>
                       {opt.label.split(" ")[0]}
                     </span>
                   </button>

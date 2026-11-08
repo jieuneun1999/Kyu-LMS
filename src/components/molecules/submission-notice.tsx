@@ -42,7 +42,7 @@ export function SubmissionNotice({
       )}
     >
       <div className="flex items-start gap-2.5">
-        <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="leading-relaxed">{REASON_MESSAGES[reason]}</p>
           {originalLmsUrl && (
@@ -51,7 +51,7 @@ export function SubmissionNotice({
                 href={originalLmsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#265dad] transition-colors hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-link transition-colors hover:underline"
               >
                 <span>Open in {providerName}</span>
                 <SoftExternalLinkIcon className="h-3 w-3" />

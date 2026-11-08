@@ -24,7 +24,7 @@ export function BottomNav() {
   const unreadCount = events.filter((e) => !e.isRead).length;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex h-[var(--bottom-nav-height)] items-center justify-around border-t border-[var(--color-sidebar-border)] bg-[var(--color-sidebar-bg)] px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-30 flex h-[var(--bottom-nav-height)] items-center justify-around border-t border-sidebar-border bg-sidebar-bg px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
       {TABS.map((tab) => {
         const Icon = tab.icon;
         const isActive =
@@ -38,8 +38,8 @@ export function BottomNav() {
             className={cn(
               "relative flex min-h-[44px] min-w-[56px] flex-col items-center justify-center rounded-xl px-3 py-1 transition-all",
               isActive
-                ? "bg-[var(--color-accent-primary)] text-white shadow-xs"
-                : "text-[var(--color-sidebar-muted)] hover:text-white"
+                ? "bg-primary text-primary-text shadow-xs"
+                : "text-sidebar-muted hover:text-sidebar-text"
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
@@ -49,7 +49,7 @@ export function BottomNav() {
 
             {/* Notification Badge on Updates */}
             {tab.label === "Updates" && unreadCount > 0 && !isActive && (
-              <span className="absolute top-1 right-3 h-2 w-2 rounded-full bg-[var(--color-accent-primary)]" />
+              <span className="absolute top-1 right-3 h-2 w-2 rounded-full bg-primary" />
             )}
           </Link>
         );

@@ -1,16 +1,18 @@
 "use client";
 
 import { create } from "zustand";
+import {
+  APPEARANCE_THEMES,
+  DEFAULT_WORKSPACE_THEME,
+  type WorkspaceTheme,
+} from "@/lib/appearance-themes.generated";
+
+export type { WorkspaceTheme };
 
 export type ColorMode = "light" | "dark" | "system";
 export type AccentColor = "campus-blue" | "teal" | "violet" | "clay" | "graphite";
 export type WorkspaceFrame = "night" | "quiet" | "campus";
 export type ListDensity = "comfortable" | "compact";
-export type WorkspaceTheme =
-  | "milkglass-mint"
-  | "lilac-soda"
-  | "blueberry-sorbet"
-  | "midnight-sundae";
 
 export interface CourseColorConfig {
   id: string;
@@ -68,6 +70,10 @@ function getStoredCourseColors(): Record<string, AccentColor> {
   return DEFAULT_COURSE_COLORS;
 }
 
+export function parseWorkspaceTheme(value: string | null | undefined): WorkspaceTheme {
+  return APPEARANCE_THEMES.find((t) => t.id === value)?.id ?? DEFAULT_WORKSPACE_THEME;
+}
+
 function getStoredItem<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try {
@@ -82,7 +88,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   colorMode: getStoredItem<ColorMode>("qcu-theme-mode", "light"),
   accentColor: getStoredItem<AccentColor>("qcu-accent-color", "campus-blue"),
   workspaceFrame: getStoredItem<WorkspaceFrame>("qcu-workspace-frame", "night"), // Default to 'night' as featured in the Soft Academic Baseline!
-  workspaceTheme: getStoredItem<WorkspaceTheme>("qcu-workspace-theme", "blueberry-sorbet"), // Default to Blueberry Sorbet!
+  workspaceTheme: parseWorkspaceTheme(getStoredItem<string>("qcu-workspace-theme", DEFAULT_WORKSPACE_THEME)),
   density: getStoredItem<ListDensity>("qcu-density", "comfortable"),
   courseColors: getStoredCourseColors(),
   hasHydrated: typeof window !== "undefined",
@@ -161,7 +167,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       colorMode: "light",
       accentColor: "campus-blue",
       workspaceFrame: "night",
-      workspaceTheme: "blueberry-sorbet",
+      workspaceTheme: DEFAULT_WORKSPACE_THEME,
       density: "comfortable",
       courseColors: DEFAULT_COURSE_COLORS,
     });
@@ -172,7 +178,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       localStorage.removeItem("qcu-workspace-theme");
       localStorage.removeItem("qcu-density");
       localStorage.removeItem("qcu-course-colors");
-      applyThemeToDOM("light", "campus-blue", "night", "comfortable", "blueberry-sorbet");
+      applyThemeToDOM("light", "campus-blue", "night", "comfortable", DEFAULT_WORKSPACE_THEME);
     }
   },
 
@@ -181,7 +187,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const savedMode = (localStorage.getItem("qcu-theme-mode") as ColorMode) || "light";
     const savedAccent = (localStorage.getItem("qcu-accent-color") as AccentColor) || "campus-blue";
     const savedFrame = (localStorage.getItem("qcu-workspace-frame") as WorkspaceFrame) || "night";
-    const savedTheme = (localStorage.getItem("qcu-workspace-theme") as WorkspaceTheme) || "blueberry-sorbet";
+    const savedTheme = parseWorkspaceTheme(localStorage.getItem("qcu-workspace-theme"));
     const savedDensity = (localStorage.getItem("qcu-density") as ListDensity) || "comfortable";
     
     let savedCourseColors = DEFAULT_COURSE_COLORS;
@@ -213,7 +219,7 @@ export function applyThemeToDOM(
   accent: AccentColor,
   frame: WorkspaceFrame,
   density: ListDensity,
-  theme: WorkspaceTheme = "blueberry-sorbet"
+  theme: WorkspaceTheme = DEFAULT_WORKSPACE_THEME
 ) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;

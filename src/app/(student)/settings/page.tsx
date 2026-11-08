@@ -4,10 +4,11 @@ import { useState } from "react";
 import { PageContainer } from "@/components/layouts/page-container";
 import {
   useThemeStore,
-  AccentColor,
   WorkspaceFrame,
   ListDensity,
 } from "@/stores/theme-store";
+import { APPEARANCE_THEMES } from "@/lib/appearance-themes.generated";
+import { COURSE_KEYS, courseSlotName, getPastelScheme } from "@/lib/course-pastels";
 import { useAcademicStore } from "@/stores/academic-store";
 import { cn } from "@/lib/utils";
 import {
@@ -22,58 +23,6 @@ import {
   SoftThemePreviewSystem,
 } from "@/components/atoms";
 import { DEMO_STUDENT } from "@/lib/constants";
-
-interface CourseFolderColorOption {
-  id: AccentColor;
-  label: string;
-  shortName: string;
-  bgHex: string;
-  borderHex: string;
-  iconHex: string;
-}
-
-const COURSE_FOLDER_PALETTES: CourseFolderColorOption[] = [
-  {
-    id: "campus-blue",
-    label: "Pastel Blue",
-    shortName: "Blue",
-    bgHex: "#EFF6FF",
-    borderHex: "#BFDBFE",
-    iconHex: "#1E3A8A",
-  },
-  {
-    id: "teal",
-    label: "Pastel Teal",
-    shortName: "Teal",
-    bgHex: "#ECFDF5",
-    borderHex: "#A7F3D0",
-    iconHex: "#064E3B",
-  },
-  {
-    id: "violet",
-    label: "Pastel Violet",
-    shortName: "Violet",
-    bgHex: "#FAF5FF",
-    borderHex: "#E9D5FF",
-    iconHex: "#581C87",
-  },
-  {
-    id: "clay",
-    label: "Pastel Amber",
-    shortName: "Amber",
-    bgHex: "#FEF3C7",
-    borderHex: "#FDE68A",
-    iconHex: "#92400E",
-  },
-  {
-    id: "graphite",
-    label: "Pastel Graphite",
-    shortName: "Gray",
-    bgHex: "#F3F4F6",
-    borderHex: "#E5E7EB",
-    iconHex: "#374151",
-  },
-];
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<"appearance" | "connections" | "account">("appearance");
@@ -106,42 +55,17 @@ export default function SettingsPage() {
     setTimeout(() => setSavedBanner(null), 3000);
   };
 
-  const workspaceThemeOptions: {
-    id: typeof workspaceTheme;
-    label: string;
-    primaryHex: string;
-    accentHex: string;
-    desc: string;
-  }[] = [
-    {
-      id: "milkglass-mint",
-      label: "Milkglass Mint",
-      primaryHex: "#2A7564",
-      accentHex: "#D2EBDC",
-      desc: "Calm, botanical & refined with soft seafoam tones",
-    },
-    {
-      id: "lilac-soda",
-      label: "Lilac Soda",
-      primaryHex: "#6B57A8",
-      accentHex: "#DCCBF6",
-      desc: "Contemporary, creative & vibrant soft-purple wash",
-    },
-    {
-      id: "blueberry-sorbet",
-      label: "Blueberry Sorbet",
-      primaryHex: "#3F5585",
-      accentHex: "#C8DDF8",
-      desc: "Modern, focused & futuristic slate-indigo (Default)",
-    },
-    {
-      id: "midnight-sundae",
-      label: "Midnight Sundae",
-      primaryHex: "#4B4FC4",
-      accentHex: "#E8D5FA",
-      desc: "Deep ink backdrop with expressive pastel highlights",
-    },
-  ];
+  const resolvedDark =
+    colorMode === "dark" ||
+    (colorMode === "system" &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const activeTheme =
+    APPEARANCE_THEMES.find((t) => t.id === workspaceTheme) ?? APPEARANCE_THEMES[0];
+  const courseFolderPalettes = COURSE_KEYS.map((id) => {
+    const p = getPastelScheme(id);
+    return { id, label: courseSlotName(workspaceTheme, id), bgHex: p.cardBgHex, borderHex: p.borderHex, iconHex: p.textHex };
+  });
 
   return (
     <PageContainer className="space-y-6">
@@ -156,15 +80,15 @@ export default function SettingsPage() {
       </div>
 
       {/* Sub-Tabs: Clean Capsule Pill Navigation matching Dashboard Headers */}
-      <div className="inline-flex items-center rounded-full bg-[#F3F4F6] dark:bg-[#070A14] p-1 border border-slate-200/60 dark:border-slate-800 text-xs gap-1 transition-colors duration-300">
+      <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 text-xs gap-1 transition-colors duration-300">
         <button
           type="button"
           onClick={() => setActiveTab("appearance")}
           className={cn(
             "min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
             activeTab === "appearance"
-              ? "bg-white dark:bg-surface text-gray-900 dark:text-text-primary shadow-sm font-bold"
-              : "text-gray-500 dark:text-text-secondary hover:text-gray-900 dark:hover:text-text-primary"
+              ? "bg-segment-on text-textPrimary shadow-sm font-bold"
+              : "text-textSecondary hover:text-textPrimary"
           )}
         >
           Appearance
@@ -175,8 +99,8 @@ export default function SettingsPage() {
           className={cn(
             "min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
             activeTab === "connections"
-              ? "bg-white dark:bg-surface text-gray-900 dark:text-text-primary shadow-sm font-bold"
-              : "text-gray-500 dark:text-text-secondary hover:text-gray-900 dark:hover:text-text-primary"
+              ? "bg-segment-on text-textPrimary shadow-sm font-bold"
+              : "text-textSecondary hover:text-textPrimary"
           )}
         >
           Connections
@@ -187,8 +111,8 @@ export default function SettingsPage() {
           className={cn(
             "min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
             activeTab === "account"
-              ? "bg-white dark:bg-surface text-gray-900 dark:text-text-primary shadow-sm font-bold"
-              : "text-gray-500 dark:text-text-secondary hover:text-gray-900 dark:hover:text-text-primary"
+              ? "bg-segment-on text-textPrimary shadow-sm font-bold"
+              : "text-textSecondary hover:text-textPrimary"
           )}
         >
           Account & data
@@ -197,8 +121,8 @@ export default function SettingsPage() {
 
       {/* Save / Reset Toast Banner */}
       {savedBanner && (
-        <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-xs font-semibold text-[#1E3A8A] animate-in fade-in slide-in-from-top-2 duration-200 shadow-2xs">
-          <SoftCheckCircleIcon className="h-4 w-4 text-[#265dad]" />
+        <div className="flex items-center gap-2 rounded-xl border border-info-border bg-info-bg p-3.5 text-xs font-semibold text-info animate-in fade-in slide-in-from-top-2 duration-200 shadow-2xs">
+          <SoftCheckCircleIcon className="h-4 w-4 text-info" />
           <span>{savedBanner}</span>
         </div>
       )}
@@ -228,7 +152,7 @@ export default function SettingsPage() {
                     "group cursor-pointer text-left rounded-2xl border p-3.5 transition-colors duration-300 flex flex-col justify-between hover:shadow-xs",
                     colorMode === "light"
                       ? "border-primary ring-2 ring-primary/20 bg-surface shadow-2xs"
-                      : "border-border bg-surface hover:border-slate-300 dark:hover:border-slate-700"
+                      : "border-border bg-surface hover:border-divider-dash"
                   )}
                 >
                   <div className="h-28 w-full rounded-xl overflow-hidden border border-border bg-canvas transition-transform group-hover:scale-[1.01]">
@@ -240,8 +164,8 @@ export default function SettingsPage() {
                       <span className="text-[11px] text-textSecondary transition-colors duration-300">Daytime soft academic palette</span>
                     </div>
                     {colorMode === "light" && (
-                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white shadow-2xs">
-                        <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-white" />
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-text shadow-2xs">
+                        <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-primary-text" />
                       </div>
                     )}
                   </div>
@@ -255,10 +179,10 @@ export default function SettingsPage() {
                     "group cursor-pointer text-left rounded-2xl border p-3.5 transition-colors duration-300 flex flex-col justify-between hover:shadow-xs",
                     colorMode === "dark"
                       ? "border-primary ring-2 ring-primary/20 bg-surface shadow-2xs"
-                      : "border-border bg-surface hover:border-slate-300 dark:hover:border-slate-700"
+                      : "border-border bg-surface hover:border-divider-dash"
                   )}
                 >
-                  <div className="h-28 w-full rounded-xl overflow-hidden border border-border bg-slate-900 transition-transform group-hover:scale-[1.01]">
+                  <div className="h-28 w-full rounded-xl overflow-hidden border border-border bg-canvas transition-transform group-hover:scale-[1.01]">
                     <SoftThemePreviewDark />
                   </div>
                   <div className="mt-3.5 flex items-center justify-between">
@@ -267,8 +191,8 @@ export default function SettingsPage() {
                       <span className="text-[11px] text-textSecondary transition-colors duration-300">Deep obsidian night workspace</span>
                     </div>
                     {colorMode === "dark" && (
-                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white shadow-2xs">
-                        <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-white" />
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-text shadow-2xs">
+                        <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-primary-text" />
                       </div>
                     )}
                   </div>
@@ -282,10 +206,10 @@ export default function SettingsPage() {
                     "group cursor-pointer text-left rounded-2xl border p-3.5 transition-colors duration-300 flex flex-col justify-between hover:shadow-xs",
                     colorMode === "system"
                       ? "border-primary ring-2 ring-primary/20 bg-surface shadow-2xs"
-                      : "border-border bg-surface hover:border-slate-300 dark:hover:border-slate-700"
+                      : "border-border bg-surface hover:border-divider-dash"
                   )}
                 >
-                  <div className="h-28 w-full rounded-xl overflow-hidden border border-border bg-slate-100 transition-transform group-hover:scale-[1.01]">
+                  <div className="h-28 w-full rounded-xl overflow-hidden border border-border bg-canvas transition-transform group-hover:scale-[1.01]">
                     <SoftThemePreviewSystem />
                   </div>
                   <div className="mt-3.5 flex items-center justify-between">
@@ -294,8 +218,8 @@ export default function SettingsPage() {
                       <span className="text-[11px] text-textSecondary transition-colors duration-300">Matches OS appearance mode</span>
                     </div>
                     {colorMode === "system" && (
-                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white shadow-2xs">
-                        <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-white" />
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-text shadow-2xs">
+                        <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-primary-text" />
                       </div>
                     )}
                   </div>
@@ -309,16 +233,16 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-bold text-textPrimary tracking-tight">Workspace Theme</h2>
                   <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary font-mono">
-                    Blueberry Sorbet Active
+                    {activeTheme.name} Active
                   </span>
                 </div>
                 <p className="text-xs text-textSecondary leading-relaxed mt-1">
-                  Choose from the 4 Kyu design system themes. Blueberry Sorbet is the canonical default.
+                  {`Choose from the ${APPEARANCE_THEMES.length} Kyu appearance themes. Colour is the only thing that changes; Blueberry Sorbet is the default.`}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
-                {workspaceThemeOptions.map((opt) => {
+                {APPEARANCE_THEMES.map((opt) => {
                   const isSelected = workspaceTheme === opt.id;
                   return (
                     <button
@@ -329,37 +253,39 @@ export default function SettingsPage() {
                         "group cursor-pointer text-left rounded-2xl border p-4 transition-colors duration-300 flex flex-col justify-between hover:shadow-xs",
                         isSelected
                           ? "border-primary ring-2 ring-primary/20 bg-surface shadow-xs"
-                          : "border-border bg-surface hover:border-slate-300 dark:hover:border-slate-700"
+                          : "border-border bg-surface hover:border-divider-dash"
                       )}
                     >
                       {/* Theme Palette Swatch */}
                       <div
-                        className="h-16 w-full rounded-xl overflow-hidden border border-border flex p-2.5 items-end justify-between transition-transform group-hover:scale-[1.01]"
-                        style={{ backgroundColor: opt.accentHex }}
+                        data-workspace-theme={opt.id}
+                        className={cn(
+                          "h-16 w-full rounded-xl overflow-hidden border border-border flex p-2.5 items-end justify-between transition-transform group-hover:scale-[1.01] bg-course-1-bg",
+                          resolvedDark && "dark"
+                        )}
                       >
-                        <div
-                          className="h-7 px-2.5 rounded-lg shadow-2xs flex items-center justify-center text-[10px] font-bold text-white font-mono"
-                          style={{ backgroundColor: opt.primaryHex }}
-                        >
-                          {opt.primaryHex}
+                        <div className="h-7 px-2.5 rounded-lg shadow-2xs flex items-center justify-center text-[10px] font-bold text-primary-text bg-primary font-mono">
+                          {resolvedDark ? opt.dark.primary : opt.light.primary}
                         </div>
-                        <span className="text-[10px] font-bold text-slate-700 dark:text-slate-900 font-mono">
-                          {opt.accentHex}
+                        <span className="flex items-center gap-1" aria-hidden="true">
+                          <span className="h-3 w-3 rounded-full bg-course-2-bg ring-1 ring-black/10" />
+                          <span className="h-3 w-3 rounded-full bg-course-3-bg ring-1 ring-black/10" />
+                          <span className="h-3 w-3 rounded-full bg-course-4-bg ring-1 ring-black/10" />
                         </span>
                       </div>
 
                       <div className="mt-3 flex items-start justify-between gap-2">
                         <div>
                           <span className="text-xs font-bold text-textPrimary block leading-tight transition-colors duration-300">
-                            {opt.label}
+                            {opt.name}
                           </span>
                           <span className="text-[11px] text-textSecondary leading-tight mt-1 block transition-colors duration-300">
-                            {opt.desc}
+                            {opt.personality}
                           </span>
                         </div>
                         {isSelected && (
-                          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-2xs mt-0.5">
-                            <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-white" />
+                          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-text shadow-2xs mt-0.5">
+                            <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-primary-text" />
                           </div>
                         )}
                       </div>
@@ -374,7 +300,7 @@ export default function SettingsPage() {
               <div>
                 <h2 className="text-sm font-bold text-textPrimary tracking-tight transition-colors duration-300">Workspace frame</h2>
                 <p className="text-xs text-textSecondary leading-relaxed">
-                  Night uses the deep `#16141e` sidebar panel. Quiet keeps it light. Campus tints it with your accent.
+                  Night uses the theme&apos;s deep sidebar panel. Quiet keeps it light. Campus tints it with the theme colour.
                 </p>
               </div>
 
@@ -406,7 +332,7 @@ export default function SettingsPage() {
               <div>
                 <h2 className="text-sm font-bold text-textPrimary tracking-tight">Course folders</h2>
                 <p className="text-xs text-textSecondary leading-relaxed">
-                  Assign bespoke pastel washes to each course; the color palette synchronizes globally across Home, My Work, and Course Workspaces.
+                  Pick a colour from the active theme for each course; it is used everywhere the course appears.
                 </p>
               </div>
 
@@ -414,8 +340,8 @@ export default function SettingsPage() {
                 {courses.map((course) => {
                   const currentCourseColor = courseColors[course.id] || "campus-blue";
                   const currentPalette =
-                    COURSE_FOLDER_PALETTES.find((p) => p.id === currentCourseColor) ||
-                    COURSE_FOLDER_PALETTES[0];
+                    courseFolderPalettes.find((p) => p.id === currentCourseColor) ||
+                    courseFolderPalettes[0];
 
                   return (
                     <div
@@ -484,7 +410,7 @@ export default function SettingsPage() {
 
                       {/* Right: 5 Pastel Folder Color Choice Circles */}
                       <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-                        {COURSE_FOLDER_PALETTES.map((pal) => {
+                        {courseFolderPalettes.map((pal) => {
                           const isSelected = currentCourseColor === pal.id;
                           return (
                             <button
@@ -501,7 +427,7 @@ export default function SettingsPage() {
                                   ? "ring-2 ring-offset-2 ring-primary ring-offset-surface scale-110 shadow-xs"
                                   : "hover:scale-110 hover:shadow-xs opacity-90 hover:opacity-100"
                               )}
-                              title={`${pal.label} (${pal.bgHex})`}
+                              title={pal.label}
                               aria-label={`Set ${course.name} to ${pal.label}`}
                             >
                               {isSelected && (
@@ -571,7 +497,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={handleSave}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-90 transition-all cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-6 py-2.5 text-xs font-bold text-primary-text shadow-sm hover:opacity-90 transition-all cursor-pointer"
                 >
                   Save changes
                 </button>
@@ -592,7 +518,7 @@ export default function SettingsPage() {
                 <div>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-xs font-black text-emerald-800 dark:text-emerald-300">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-success-bg text-xs font-black text-success">
                         GC
                       </div>
                       <div>
@@ -620,7 +546,7 @@ export default function SettingsPage() {
                 <div className="flex flex-col gap-2 pt-2 border-t border-border">
                   <button
                     type="button"
-                    className="w-full min-h-[44px] rounded-xl bg-primary py-2.5 text-xs font-bold text-white shadow-xs hover:opacity-90 transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-text shadow-xs hover:opacity-90 transition-colors cursor-pointer"
                   >
                     Connect Google Classroom
                   </button>
@@ -635,7 +561,7 @@ export default function SettingsPage() {
                 <div>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-xs font-black text-indigo-800 dark:text-indigo-300">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-bg text-xs font-black text-info">
                         MT
                       </div>
                       <div>
@@ -645,17 +571,17 @@ export default function SettingsPage() {
                         <p className="text-xs text-textSecondary">Class assignments and posts</p>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800/40">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning border border-warning-border/50">
                       ● Needs school approval
                     </span>
                   </div>
 
                   {/* Waiting on QCU IT Callout Box */}
-                  <div className="mt-4 rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-[#FFFBEB] dark:bg-amber-950/20 p-3 text-xs space-y-1">
-                    <span className="font-bold text-amber-900 dark:text-amber-300">
+                  <div className="mt-4 rounded-xl border border-warning-border/80 bg-warning-bg p-3 text-xs space-y-1">
+                    <span className="font-bold text-warning">
                       Waiting on QCU IT
                     </span>
-                    <p className="text-amber-800 dark:text-amber-400 text-[11px] leading-relaxed">
+                    <p className="text-warning text-[11px] leading-relaxed">
                       Teams assignment access needs a school administrator to approve it. Your school email alone isn&apos;t enough. Until then, open assignments in Teams.
                     </p>
                   </div>
@@ -690,8 +616,8 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <div className="flex items-center gap-1.5 font-bold text-success">
+                    <span className="h-2 w-2 rounded-full bg-success" />
                     <span>Connected</span>
                   </div>
                   <p className="text-textSecondary text-[11px] leading-relaxed">
@@ -701,7 +627,7 @@ export default function SettingsPage() {
 
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
                   <div className="flex items-center gap-1.5 font-bold text-textSecondary">
-                    <span className="h-2 w-2 rounded-full bg-slate-500" />
+                    <span className="h-2 w-2 rounded-full bg-textSecondary" />
                     <span>Read-only</span>
                   </div>
                   <p className="text-textSecondary text-[11px] leading-relaxed">
@@ -720,8 +646,8 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-400">
-                    <span className="h-2 w-2 rounded-full bg-amber-600" />
+                  <div className="flex items-center gap-1.5 font-bold text-warning">
+                    <span className="h-2 w-2 rounded-full bg-warning" />
                     <span>Needs school approval</span>
                   </div>
                   <p className="text-textSecondary text-[11px] leading-relaxed">
@@ -731,7 +657,7 @@ export default function SettingsPage() {
 
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
                   <div className="flex items-center gap-1.5 font-bold text-textTertiary">
-                    <span className="h-2 w-2 rounded-full bg-slate-400" />
+                    <span className="h-2 w-2 rounded-full bg-track-off" />
                     <span>Not connected</span>
                   </div>
                   <p className="text-textSecondary text-[11px] leading-relaxed">
@@ -740,8 +666,8 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-400">
-                    <span className="h-2 w-2 rounded-full bg-rose-600" />
+                  <div className="flex items-center gap-1.5 font-bold text-danger">
+                    <span className="h-2 w-2 rounded-full bg-danger" />
                     <span>Connection error</span>
                   </div>
                   <p className="text-textSecondary text-[11px] leading-relaxed">
@@ -793,7 +719,7 @@ export default function SettingsPage() {
           <div className="space-y-6 max-w-xl text-xs">
             <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-3 shadow-2xs">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-white shadow-xs shrink-0">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-primary-text shadow-xs shrink-0">
                   {DEMO_STUDENT.initials}
                 </div>
                 <div>

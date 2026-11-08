@@ -21,7 +21,7 @@ export default function SignInPage() {
       <div className="w-full max-w-sm space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#265dad] text-base font-bold text-white shadow-xs">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-base font-bold text-primary-text shadow-xs">
             Q
           </div>
           <h1 className="text-xl font-bold tracking-tight text-ink">
@@ -42,7 +42,7 @@ export default function SignInPage() {
               <label className="block font-semibold uppercase tracking-wider text-muted text-[10px]">
                 Student Email
               </label>
-              <div className="mt-1 flex items-center gap-2 rounded-lg border border-hairline bg-canvas/40 px-3 py-2 focus-within:border-[#265dad] focus-within:bg-surface">
+              <div className="mt-1 flex items-center gap-2 rounded-lg border border-hairline bg-canvas/40 px-3 py-2 focus-within:border-primary focus-within:bg-surface">
                 <SoftMailIcon className="h-4 w-4 text-faint" />
                 <input
                   type="email"
@@ -62,12 +62,12 @@ export default function SignInPage() {
                 </label>
                 <a
                   href="#"
-                  className="text-[10px] text-[#265dad] hover:underline"
+                  className="text-[10px] text-link hover:underline"
                 >
                   Forgot?
                 </a>
               </div>
-              <div className="mt-1 flex items-center gap-2 rounded-lg border border-hairline bg-canvas/40 px-3 py-2 focus-within:border-[#265dad] focus-within:bg-surface">
+              <div className="mt-1 flex items-center gap-2 rounded-lg border border-hairline bg-canvas/40 px-3 py-2 focus-within:border-primary focus-within:bg-surface">
                 <SoftLockIcon className="h-4 w-4 text-faint" />
                 <input
                   type="password"
@@ -81,7 +81,7 @@ export default function SignInPage() {
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#265dad] py-2.5 font-semibold text-white transition-colors hover:bg-[#1e4a8a] cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 font-semibold text-primary-text transition-colors hover:bg-primary-hover cursor-pointer"
             >
               <span>Sign In to Hub</span>
               <SoftArrowRightIcon className="h-4 w-4" />
@@ -90,7 +90,7 @@ export default function SignInPage() {
 
           <div className="pt-2 text-center text-[11px] text-faint border-t border-hairline">
             <span>First time using the Hub? </span>
-            <Link href="/connect" className="font-medium text-[#265dad] hover:underline">
+            <Link href="/connect" className="font-medium text-link hover:underline">
               Connect external LMS sources
             </Link>
           </div>

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { AcademicItem } from "@/features/academic-items/types";
+import { useThemeStore } from "@/stores/theme-store";
+import { getPastelScheme } from "@/lib/course-pastels";
 
 /**
  * Custom Calendar Date Icon Component (Consuming Blueberry Sorbet tokens)
- * Features a hero-colored header with bold white "MON", surface-colored bottom with bold "26",
+ * Header uses the theme calendar-badge head, body the badge body (canvas deadlines card),
  * rounded corners, subtle border, and soft drop shadow.
  */
 function CustomCalendarDateIcon({
@@ -21,20 +23,20 @@ function CustomCalendarDateIcon({
   return (
     <div
       className={cn(
-        "relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-surface border border-border shadow-md shadow-slate-200/70 dark:shadow-black/40 overflow-hidden flex flex-col shrink-0 select-none transition-colors duration-300",
+        "relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-badge-body border border-border shadow-md shadow-black/5 overflow-hidden flex flex-col shrink-0 select-none transition-colors duration-300",
         className
       )}
       aria-label={`Calendar: ${day} ${date}`}
     >
-      {/* Top Header Banner matching bg-hero (#415788) */}
-      <div className="bg-hero h-[34%] flex items-center justify-center transition-colors duration-300">
-        <span className="text-[9px] sm:text-[10px] font-black tracking-wider text-white font-mono uppercase leading-none">
+      {/* Top Header Banner */}
+      <div className="bg-badge-head h-[34%] flex items-center justify-center transition-colors duration-300">
+        <span className="text-[9px] sm:text-[10px] font-black tracking-wider text-badge-head-text font-mono uppercase leading-none">
           {day}
         </span>
       </div>
 
       {/* Surface Bottom Body with Bold Date in textPrimary */}
-      <div className="flex-1 flex items-center justify-center bg-surface transition-colors duration-300">
+      <div className="flex-1 flex items-center justify-center bg-badge-body transition-colors duration-300">
         <span className="text-base sm:text-lg font-black text-textPrimary leading-none tracking-tight transition-colors duration-300">
           {date}
         </span>
@@ -49,6 +51,7 @@ interface ThisWeekSummaryCardProps {
 }
 
 export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardProps) {
+  const courseColors = useThemeStore((s) => s.courseColors);
   const targetIds = ["demo-net-101", "demo-im-201", "demo-dsa-301"];
   const weekTasks = targetIds
     .map((id) => items.find((i) => i.id === id))
@@ -60,15 +63,15 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
       title: "Static Routing Activity",
       meta: "MON 26 · 11:59 PM · NET101",
       relative: "in 2 days",
-      barColor: "bg-[#265DAD] dark:bg-[#8088F2]",
-      relativeColor: "text-primary font-semibold",
+      courseCode: "NET101",
+      relativeColor: "text-link font-semibold",
     },
     {
       id: "demo-im-201",
       title: "SQL Database Exercise",
       meta: "WED 28 · 11:59 PM · IM201",
       relative: "in 4 days",
-      barColor: "bg-[#059669] dark:bg-[#84D2B6]",
+      courseCode: "IM201",
       relativeColor: "text-textTertiary font-medium",
     },
     {
@@ -76,7 +79,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
       title: "Stacks and Queues Assessment",
       meta: "FRI 30 · 11:59 PM · DSA301",
       relative: "in 6 days",
-      barColor: "bg-[#7C3AED] dark:bg-[#C79BDD]",
+      courseCode: "DSA301",
       relativeColor: "text-textTertiary font-medium",
     },
   ];
@@ -84,16 +87,16 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
   return (
     <div
       className={cn(
-        "relative rounded-3xl bg-surface p-6 sm:p-7 shadow-2xl shadow-slate-200/80 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between h-full overflow-hidden transition-colors duration-300",
+        "relative rounded-3xl bg-surface p-6 sm:p-7 shadow-2xl shadow-black/5 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between h-full overflow-hidden transition-colors duration-300",
         className
       )}
     >
       {/* Subtle Dotted Background Pattern matching the Reference */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-35 dark:opacity-15 transition-opacity duration-300"
+        className="absolute inset-0 pointer-events-none"
         style={{
           backgroundImage:
-            "radial-gradient(rgba(148, 163, 184, 0.4) 1.5px, transparent 1.5px)",
+            "radial-gradient(var(--widget-dot) 1.5px, transparent 1.5px)",
           backgroundSize: "16px 16px",
         }}
         aria-hidden="true"
@@ -131,7 +134,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
               <span
                 className={cn(
                   "w-1 h-8 rounded-full shrink-0 transition-colors duration-300",
-                  row.barColor
+                  getPastelScheme(courseColors[row.courseCode]).dotClass
                 )}
                 aria-hidden="true"
               />

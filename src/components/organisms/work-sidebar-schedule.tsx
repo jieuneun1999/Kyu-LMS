@@ -13,6 +13,8 @@ import {
 import { CompactCalendar } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
+import { useThemeStore } from "@/stores/theme-store";
+import { getPastelScheme } from "@/lib/course-pastels";
 import { useUIStore } from "@/stores/ui-store";
 
 interface WorkSidebarScheduleProps {
@@ -21,6 +23,7 @@ interface WorkSidebarScheduleProps {
 
 export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
   const { items } = useAcademicStore();
+  const courseColors = useThemeStore((s) => s.courseColors);
   const { setTaskSheetOpen } = useUIStore();
 
   // Reference date: Saturday, October 24, 2026
@@ -40,7 +43,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/70 bg-white p-5 shadow-2xs space-y-6 sticky top-6",
+        "rounded-2xl border border-border/70 bg-surface p-5 shadow-2xs space-y-6 sticky top-6",
         className
       )}
     >
@@ -63,10 +66,10 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
         {/* Timeline Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-textTertiary">
               {isSelectedToday ? "Today's Schedule" : "Daily Timeline"}
             </h4>
-            <p className="text-sm font-bold text-gray-900 mt-0.5">
+            <p className="text-sm font-bold text-textPrimary mt-0.5">
               {format(selectedDate, "EEE, MMM d")}
             </p>
           </div>
@@ -75,8 +78,8 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
             className={cn(
               "rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-tight",
               selectedDayItems.length > 0
-                ? "bg-blue-100 text-[#1E3A8A]"
-                : "bg-slate-100 text-slate-500"
+                ? "bg-today-band text-link"
+                : "bg-button-secondary text-textSecondary"
             )}
           >
             {selectedDayItems.length}{" "}
@@ -116,48 +119,8 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                   ? "OOP"
                   : item.courseCode;
 
-                // Dynamic solid pastel theme:
-                // bg-green-50 for Info Mgmt, bg-blue-50 for NET101, bg-purple-50 for DSA,
-                // bg-orange-50 for Clay (Project Management), bg-slate-100/80 for Graphite (OOP)
-                const theme = isIM
-                  ? {
-                      cardBg: "bg-green-50 hover:bg-green-100/70",
-                      tagBg: "bg-green-100",
-                      tagText: "text-green-800",
-                      iconText: "text-green-600",
-                      nodeHex: "#22c55e",
-                    }
-                  : isDSA
-                  ? {
-                      cardBg: "bg-purple-50 hover:bg-purple-100/70",
-                      tagBg: "bg-purple-100",
-                      tagText: "text-purple-800",
-                      iconText: "text-purple-600",
-                      nodeHex: "#a855f7",
-                    }
-                  : isPM
-                  ? {
-                      cardBg: "bg-orange-50 hover:bg-orange-100/70",
-                      tagBg: "bg-orange-100",
-                      tagText: "text-orange-800",
-                      iconText: "text-orange-600",
-                      nodeHex: "#ea580c",
-                    }
-                  : isOOP
-                  ? {
-                      cardBg: "bg-slate-100/80 hover:bg-slate-200/70",
-                      tagBg: "bg-slate-200",
-                      tagText: "text-slate-800",
-                      iconText: "text-slate-600",
-                      nodeHex: "#64748b",
-                    }
-                  : {
-                      cardBg: "bg-blue-50 hover:bg-blue-100/70",
-                      tagBg: "bg-blue-100",
-                      tagText: "text-blue-800",
-                      iconText: "text-blue-600",
-                      nodeHex: "#3b82f6",
-                    };
+                // Course identity comes from the theme slot (ADR-004 §4).
+                const pastel = getPastelScheme(courseColors[item.courseId] ?? courseColors[item.courseCode]);
 
                 const dueTimeStr = item.dueAt ? format(item.dueAt, "h:mm a") : "End of day";
 
@@ -165,7 +128,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                   <div key={item.id} className="relative flex items-start gap-2.5 group">
                     {/* Left: Time Stamp */}
                     <div className="flex flex-col items-end pt-1 shrink-0 w-13 text-right">
-                      <span className="text-[11px] font-bold text-slate-700 tabular-nums leading-none">
+                      <span className="text-[11px] font-bold text-textSecondary tabular-nums leading-none">
                         {dueTimeStr}
                       </span>
                       <span className="text-[9px] font-semibold text-faint uppercase mt-0.5">
@@ -176,31 +139,33 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                     {/* Timeline Vertical Track & Node */}
                     <div className="flex flex-col items-center self-stretch shrink-0 pt-1.5">
                       <div
-                        style={{ backgroundColor: theme.nodeHex }}
-                        className="h-2 w-2 rounded-full border border-white ring-1.5 ring-slate-300/80 shrink-0"
+                        style={{ backgroundColor: pastel.dotHex }}
+                        className="h-2 w-2 rounded-full border border-surface ring-1.5 ring-divider-dash/80 shrink-0"
                       />
-                      <div className="w-px grow bg-slate-200/70 mt-1" />
+                      <div className="w-px grow bg-pressed/70 mt-1" />
                     </div>
 
                     {/* Right: Solid Pastel Task Card with Diffused Drop Shadow (No Outlines) */}
                     <Link
                       href={`/work/${item.id}`}
-                      className={cn(
-                        "flex-1 rounded-xl p-3 shadow-md shadow-slate-200/60 hover:shadow-lg transition-all hover:scale-[1.01] block group/card min-w-0 border-none",
-                        theme.cardBg
-                      )}
+                      className="flex-1 rounded-xl p-3 shadow-md shadow-black/5 hover:shadow-lg transition-all hover:scale-[1.01] block group/card min-w-0 border-none"
+                      style={{
+                        backgroundColor: pastel.cardBgHex,
+                        ["--f-title" as string]: pastel.titleHex,
+                        ["--f-copy" as string]: pastel.copyHex,
+                        ["--f-ink" as string]: pastel.textHex,
+                      }}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         {/* Course Pill with Custom Solid Pastel SVG Folder Icon */}
                         <span
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-[10px] font-black uppercase tracking-wider border-none",
-                            theme.tagBg,
-                            theme.tagText
+                            "bg-black/5 text-[var(--f-ink)]"
                           )}
                         >
                           <SoftFolderIcon
-                            className={cn("h-3 w-3 shrink-0", theme.iconText)}
+                            className="h-3 w-3 shrink-0"
                           />
                           <span>{code}</span>
                         </span>
@@ -209,15 +174,15 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                         <SourceBrandBadge
                           source={item.source}
                           size="sm"
-                          className="w-7 h-7 rounded-md bg-white shadow-2xs p-1 shrink-0 border-none"
+                          className="w-7 h-7 rounded-md bg-surface shadow-2xs p-1 shrink-0 border-none"
                         />
                       </div>
 
-                      <h5 className="font-bold text-xs text-gray-900 group-hover/card:text-[#265dad] transition-colors line-clamp-2 leading-snug">
+                      <h5 className="font-bold text-xs text-[var(--f-title)] group-hover/card:text-[var(--f-ink)] transition-colors line-clamp-2 leading-snug">
                         {item.title}
                       </h5>
 
-                      <div className="mt-2 flex items-center justify-between text-[10px] text-muted">
+                      <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--f-copy)]">
                         <span className="truncate">
                           {item.source === "google_classroom"
                             ? "Google Classroom"
@@ -225,7 +190,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                             ? "Personal Task"
                             : "Microsoft Teams"}
                         </span>
-                        <span className="inline-flex items-center gap-0.5 font-bold text-[#265dad] group-hover/card:translate-x-0.5 transition-transform shrink-0">
+                        <span className="inline-flex items-center gap-0.5 font-bold text-[var(--f-ink)] group-hover/card:translate-x-0.5 transition-transform shrink-0">
                           <span>View</span>
                           <SoftArrowRightIcon className="h-2.5 w-2.5" />
                         </span>
@@ -237,12 +202,12 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
             </div>
           ) : (
             /* Empty State for Selected Date */
-            <div className="flex flex-col items-center justify-center text-center p-5 rounded-xl border border-dashed border-slate-200/90 bg-slate-50/50 space-y-2.5">
-              <div className="rounded-full bg-slate-100 p-2 text-slate-400">
+            <div className="flex flex-col items-center justify-center text-center p-5 rounded-xl border border-dashed border-border/90 bg-canvas/50 space-y-2.5">
+              <div className="rounded-full bg-button-secondary p-2 text-textTertiary">
                 <SoftCalendarIcon className="h-4 w-4" />
               </div>
               <div className="space-y-0.5">
-                <p className="text-xs font-bold text-gray-900">
+                <p className="text-xs font-bold text-textPrimary">
                   No deadlines for this day
                 </p>
                 <p className="text-[11px] text-muted max-w-[200px] leading-relaxed">
@@ -252,9 +217,9 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
               <button
                 type="button"
                 onClick={() => setTaskSheetOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-gray-900 shadow-2xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-surface px-2.5 py-1 text-[11px] font-semibold text-textSecondary hover:bg-canvas hover:text-textPrimary shadow-2xs transition-colors cursor-pointer"
               >
-                <SoftPlusIcon className="h-3 w-3 text-slate-500" />
+                <SoftPlusIcon className="h-3 w-3 text-textSecondary" />
                 <span>Add personal task</span>
               </button>
             </div>

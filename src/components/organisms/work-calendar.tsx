@@ -21,7 +21,7 @@ export function WorkCalendar() {
     <div className="space-y-4">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-sm font-bold tracking-tight text-gray-900">
+          <h3 className="text-sm font-bold tracking-tight text-textPrimary">
             October 2026 Academic Deadlines
           </h3>
           <p className="text-xs text-muted">
@@ -29,13 +29,13 @@ export function WorkCalendar() {
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-            <span className="h-2 w-2 rounded-full bg-[#2B5A97]" />
+          <span className="inline-flex items-center gap-1.5 font-semibold text-textSecondary">
+            <span className="h-2 w-2 rounded-full bg-primary" />
             Today (Oct 24)
           </span>
-          <span className="text-slate-300">·</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-            <span className="h-2 w-2 rounded-full bg-[#BFDBFE]" />
+          <span className="text-textTertiary">·</span>
+          <span className="inline-flex items-center gap-1.5 font-semibold text-textSecondary">
+            <span className="h-2 w-2 rounded-full bg-course-1-bg" />
             3 Deadlines
           </span>
         </div>
@@ -43,7 +43,7 @@ export function WorkCalendar() {
 
       {/* Unifying Soft Background Container: Full Width with Horizontal Scroll Container */}
       <div className="w-full">
-        <div className="rounded-2xl bg-[#F3F4F6] p-2.5 sm:p-3 border border-slate-200/70 shadow-2xs">
+        <div className="rounded-2xl bg-segment p-2.5 sm:p-3 border border-border/70 shadow-2xs">
           {/* Scrollable Container for Mobile/Tablet Responsiveness */}
           <div className="overflow-x-auto pb-2">
             <div className="min-w-[700px] w-full">
@@ -52,7 +52,7 @@ export function WorkCalendar() {
                 {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((dayName) => (
                   <div
                     key={dayName}
-                    className="text-center text-[11px] font-semibold text-gray-500 py-0.5"
+                    className="text-center text-[11px] font-semibold text-textSecondary py-0.5"
                   >
                     {dayName}
                   </div>
@@ -65,7 +65,7 @@ export function WorkCalendar() {
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div
                     key={`empty-${i}`}
-                    className="w-full min-h-[100px] lg:min-h-[120px] xl:min-h-[140px] rounded-xl sm:rounded-2xl border border-dashed border-slate-200/60 bg-white/40"
+                    className="w-full min-h-[100px] lg:min-h-[120px] xl:min-h-[140px] rounded-xl sm:rounded-2xl border border-dashed border-border/60 bg-surface/40"
                   />
                 ))}
 
@@ -82,8 +82,8 @@ export function WorkCalendar() {
                       className={cn(
                         "group relative flex w-full min-h-[100px] lg:min-h-[120px] xl:min-h-[140px] min-w-0 flex-col justify-between rounded-xl sm:rounded-2xl p-2 sm:p-2.5 transition-all overflow-hidden",
                         isToday
-                          ? "bg-[#2B5A97] text-white shadow-md shadow-[#2B5A97]/25"
-                          : "border border-slate-200/70 bg-white hover:border-slate-300 text-gray-900 shadow-2xs hover:shadow-xs"
+                          ? "bg-primary text-primary-text shadow-md shadow-spot/25"
+                          : "border border-border/70 bg-surface hover:border-divider-dash text-textPrimary shadow-2xs hover:shadow-xs"
                       )}
                     >
                   {/* Day Header */}
@@ -91,7 +91,7 @@ export function WorkCalendar() {
                     <span
                       className={cn(
                         "text-xs sm:text-sm font-black tabular-nums tracking-tight leading-none",
-                        isToday ? "text-white" : "text-gray-900"
+                        isToday ? "text-primary-text" : "text-textPrimary"
                       )}
                     >
                       {date.getDate()}
@@ -100,7 +100,7 @@ export function WorkCalendar() {
                       <span
                         className={cn(
                           "h-1.5 w-1.5 rounded-full",
-                          isToday ? "bg-white" : "bg-[#2563EB]"
+                          isToday ? "bg-primary-text" : "bg-primary"
                         )}
                       />
                     )}
@@ -130,7 +130,7 @@ export function WorkCalendar() {
                           href={`/work/${item.id}`}
                           style={{
                             backgroundColor: pastel.cardBgHex,
-                            borderColor: `${pastel.borderHex}CC`,
+                            borderColor: pastel.borderHex,
                           }}
                           className="block w-full rounded-lg border px-1.5 py-0.5 sm:py-1 text-left transition-transform hover:scale-[1.02] shadow-2xs"
                           title={item.title}
@@ -141,7 +141,7 @@ export function WorkCalendar() {
                           >
                             {code}
                           </div>
-                          <div className="truncate text-[10px] font-bold text-gray-900 leading-tight overflow-hidden">
+                          <div style={{ color: pastel.titleHex }} className="truncate text-[10px] font-bold leading-tight overflow-hidden">
                             {item.title}
                           </div>
                         </Link>

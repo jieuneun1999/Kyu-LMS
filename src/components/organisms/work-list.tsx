@@ -22,7 +22,7 @@ import { getPastelScheme } from "@/lib/course-pastels";
 function renderOfficialStatus(item: AcademicItem) {
   if (item.source === "personal") {
     return (
-      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-medium text-slate-500 shrink-0">
+      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-medium text-textSecondary shrink-0">
         Personal
       </span>
     );
@@ -31,8 +31,8 @@ function renderOfficialStatus(item: AcademicItem) {
   // 1. IM201: State 05 (Verified submission / Turned in) -> Solid green pill
   if (item.id === "demo-im-201" || item.courseCode === "IM201") {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-800 shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-success" />
         Turned in
       </span>
     );
@@ -41,8 +41,8 @@ function renderOfficialStatus(item: AcademicItem) {
   // 2. DSA301: State 06 (Attached, not turned in) -> Solid amber pill (Needs attention)
   if (item.id === "demo-dsa-301" || item.courseCode === "DSA301") {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-[10px] font-bold text-warning shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
         Needs attention
       </span>
     );
@@ -51,8 +51,8 @@ function renderOfficialStatus(item: AcademicItem) {
   // 3. PM101: State 07 (Couldn't confirm) -> Solid clay/orange pill (Not confirmed)
   if (item.id === "demo-pm-101" || item.courseCode === "PM101") {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-orange-100 px-2.5 py-0.5 text-[10px] font-bold text-orange-800 shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-[10px] font-bold text-warning shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
         Not confirmed
       </span>
     );
@@ -61,8 +61,8 @@ function renderOfficialStatus(item: AcademicItem) {
   // 4. OOP201: State 08 (Not eligible / Submit in Classroom) -> Solid graphite/slate pill
   if (item.id === "demo-oop-201" || item.courseCode === "OOP201") {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-slate-600" />
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-pressed px-2.5 py-0.5 text-[10px] font-bold text-textPrimary shrink-0">
+        <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
         Submit in Classroom
       </span>
     );
@@ -70,8 +70,8 @@ function renderOfficialStatus(item: AcademicItem) {
 
   // 5. NET101 (and default): Normal/Default state -> Soft gray/blue pill (Not submitted)
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 shrink-0">
-      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
+      <span className="h-1.5 w-1.5 rounded-full bg-track-off" />
       Not submitted
     </span>
   );
@@ -139,11 +139,8 @@ export function WorkList() {
         label: c.code,
         badge: (
           <span
-            style={{
-              backgroundColor: pastel.cardBgHex,
-              borderColor: pastel.borderHex,
-            }}
-            className="h-2 w-2 rounded-full border shrink-0"
+            style={{ backgroundColor: pastel.dotHex }}
+            className="h-2 w-2 rounded-full shrink-0"
           />
         ),
       };
@@ -154,15 +151,15 @@ export function WorkList() {
     <div className="space-y-6">
       {/* Filter Row: Soft Pill Controls + Standardized Dropdowns */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="inline-flex items-center rounded-full bg-[#F3F4F6] p-1 border border-slate-200/60 gap-0.5">
+        <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 gap-0.5">
           <button
             type="button"
             onClick={() => setActiveFilterPill("all")}
             className={cn(
               "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
               activeFilterPill === "all"
-                ? "bg-white text-gray-900 shadow-sm font-bold"
-                : "text-gray-500 hover:text-gray-900"
+                ? "bg-surface text-textPrimary shadow-sm font-bold"
+                : "text-textSecondary hover:text-textPrimary"
             )}
           >
             All {totalCount}
@@ -174,8 +171,8 @@ export function WorkList() {
             className={cn(
               "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
               activeFilterPill === "todo"
-                ? "bg-white text-gray-900 shadow-sm font-bold"
-                : "text-gray-500 hover:text-gray-900"
+                ? "bg-surface text-textPrimary shadow-sm font-bold"
+                : "text-textSecondary hover:text-textPrimary"
             )}
           >
             To do {todoCount}
@@ -187,8 +184,8 @@ export function WorkList() {
             className={cn(
               "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
               activeFilterPill === "done"
-                ? "bg-white text-gray-900 shadow-sm font-bold"
-                : "text-gray-500 hover:text-gray-900"
+                ? "bg-surface text-textPrimary shadow-sm font-bold"
+                : "text-textSecondary hover:text-textPrimary"
             )}
           >
             Done {doneCount}
@@ -216,9 +213,9 @@ export function WorkList() {
       </div>
 
       {/* Main Table Container */}
-      <div className="rounded-2xl border border-slate-200/70 bg-white overflow-hidden shadow-2xs">
+      <div className="rounded-2xl border border-border/70 bg-surface overflow-hidden shadow-2xs">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-3 border-b border-slate-200/70 bg-[#F9FAFB] px-4 py-2.5 text-[11px] font-bold text-slate-500 tracking-wider">
+        <div className="grid grid-cols-12 gap-3 border-b border-border/70 bg-canvas px-4 py-2.5 text-[11px] font-bold text-textSecondary tracking-wider">
           <div className="col-span-4 md:col-span-4 2xl:col-span-4">Item · Due this week</div>
           <div className="hidden sm:block sm:col-span-2 2xl:col-span-2">Source</div>
           <div className="col-span-3 sm:col-span-2 2xl:col-span-2">Due</div>
@@ -227,31 +224,31 @@ export function WorkList() {
         </div>
 
         {/* Table Rows Container Constrained to 6 rows with seamless custom scrollbar */}
-        <div className="divide-y divide-slate-100 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="divide-y divide-border max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-pressed hover:[&::-webkit-scrollbar-thumb]:bg-track-off [&::-webkit-scrollbar-thumb]:rounded-full">
           {filteredItems.map((item) => {
             return (
               <Link
                 key={item.id}
                 href={`/work/${item.id}`}
-                className="grid grid-cols-12 items-center gap-3 px-4 py-3 text-xs transition-colors hover:bg-slate-50/70 group"
+                className="grid grid-cols-12 items-center gap-3 px-4 py-3 text-xs transition-colors hover:bg-canvas/70 group"
               >
                 {/* Column 1: Checkbox + Title + Course dot/name */}
                 <div className="col-span-5 md:col-span-4 2xl:col-span-4 flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
                     onClick={(e) => handleCycleStatus(e, item.id, item.personalProgress)}
-                    className="shrink-0 p-1 text-slate-400 hover:text-slate-700 focus:outline-hidden cursor-pointer"
+                    className="shrink-0 p-1 text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
                     title="Toggle Personal Status"
                   >
                     {item.personalProgress === "done" ? (
-                      <SoftCheckCircleIcon className="h-4 w-4 text-emerald-600" />
+                      <SoftCheckCircleIcon className="h-4 w-4 text-success" />
                     ) : (
-                      <SoftCircleIcon className="h-4 w-4 text-slate-300" />
+                      <SoftCircleIcon className="h-4 w-4 text-textTertiary" />
                     )}
                   </button>
 
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-bold text-gray-900 group-hover:text-[#265dad] transition-colors text-xs leading-snug">
+                    <h3 className="truncate font-bold text-textPrimary group-hover:text-link transition-colors text-xs leading-snug">
                       {item.title}
                     </h3>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted min-w-0">
@@ -269,7 +266,7 @@ export function WorkList() {
                     className="w-7 h-7 p-1 rounded-md"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-gray-900 text-xs">
+                    <p className="truncate font-semibold text-textPrimary text-xs">
                       {item.source === "google_classroom"
                         ? "Google Classroom"
                         : item.source === "personal"
@@ -284,7 +281,7 @@ export function WorkList() {
 
                 {/* Column 3: Due Date */}
                 <div className="col-span-4 sm:col-span-2 2xl:col-span-2 min-w-0">
-                  <p className="font-semibold text-gray-900 truncate text-xs">
+                  <p className="font-semibold text-textPrimary truncate text-xs">
                     {item.dueAt ? format(item.dueAt, "EEE, MMM d") : "No date"}
                   </p>
                   <p className="text-[10px] text-faint truncate">
@@ -295,11 +292,11 @@ export function WorkList() {
                 {/* Column 4: Personal Status */}
                 <div className="col-span-2 sm:col-span-2 2xl:col-span-2 min-w-[70px] flex items-center">
                   {item.personalProgress === "done" ? (
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-800 shrink-0">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
                       Done
                     </span>
                   ) : (
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 shrink-0">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
                       To do
                     </span>
                   )}
@@ -318,13 +315,13 @@ export function WorkList() {
       {/* Bottom Info Cards with Enhanced Typographic Hierarchy & Spacing */}
       <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2 pt-2">
         {/* Card 1: Add personal task helper */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-xs shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-border/70 bg-surface p-5 text-xs shadow-2xs">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="mt-0.5 rounded-xl bg-slate-100 p-2.5 text-slate-600 shrink-0">
+            <div className="mt-0.5 rounded-xl bg-button-secondary p-2.5 text-textSecondary shrink-0">
               <SoftPlusIcon className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h4 className="font-bold text-gray-900 text-sm tracking-tight">
+              <h4 className="font-bold text-textPrimary text-sm tracking-tight">
                 {items.some((i) => i.source === "personal")
                   ? `Personal tasks (${items.filter((i) => i.source === "personal").length})`
                   : "No personal tasks yet"}
@@ -337,22 +334,22 @@ export function WorkList() {
           <button
             type="button"
             onClick={() => setTaskSheetOpen(true)}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-bold text-gray-900 hover:bg-slate-50 shrink-0 cursor-pointer text-xs shadow-2xs transition-colors self-start sm:self-center"
+            className="rounded-xl border border-border bg-surface px-4 py-2 font-bold text-textPrimary hover:bg-canvas shrink-0 cursor-pointer text-xs shadow-2xs transition-colors self-start sm:self-center"
           >
             {items.some((i) => i.source === "personal") ? "+ Add another" : "Add task"}
           </button>
         </div>
 
         {/* Card 2: Personal ≠ Official Notice (Solid Amber Wash, Borderless) */}
-        <div className="flex items-start gap-3.5 rounded-2xl bg-amber-50 p-5 text-xs shadow-2xs">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 mt-0.5">
+        <div className="flex items-start gap-3.5 rounded-2xl bg-warning-bg p-5 text-xs shadow-2xs">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning-bg text-warning mt-0.5">
             <SoftAlertCircleIcon className="h-4.5 w-4.5" />
           </div>
           <div className="space-y-1 min-w-0">
-            <h4 className="font-bold text-amber-900 text-sm tracking-tight">
+            <h4 className="font-bold text-warning text-sm tracking-tight">
               Personal ≠ Official
             </h4>
-            <p className="text-xs text-amber-800 leading-relaxed font-normal">
+            <p className="text-xs text-warning leading-relaxed font-normal">
               Marking Done here never submits. Official status comes only from Google Classroom or Microsoft Teams.
             </p>
           </div>

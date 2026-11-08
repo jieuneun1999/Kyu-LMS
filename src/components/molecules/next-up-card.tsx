@@ -59,7 +59,7 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
               title="Click to toggle personal status: To do <-> Done"
             >
               {item.personalProgress === "done" ? (
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-2xs">
+                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-done text-surface shadow-2xs">
                   <SoftCheckCircleIcon className="h-4.5 w-4.5" />
                 </div>
               ) : (
@@ -74,7 +74,7 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
               className={cn(
                 "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                 item.personalProgress === "done"
-                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800"
+                  ? "bg-done-bg text-done-text border border-done-border"
                   : "text-textTertiary hover:text-textPrimary"
               )}
               title="Click to toggle personal status: To do <-> Done"
@@ -86,7 +86,7 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
           {/* Task Title & Source Description */}
           <div className="mt-3.5">
             <Link href={`/work/${item.id}`} className="block group/link">
-              <h3 className="text-base font-bold tracking-tight text-textPrimary transition-colors group-hover/link:text-primary leading-snug">
+              <h3 className="text-base font-bold tracking-tight text-textPrimary transition-colors group-hover/link:text-link leading-snug">
                 {item.title}
               </h3>
               <div className="mt-2 flex items-center gap-2">

@@ -104,7 +104,7 @@ export function CompactCalendar({
             type="button"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#2563EB] hover:text-[#1E40AF] hover:bg-blue-50/70 transition-all cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-link hover:bg-today-band/70 transition-all cursor-pointer"
           >
             <SoftChevronLeftIcon className="h-4 w-4" />
           </button>
@@ -112,7 +112,7 @@ export function CompactCalendar({
             type="button"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#2563EB] hover:text-[#1E40AF] hover:bg-blue-50/70 transition-all cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-link hover:bg-today-band/70 transition-all cursor-pointer"
           >
             <SoftChevronRightIcon className="h-4 w-4" />
           </button>
@@ -120,7 +120,7 @@ export function CompactCalendar({
       </div>
 
       {/* Day of Week Headers (MON - SUN, perfectly center-aligned above date columns) */}
-      <div className="grid grid-cols-7 gap-2 sm:gap-2.5 text-center text-[10px] sm:text-[11px] font-semibold text-slate-400 tracking-wider mt-5 mb-2">
+      <div className="grid grid-cols-7 gap-2 sm:gap-2.5 text-center text-[10px] sm:text-[11px] font-semibold text-textTertiary tracking-wider mt-5 mb-2">
         {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((initial) => (
           <div key={initial} className="py-1 text-center">
             {initial}
@@ -158,10 +158,10 @@ export function CompactCalendar({
               className={cn(
                 "group relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-xs sm:text-sm transition-all duration-150 cursor-pointer select-none",
                 isSelected
-                  ? "bg-[#2563EB] text-white font-bold shadow-md shadow-blue-500/20 active:scale-95"
+                  ? "bg-primary text-primary-text font-bold shadow-md shadow-spot/20 active:scale-95"
                   : isToday
-                  ? "bg-blue-50/80 text-[#2563EB] font-bold hover:bg-slate-100 rounded-full"
-                  : "text-slate-700 font-medium hover:bg-slate-100 hover:text-slate-900 rounded-full"
+                  ? "bg-today-band/80 text-link font-bold hover:bg-button-secondary rounded-full"
+                  : "text-textSecondary font-medium hover:bg-button-secondary hover:text-textPrimary rounded-full"
               )}
               title={`${format(day, "EEEE, MMMM d, yyyy")}${
                 hasDeadlines ? ` (${dayItems.length} deadline${dayItems.length > 1 ? "s" : ""})` : ""
@@ -172,7 +172,7 @@ export function CompactCalendar({
                 <span
                   className={cn(
                     "absolute bottom-1 h-1 w-1 rounded-full transition-colors",
-                    isSelected ? "bg-white" : "bg-[#2563EB]"
+                    isSelected ? "bg-surface" : "bg-primary"
                   )}
                 />
               )}

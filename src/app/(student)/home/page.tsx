@@ -16,14 +16,14 @@ export default function HomePage() {
       {/* SECTION 1: HERO & STATS (2 COLUMNS)                            */}
       {/* ============================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Container: Hero Banner ("Good evening, Alex") consuming bg-hero (#415788) */}
-        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-white p-6 sm:p-8 shadow-2xl shadow-blue-950/20 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
+        {/* Left Container: Hero Banner ("Good evening, Alex") on the theme Today hero */}
+        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-hero-text p-6 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
           {/* Subtle Dotted Background Pattern */}
           <div
-            className="absolute inset-0 pointer-events-none opacity-35"
+            className="absolute inset-0 pointer-events-none"
             style={{
               backgroundImage:
-                "radial-gradient(rgba(255, 255, 255, 0.4) 1.5px, transparent 1.5px)",
+                "radial-gradient(var(--hero-dot) 1.5px, transparent 1.5px)",
               backgroundSize: "16px 16px",
             }}
             aria-hidden="true"
@@ -31,32 +31,32 @@ export default function HomePage() {
 
           {/* Header Meta Badges: SAT OCT on left, 0 due today on right */}
           <div className="relative z-10 flex items-center justify-between gap-2.5">
-            <span className="rounded-md bg-white/20 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-white">
+            <span className="rounded-md bg-hero-chip px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-hero-text">
               SAT OCT
             </span>
-            <span className="rounded-full bg-white/20 px-3.5 py-1 text-xs font-semibold text-white">
+            <span className="rounded-full bg-hero-chip px-3.5 py-1 text-xs font-semibold text-hero-text">
               0 due today
             </span>
           </div>
 
           {/* Prominent Greeting & Context Copy */}
           <div className="relative z-10 mt-6 max-w-xl">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-hero-text">
               Good evening, Alex.
             </h1>
-            <p className="mt-2 text-sm sm:text-base font-normal text-white/85 leading-relaxed">
+            <p className="mt-2 text-sm sm:text-base font-normal text-hero-text-soft leading-relaxed">
               Nothing due today. Next:{" "}
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-hero-text">
                 Static Routing Activity
               </span>
               , Monday.
             </p>
           </div>
 
-          {/* Giant Cropped "24" Watermark on the Right Edge (Solid White, Scaled Up) */}
+          {/* Giant Cropped "24" Watermark on the Right Edge */}
           <div
             aria-hidden="true"
-            className="absolute -right-4 -bottom-14 sm:-right-6 sm:-bottom-18 select-none pointer-events-none text-[15rem] sm:text-[18rem] font-black text-white leading-none z-0 overflow-hidden"
+            className="absolute -right-4 -bottom-14 sm:-right-6 sm:-bottom-18 select-none pointer-events-none text-[15rem] sm:text-[18rem] font-black text-hero-numeral leading-none z-0 overflow-hidden"
           >
             24
           </div>

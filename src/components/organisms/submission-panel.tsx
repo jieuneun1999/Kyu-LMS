@@ -206,14 +206,14 @@ export function SubmissionPanel({
       {/* ============================================================== */}
       {/* 1. MAIN "DIRECTION A: LEDGER" CARD CONTAINER                   */}
       {/* ============================================================== */}
-      <div className="rounded-2xl border border-slate-100/90 bg-white p-6 shadow-xl shadow-slate-200/60 transition-all">
+      <div className="rounded-2xl border border-border/90 bg-surface p-6 shadow-xl shadow-black/5 transition-all">
         {/* Top Header: Title, Provider context, and Status Pill */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+            <h3 className="text-sm font-bold text-textPrimary tracking-tight">
               Official submission
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500 font-normal">
+            <p className="mt-0.5 text-xs text-textSecondary font-normal">
               {step === "05_receipt"
                 ? "Google Classroom · verified by read-back"
                 : step === "07_couldnt_confirm"
@@ -226,45 +226,45 @@ export function SubmissionPanel({
 
           {/* Dynamic Solid Status Pill per Reference PDF */}
           {step === "05_receipt" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F5E9] px-2.5 py-0.5 text-xs font-medium text-[#1B5E20]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2E7D32]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
               <span>Turned in</span>
             </span>
           ) : step === "06_attached_not_turned_in" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-medium text-[#92400E]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
+              <span className="h-1.5 w-1.5 rounded-full bg-warning" />
               <span>Needs attention</span>
             </span>
           ) : step === "07_couldnt_confirm" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-medium text-orange-800">
-              <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
+              <span className="h-1.5 w-1.5 rounded-full bg-warning" />
               <span>Not confirmed</span>
             </span>
           ) : step === "08_not_eligible" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-800">
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-600" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-pressed px-2.5 py-0.5 text-xs font-medium text-textPrimary">
+              <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
               <span>Submit in Classroom</span>
             </span>
           ) : step === "04_turning_in" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
+              <span className="h-1.5 w-1.5 rounded-full bg-info animate-pulse" />
               <span>Turning in</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-button-secondary px-2.5 py-0.5 text-xs font-medium text-textSecondary">
+              <span className="h-1.5 w-1.5 rounded-full bg-track-off" />
               <span>Not submitted</span>
             </span>
           )}
         </div>
 
         {/* Assignment Info Banner (Directly under header) */}
-        <div className="mt-4 rounded-xl bg-slate-50/80 p-3.5 flex items-center justify-between gap-3">
+        <div className="mt-4 rounded-xl bg-canvas/80 p-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h4 className="text-xs font-semibold text-slate-900 truncate">
+            <h4 className="text-xs font-semibold text-textPrimary truncate">
               {item.title}
             </h4>
-            <p className="text-[11px] text-slate-500 font-normal mt-0.5 truncate">
+            <p className="text-[11px] text-textSecondary font-normal mt-0.5 truncate">
               {step === "07_couldnt_confirm" || item.id === "demo-pm-101" || item.id === "demo-se-101"
                 ? "Project Management · Google Classroom · Demo"
                 : step === "08_not_eligible" || item.id === "demo-oop-201" || item.id === "demo-web-101"
@@ -274,11 +274,11 @@ export function SubmissionPanel({
           </div>
 
           {step === "05_receipt" ? (
-            <span className="inline-flex items-center rounded-md bg-[#E8F5E9] px-2 py-0.5 text-[11px] font-medium text-[#1B5E20] shrink-0">
+            <span className="inline-flex items-center rounded-md bg-success-bg px-2 py-0.5 text-[11px] font-medium text-success shrink-0">
               On time
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-md bg-white border border-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 shrink-0 shadow-2xs">
+            <span className="inline-flex items-center rounded-md bg-surface border border-border/80 px-2 py-0.5 text-[11px] font-medium text-textSecondary shrink-0 shadow-2xs">
               4 days left
             </span>
           )}
@@ -291,40 +291,40 @@ export function SubmissionPanel({
           <div className="mt-5 grid grid-cols-4 gap-2">
             {trackLabels.map((t) => {
               // Track coloring logic per exact state
-              let barColor = "bg-slate-200";
-              let labelClass = "text-slate-400 font-normal";
+              let barColor = "bg-pressed";
+              let labelClass = "text-textTertiary font-normal";
 
               if (step === "05_receipt") {
-                barColor = "bg-[#166534]";
-                labelClass = "text-slate-500 font-normal";
+                barColor = "bg-success";
+                labelClass = "text-textSecondary font-normal";
               } else if (step === "06_attached_not_turned_in") {
-                if (t.num === 1) barColor = "bg-[#1D4ED8]";
+                if (t.num === 1) barColor = "bg-primary";
                 if (t.num === 2) {
-                  barColor = "bg-[#D97706]";
-                  labelClass = "text-[#D97706] font-semibold";
+                  barColor = "bg-warning";
+                  labelClass = "text-warning font-semibold";
                 }
               } else if (step === "07_couldnt_confirm") {
-                if (t.num === 1 || t.num === 2) barColor = "bg-[#1D4ED8]";
+                if (t.num === 1 || t.num === 2) barColor = "bg-primary";
                 if (t.num === 3) {
-                  barColor = "bg-[#EA580C]";
-                  labelClass = "text-[#EA580C] font-semibold";
+                  barColor = "bg-warning";
+                  labelClass = "text-warning font-semibold";
                 }
               } else if (step === "01_ready" || step === "02_file_selected") {
                 if (t.num === 1) {
-                  barColor = "bg-[#1D4ED8]";
-                  labelClass = "text-slate-900 font-bold";
+                  barColor = "bg-primary";
+                  labelClass = "text-textPrimary font-bold";
                 }
               } else if (step === "03_review") {
-                if (t.num === 1) barColor = "bg-[#1D4ED8]";
+                if (t.num === 1) barColor = "bg-primary";
                 if (t.num === 2) {
-                  barColor = "bg-[#1D4ED8]";
-                  labelClass = "text-slate-900 font-bold";
+                  barColor = "bg-primary";
+                  labelClass = "text-textPrimary font-bold";
                 }
               } else if (step === "04_turning_in") {
-                if (t.num === 1 || t.num === 2) barColor = "bg-[#1D4ED8]";
+                if (t.num === 1 || t.num === 2) barColor = "bg-primary";
                 if (t.num === 3) {
-                  barColor = "bg-[#1D4ED8] animate-pulse";
-                  labelClass = "text-slate-900 font-bold";
+                  barColor = "bg-primary animate-pulse";
+                  labelClass = "text-textPrimary font-bold";
                 }
               }
 
@@ -351,21 +351,21 @@ export function SubmissionPanel({
         )}
 
         {/* Divider separator */}
-        <div className="my-5 border-t border-slate-100" />
+        <div className="my-5 border-t border-border" />
 
         {/* ============================================================== */}
         {/* STATE 01: READY (Choose a file dropzone)                       */}
         {/* ============================================================== */}
         {step === "01_ready" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
-            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200/90 bg-slate-50/50 p-7 text-center hover:bg-slate-50 transition-colors cursor-pointer group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-[#1D4ED8] group-hover:scale-105 transition-transform mb-2">
+            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border/90 bg-canvas/50 p-7 text-center hover:bg-canvas transition-colors cursor-pointer group">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-today-band text-link group-hover:scale-105 transition-transform mb-2">
                 <Upload className="h-4.5 w-4.5" />
               </div>
-              <span className="text-xs font-bold text-slate-800">
+              <span className="text-xs font-bold text-textPrimary">
                 Choose a file
               </span>
-              <span className="text-[11px] text-slate-400 font-normal mt-0.5">
+              <span className="text-[11px] text-textTertiary font-normal mt-0.5">
                 PDF or DOCX · type and size limits come from Classroom
               </span>
               <input
@@ -379,7 +379,7 @@ export function SubmissionPanel({
             <button
               type="button"
               disabled
-              className="w-full rounded-xl bg-slate-100 py-3 px-4 text-xs sm:text-sm font-semibold text-slate-400 cursor-not-allowed text-center transition-all"
+              className="w-full rounded-xl bg-button-secondary py-3 px-4 text-xs sm:text-sm font-semibold text-textTertiary cursor-not-allowed text-center transition-all"
             >
               Submit to Google Classroom
             </button>
@@ -399,7 +399,7 @@ export function SubmissionPanel({
                   ]);
                   setStep("02_file_selected");
                 }}
-                className="text-xs font-normal text-[#1D4ED8] hover:underline cursor-pointer"
+                className="text-xs font-normal text-link hover:underline cursor-pointer"
               >
                 Use sample student file
               </button>
@@ -413,16 +413,16 @@ export function SubmissionPanel({
         {step === "02_file_selected" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
             {/* File Container Row */}
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3.5 shadow-2xs">
+            <div className="flex items-center justify-between rounded-xl bg-canvas p-3.5 shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600 font-extrabold text-[10px] tracking-wider uppercase">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger font-extrabold text-[10px] tracking-wider uppercase">
                   PDF
                 </div>
                 <div className="min-w-0">
-                  <span className="text-xs font-semibold text-slate-900 block truncate">
+                  <span className="text-xs font-semibold text-textPrimary block truncate">
                     {files[0]?.name || defaultFileName}
                   </span>
-                  <span className="text-[11px] text-slate-400 font-normal block mt-0.5">
+                  <span className="text-[11px] text-textTertiary font-normal block mt-0.5">
                     412 KB · ready, not uploaded yet
                   </span>
                 </div>
@@ -431,7 +431,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={handleRemoveFile}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition-colors cursor-pointer"
+                className="rounded-lg p-1.5 text-textTertiary hover:bg-pressed/60 hover:text-textSecondary transition-colors cursor-pointer"
                 title="Remove file"
               >
                 <X className="h-4 w-4" />
@@ -439,12 +439,12 @@ export function SubmissionPanel({
             </div>
 
             {/* Validation checks */}
-            <div className="flex items-center gap-4 text-[11px] text-slate-600 font-normal px-1">
-              <span className="inline-flex items-center gap-1.5 text-emerald-700">
+            <div className="flex items-center gap-4 text-[11px] text-textSecondary font-normal px-1">
+              <span className="inline-flex items-center gap-1.5 text-success">
                 <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span>File type allowed</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 text-success">
                 <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span>Within size limit</span>
               </span>
@@ -455,11 +455,11 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={() => setStep("03_review")}
-                className="w-full rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                className="w-full rounded-xl bg-primary hover:bg-primary text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
               >
                 Submit to Google Classroom
               </button>
-              <p className="mt-2 text-center text-[11px] text-slate-400 font-normal">
+              <p className="mt-2 text-center text-[11px] text-textTertiary font-normal">
                 You’ll review the details before anything is turned in.
               </p>
             </div>
@@ -471,35 +471,35 @@ export function SubmissionPanel({
         {/* ============================================================== */}
         {step === "03_review" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-sm font-bold text-textPrimary">
               Review before you turn in
             </h4>
 
             {/* Summary List */}
-            <div className="rounded-xl bg-slate-50/80 p-3.5 space-y-2.5 text-xs">
+            <div className="rounded-xl bg-canvas/80 p-3.5 space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-normal">File</span>
-                <span className="font-semibold text-slate-900 truncate max-w-[200px]">
+                <span className="text-textSecondary font-normal">File</span>
+                <span className="font-semibold text-textPrimary truncate max-w-[200px]">
                   {files[0]?.name || defaultFileName}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-normal">Goes to</span>
-                <span className="font-semibold text-slate-900">
+                <span className="text-textSecondary font-normal">Goes to</span>
+                <span className="font-semibold text-textPrimary">
                   Google Classroom
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-normal">Account</span>
-                <span className="font-mono text-[11px] text-slate-800 font-normal">
+                <span className="text-textSecondary font-normal">Account</span>
+                <span className="font-mono text-[11px] text-textPrimary font-normal">
                   Google test account a••••@gmail.com
                 </span>
               </div>
             </div>
 
             {/* Information Callout */}
-            <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500 leading-relaxed font-normal">
-              <Info className="h-4 w-4 shrink-0 text-slate-400 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-xl bg-canvas p-3 text-[11px] text-textSecondary leading-relaxed font-normal">
+              <Info className="h-4 w-4 shrink-0 text-textTertiary mt-0.5" />
               <p>
                 Turning in makes this your official submission in Google Classroom.
                 To change it later, unsubmit in Classroom.
@@ -511,14 +511,14 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={() => setStep("02_file_selected")}
-                className="w-1/3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 px-3 text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="w-1/3 rounded-xl bg-button-secondary hover:bg-pressed text-textSecondary py-2.5 px-3 text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Back
               </button>
               <button
                 type="button"
                 onClick={handleStartTurnIn}
-                className="flex-1 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="flex-1 rounded-xl bg-primary hover:bg-primary text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Turn in now
               </button>
@@ -536,18 +536,18 @@ export function SubmissionPanel({
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
                   {subTaskStep > 1 ? (
-                    <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                    <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-success text-surface">
                       <Check className="h-3 w-3 stroke-[3]" />
                     </div>
                   ) : (
-                    <Loader2 className="h-4.5 w-4.5 animate-spin text-[#1D4ED8]" />
+                    <Loader2 className="h-4.5 w-4.5 animate-spin text-link" />
                   )}
                 </div>
                 <div>
-                  <h5 className="text-xs font-semibold text-slate-900 leading-tight">
+                  <h5 className="text-xs font-semibold text-textPrimary leading-tight">
                     Uploading to your Google Drive
                   </h5>
-                  <p className="text-[11px] text-slate-400 font-normal mt-0.5">
+                  <p className="text-[11px] text-textTertiary font-normal mt-0.5">
                     a copy Classroom can see
                   </p>
                 </div>
@@ -557,13 +557,13 @@ export function SubmissionPanel({
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
                   {subTaskStep > 2 ? (
-                    <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                    <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-success text-surface">
                       <Check className="h-3 w-3 stroke-[3]" />
                     </div>
                   ) : subTaskStep === 2 ? (
-                    <Loader2 className="h-4.5 w-4.5 animate-spin text-[#1D4ED8]" />
+                    <Loader2 className="h-4.5 w-4.5 animate-spin text-link" />
                   ) : (
-                    <span className="block h-4.5 w-4.5 rounded-full border border-slate-200 bg-slate-100" />
+                    <span className="block h-4.5 w-4.5 rounded-full border border-border bg-button-secondary" />
                   )}
                 </div>
                 <div>
@@ -571,13 +571,13 @@ export function SubmissionPanel({
                     className={cn(
                       "text-xs leading-tight transition-colors",
                       subTaskStep >= 2
-                        ? "font-semibold text-slate-900"
-                        : "font-normal text-slate-400"
+                        ? "font-semibold text-textPrimary"
+                        : "font-normal text-textTertiary"
                     )}
                   >
                     Attaching to the assignment
                   </h5>
-                  <p className="text-[11px] text-slate-400 font-normal mt-0.5">
+                  <p className="text-[11px] text-textTertiary font-normal mt-0.5">
                     your submission in Classroom
                   </p>
                 </div>
@@ -587,13 +587,13 @@ export function SubmissionPanel({
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
                   {subTaskStep > 3 ? (
-                    <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                    <div className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-success text-surface">
                       <Check className="h-3 w-3 stroke-[3]" />
                     </div>
                   ) : subTaskStep === 3 ? (
-                    <Loader2 className="h-4.5 w-4.5 animate-spin text-[#1D4ED8]" />
+                    <Loader2 className="h-4.5 w-4.5 animate-spin text-link" />
                   ) : (
-                    <span className="block h-4.5 w-4.5 rounded-full border border-slate-200 bg-slate-100" />
+                    <span className="block h-4.5 w-4.5 rounded-full border border-border bg-button-secondary" />
                   )}
                 </div>
                 <div>
@@ -601,13 +601,13 @@ export function SubmissionPanel({
                     className={cn(
                       "text-xs leading-tight transition-colors",
                       subTaskStep >= 3
-                        ? "font-semibold text-slate-900"
-                        : "font-normal text-slate-400"
+                        ? "font-semibold text-textPrimary"
+                        : "font-normal text-textTertiary"
                     )}
                   >
                     Turning in
                   </h5>
-                  <p className="text-[11px] text-slate-400 font-normal mt-0.5">
+                  <p className="text-[11px] text-textTertiary font-normal mt-0.5">
                     official turn-in request
                   </p>
                 </div>
@@ -617,9 +617,9 @@ export function SubmissionPanel({
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
                   {subTaskStep >= 4 ? (
-                    <Loader2 className="h-4.5 w-4.5 animate-spin text-[#1D4ED8]" />
+                    <Loader2 className="h-4.5 w-4.5 animate-spin text-link" />
                   ) : (
-                    <span className="block h-4.5 w-4.5 rounded-full border border-slate-200 bg-slate-100" />
+                    <span className="block h-4.5 w-4.5 rounded-full border border-border bg-button-secondary" />
                   )}
                 </div>
                 <div>
@@ -627,29 +627,29 @@ export function SubmissionPanel({
                     className={cn(
                       "text-xs leading-tight transition-colors",
                       subTaskStep >= 4
-                        ? "font-semibold text-slate-900"
-                        : "font-normal text-slate-400"
+                        ? "font-semibold text-textPrimary"
+                        : "font-normal text-textTertiary"
                     )}
                   >
                     Confirming with Classroom
                   </h5>
-                  <p className="text-[11px] text-slate-400 font-normal mt-0.5">
+                  <p className="text-[11px] text-textTertiary font-normal mt-0.5">
                     reading the status back
                   </p>
                 </div>
               </div>
             </div>
 
-            <p className="text-center text-[11px] text-slate-400 font-normal">
+            <p className="text-center text-[11px] text-textTertiary font-normal">
               You can leave this page. Kyu won’t turn it in twice.
             </p>
 
             <button
               type="button"
               disabled
-              className="w-full rounded-xl bg-slate-100 text-slate-400 py-3 px-4 text-xs font-medium cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full rounded-xl bg-button-secondary text-textTertiary py-3 px-4 text-xs font-medium cursor-not-allowed flex items-center justify-center gap-2"
             >
-              <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+              <Loader2 className="h-4 w-4 animate-spin text-textTertiary" />
               <span>Turning in…</span>
             </button>
           </div>
@@ -661,39 +661,39 @@ export function SubmissionPanel({
         {step === "05_receipt" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
             {/* Solid Green Box & Solid Green Circle with White Check */}
-            <div className="flex items-start gap-3 rounded-xl bg-[#E8F5E9]/60 p-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-500 text-white shadow-xs p-1.5">
+            <div className="flex items-start gap-3 rounded-xl bg-success-bg p-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success text-surface shadow-xs p-1.5">
                 <Check className="h-4.5 w-4.5 stroke-[2.5]" />
               </div>
               <div className="space-y-0.5 min-w-0">
-                <h4 className="text-sm font-bold text-[#1B5E20]">Turned in</h4>
-                <p className="text-xs text-[#2E7D32] font-normal">
+                <h4 className="text-sm font-bold text-success">Turned in</h4>
+                <p className="text-xs text-success font-normal">
                   Confirmed by reading it back from Google Classroom
                 </p>
               </div>
             </div>
 
             {/* Tabular Ledger Record */}
-            <div className="divide-y divide-slate-100 rounded-xl bg-slate-50/80 p-3.5 text-xs">
+            <div className="divide-y divide-border rounded-xl bg-canvas/80 p-3.5 text-xs">
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-slate-500 font-normal">Turned in</span>
-                <span className="font-semibold text-slate-900">
+                <span className="text-textSecondary font-normal">Turned in</span>
+                <span className="font-semibold text-textPrimary">
                   {format(receiptData.timestamp, "EEE, MMM d · h:mm a")}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-slate-500 font-normal">Timing</span>
-                <span className="font-normal text-slate-800">On time</span>
+                <span className="text-textSecondary font-normal">Timing</span>
+                <span className="font-normal text-textPrimary">On time</span>
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-slate-500 font-normal">File</span>
-                <span className="font-normal text-slate-800 truncate max-w-[190px]">
+                <span className="text-textSecondary font-normal">File</span>
+                <span className="font-normal text-textPrimary truncate max-w-[190px]">
                   {files[0]?.name || defaultFileName}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-slate-500 font-normal">Classroom ID</span>
-                <span className="font-mono text-slate-800 font-normal">
+                <span className="text-textSecondary font-normal">Classroom ID</span>
+                <span className="font-mono text-textPrimary font-normal">
                   {receiptData.receiptId}
                 </span>
               </div>
@@ -708,19 +708,19 @@ export function SubmissionPanel({
                   "_blank"
                 )
               }
-              className="w-full rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 py-2.5 px-4 text-xs font-medium shadow-2xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs font-medium shadow-2xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>View in Google Classroom</span>
-              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+              <ExternalLink className="h-3.5 w-3.5 text-textTertiary" />
             </button>
 
             {/* Footnote Link */}
-            <p className="text-center text-xs text-slate-400 font-normal">
+            <p className="text-center text-xs text-textTertiary font-normal">
               Need to change it?{" "}
               <button
                 type="button"
                 onClick={handleResetToReady}
-                className="text-slate-600 underline hover:text-slate-900 cursor-pointer font-normal"
+                className="text-textSecondary underline hover:text-textPrimary cursor-pointer font-normal"
               >
                 Unsubmit in Classroom
               </button>
@@ -734,15 +734,15 @@ export function SubmissionPanel({
         {step === "06_attached_not_turned_in" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
             {/* Solid Soft-Amber Warning Box */}
-            <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+            <div className="flex items-start gap-3 rounded-xl bg-warning-bg p-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
                 <AlertTriangle className="h-4.5 w-4.5" />
               </div>
               <div className="space-y-0.5 min-w-0">
-                <h4 className="text-sm font-bold text-amber-900">
+                <h4 className="text-sm font-bold text-warning">
                   Attached, but not turned in
                 </h4>
-                <p className="text-xs text-amber-800 font-normal leading-relaxed">
+                <p className="text-xs text-warning font-normal leading-relaxed">
                   Your file reached Google Classroom, but the turn-in didn’t finish.
                   Nothing was submitted yet.
                 </p>
@@ -754,7 +754,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={handleStartTurnIn}
-                className="w-full rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="w-full rounded-xl bg-primary hover:bg-primary text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Try turning in again
               </button>
@@ -766,7 +766,7 @@ export function SubmissionPanel({
                     "_blank"
                   )
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
+                className="w-full rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
               >
                 Open in Google Classroom
               </button>
@@ -780,19 +780,19 @@ export function SubmissionPanel({
         {step === "07_couldnt_confirm" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
             {/* Soft Clay Wash Box */}
-            <div className="flex items-start gap-3 rounded-xl bg-orange-50/80 p-3.5 shadow-2xs">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-800 shadow-2xs">
+            <div className="flex items-start gap-3 rounded-xl bg-warning-bg/80 p-3.5 shadow-2xs">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning shadow-2xs">
                 <Clock className="h-4.5 w-4.5" />
               </div>
               <div className="space-y-0.5 min-w-0">
-                <h4 className="text-sm font-bold text-orange-950">
+                <h4 className="text-sm font-bold text-warning">
                   We can’t confirm it yet
                 </h4>
-                <p className="text-xs text-orange-900/80 font-normal leading-relaxed">
+                <p className="text-xs text-warning/80 font-normal leading-relaxed">
                   Classroom didn’t answer in time. Your work may or may not be
                   turned in, so Kyu won’t show Turned in until Classroom confirms.
                 </p>
-                <p className="text-[11px] text-orange-700/70 font-normal pt-1.5">
+                <p className="text-[11px] text-warning/70 font-normal pt-1.5">
                   Last checked 9:16 PM · checking again automatically
                 </p>
               </div>
@@ -803,7 +803,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={handleStartTurnIn}
-                className="flex-1 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="flex-1 rounded-xl bg-primary hover:bg-primary text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Check now
               </button>
@@ -815,7 +815,7 @@ export function SubmissionPanel({
                     "_blank"
                   )
                 }
-                className="flex-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
+                className="flex-1 rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
               >
                 Open Classroom
               </button>
@@ -828,11 +828,11 @@ export function SubmissionPanel({
         {/* ============================================================== */}
         {step === "08_not_eligible" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
-            <div className="rounded-xl bg-slate-50 p-4 space-y-1.5 shadow-2xs">
-              <h4 className="text-sm font-bold text-slate-900">
+            <div className="rounded-xl bg-canvas p-4 space-y-1.5 shadow-2xs">
+              <h4 className="text-sm font-bold text-textPrimary">
                 Turn this in on Google Classroom
               </h4>
-              <p className="text-xs text-slate-600 font-normal leading-relaxed">
+              <p className="text-xs text-textSecondary font-normal leading-relaxed">
                 This assignment wasn’t created through Kyu, so Google only allows
                 turning it in from Classroom. Kyu shows the official status once it
                 can read it.
@@ -847,13 +847,13 @@ export function SubmissionPanel({
                   "_blank"
                 )
               }
-              className="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full rounded-xl bg-ink hover:opacity-90 text-surface py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Open in Google Classroom</span>
-              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+              <ExternalLink className="h-3.5 w-3.5 text-surface/70" />
             </button>
 
-            <p className="text-center text-xs text-slate-400 font-normal">
+            <p className="text-center text-xs text-textTertiary font-normal">
               Marking it Done in Kyu is only your personal checklist.
             </p>
           </div>
@@ -861,26 +861,26 @@ export function SubmissionPanel({
       </div>
 
       {/* 2. Source Details Card (Clean, Flat & Borderless) */}
-      <div className="rounded-xl bg-slate-50 p-5 space-y-3">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+      <div className="rounded-xl bg-canvas p-5 space-y-3">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-textTertiary">
           Source Details
         </h4>
-        <div className="divide-y divide-slate-100 text-xs">
+        <div className="divide-y divide-border text-xs">
           <div className="flex items-center justify-between py-2">
-            <span className="text-slate-500 font-normal">Provider</span>
-            <span className="font-semibold text-slate-900">
+            <span className="text-textSecondary font-normal">Provider</span>
+            <span className="font-semibold text-textPrimary">
               Google Classroom
             </span>
           </div>
           <div className="flex items-center justify-between py-2">
-            <span className="text-slate-500 font-normal">Environment</span>
-            <span className="font-semibold text-slate-900">
+            <span className="text-textSecondary font-normal">Environment</span>
+            <span className="font-semibold text-textPrimary">
               Add-on test (Draft)
             </span>
           </div>
           <div className="flex items-center justify-between py-2">
-            <span className="text-slate-500 font-normal">Verification</span>
-            <span className="font-semibold text-slate-900">
+            <span className="text-textSecondary font-normal">Verification</span>
+            <span className="font-semibold text-textPrimary">
               {step === "05_receipt"
                 ? "Authoritative read-back"
                 : "Pending turn-in"}

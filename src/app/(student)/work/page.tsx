@@ -27,9 +27,9 @@ export default function MyWorkPage() {
           <button
             type="button"
             onClick={() => setTaskSheetOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#265dad] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#1e4a8a] transition-all cursor-pointer hover:shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-xs hover:bg-primary-hover transition-all cursor-pointer hover:shadow-sm"
           >
-            <SoftPlusIcon className="h-3.5 w-3.5 text-white" />
+            <SoftPlusIcon className="h-3.5 w-3.5 text-primary-text" />
             <span>Personal task</span>
           </button>
         </div>

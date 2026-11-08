@@ -28,7 +28,7 @@ export function PersonalTaskSheet() {
       value: "",
       label: "None (personal task)",
       badge: (
-        <span className="h-2 w-2 rounded-full border border-slate-300 bg-slate-200 shrink-0" />
+        <span className="h-2 w-2 rounded-full border border-divider-dash bg-pressed shrink-0" />
       ),
     },
     ...courses.map((c) => {
@@ -39,11 +39,8 @@ export function PersonalTaskSheet() {
         label: `${c.code} — ${c.name}`,
         badge: (
           <span
-            style={{
-              backgroundColor: pastel.cardBgHex,
-              borderColor: pastel.borderHex,
-            }}
-            className="h-2 w-2 rounded-full border shrink-0"
+            style={{ backgroundColor: pastel.dotHex }}
+            className="h-2 w-2 rounded-full shrink-0"
           />
         ),
       };
@@ -137,7 +134,7 @@ export function PersonalTaskSheet() {
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[var(--color-accent-primary)] cursor-pointer"
+            className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-focus-ring cursor-pointer"
             aria-label="Close dialog"
           >
             <SoftCloseIcon className="h-4 w-4" />
@@ -152,7 +149,7 @@ export function PersonalTaskSheet() {
               htmlFor="task-title"
               className="block font-semibold text-ink text-xs"
             >
-              Title <span className="text-rose-500">*</span>
+              Title <span className="text-danger">*</span>
             </label>
             <input
               ref={inputRef}
@@ -162,7 +159,7 @@ export function PersonalTaskSheet() {
               placeholder="What do you need to do?"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-[var(--color-accent-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-accent-primary)]/15"
+              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15"
             />
           </div>
 
@@ -199,7 +196,7 @@ export function PersonalTaskSheet() {
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink transition-all focus:border-[var(--color-accent-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-accent-primary)]/15 cursor-pointer"
+                  className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 cursor-pointer"
                 />
               </div>
             </div>
@@ -226,7 +223,7 @@ export function PersonalTaskSheet() {
                     className={cn(
                       "min-h-[38px] rounded-lg text-xs font-semibold transition-all cursor-pointer",
                       isSelected
-                        ? "bg-[var(--color-accent-primary)] text-white shadow-2xs font-bold"
+                        ? "bg-primary text-primary-text shadow-2xs font-bold"
                         : "text-muted hover:text-ink hover:bg-surface/60"
                     )}
                   >
@@ -251,7 +248,7 @@ export function PersonalTaskSheet() {
               placeholder="Add details, links, or reminders..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-[var(--color-accent-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-accent-primary)]/15 resize-none leading-relaxed"
+              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 resize-none leading-relaxed"
             />
           </div>
 
@@ -268,7 +265,7 @@ export function PersonalTaskSheet() {
             <button
               type="submit"
               disabled={!title.trim()}
-              className="min-h-[44px] rounded-xl bg-[var(--color-accent-primary)] px-5 py-2 text-xs font-bold text-white shadow-xs transition-all hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-text shadow-xs transition-all hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
             >
               Save task
             </button>

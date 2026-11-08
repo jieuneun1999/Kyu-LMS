@@ -22,12 +22,12 @@ export function AITrigger({
       type="button"
       onClick={() => openAIWithContext(context || null)}
       className={cn(
-        "flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-900 transition-all hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[#265dad] shadow-2xs cursor-pointer",
+        "flex items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-textPrimary transition-all hover:bg-canvas hover:border-divider-dash focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary shadow-2xs cursor-pointer",
         className
       )}
       aria-label="Open contextual academic assistant"
     >
-      <SoftSparkleIcon className="h-3.5 w-3.5 text-[#265dad]" />
+      <SoftSparkleIcon className="h-3.5 w-3.5 text-link" />
       <span>{label}</span>
     </button>
   );

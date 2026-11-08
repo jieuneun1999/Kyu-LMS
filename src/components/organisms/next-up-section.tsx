@@ -99,7 +99,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
                 <Link
                   href={`/work/${item.id}`}
                   className={cn(
-                    "block text-base font-bold tracking-tight text-textPrimary hover:text-primary transition-colors duration-300 leading-snug truncate",
+                    "block text-base font-bold tracking-tight text-textPrimary hover:text-link transition-colors duration-300 leading-snug truncate",
                     isDone && "line-through text-textTertiary"
                   )}
                 >
@@ -117,21 +117,21 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
                 className={cn(
                   "w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all duration-300 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 mt-auto",
                   isDone
-                    ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200/80 dark:hover:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800"
-                    : "bg-canvas hover:bg-ground text-textPrimary border border-border shadow-2xs"
+                    ? "bg-done-bg text-done-text hover:bg-done-border/60 border border-done-border"
+                    : "bg-button-secondary hover:bg-pressed text-textPrimary border border-border shadow-2xs"
                 )}
                 title="Toggle personal checklist state"
               >
                 {isDone ? (
                   <>
-                    <div className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white">
+                    <div className="flex h-4 w-4 items-center justify-center rounded-full bg-done text-surface">
                       <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </div>
                     <span>Done</span>
                   </>
                 ) : (
                   <>
-                    <span className="h-4 w-4 rounded-full border-2 border-slate-400 group-hover:border-slate-600" />
+                    <span className="h-4 w-4 rounded-full border-2 border-divider-dash group-hover:border-textSecondary" />
                     <span>Mark done</span>
                   </>
                 )}

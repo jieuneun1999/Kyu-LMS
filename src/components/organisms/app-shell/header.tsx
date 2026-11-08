@@ -93,7 +93,7 @@ export function Header() {
 
       {/* Mobile Brand */}
       <div className="flex items-center gap-2 md:hidden">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-accent-primary)] text-white shadow-2xs">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-text shadow-2xs">
           <SoftFolderIcon className="h-4 w-4" />
         </div>
         <span className="text-xs font-bold text-textPrimary">QCU Academic Hub</span>
@@ -129,7 +129,7 @@ export function Header() {
         <button
           type="button"
           onClick={() => setAIDrawerOpen(true)}
-          className="rounded-lg p-2 text-[var(--color-accent-primary)] hover:bg-canvas"
+          className="rounded-lg p-2 text-accent-primary hover:bg-canvas"
           aria-label="Ask AI Assistant"
         >
           <SoftSparkleIcon className="h-4 w-4" />

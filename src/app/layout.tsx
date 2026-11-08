@@ -3,6 +3,9 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { APPEARANCE_THEMES, DEFAULT_WORKSPACE_THEME } from "@/lib/appearance-themes.generated";
+
+const THEME_IDS = JSON.stringify(APPEARANCE_THEMES.map((t) => t.id));
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,6 +34,7 @@ export default function RootLayout({
       data-accent="campus-blue"
       data-frame="night"
       data-density="comfortable"
+      data-workspace-theme={DEFAULT_WORKSPACE_THEME}
       suppressHydrationWarning
     >
       <head>
@@ -44,7 +48,8 @@ export default function RootLayout({
                 var accent = localStorage.getItem('qcu-accent-color') || 'campus-blue';
                 var frame = localStorage.getItem('qcu-workspace-frame') || 'night';
                 var density = localStorage.getItem('qcu-density') || 'comfortable';
-                var theme = localStorage.getItem('qcu-workspace-theme') || 'blueberry-sorbet';
+                var theme = localStorage.getItem('qcu-workspace-theme');
+                if (${THEME_IDS}.indexOf(theme) < 0) theme = '${DEFAULT_WORKSPACE_THEME}';
                 var root = document.documentElement;
                 var resolvedMode = mode;
                 if (mode === 'system') {

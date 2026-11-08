@@ -22,7 +22,7 @@ export default function ConnectSourcesPage() {
       <div className="w-full max-w-lg space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#265dad] text-base font-bold text-white shadow-xs">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-base font-bold text-primary-text shadow-xs">
             Q
           </div>
           <h1 className="text-xl font-bold tracking-tight text-ink">
@@ -81,7 +81,7 @@ export default function ConnectSourcesPage() {
 
         {/* Privacy Note */}
         <div className="rounded-lg border border-hairline bg-surface p-3.5 text-xs text-muted flex items-start gap-2.5">
-          <SoftShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#265dad]" />
+          <SoftShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-link" />
           <p className="text-[11px] leading-relaxed">
             QCU Academic Hub only requests access to coursework assigned to you. We do not store permanent duplicate copies of your documents.
           </p>
@@ -99,7 +99,7 @@ export default function ConnectSourcesPage() {
           <button
             type="button"
             onClick={handleFinish}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#265dad] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1e4a8a] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-primary-text transition-colors hover:bg-primary-hover cursor-pointer"
           >
             <span>Continue to Dashboard</span>
             <SoftArrowRightIcon className="h-3.5 w-3.5" />

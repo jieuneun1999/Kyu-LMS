@@ -6,6 +6,8 @@ import { PageContainer } from "@/components/layouts/page-container";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useUIStore } from "@/stores/ui-store";
+import { useThemeStore } from "@/stores/theme-store";
+import { getPastelScheme } from "@/lib/course-pastels";
 import { DEMO_CAPABILITIES } from "@/features/submissions/mock-data";
 import {
   Calendar,
@@ -25,6 +27,7 @@ interface ItemDetailPageProps {
 function ItemDetailContent({ params }: ItemDetailPageProps) {
   const resolvedParams = use(params);
   const { items } = useAcademicStore();
+  const courseColors = useThemeStore((s) => s.courseColors);
   const { openAIWithContext } = useUIStore();
 
   const item = items.find((i) => i.id === resolvedParams.itemId);
@@ -32,13 +35,13 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
   if (!item) {
     return (
       <PageContainer className="py-16 text-center space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">Academic item not found</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-base font-semibold text-textPrimary">Academic item not found</h2>
+        <p className="text-xs text-textSecondary">
           The requested coursework could not be located in your synchronized records.
         </p>
         <Link
           href="/work"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#265dad] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           <span>Return to My Work</span>
@@ -68,15 +71,10 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
       ? "Microsoft Teams"
       : "Personal Workspace";
 
-  // Course Theme Tag styling
   const isIM =
     item.courseCode === "IM201" ||
     item.courseName.toLowerCase().includes("information management") ||
     item.courseName.toLowerCase().includes("database");
-  const isDSA =
-    item.courseCode === "DSA301" ||
-    item.courseCode === "DSA" ||
-    item.courseName.toLowerCase().includes("data structures");
   const isPM =
     item.courseCode === "PM101" ||
     item.courseName.toLowerCase().includes("project management");
@@ -84,25 +82,10 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     item.courseCode === "OOP201" ||
     item.courseName.toLowerCase().includes("object oriented");
 
-  const coursePillColor = isIM
-    ? "bg-[#E8F5E9] text-[#1E392A]"
-    : isDSA
-    ? "bg-purple-100/70 text-purple-900"
-    : isPM
-    ? "bg-orange-100 text-orange-800"
-    : isOOP
-    ? "bg-slate-200 text-slate-800"
-    : "bg-blue-100/70 text-blue-900";
-
-  const resourceIconBg = isIM
-    ? "bg-emerald-100/70 text-emerald-700"
-    : isDSA
-    ? "bg-purple-100/70 text-purple-700"
-    : isPM
-    ? "bg-orange-100 text-orange-700"
-    : isOOP
-    ? "bg-slate-200 text-slate-700"
-    : "bg-blue-100/70 text-blue-700";
+  // Course tag and resource icon use the course slot (ADR-004 §4)
+  const pastel = getPastelScheme(courseColors[item.courseId] ?? courseColors[item.courseCode]);
+  const coursePillColor = cn(pastel.pillBg, pastel.pillText);
+  const resourceIconBg = cn(pastel.pillBg, pastel.pillText);
 
   const resourceTitle = isIM
     ? "SQL practice files"
@@ -125,28 +108,28 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
       {/* 1. Top Breadcrumb & Environment Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
         {/* Breadcrumb Navigation Trail */}
-        <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-slate-500">
+        <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-textSecondary">
           <Link
             href="/home"
-            className="hover:text-slate-900 transition-colors font-medium"
+            className="hover:text-textPrimary transition-colors font-medium"
           >
             Home
           </Link>
-          <span className="text-slate-300">/</span>
+          <span className="text-textTertiary">/</span>
           <Link
             href={`/courses/${item.courseId}`}
-            className="hover:text-slate-900 transition-colors font-medium truncate max-w-[160px] sm:max-w-none"
+            className="hover:text-textPrimary transition-colors font-medium truncate max-w-[160px] sm:max-w-none"
           >
             {item.courseName}
           </Link>
-          <span className="text-slate-300">/</span>
-          <span className="text-slate-900 font-semibold truncate max-w-[180px] sm:max-w-none">
+          <span className="text-textTertiary">/</span>
+          <span className="text-textPrimary font-semibold truncate max-w-[180px] sm:max-w-none">
             {item.title}
           </span>
         </nav>
 
         {/* Top Right Sandbox Pill Badge */}
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200/60 px-3 py-1 text-[11px] font-medium text-amber-900 shadow-2xs">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1 text-[11px] font-medium text-warning shadow-2xs">
           <span>
             {item.source === "google_classroom"
               ? "Google add-on test · not a live QCU class"
@@ -171,21 +154,21 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
               >
                 {item.courseName}
               </span>
-              <span className="text-xs text-slate-400 font-medium">
+              <span className="text-xs text-textTertiary font-medium">
                 {`Assignment · ${providerLabel}`}
               </span>
             </div>
 
             {/* Assignment Title */}
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-textPrimary leading-tight">
               {item.title}
             </h1>
 
             {/* Meta Pill & Open in LMS Row */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {/* Due Date Gray Pill */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-slate-100/90 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs">
-                <Calendar className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+              <div className="inline-flex items-center gap-2 rounded-full bg-button-secondary/90 px-3.5 py-1.5 text-xs font-semibold text-textSecondary shadow-2xs">
+                <Calendar className="h-3.5 w-3.5 text-textSecondary shrink-0" />
                 <span>{dueFormatted}</span>
               </div>
 
@@ -195,10 +178,10 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
                   href={capability.originalLmsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border/90 bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary shadow-2xs hover:bg-canvas hover:text-textPrimary hover:border-divider-dash transition-all cursor-pointer"
                 >
                   <span>{`Open in ${providerLabel}`}</span>
-                  <ExternalLink className="h-3 w-3 text-slate-400" />
+                  <ExternalLink className="h-3 w-3 text-textTertiary" />
                 </a>
               )}
             </div>
@@ -207,20 +190,20 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
           {/* Instructions Block (Free of heavy panels/borders, native typography) */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+              <h2 className="text-sm font-bold text-textPrimary tracking-tight">
                 Instructions
               </h2>
-              <span className="text-xs text-slate-400 font-normal">
+              <span className="text-xs text-textTertiary font-normal">
                 {`From ${providerLabel} · Demo content`}
               </span>
             </div>
 
-            <div className="text-sm text-slate-700 leading-relaxed space-y-3 font-normal">
+            <div className="text-sm text-textSecondary leading-relaxed space-y-3 font-normal">
               <p>
                 {item.description ||
                   "Use the practice database from the course update to write queries for each task on the worksheet."}
               </p>
-              <p className="text-slate-600">
+              <p className="text-textSecondary">
                 Submit one PDF that shows each query and a screenshot of its result. Name
                 the file with your last name.
               </p>
@@ -238,9 +221,9 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
                     url: `/work/${item.id}`,
                   })
                 }
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#265dad] hover:text-[#1e4a8a] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:text-primary transition-colors cursor-pointer"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#265dad]" />
+                <Sparkles className="h-3.5 w-3.5 text-link" />
                 <span>Explain rubric with AI</span>
               </button>
             </div>
@@ -248,7 +231,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
 
           {/* Resources Section (Soft, Borderless Cards) */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+            <h3 className="text-sm font-bold text-textPrimary tracking-tight">
               Resources
             </h3>
 
@@ -257,7 +240,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
                 href={capability?.originalLmsUrl || "#"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center justify-between rounded-xl bg-slate-50 p-4 transition-all hover:bg-slate-100/80 cursor-pointer shadow-2xs"
+                className="group flex items-center justify-between rounded-xl bg-canvas p-4 transition-all hover:bg-button-secondary/80 cursor-pointer shadow-2xs"
               >
                 <div className="flex items-center gap-3.5">
                   <div
@@ -269,16 +252,16 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
                     <FileText className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-slate-900 group-hover:text-black transition-colors block">
+                    <span className="text-sm font-semibold text-textPrimary group-hover:text-link transition-colors block">
                       {resourceTitle}
                     </span>
-                    <span className="text-xs text-slate-500 block mt-0.5">
+                    <span className="text-xs text-textSecondary block mt-0.5">
                       {resourceSubtitle}
                     </span>
                   </div>
                 </div>
 
-                <div className="p-1 rounded-lg text-slate-400 group-hover:text-slate-700 transition-colors">
+                <div className="p-1 rounded-lg text-textTertiary group-hover:text-textSecondary transition-colors">
                   <ArrowUpRight className="h-4 w-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </div>
               </a>
@@ -302,7 +285,7 @@ export default function ItemDetailPage({ params }: ItemDetailPageProps) {
     <Suspense
       fallback={
         <PageContainer>
-          <div className="py-16 text-center text-xs text-slate-400">
+          <div className="py-16 text-center text-xs text-textTertiary">
             Loading assignment details...
           </div>
         </PageContainer>

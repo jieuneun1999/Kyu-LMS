@@ -109,19 +109,19 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
 
         {/* ─── FOLDER BODY (flush w-full, solid darker pastel wash, +2px elevated vertical height with pt-[6px] headroom) ─── */}
         <div
-          className="relative w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none transition-colors -mt-[6px] pt-[6px] shadow-xl shadow-slate-200/60"
+          className="relative w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none transition-colors -mt-[6px] pt-[6px] shadow-xl shadow-black/5"
           style={{ backgroundColor: pastel.folderBackBg }}
         >
           {/* ─── LAYER 2: GAP-FREE DOCUMENT STACK (HIGH VISIBILITY & DEEP POCKET OVERLAP) ─── */}
           <div className="relative h-16 sm:h-18 w-full px-5">
             {/* Back Paper Layer: Depth Sheet (straight rotate-0, inset right to clear corner curve) */}
             <div
-              className="absolute top-[13px] left-7 right-5 sm:left-8 sm:right-6 h-28 rounded-t-xl bg-slate-100/95 shadow-2xs pointer-events-none rotate-0"
+              className="absolute top-[13px] left-7 right-5 sm:left-8 sm:right-6 h-28 rounded-t-xl bg-paper-back shadow-2xs pointer-events-none rotate-0"
             />
 
             {/* Front Paper Layer: Slanted Active Sheet with physical document header padding (pt-6) */}
             <div
-              className="absolute top-[10px] left-4.5 right-6 sm:left-5 sm:right-7 h-28 rounded-t-xl bg-white shadow-sm shadow-black/5 px-4 pt-6 pointer-events-none transform rotate-[-1.5deg] origin-bottom-left transition-transform duration-300 ease-out group-hover:rotate-[-2deg]"
+              className="absolute top-[10px] left-4.5 right-6 sm:left-5 sm:right-7 h-28 rounded-t-xl bg-paper shadow-sm shadow-black/5 px-4 pt-6 pointer-events-none transform rotate-[-1.5deg] origin-bottom-left transition-transform duration-300 ease-out group-hover:rotate-[-2deg]"
             >
               {/* 2-Line Document Content Stack (Thematic Header Line + 1 Neutral Gray Body Line) */}
               <div className="flex flex-col gap-2">
@@ -131,7 +131,7 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
                   style={{ backgroundColor: pastel.docLinePrimary }}
                 />
                 {/* Line 2 (Bottom): Neutral gray line (50% width) */}
-                <div className="h-1.5 w-[50%] rounded-full bg-gray-200" />
+                <div className="h-1.5 w-[50%] rounded-full bg-paper-line" />
               </div>
             </div>
           </div>
@@ -139,15 +139,19 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
           {/* ─── LAYER 3: SOLID FRONT POCKET (floating 3D effect with deeply diffused drop shadow) ─── */}
           <div
             className="relative z-20 w-full rounded-2xl -mt-4 p-5 sm:p-6 flex flex-col justify-between min-h-[160px] sm:min-h-[168px] shadow-[0_12px_24px_-8px_rgba(0,0,0,0.08),0_4px_12px_-4px_rgba(0,0,0,0.04)] transition-all duration-300 group-hover:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.12)]"
-            style={{ backgroundColor: pastel.folderPocketBg }}
+            style={{
+              backgroundColor: pastel.folderPocketBg,
+              ["--f-title" as string]: pastel.titleHex,
+              ["--f-copy" as string]: pastel.copyHex,
+            }}
           >
             <div>
               {/* Top Row: Source Label & Menu */}
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[11px] sm:text-xs font-semibold text-slate-500 tracking-tight">
+                <span className="text-[11px] sm:text-xs font-semibold text-[var(--f-copy)] tracking-tight">
                   {sourceLabel}
                 </span>
-                <div className="text-slate-400 group-hover:text-slate-600 transition-colors">
+                <div className="text-[var(--f-copy)] opacity-70 group-hover:opacity-100 transition-opacity">
                   <SoftDotsHorizontalIcon className="h-4 w-4" />
                 </div>
               </div>
@@ -160,15 +164,15 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
                 >
                   {primaryTitle}
                 </h3>
-                <p className="text-xs sm:text-sm font-medium text-slate-600 line-clamp-1">
+                <p className="text-xs sm:text-sm font-medium text-[var(--f-copy)] line-clamp-1">
                   {secondaryTitle}
                 </p>
               </div>
             </div>
 
             {/* Bottom Row: Due Text & Unread Pill */}
-            <div className="mt-5 flex items-center justify-between pt-3 text-xs border-t border-slate-200/50">
-              <span className="font-medium text-slate-500 text-[11px] sm:text-xs">
+            <div className="mt-5 flex items-center justify-between pt-3 text-xs border-t border-black/10">
+              <span className="font-medium text-[var(--f-copy)] text-[11px] sm:text-xs">
                 {resolvedStats.dueText}
               </span>
 

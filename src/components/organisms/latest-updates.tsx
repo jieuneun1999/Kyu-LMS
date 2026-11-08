@@ -47,14 +47,14 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
 
         {/* Filter Pills + Link to Updates Page */}
         <div className="flex items-center gap-3">
-          <div className="inline-flex items-center rounded-full bg-canvas p-1 border border-border text-xs transition-colors duration-300">
+          <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border text-xs transition-colors duration-300">
             <button
               type="button"
               onClick={() => setFilter("unread")}
               className={cn(
                 "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                 filter === "unread"
-                  ? "bg-surface text-textPrimary shadow-sm font-bold"
+                  ? "bg-segment-on text-textPrimary shadow-sm font-bold"
                   : "bg-transparent text-textSecondary hover:text-textPrimary"
               )}
             >
@@ -64,7 +64,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                   className={cn(
                     "flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-[10px] font-bold",
                     filter === "unread"
-                      ? "bg-primary/10 text-primary border border-primary/20"
+                      ? "bg-today-band text-link border border-primary/20"
                       : "bg-canvas text-textTertiary"
                   )}
                 >
@@ -78,7 +78,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                 filter === "all"
-                  ? "bg-surface text-textPrimary shadow-sm font-bold"
+                  ? "bg-segment-on text-textPrimary shadow-sm font-bold"
                   : "bg-transparent text-textSecondary hover:text-textPrimary"
               )}
             >
@@ -180,7 +180,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               <div className="flex">
                 <div
                   style={{
-                    backgroundColor: pastel.folderPocketBg,
+                    backgroundColor: pastel.folderBackBg,
                     color: pastel.textHex,
                   }}
                   className="relative z-10 -mb-px inline-flex items-center rounded-t-xl rounded-b-none px-4 py-1.5 text-xs font-bold tracking-wide transition-colors"
@@ -193,8 +193,11 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               <div
                 style={{
                   backgroundColor: pastel.folderPocketBg,
+                  ["--f-title" as string]: pastel.titleHex,
+                  ["--f-copy" as string]: pastel.copyHex,
+                  ["--f-ink" as string]: pastel.textHex,
                 }}
-                className="relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-5 shadow-md shadow-slate-200/60 transition-all duration-300 hover:shadow-xl hover:shadow-slate-300/60"
+                className="relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-5 shadow-md shadow-black/5 transition-all duration-300 hover:shadow-xl hover:shadow-black/5"
               >
                 <div className="flex items-start justify-between gap-4">
                   {/* Left: Metadata, Title, Description */}
@@ -206,12 +209,12 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       {metaHeader}
                     </span>
 
-                    <h3 className="mt-1.5 text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-snug line-clamp-1 group-hover:text-black transition-colors">
+                    <h3 className="mt-1.5 text-sm sm:text-base font-bold tracking-tight text-[var(--f-title)] leading-snug line-clamp-1 group-hover:text-[var(--f-ink)] transition-colors">
                       {event.title}
                     </h3>
                     <p
                       className={cn(
-                        "mt-1 text-xs text-slate-600 leading-relaxed transition-all duration-300",
+                        "mt-1 text-xs text-[var(--f-copy)] leading-relaxed transition-all duration-300",
                         isExpanded ? "line-clamp-none" : "line-clamp-2"
                       )}
                     >
@@ -222,7 +225,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                   {/* Right: Tactile Overlapping Paper Document Graphic */}
                   <SoftDocumentIcon
                     linePrimary={pastel.docLinePrimary}
-                    lineSecondary="#CBD5E1"
+                    lineSecondary="var(--paper-line)"
                     borderColor="transparent"
                   />
                 </div>
@@ -234,13 +237,13 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                 >
                   <div className="flex items-center gap-2 text-xs">
                     <span
-                      style={{ backgroundColor: event.isRead ? "#94A3B8" : pastel.dotHex }}
+                      style={{ backgroundColor: event.isRead ? "rgba(0, 0, 0, 0.25)" : pastel.dotHex }}
                       className={cn("h-2 w-2 rounded-full", !event.isRead && "animate-pulse")}
                     />
-                    <span className="font-bold text-xs text-slate-800">
+                    <span className="font-bold text-xs text-[var(--f-title)]">
                       {event.isRead ? "Read" : "Unread"}
                     </span>
-                    <span className="text-xs font-medium text-slate-500">
+                    <span className="text-xs font-medium text-[var(--f-copy)]">
                       Posted {postedDate}
                     </span>
                   </div>
@@ -252,10 +255,10 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       e.stopPropagation();
                     }}
                     style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.9)",
+                      backgroundColor: "var(--paper)",
                       color: pastel.textHex,
                     }}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs hover:bg-white hover:scale-105 transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs hover:brightness-95 hover:scale-105 transition-all duration-200 cursor-pointer"
                     title="View updates"
                   >
                     <span>Next</span>

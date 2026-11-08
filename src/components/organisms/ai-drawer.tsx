@@ -252,7 +252,7 @@ export function AIDrawer() {
         {/* 1. Panel Header (Exact Baseline Title & Subtitle) */}
         <div className="flex items-center justify-between border-b border-hairline px-4 py-3.5 bg-canvas/40">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#265dad]/10 text-[#265dad]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-link">
               <SoftSparkleIcon className="h-4 w-4" />
             </div>
             <div>
@@ -268,7 +268,7 @@ export function AIDrawer() {
           <button
             type="button"
             onClick={() => setAIDrawerOpen(false)}
-            className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[#265dad] cursor-pointer"
+            className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary cursor-pointer"
             aria-label="Dismiss and close panel"
           >
             <SoftCloseIcon className="h-4 w-4" />
@@ -277,10 +277,10 @@ export function AIDrawer() {
 
         {/* 2. Pinned Context Badge (when opened from an assignment or course) */}
         {aiContext && (
-          <div className="flex items-center justify-between border-b border-[#265dad]/20 bg-blue-50/50 px-4 py-2 text-xs">
+          <div className="flex items-center justify-between border-b border-primary/20 bg-today-band/50 px-4 py-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <SoftPinIcon className="h-3.5 w-3.5 text-[#265dad] shrink-0" />
-              <span className="font-semibold text-[#265dad] shrink-0">
+              <SoftPinIcon className="h-3.5 w-3.5 text-link shrink-0" />
+              <span className="font-semibold text-link shrink-0">
                 Context:
               </span>
               <span className="font-medium text-ink truncate">
@@ -297,7 +297,7 @@ export function AIDrawer() {
               type="button"
               onClick={handleClearContext}
               title="Clear active context"
-              className="ml-2 rounded p-1 text-[#265dad] hover:bg-[#265dad]/10 transition-colors cursor-pointer"
+              className="ml-2 rounded p-1 text-link hover:bg-primary/10 transition-colors cursor-pointer"
             >
               <SoftCloseIcon className="h-3 w-3" />
             </button>
@@ -329,7 +329,7 @@ export function AIDrawer() {
                   className={cn(
                     "max-w-[88%] rounded-2xl p-3.5 text-xs leading-relaxed",
                     isUser
-                      ? "bg-[#265dad] text-white rounded-br-xs shadow-xs font-medium"
+                      ? "bg-primary text-primary-text rounded-br-xs shadow-xs font-medium"
                       : "bg-canvas/70 border border-hairline text-ink rounded-bl-xs space-y-2.5 shadow-2xs"
                   )}
                 >
@@ -345,9 +345,9 @@ export function AIDrawer() {
                           key={actIdx}
                           href={act.href}
                           onClick={() => setAIDrawerOpen(false)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-ink transition-colors hover:bg-canvas hover:border-[#265dad]/40 hover:text-[#265dad] shadow-2xs group"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-ink transition-colors hover:bg-canvas hover:border-primary/40 hover:text-link shadow-2xs group"
                         >
-                          <SoftFileTextIcon className="h-3 w-3 text-[#265dad]" />
+                          <SoftFileTextIcon className="h-3 w-3 text-link" />
                           <span>{act.label}</span>
                           <SoftArrowRightIcon className="h-2.5 w-2.5 text-muted transition-transform group-hover:translate-x-0.5" />
                         </Link>
@@ -369,13 +369,13 @@ export function AIDrawer() {
           {/* Typing Indicator */}
           {isTyping && (
             <div className="flex items-center gap-2 text-xs text-muted">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#265dad]/10 text-[#265dad]">
+              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-link">
                 <SoftSparkleIcon className="h-3 w-3 animate-spin" />
               </div>
               <div className="flex items-center gap-1 rounded-full border border-hairline bg-canvas/70 px-3 py-1 text-[11px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#265dad] animate-bounce" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#265dad] animate-bounce [animation-delay:0.15s]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#265dad] animate-bounce [animation-delay:0.3s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce" />
+                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.15s]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.3s]" />
               </div>
             </div>
           )}
@@ -392,7 +392,7 @@ export function AIDrawer() {
                 key={idx}
                 type="button"
                 onClick={() => handleSendMessage(queryText)}
-                className="shrink-0 rounded-full border border-hairline bg-canvas/80 px-3 py-1 text-[11px] font-medium text-muted transition-colors hover:border-[#265dad]/50 hover:bg-surface hover:text-ink cursor-pointer"
+                className="shrink-0 rounded-full border border-hairline bg-canvas/80 px-3 py-1 text-[11px] font-medium text-muted transition-colors hover:border-primary/50 hover:bg-surface hover:text-ink cursor-pointer"
               >
                 {queryText}
               </button>
@@ -401,7 +401,7 @@ export function AIDrawer() {
 
           {/* Main Text Input Form */}
           <form onSubmit={handleFormSubmit} className="relative">
-            <div className="flex items-center gap-2 rounded-xl border border-hairline bg-surface px-3 py-2 transition-all focus-within:border-[#265dad] focus-within:ring-2 focus-within:ring-[#265dad]/15">
+            <div className="flex items-center gap-2 rounded-xl border border-hairline bg-surface px-3 py-2 transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
               <input
                 ref={inputRef}
                 type="text"
@@ -413,7 +413,7 @@ export function AIDrawer() {
               <button
                 type="submit"
                 disabled={!input.trim() || isTyping}
-                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#265dad] text-white transition-all hover:bg-[#1e4a8a] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-text transition-all hover:bg-primary-hover disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
                 aria-label="Send query"
               >
                 <SoftSendIcon className="h-3.5 w-3.5" />
