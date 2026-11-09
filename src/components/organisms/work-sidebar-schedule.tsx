@@ -148,7 +148,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                     {/* Right: Solid Pastel Task Card with Diffused Drop Shadow (No Outlines) */}
                     <Link
                       href={`/work/${item.id}`}
-                      className="flex-1 rounded-xl p-3 shadow-md shadow-black/5 hover:shadow-lg transition-all hover:scale-[1.01] block group/card min-w-0 border-none bg-[var(--f-bg)] hover:bg-[var(--f-bg)]/70"
+                      className="flex-1 rounded-xl p-3 shadow-md shadow-slate-200/60 dark:shadow-black/40 hover:shadow-lg transition-all hover:scale-[1.01] block group/card min-w-0 border-none bg-[var(--f-bg)] hover:bg-[var(--f-bg)]/70"
                       style={{
                         ["--f-bg" as string]: pastel.cardBgHex,
                         ["--f-title" as string]: pastel.titleHex,

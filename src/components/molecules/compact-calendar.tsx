@@ -104,7 +104,7 @@ export function CompactCalendar({
             type="button"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-link hover:bg-today-band/70 transition-all cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-primary-hover hover:bg-today-band/70 transition-all cursor-pointer"
           >
             <SoftChevronLeftIcon className="h-4 w-4" />
           </button>
@@ -112,7 +112,7 @@ export function CompactCalendar({
             type="button"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-link hover:bg-today-band/70 transition-all cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-primary-hover hover:bg-today-band/70 transition-all cursor-pointer"
           >
             <SoftChevronRightIcon className="h-4 w-4" />
           </button>

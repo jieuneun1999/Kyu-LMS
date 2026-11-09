@@ -197,7 +197,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                   ["--f-copy" as string]: pastel.copyHex,
                   ["--f-ink" as string]: pastel.textHex,
                 }}
-                className="relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-5 shadow-md shadow-black/5 transition-all duration-300 hover:shadow-xl hover:shadow-black/5"
+                className="relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-5 shadow-md shadow-slate-200/60 dark:shadow-black/40 transition-all duration-300 hover:shadow-xl hover:shadow-slate-300/60 dark:hover:shadow-black/60"
               >
                 <div className="flex items-start justify-between gap-4">
                   {/* Left: Metadata, Title, Description */}

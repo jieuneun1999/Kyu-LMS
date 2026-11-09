@@ -183,7 +183,7 @@ export function Sidebar() {
             className={cn(
               "flex items-center text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
               pathname === "/home"
-                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-black/20 font-bold"
+                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
                 : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
             )}
           >
@@ -197,7 +197,7 @@ export function Sidebar() {
             className={cn(
               "flex items-center justify-between text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
               pathname.startsWith("/work")
-                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-black/20 font-bold"
+                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
                 : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
             )}
           >
@@ -222,7 +222,7 @@ export function Sidebar() {
               className={cn(
                 "flex items-center justify-between text-xs font-semibold transition-all duration-200 cursor-pointer group px-3 py-2 rounded-xl outline-none border-0 ring-0",
                 pathname === "/courses"
-                  ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-black/20 font-bold"
+                  ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
                   : pathname.startsWith("/courses")
                   ? "text-sidebar-text"
                   : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
@@ -325,7 +325,7 @@ export function Sidebar() {
             className={cn(
               "flex items-center justify-between text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
               pathname.startsWith("/updates")
-                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-black/20 font-bold"
+                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
                 : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
             )}
           >
@@ -370,7 +370,7 @@ export function Sidebar() {
             </div>
             <Link
               href="/settings"
-              className="mt-1 flex w-full items-center justify-center rounded-xl bg-sidebar-btn hover:bg-primary-hover py-2 text-xs font-semibold text-sidebar-btn-text shadow-md shadow-black/20 transition-all text-center cursor-pointer"
+              className="mt-1 flex w-full items-center justify-center rounded-xl bg-sidebar-btn hover:bg-primary-hover py-2 text-xs font-semibold text-sidebar-btn-text shadow-md shadow-sidebar-btn/30 transition-all text-center cursor-pointer"
             >
               Connect sources
             </Link>

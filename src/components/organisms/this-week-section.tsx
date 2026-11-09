@@ -246,7 +246,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                   ) : day.hasDeadline && day.itemId ? (
                     <Link
                       href={`/work/${day.itemId}`}
-                      className="block p-2.5 rounded-xl border shadow-2xs hover:shadow-xs text-left group/card transition-colors duration-300"
+                      className="block p-2.5 rounded-xl border shadow-2xs hover:shadow-xs hover:scale-[1.02] text-left group/card transition-all duration-300"
                       style={{
                         backgroundColor: getPastelScheme(courseColors[day.courseCode ?? ""]).cardBgHex,
                         borderColor: getPastelScheme(courseColors[day.courseCode ?? ""]).borderHex,

@@ -109,7 +109,7 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
 
         {/* ─── FOLDER BODY (flush w-full, solid darker pastel wash, +2px elevated vertical height with pt-[6px] headroom) ─── */}
         <div
-          className="relative w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none transition-colors -mt-[6px] pt-[6px] shadow-xl shadow-black/5"
+          className="relative w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none transition-colors -mt-[6px] pt-[6px] shadow-xl shadow-slate-200/60 dark:shadow-black/40"
           style={{ backgroundColor: pastel.folderBackBg }}
         >
           {/* ─── LAYER 2: GAP-FREE DOCUMENT STACK (HIGH VISIBILITY & DEEP POCKET OVERLAP) ─── */}

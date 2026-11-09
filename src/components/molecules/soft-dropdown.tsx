@@ -94,7 +94,7 @@ export function SoftDropdown({
         className={cn(
           variant === "ghost"
             ? "group inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm sm:text-base font-semibold text-textPrimary hover:bg-button-secondary/70 transition-all duration-150 cursor-pointer focus:outline-hidden"
-            : "group flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary shadow-2xs hover:border-border hover:bg-canvas/60 focus:outline-hidden transition-all duration-200 cursor-pointer",
+            : "group flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary shadow-2xs hover:border-divider-dash hover:bg-canvas/60 focus:outline-hidden transition-all duration-200 cursor-pointer",
           fullWidth && "w-full py-2.5",
           isOpen && (variant === "ghost" ? "bg-button-secondary/80" : "border-primary ring-2 ring-primary/15 shadow-xs bg-canvas/40"),
           className

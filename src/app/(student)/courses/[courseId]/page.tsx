@@ -85,7 +85,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
         {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
         <div
-          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-black/5 transition-colors -mt-px"
+          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px"
           style={{
             backgroundColor: pastel.folderPocketBg,
             ["--f-title" as string]: pastel.titleHex,

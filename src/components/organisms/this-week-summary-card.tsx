@@ -23,7 +23,7 @@ function CustomCalendarDateIcon({
   return (
     <div
       className={cn(
-        "relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-badge-body border border-border shadow-md shadow-black/5 overflow-hidden flex flex-col shrink-0 select-none transition-colors duration-300",
+        "relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-badge-body border border-border shadow-md shadow-slate-200/70 dark:shadow-black/40 overflow-hidden flex flex-col shrink-0 select-none transition-colors duration-300",
         className
       )}
       aria-label={`Calendar: ${day} ${date}`}
@@ -87,7 +87,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
   return (
     <div
       className={cn(
-        "relative rounded-3xl bg-surface p-6 sm:p-7 shadow-2xl shadow-black/5 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between h-full overflow-hidden transition-colors duration-300",
+        "relative rounded-3xl bg-surface p-6 sm:p-7 shadow-2xl shadow-slate-200/80 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between h-full overflow-hidden transition-colors duration-300",
         className
       )}
     >

@@ -206,7 +206,7 @@ export function SubmissionPanel({
       {/* ============================================================== */}
       {/* 1. MAIN "DIRECTION A: LEDGER" CARD CONTAINER                   */}
       {/* ============================================================== */}
-      <div className="rounded-2xl border border-border/90 bg-surface p-6 shadow-xl shadow-black/5 transition-all">
+      <div className="rounded-2xl border border-border/90 bg-surface p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/40 transition-all">
         {/* Top Header: Title, Provider context, and Status Pill */}
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -455,7 +455,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={() => setStep("03_review")}
-                className="w-full rounded-xl bg-primary hover:bg-primary text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                className="w-full rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
               >
                 Submit to Google Classroom
               </button>
@@ -518,7 +518,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={handleStartTurnIn}
-                className="flex-1 rounded-xl bg-primary hover:bg-primary text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="flex-1 rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Turn in now
               </button>
@@ -754,7 +754,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={handleStartTurnIn}
-                className="w-full rounded-xl bg-primary hover:bg-primary text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="w-full rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Try turning in again
               </button>
@@ -803,7 +803,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={handleStartTurnIn}
-                className="flex-1 rounded-xl bg-primary hover:bg-primary text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="flex-1 rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Check now
               </button>

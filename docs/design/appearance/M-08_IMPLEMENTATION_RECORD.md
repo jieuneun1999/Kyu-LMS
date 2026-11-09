@@ -147,3 +147,15 @@ Changes:
 - Courses tree in the sidebar expands and collapses with a 300 ms height and opacity transition (measured 156→0 px and back); collapsed links are `inert`.
 - `animate-in`, `fade-in`, `slide-in-from-top-2`, `slide-in-from-bottom-2` and `zoom-in-95` are defined in `globals.css` (no new dependency); reduced motion disables them. Verified the search dialog runs `kyu-enter`.
 - Mae: removed the dotted background from the deadlines card; the This Week track line is now drawn inside each column so it is visible through all seven dots (it was hidden beneath the opaque day columns); removed the redundant segment bars under Weekly Momentum.
+
+## 7. Follow-up 3 (2026-11-09): full-history motion audit
+
+Animation and interaction tokens (transitions, durations, keyframes, transforms, hover/active/focus effects, opacity) were compared for every file across `ab184ec → 0b7ce81 → f70464f → 96bc4a3 → HEAD`, plus a scan for hovers that resolve to the same token as their base.
+
+Restored (lost in `49fe82c` by the palette codemod):
+- Card depth and hover-lift shadows: slate tints back on Latest Updates folders (incl. `hover:shadow-slate-300/60`), course folder body, course page hero, deadlines card and its calendar badge, submission panel and My Work schedule cards; dark mode uses black shadows instead.
+- Glow on the active sidebar item and Connect sources button, now in the theme's nav colours.
+- Hover darkening on the four submission action buttons and the calendar arrows (`primary-hover`), and the dropdown trigger border hover.
+- This Week deadline chip hover scale (`hover:scale-[1.02]`, present before `f70464f`; the element still exists).
+
+Not restored: motions removed by `f70464f` that belonged to elements the Home and Settings rebuild deleted (old progress-bar pulse, accent picker scale, in-progress dot pulse).
