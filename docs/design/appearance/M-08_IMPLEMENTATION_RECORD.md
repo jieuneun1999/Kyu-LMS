@@ -138,3 +138,12 @@ Mae reported missing animations after `49fe82c`. Every animation and interaction
 **Hydration error fixed.** The theme store read `localStorage` while building its initial state, so the server rendered Light and the browser rendered the saved mode; React reported a mismatch on the colour-mode toggle. The store now starts from the same defaults on server and client, `initTheme()` loads saved values after mount, and `ThemeProvider` skips DOM sync until then. Colours still paint correctly on first load through the init script in `layout.tsx`.
 
 **Verified:** `tsc` (src) and ESLint exit 0; 8 routes 200; no hydration errors across Dark → Light toggle, reload, theme change and System mode; dot layers and chips report 0.3 s transitions in the live page.
+
+## 6. Follow-up 2 (2026-11-09): navigation and dropdown motion, Mae's layout notes
+
+Investigation: the sidebar panel slide and SoftDropdown menus were identical in every commit from `0b7ce81` to `25b062e`, and the panel slide measured 224→0 px over 300 ms in the live app. Two motions had never existed in the repository: the Courses tree expanded instantly (`{coursesOpen && …}`), and the 11 `animate-in fade-in slide-in-from-*/zoom-in-95` entrances were inert because the `tw-animate-css` plugin they belong to is not installed.
+
+Changes:
+- Courses tree in the sidebar expands and collapses with a 300 ms height and opacity transition (measured 156→0 px and back); collapsed links are `inert`.
+- `animate-in`, `fade-in`, `slide-in-from-top-2`, `slide-in-from-bottom-2` and `zoom-in-95` are defined in `globals.css` (no new dependency); reduced motion disables them. Verified the search dialog runs `kyu-enter`.
+- Mae: removed the dotted background from the deadlines card; the This Week track line is now drawn inside each column so it is visible through all seven dots (it was hidden beneath the opaque day columns); removed the redundant segment bars under Weekly Momentum.

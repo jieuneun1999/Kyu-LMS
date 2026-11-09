@@ -255,60 +255,68 @@ export function Sidebar() {
             </div>
 
             {/* Tree Branch Lines: delicate, thin gray lines mirroring refined tree structure */}
-            {coursesOpen && (
-              <div className="relative ml-5 mt-1 pl-3.5 space-y-0.5 py-0.5">
-                {courses.map((course, idx) => {
-                  const defaultColorKey =
-                    course.code === "IM201" || course.name.toLowerCase().includes("information management")
-                      ? "teal"
-                      : course.code === "DSA301" || course.code === "DSA"
-                      ? "violet"
-                      : course.code === "PM101" || course.name.toLowerCase().includes("project management")
-                      ? "clay"
-                      : course.code === "OOP201" || course.name.toLowerCase().includes("object oriented")
-                      ? "graphite"
-                      : "campus-blue";
-                  const colorKey = courseColors[course.id] || defaultColorKey;
-                  const isActive = pathname === `/courses/${course.id}`;
-                  const label = getCourseSidebarLabel(course);
-                  const isLast = idx === courses.length - 1;
+            <div
+              className={cn(
+                "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out",
+                coursesOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              )}
+              inert={!coursesOpen}
+            >
+              <div className="overflow-hidden">
+                <div className="relative ml-5 mt-1 pl-3.5 space-y-0.5 py-0.5">
+                  {courses.map((course, idx) => {
+                    const defaultColorKey =
+                      course.code === "IM201" || course.name.toLowerCase().includes("information management")
+                        ? "teal"
+                        : course.code === "DSA301" || course.code === "DSA"
+                        ? "violet"
+                        : course.code === "PM101" || course.name.toLowerCase().includes("project management")
+                        ? "clay"
+                        : course.code === "OOP201" || course.name.toLowerCase().includes("object oriented")
+                        ? "graphite"
+                        : "campus-blue";
+                    const colorKey = courseColors[course.id] || defaultColorKey;
+                    const isActive = pathname === `/courses/${course.id}`;
+                    const label = getCourseSidebarLabel(course);
+                    const isLast = idx === courses.length - 1;
 
-                  // Course marker uses the theme's slot dot colour, as on the canvas sidebar
-                  const iconColorClass = isActive
-                    ? "text-sidebar-active-text"
-                    : getPastelScheme(colorKey).dotTextClass;
+                    // Course marker uses the theme's slot dot colour, as on the canvas sidebar
+                    const iconColorClass = isActive
+                      ? "text-sidebar-active-text"
+                      : getPastelScheme(colorKey).dotTextClass;
 
-                  return (
-                    <div key={course.id} className="relative flex items-center group">
-                      {/* Curved L-shaped branch connector: delicate thin muted gray line */}
-                      <div
-                        className="absolute -left-3.5 top-0 w-3.5 h-1/2 border-l border-b border-sidebar-border rounded-bl-[4px]"
-                        aria-hidden="true"
-                      />
-                      {!isLast && (
+                    return (
+                      <div key={course.id} className="relative flex items-center group">
+                        {/* Curved L-shaped branch connector: delicate thin muted gray line */}
                         <div
-                          className="absolute -left-3.5 top-1/2 bottom-0 w-[1px] bg-sidebar-border"
+                          className="absolute -left-3.5 top-0 w-3.5 h-1/2 border-l border-b border-sidebar-border rounded-bl-[4px]"
                           aria-hidden="true"
                         />
-                      )}
-
-                      <Link
-                        href={`/courses/${course.id}`}
-                        className={cn(
-                          "flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
-                          isActive
-                            ? "bg-sidebar-active-bg text-sidebar-active-text font-semibold shadow-sm"
-                            : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
+                        {!isLast && (
+                          <div
+                            className="absolute -left-3.5 top-1/2 bottom-0 w-[1px] bg-sidebar-border"
+                            aria-hidden="true"
+                          />
                         )}
-                      >
-                        <SoftFolderIcon className={cn("h-3.5 w-3.5 shrink-0", iconColorClass)} />
-                        <span className="truncate">{label}</span>
-                      </Link>
-                    </div>
-                  );
-                })}
+
+                        <Link
+                          href={`/courses/${course.id}`}
+                          className={cn(
+                            "flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
+                            isActive
+                              ? "bg-sidebar-active-bg text-sidebar-active-text font-semibold shadow-sm"
+                              : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
+                          )}
+                        >
+                          <SoftFolderIcon className={cn("h-3.5 w-3.5 shrink-0", iconColorClass)} />
+                          <span className="truncate">{label}</span>
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            )}
+            </div>
           </div>
 
           {/* Updates */}

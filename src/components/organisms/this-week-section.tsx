@@ -183,8 +183,6 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Column: 7-Day Calendar Card with Continuous Vertical Dividers (Exact match to Reference Image 1) */}
         <div className="lg:col-span-8 2xl:col-span-9 relative rounded-3xl bg-surface border border-border shadow-sm overflow-hidden flex flex-col justify-between transition-colors duration-300">
-          {/* Continuous Unbroken Horizontal Track Line intersecting all 7 columns */}
-          <div className="absolute inset-x-0 top-[60px] sm:top-[68px] h-[1.5px] bg-border pointer-events-none z-0 transition-colors duration-300" />
 
           {/* 7 Vertical Columns with uninterrupted divide-x borders from top to bottom */}
           <div className="relative z-10 grid grid-cols-7 divide-x divide-border flex-1 items-stretch transition-colors duration-300">
@@ -218,17 +216,22 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
 
                 {/* 2. Timeline Dot Area (centered on the horizontal track at top-[60px/68px]) */}
                 <div className="h-7 sm:h-8 flex items-center justify-center relative">
+                  {/* Each column draws its segment of the continuous track behind its dot */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1.5px] bg-border transition-colors duration-300"
+                  />
                   {day.isToday ? (
-                    <span className="w-3.5 h-3.5 rounded-full bg-spot ring-4 ring-today-band shadow-xs transition-colors duration-300" />
+                    <span className="relative w-3.5 h-3.5 rounded-full bg-spot ring-4 ring-today-band shadow-xs transition-colors duration-300" />
                   ) : day.hasDeadline ? (
                     <span
                       className={cn(
-                        "w-3.5 h-3.5 rounded-full ring-4 ring-surface shadow-xs transition-colors duration-300",
+                        "relative w-3.5 h-3.5 rounded-full ring-4 ring-surface shadow-xs transition-colors duration-300",
                         getPastelScheme(courseColors[day.courseCode ?? ""]).dotClass
                       )}
                     />
                   ) : (
-                    <span className="w-2.5 h-2.5 rounded-full bg-border ring-4 ring-surface transition-colors duration-300" />
+                    <span className="relative w-2.5 h-2.5 rounded-full bg-border ring-4 ring-surface transition-colors duration-300" />
                   )}
                 </div>
 
@@ -307,19 +310,6 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
             </div>
           </div>
 
-          {/* Bottom: 4 Segment Progress Bars (Addressed Callout 4 from Image 3 & Reference Image 1) */}
-          <div className="pt-4 grid grid-cols-4 gap-2 transition-colors duration-300">
-            {[0, 1, 2, 3].map((idx) => (
-              <div
-                key={idx}
-                className={cn(
-                  "h-1.5 rounded-full transition-colors duration-300",
-                  idx < doneTasks ? "bg-done" : "bg-track-off"
-                )}
-                aria-hidden="true"
-              />
-            ))}
-          </div>
         </div>
       </div>
     </section>

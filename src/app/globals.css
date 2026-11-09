@@ -398,3 +398,27 @@
 .animate-timeline-enter {
   animation: timelineFadeSlide 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* =========================================================
+   ENTRANCE ANIMATIONS (animate-in / fade-in / slide-in-from-* / zoom-in-*)
+   Used by dialogs, sheets, banners and submission steps. Defined here because
+   the tw-animate-css plugin these class names come from is not installed.
+========================================================= */
+@keyframes kyu-enter {
+  from {
+    opacity: var(--kyu-enter-opacity, 1);
+    transform: translate3d(0, var(--kyu-enter-y, 0), 0) scale(var(--kyu-enter-scale, 1));
+  }
+}
+
+.animate-in {
+  animation: kyu-enter var(--tw-duration, 200ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.fade-in { --kyu-enter-opacity: 0; }
+.zoom-in-95 { --kyu-enter-scale: 0.95; }
+.slide-in-from-top-2 { --kyu-enter-y: -0.5rem; }
+.slide-in-from-bottom-2 { --kyu-enter-y: 0.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in { animation: none; }
+}

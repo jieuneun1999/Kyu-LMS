@@ -91,16 +91,6 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
         className
       )}
     >
-      {/* Subtle Dotted Background Pattern matching the Reference */}
-      <div
-        className="absolute inset-0 pointer-events-none bg-widget-dot transition-colors duration-300"
-        style={{
-          maskImage: "radial-gradient(#000 1.5px, transparent 1.5px)",
-          maskSize: "16px 16px",
-        }}
-        aria-hidden="true"
-      />
-
       {/* Top Header Row: Custom Date Calendar Icon + Deadlines Count + WK 43 */}
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div className="inline-flex items-center gap-3">
