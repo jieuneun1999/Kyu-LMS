@@ -14,6 +14,12 @@ export type AccentColor = "campus-blue" | "teal" | "violet" | "clay" | "graphite
 export type WorkspaceFrame = "night" | "quiet" | "campus";
 export type ListDensity = "comfortable" | "compact";
 
+export interface CourseFolderLayers {
+  layer1: string; // 1st Layer: Front Layer (Folder front / card body)
+  layer2: string; // 2nd Layer: Back Layer (Back flap / tab)
+  layer3: string; // 3rd Layer: Text Color (High-contrast label)
+}
+
 export interface CourseColorConfig {
   id: string;
   name: string;
@@ -28,6 +34,7 @@ interface ThemeState {
   workspaceTheme: WorkspaceTheme;
   density: ListDensity;
   courseColors: Record<string, AccentColor>;
+  customCourseColors: Record<string, CourseFolderLayers>;
   hasHydrated: boolean;
 
   setColorMode: (mode: ColorMode) => void;
@@ -36,6 +43,7 @@ interface ThemeState {
   setWorkspaceTheme: (theme: WorkspaceTheme) => void;
   setDensity: (density: ListDensity) => void;
   setCourseColor: (courseId: string, color: AccentColor) => void;
+  setCustomCourseColor: (courseId: string, layers: CourseFolderLayers) => void;
   resetTheme: () => void;
   initTheme: () => void;
 }
@@ -67,6 +75,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   workspaceTheme: DEFAULT_WORKSPACE_THEME,
   density: "comfortable",
   courseColors: DEFAULT_COURSE_COLORS,
+  customCourseColors: {},
   hasHydrated: false,
 
   setColorMode: (colorMode) => {
@@ -138,6 +147,34 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     });
   },
 
+  setCustomCourseColor: (courseId, layers) => {
+    set((state) => {
+      const updated = { ...state.customCourseColors, [courseId]: layers };
+      if (courseId === "course-net101" || courseId === "NET101") {
+        updated["course-net101"] = layers;
+        updated["NET101"] = layers;
+      } else if (courseId === "course-im201" || courseId === "IM201") {
+        updated["course-im201"] = layers;
+        updated["IM201"] = layers;
+      } else if (courseId === "course-dsa301" || courseId === "DSA301" || courseId === "DSA") {
+        updated["course-dsa301"] = layers;
+        updated["DSA301"] = layers;
+        updated["DSA"] = layers;
+      } else if (courseId === "course-pm101" || courseId === "PM101") {
+        updated["course-pm101"] = layers;
+        updated["PM101"] = layers;
+      } else if (courseId === "course-oop201" || courseId === "OOP201") {
+        updated["course-oop201"] = layers;
+        updated["OOP201"] = layers;
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("qcu-custom-course-colors", JSON.stringify(updated));
+      }
+      return { customCourseColors: updated };
+    });
+  },
+
   resetTheme: () => {
     set({
       colorMode: "light",
@@ -146,6 +183,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       workspaceTheme: DEFAULT_WORKSPACE_THEME,
       density: "comfortable",
       courseColors: DEFAULT_COURSE_COLORS,
+      customCourseColors: {},
     });
     if (typeof window !== "undefined") {
       localStorage.removeItem("qcu-theme-mode");
@@ -154,6 +192,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       localStorage.removeItem("qcu-workspace-theme");
       localStorage.removeItem("qcu-density");
       localStorage.removeItem("qcu-course-colors");
+      localStorage.removeItem("qcu-custom-course-colors");
       applyThemeToDOM("light", "campus-blue", "night", "comfortable", DEFAULT_WORKSPACE_THEME);
     }
   },
@@ -176,6 +215,16 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       // use defaults
     }
 
+    let savedCustomCourseColors: Record<string, CourseFolderLayers> = {};
+    try {
+      const parsedCustom = JSON.parse(localStorage.getItem("qcu-custom-course-colors") || "");
+      if (parsedCustom && typeof parsedCustom === "object") {
+        savedCustomCourseColors = parsedCustom;
+      }
+    } catch {
+      // use defaults
+    }
+
     set({
       colorMode: savedMode,
       accentColor: savedAccent,
@@ -183,6 +232,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       workspaceTheme: savedTheme,
       density: savedDensity,
       courseColors: savedCourseColors,
+      customCourseColors: savedCustomCourseColors,
       hasHydrated: true,
     });
 

@@ -30,6 +30,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      className="h-screen w-screen overflow-hidden"
       data-theme="light"
       data-accent="campus-blue"
       data-frame="night"
@@ -70,7 +71,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} h-screen w-screen overflow-hidden bg-ground antialiased`}>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

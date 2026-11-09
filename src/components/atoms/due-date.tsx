@@ -24,7 +24,6 @@ function getRelativeDisplay(date: Date): { text: string; classes: string } {
 export function DueDate({
   date,
   variant = "relative",
-  referenceDate: _referenceDate,
   className,
 }: DueDateProps) {
   if (variant === "absolute") {

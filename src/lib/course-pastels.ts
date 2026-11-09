@@ -1,4 +1,4 @@
-import type { AccentColor } from "@/stores/theme-store";
+import type { AccentColor, CourseFolderLayers } from "@/stores/theme-store";
 import { APPEARANCE_THEMES, type WorkspaceTheme } from "@/lib/appearance-themes.generated";
 
 /**
@@ -80,7 +80,29 @@ function paletteForSlot(slot: CourseSlot): PastelPalette {
   };
 }
 
-export function getPastelScheme(colorKey?: string): PastelPalette {
+export function getPastelScheme(colorKey?: string, customLayers?: CourseFolderLayers): PastelPalette {
+  if (customLayers) {
+    return {
+      slot: 1,
+      cardBgHex: customLayers.layer1,
+      folderBackBg: customLayers.layer2,
+      folderPocketBg: customLayers.layer1,
+      borderHex: customLayers.layer2,
+      textHex: customLayers.layer3,
+      codeTextColor: customLayers.layer3,
+      titleHex: customLayers.layer3,
+      copyHex: customLayers.layer3,
+      footBg: customLayers.layer1,
+      dotHex: customLayers.layer1,
+      docLinePrimary: customLayers.layer1,
+      dotClass: "",
+      dotTextClass: "",
+      badgeBg: "",
+      badgeText: "",
+      pillBg: "",
+      pillText: "",
+    };
+  }
   const slot = SLOT_BY_COURSE_KEY[colorKey as AccentColor] ?? 1;
   return paletteForSlot(slot);
 }

@@ -18,6 +18,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
   const [filter, setFilter] = useState<"unread" | "all">("unread");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
 
   const toggleExpand = (id: string, e?: React.MouseEvent) => {
     if (e) {
@@ -87,10 +88,10 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
           </div>
 
           <Link
-            href="/updates"
+            href="/courses"
             className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0 group transition-colors duration-300"
           >
-            <span>View updates</span>
+            <span>View course updates</span>
             <SoftArrowRightIcon className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
@@ -130,6 +131,10 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
             : "campus-blue";
           const colorKey = courseColors[courseId] || defaultColorKey;
           const pastel = getPastelScheme(colorKey);
+          const storeCustom =
+            customCourseColors[courseId] ||
+            customCourseColors[event.courseCode] ||
+            (isIM ? customCourseColors["course-im201"] : undefined);
 
           const tabLabel = isIM
             ? "Info Mgmt"
@@ -173,6 +178,11 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                   toggleExpand(event.id);
                 }
               }}
+              style={{
+                ["--custom-front" as string]: storeCustom?.layer1,
+                ["--custom-back" as string]: storeCustom?.layer2,
+                ["--custom-text" as string]: storeCustom?.layer3,
+              }}
               className="group relative block transition-all duration-300 hover:-translate-y-1 cursor-pointer select-none"
               aria-expanded={isExpanded}
             >
@@ -180,10 +190,10 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               <div className="flex">
                 <div
                   style={{
-                    backgroundColor: pastel.folderBackBg,
-                    color: pastel.textHex,
+                    ["--update-tab-bg" as string]: pastel.folderBackBg,
+                    ["--update-tab-text" as string]: pastel.textHex,
                   }}
-                  className="relative z-10 -mb-px inline-flex items-center rounded-t-xl rounded-b-none px-4 py-1.5 text-xs font-bold tracking-wide transition-colors"
+                  className="relative z-10 -mb-px inline-flex items-center rounded-t-xl rounded-b-none px-4 py-1.5 text-xs font-bold tracking-wide transition-colors bg-[var(--custom-back,var(--update-tab-bg))] text-[var(--custom-text,var(--update-tab-text))]"
                 >
                   <span>{tabLabel}</span>
                 </div>
@@ -192,12 +202,12 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               {/* 2. Folder-Type Card Body: Solid Pastel Wash with Diffused Drop Shadow */}
               <div
                 style={{
-                  backgroundColor: pastel.folderPocketBg,
+                  ["--update-card-bg" as string]: pastel.folderPocketBg,
                   ["--f-title" as string]: pastel.titleHex,
                   ["--f-copy" as string]: pastel.copyHex,
                   ["--f-ink" as string]: pastel.textHex,
                 }}
-                className="relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-5 shadow-md shadow-slate-200/60 dark:shadow-black/40 transition-all duration-300 hover:shadow-xl hover:shadow-slate-300/60 dark:hover:shadow-black/60"
+                className="relative flex min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-5 shadow-md shadow-slate-200/60 dark:shadow-black/40 transition-all duration-300 hover:shadow-xl hover:shadow-slate-300/60 dark:hover:shadow-black/60 bg-[var(--custom-front,var(--update-card-bg))] text-[var(--custom-text,inherit)]"
               >
                 <div className="flex items-start justify-between gap-4">
                   {/* Left: Metadata, Title, Description */}
@@ -248,9 +258,9 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                     </span>
                   </div>
 
-                  {/* Next Navigation Link - Redirects to /updates without triggering card expand */}
+                  {/* Next Navigation Link - Redirects to course updates without triggering card expand */}
                   <Link
-                    href="/updates"
+                    href={event.courseId ? `/courses/${event.courseId}?tab=updates` : "/courses"}
                     onClick={(e) => {
                       e.stopPropagation();
                     }}
@@ -258,7 +268,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       color: pastel.textHex,
                     }}
                     className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs bg-paper/90 hover:bg-paper hover:scale-105 transition-all duration-200 cursor-pointer"
-                    title="View updates"
+                    title="Open course updates"
                   >
                     <span>Next</span>
                     <SoftArrowRightIcon className="h-3 w-3 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />

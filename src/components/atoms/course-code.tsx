@@ -12,6 +12,7 @@ interface CourseCodeProps {
 
 export function CourseCode({ code, courseId, className }: CourseCodeProps) {
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
 
   const resolvedCourseId =
     courseId ||
@@ -29,16 +30,26 @@ export function CourseCode({ code, courseId, className }: CourseCodeProps) {
 
   const colorKey = courseColors[resolvedCourseId] || "campus-blue";
   const pastel = getPastelScheme(colorKey);
+  const storeCustom =
+    customCourseColors[resolvedCourseId] ||
+    customCourseColors[code] ||
+    (code.includes("IM") ? customCourseColors["course-im201"] : undefined);
 
   return (
     <span
       style={{
-        backgroundColor: pastel.cardBgHex,
-        borderColor: pastel.borderHex,
-        color: pastel.textHex,
+        ["--custom-front" as string]: storeCustom?.layer1,
+        ["--custom-back" as string]: storeCustom?.layer2,
+        ["--custom-text" as string]: storeCustom?.layer3,
+        ["--default-bg" as string]: pastel.cardBgHex,
+        ["--default-border" as string]: pastel.borderHex,
+        ["--default-text" as string]: pastel.textHex,
       }}
       className={cn(
         "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-mono font-bold transition-colors",
+        "bg-[var(--custom-front,var(--default-bg))]",
+        "border-[var(--custom-back,var(--default-border))]",
+        "text-[var(--custom-text,var(--default-text))]",
         className
       )}
     >

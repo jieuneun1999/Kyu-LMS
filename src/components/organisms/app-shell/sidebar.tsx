@@ -5,9 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import {
   SoftFolderIcon,
-  SoftSparkleIcon,
   SoftPlusIcon,
-  SoftBellIcon,
   SoftHomeIcon,
   SoftTaskIcon,
   SoftChevronDownIcon,
@@ -31,10 +29,9 @@ export function Sidebar() {
     setCoursesOpen,
     toggleCoursesOpen,
     setTaskSheetOpen,
-    openAIWithContext,
   } = useUIStore();
-  const { colorMode, setColorMode, courseColors } = useThemeStore();
-  const { items, events, courses } = useAcademicStore();
+  const { colorMode, setColorMode, courseColors, customCourseColors } = useThemeStore();
+  const { items, courses } = useAcademicStore();
 
   // Rehydrate persisted courses dropdown state and ensure it stays open if currently on a course sub-route
   useEffect(() => {
@@ -53,7 +50,6 @@ export function Sidebar() {
     }
   }, [pathname, coursesOpen, setCoursesOpen]);
 
-  const unreadCount = events.filter((e) => !e.isRead).length;
   const pendingCount = items.filter((i) => i.personalProgress !== "done").length;
 
   const toggleColorMode = () => {
@@ -88,17 +84,7 @@ export function Sidebar() {
             <SoftFolderIcon className="h-5 w-5" />
           </button>
 
-          {/* 2. The Sparkle icon (inside a pure white squared button with shadow-sm) */}
-          <button
-            type="button"
-            onClick={() => openAIWithContext(null)}
-            className="group flex h-10 w-10 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-muted hover:text-link border border-rail-border transition-colors duration-300 cursor-pointer shadow-sm"
-            title="Ask AI Assistant"
-          >
-            <SoftSparkleIcon className="h-4.5 w-4.5" />
-          </button>
-
-          {/* 3. The Plus (+) icon (inside a pure white squared button with shadow-sm) */}
+          {/* 2. The Plus (+) icon (inside a pure white squared button with shadow-sm) */}
           <button
             type="button"
             onClick={() => setTaskSheetOpen(true)}
@@ -107,18 +93,6 @@ export function Sidebar() {
           >
             <SoftPlusIcon className="h-4.5 w-4.5" />
           </button>
-
-          {/* 4. The Bell / Notifications icon (inside a pure white squared button with shadow-sm) */}
-          <Link
-            href="/updates"
-            title={`Updates (${unreadCount})`}
-            className="group relative flex h-10 w-10 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-muted border border-rail-border transition-colors duration-300 shadow-sm"
-          >
-            <SoftBellIcon className="h-4.5 w-4.5" />
-            {unreadCount > 0 && (
-              <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-spot ring-2 ring-surface" />
-            )}
-          </Link>
         </div>
 
         {/* Bottom Utility Icons: Theme Toggle & User Avatar Profile in Pure White Squared Buttons */}
@@ -279,6 +253,7 @@ export function Sidebar() {
                     const isActive = pathname === `/courses/${course.id}`;
                     const label = getCourseSidebarLabel(course);
                     const isLast = idx === courses.length - 1;
+                    const customColors = customCourseColors[course.id] || customCourseColors[course.code];
 
                     // Course marker uses the theme's slot dot colour, as on the canvas sidebar
                     const iconColorClass = isActive
@@ -308,7 +283,10 @@ export function Sidebar() {
                               : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
                           )}
                         >
-                          <SoftFolderIcon className={cn("h-3.5 w-3.5 shrink-0", iconColorClass)} />
+                          <SoftFolderIcon
+                            className={cn("h-3.5 w-3.5 shrink-0", !customColors || isActive ? iconColorClass : undefined)}
+                            style={!isActive && customColors ? { color: customColors.layer1 } : undefined}
+                          />
                           <span className="truncate">{label}</span>
                         </Link>
                       </div>
@@ -318,32 +296,6 @@ export function Sidebar() {
               </div>
             </div>
           </div>
-
-          {/* Updates */}
-          <Link
-            href="/updates"
-            className={cn(
-              "flex items-center justify-between text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
-              pathname.startsWith("/updates")
-                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
-                : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
-            )}
-          >
-            <div className="flex items-center min-w-0">
-              <SoftBellIcon className="h-4 w-4 shrink-0" />
-              <span className="ml-3 truncate">Updates</span>
-            </div>
-            {unreadCount > 0 && (
-              <span className={cn(
-                "flex h-4 min-w-4 items-center justify-center rounded-full text-[10px] font-bold px-1",
-                pathname.startsWith("/updates")
-                  ? "bg-sidebar-active-text text-sidebar-active-bg"
-                  : "bg-sidebar-active-bg text-sidebar-active-text"
-              )}>
-                {unreadCount}
-              </span>
-            )}
-          </Link>
         </nav>
 
         {/* 3. Refined Bottom Integration Block: Soft capsule-like container inside the dark panel */}

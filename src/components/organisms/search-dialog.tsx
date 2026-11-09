@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import {
@@ -19,6 +19,7 @@ export function SearchDialog() {
   const { searchOpen, setSearchOpen, openAIWithContext } = useUIStore();
   const { items, courses, events } = useAcademicStore();
   const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Keyboard shortcut Ctrl+K
   useEffect(() => {
@@ -33,6 +34,18 @@ export function SearchDialog() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [searchOpen, setSearchOpen]);
+
+  // Click-outside listener (mousedown) to cleanly close search dropdown/frame
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => document.removeEventListener("mousedown", handleMouseDown);
   }, [searchOpen, setSearchOpen]);
 
   if (!searchOpen) return null;
@@ -72,7 +85,10 @@ export function SearchDialog() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/30 p-4 pt-16 backdrop-blur-xs">
-      <div className="w-full max-w-xl rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-200">
+      <div
+        ref={containerRef}
+        className="w-full max-w-xl rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-200"
+      >
         {/* Search Input Bar (Baseline Page 9) */}
         <div className="flex items-center gap-3 border-b border-hairline px-5 py-4 bg-canvas/40">
           <SoftSearchIcon className="h-4 w-4 shrink-0 text-link" />
@@ -187,7 +203,7 @@ export function SearchDialog() {
                 {filteredEvents.map((evt) => (
                   <Link
                     key={evt.id}
-                    href="/updates"
+                    href={evt.courseId ? `/courses/${evt.courseId}?tab=updates` : "/courses"}
                     onClick={() => setSearchOpen(false)}
                     className="flex items-center justify-between rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
                   >

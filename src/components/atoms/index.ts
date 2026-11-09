@@ -18,6 +18,7 @@ export {
   SoftThemePreviewSystem,
   SoftPastelFolderBadge,
 } from "./theme-previews";
+export { SoftColorWheelIcon } from "./soft-color-wheel-icon";
 export {
   SoftFolderIcon,
   SoftFolderOpenIcon,

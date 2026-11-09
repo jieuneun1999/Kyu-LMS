@@ -2,6 +2,7 @@
 
 import { use, Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   SoftChevronLeftIcon,
   SoftExternalLinkIcon,
@@ -9,7 +10,6 @@ import {
   SoftAlertCircleIcon,
   SoftSparkleIcon,
   SoftDownloadIcon,
-  SoftArrowRightIcon,
   MaterialLabManualIcon,
   MaterialTopologyIcon,
   MaterialSyllabusIcon,
@@ -19,7 +19,213 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
-import { COURSE_KEYS, courseSlotName, getPastelScheme } from "@/lib/course-pastels";
+import { getPastelScheme } from "@/lib/course-pastels";
+import { CourseUpdatesFeed } from "@/components/organisms/course-updates-feed";
+import { UniversalPagination } from "@/components/ui/UniversalPagination";
+
+interface MaterialItem {
+  id: string;
+  title: string;
+  description: string;
+  size: string;
+  type: "lab" | "topology" | "syllabus";
+}
+
+const DEFAULT_MATERIALS_MAP: Record<string, MaterialItem[]> = {
+  "course-net101": [
+    {
+      id: "mat-net-1",
+      title: "Packet Tracer Lab Manual v3.pdf",
+      description: "Lab guide and network topologies",
+      size: "1.8 MB",
+      type: "lab",
+    },
+    {
+      id: "mat-net-2",
+      title: "Routing Tables & Topology Diagram.pdf",
+      description: "Reference schema for assignments 1 to 4",
+      size: "920 KB",
+      type: "topology",
+    },
+    {
+      id: "mat-net-3",
+      title: "Syllabus & Grading Criteria.pdf",
+      description: "Term grading breakdown and policies",
+      size: "450 KB",
+      type: "syllabus",
+    },
+    {
+      id: "mat-net-4",
+      title: "Subnetting Cheat Sheet & VLSM Guide.pdf",
+      description: "CIDR calculations and IP allocation tables",
+      size: "620 KB",
+      type: "lab",
+    },
+    {
+      id: "mat-net-5",
+      title: "OSPF Multi-Area Architecture Notes.pdf",
+      description: "Area 0 backbone and router configurations",
+      size: "1.2 MB",
+      type: "topology",
+    },
+    {
+      id: "mat-net-6",
+      title: "Wireshark Protocol Analysis Cheatsheet.pdf",
+      description: "Packet capture filters and frame analysis",
+      size: "2.4 MB",
+      type: "lab",
+    },
+    {
+      id: "mat-net-7",
+      title: "Midterm Exam Scope & Study Guide.pdf",
+      description: "Modules 1 through 5 review checklist",
+      size: "780 KB",
+      type: "syllabus",
+    },
+  ],
+  "course-im201": [
+    {
+      id: "mat-im-1",
+      title: "Relational Schema Normalization Guide.pdf",
+      description: "1NF, 2NF, 3NF and BCNF conversion rules",
+      size: "1.4 MB",
+      type: "lab",
+    },
+    {
+      id: "mat-im-2",
+      title: "PostgreSQL Advanced Queries Handbook.pdf",
+      description: "Window functions, CTEs and indexing reference",
+      size: "2.1 MB",
+      type: "topology",
+    },
+    {
+      id: "mat-im-3",
+      title: "Database Course Syllabus 2026.pdf",
+      description: "Term calendar, projects and grading scheme",
+      size: "520 KB",
+      type: "syllabus",
+    },
+  ],
+};
+
+const FALLBACK_MATERIALS: MaterialItem[] = [
+  {
+    id: "mat-fb-1",
+    title: "Course Syllabus & Grading Criteria.pdf",
+    description: "Course schedule, learning outcomes and policies",
+    size: "450 KB",
+    type: "syllabus",
+  },
+  {
+    id: "mat-fb-2",
+    title: "Lecture Notes & Reading Deck Week 1-4.pdf",
+    description: "Foundational concepts and reading references",
+    size: "3.2 MB",
+    type: "lab",
+  },
+  {
+    id: "mat-fb-3",
+    title: "Course Project Guidelines & Rubric.pdf",
+    description: "Milestone schedule and submission checklist",
+    size: "820 KB",
+    type: "topology",
+  },
+];
+
+function CourseMaterialsCard({ materials }: { materials: MaterialItem[] }) {
+  // Phase 1: Pagination State Logic
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 5;
+  const paginatedMaterials = materials.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  const totalPages = Math.ceil(materials.length / ITEMS_PER_PAGE);
+
+  return (
+    <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-4 text-xs shadow-2xs">
+      {/* Prominent Header */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-0.5">
+          <h3 className="font-bold text-textPrimary text-sm tracking-tight">
+            Course Materials
+          </h3>
+          <p className="text-[11px] text-muted">
+            Reference files, lab guides & syllabi
+          </p>
+        </div>
+        <span className="rounded-full bg-button-secondary border border-border/60 px-2 py-0.5 text-[10px] font-bold text-textSecondary shrink-0">
+          {materials.length} {materials.length === 1 ? "file" : "files"}
+        </span>
+      </div>
+
+      {/* Phase 2: Render the Constrained List with Stable Minimum Height */}
+      <div
+        className={cn(
+          "divide-y divide-border/60 rounded-xl border border-border/60 bg-surface overflow-hidden transition-[min-height] duration-200",
+          materials.length > ITEMS_PER_PAGE ? "min-h-[345px]" : "min-h-0"
+        )}
+      >
+        {paginatedMaterials.map((mat) => (
+          <div
+            key={mat.id}
+            className="group flex items-center justify-between p-3.5 hover:bg-canvas/70 transition-colors gap-2.5"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              {mat.type === "lab" ? (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-bg/90 border border-info-border shadow-2xs group-hover:bg-info-bg/70 transition-colors">
+                  <MaterialLabManualIcon className="h-5 w-5" />
+                </div>
+              ) : mat.type === "topology" ? (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-bg/90 border border-success-border shadow-2xs group-hover:bg-success-bg/70 transition-colors">
+                  <MaterialTopologyIcon className="h-5 w-5" />
+                </div>
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-button-secondary border border-border shadow-2xs group-hover:bg-pressed transition-colors">
+                  <MaterialSyllabusIcon className="h-5 w-5" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-textPrimary truncate text-xs">
+                  {mat.title}
+                </p>
+                <p className="text-[10px] text-muted truncate">
+                  {mat.description}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[10px] font-medium text-faint hidden sm:inline">
+                {mat.size}
+              </span>
+              <button
+                type="button"
+                className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
+                title={`Download ${mat.title}`}
+                aria-label={`Download ${mat.title}`}
+              >
+                <SoftDownloadIcon className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Unified Universal Pagination (Compact Variant) */}
+      {materials.length > ITEMS_PER_PAGE && (
+        <UniversalPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          variant="compact"
+          totalItems={materials.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+        />
+      )}
+    </div>
+  );
+}
 
 interface CourseWorkspacePageProps {
   params: Promise<{ courseId: string }>;
@@ -27,11 +233,21 @@ interface CourseWorkspacePageProps {
 
 function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const resolvedParams = use(params);
-  const { courses, items, updatePersonalProgress } = useAcademicStore();
-  const { courseColors, setCourseColor, workspaceTheme } = useThemeStore();
+  const searchParams = useSearchParams();
+  const queryTab = searchParams?.get("tab");
+
+  const { courses, items, updatePersonalProgress, events } = useAcademicStore();
+  const { courseColors, customCourseColors } = useThemeStore();
   const { openAIWithContext } = useUIStore();
 
-  const [activeTab, setActiveTab] = useState<"requirements" | "materials" | "updates">("requirements");
+  const [userTab, setUserTab] = useState<"updates" | "todos" | null>(null);
+
+  const activeTab: "updates" | "todos" =
+    userTab ?? (queryTab === "todos" ? "todos" : "updates");
+
+  const setActiveTab = (tab: "updates" | "todos") => {
+    setUserTab(tab);
+  };
 
   const course = courses.find((c) => c.id === resolvedParams.courseId);
 
@@ -54,13 +270,15 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   }
 
   const courseItems = items.filter((item) => item.courseId === course.id);
+  const courseEvents = events.filter(
+    (e) => e.courseId === course.id || e.courseCode === course.code
+  );
+  const courseMaterials =
+    DEFAULT_MATERIALS_MAP[course.id] ||
+    DEFAULT_MATERIALS_MAP[resolvedParams.courseId] ||
+    FALLBACK_MATERIALS;
   const currentColor = courseColors[course.id] || "campus-blue";
   const pastel = getPastelScheme(currentColor);
-
-  const colorOptions = COURSE_KEYS.map((id) => {
-    const p = getPastelScheme(id);
-    return { id, label: courseSlotName(workspaceTheme, id), bgHex: p.cardBgHex, dotHex: p.dotHex, iconHex: p.textHex };
-  });
 
   const handleCycleStatus = (itemId: string, current: string) => {
     const next: Record<string, "todo" | "done"> = {
@@ -73,21 +291,34 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const providerLabel =
     course.provider === "google_classroom" ? "Google Classroom" : "Microsoft Teams";
 
+  // Retrieve custom 3-layer color configuration from store (keyed by id or code)
+  const storeCustom =
+    customCourseColors[course.id] ||
+    customCourseColors[course.code] ||
+    (course.code === "IM201" ? customCourseColors["course-im201"] : undefined);
+
   return (
     <PageContainer className="space-y-6">
       {/* ═══ HERO: Streamlined Folder with Tab (Paperless) ═══ */}
-      <div className="relative">
+      <div
+        className="relative"
+        style={{
+          ["--custom-front" as string]: storeCustom?.layer1,
+          ["--custom-back" as string]: storeCustom?.layer2,
+          ["--custom-text" as string]: storeCustom?.layer3,
+        }}
+      >
         {/* Solid pastel folder tab: flush left-0, seamlessly fused with body */}
         <div
-          className="w-40 sm:w-48 h-8 sm:h-9 rounded-t-2xl transition-colors"
-          style={{ backgroundColor: pastel.folderBackBg }}
+          className="w-40 sm:w-48 h-8 sm:h-9 rounded-t-2xl transition-colors bg-[var(--custom-back,var(--hero-folder-back))]"
+          style={{ ["--hero-folder-back" as string]: pastel.folderBackBg }}
         />
 
         {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
         <div
-          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px"
+          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px bg-[var(--custom-front,var(--hero-folder-pocket))] text-[var(--custom-text,inherit)]"
           style={{
-            backgroundColor: pastel.folderPocketBg,
+            ["--hero-folder-pocket" as string]: pastel.folderPocketBg,
             ["--f-title" as string]: pastel.titleHex,
             ["--f-copy" as string]: pastel.copyHex,
           }}
@@ -125,13 +356,13 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
             {/* Title + metadata */}
             <div className="space-y-1">
               <h1
-                className="text-2xl font-black tracking-tight sm:text-3xl"
-                style={{ color: pastel.codeTextColor }}
+                className="text-2xl font-black tracking-tight sm:text-3xl text-[var(--custom-text,var(--hero-code-color))]"
+                style={{ ["--hero-code-color" as string]: pastel.codeTextColor }}
               >
                 {course.name}
               </h1>
               <p className="text-xs font-semibold text-[var(--f-copy)]">
-                {courseItems.length} open requirement · 3 materials · 1 unread update
+                {courseItems.length} open to-do{courseItems.length === 1 ? "" : "s"} · {courseMaterials.length} materials · {courseEvents.length} update{courseEvents.length === 1 ? "" : "s"}
               </p>
             </div>
 
@@ -176,56 +407,11 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           </div>
         </div>
 
-      {/* Tabbed Navigation Menu (Clean - No Redundant Search Bar) */}
+      {/* Tabbed Navigation Menu (Clean - Only Updates and To-dos) */}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
-        {/* 3 Tabs: Requirements, Materials, Updates */}
+        {/* 2 Tabs: Updates, To-dos */}
         <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 text-xs">
-          <button
-            type="button"
-            onClick={() => setActiveTab("requirements")}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
-              activeTab === "requirements"
-                ? "bg-surface text-textPrimary shadow-sm font-bold"
-                : "text-textSecondary hover:text-textPrimary"
-            )}
-          >
-            <span>Requirements</span>
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                activeTab === "requirements"
-                  ? pastel.badgeBg + " " + pastel.badgeText
-                  : "bg-pressed/80 text-textSecondary"
-              )}
-            >
-              {courseItems.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("materials")}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
-              activeTab === "materials"
-                ? "bg-surface text-textPrimary shadow-sm font-bold"
-                : "text-textSecondary hover:text-textPrimary"
-            )}
-          >
-            <span>Materials</span>
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                activeTab === "materials"
-                  ? pastel.badgeBg + " " + pastel.badgeText
-                  : "bg-pressed/80 text-textSecondary"
-              )}
-            >
-              3
-            </span>
-          </button>
-
+          {/* Tab 1: Updates */}
           <button
             type="button"
             onClick={() => setActiveTab("updates")}
@@ -245,26 +431,60 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                   : "bg-pressed/80 text-textSecondary"
               )}
             >
-              1
+              {courseEvents.length}
+            </span>
+          </button>
+
+          {/* Tab 2: To-dos */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("todos")}
+            className={cn(
+              "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
+              activeTab === "todos"
+                ? "bg-surface text-textPrimary shadow-sm font-bold"
+                : "text-textSecondary hover:text-textPrimary"
+            )}
+          >
+            <span>To-dos</span>
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                activeTab === "todos"
+                  ? pastel.badgeBg + " " + pastel.badgeText
+                  : "bg-pressed/80 text-textSecondary"
+              )}
+            >
+              {courseItems.length}
             </span>
           </button>
         </div>
       </div>
 
-      {/* Main Grid: Left Tab Content + Right Source/Folder-Color Column */}
+      {/* Main Grid: Left Tab Content (Col 8) + Right Permanently Docked Materials Column (Col 4) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Requirements, Materials, or Updates */}
+        {/* Left Column: Updates or To-dos */}
         <div className="space-y-6 lg:col-span-8">
-          {/* Tab 1: Requirements */}
-          {activeTab === "requirements" && (
+          {/* Tab 1: Updates */}
+          {activeTab === "updates" && (
+            <CourseUpdatesFeed
+              courseId={course.id}
+              courseCode={course.code}
+              courseName={course.name}
+              provider={course.provider}
+            />
+          )}
+
+          {/* Tab 2: To-dos */}
+          {activeTab === "todos" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-[11px] font-bold text-textSecondary tracking-wider">
-                <span>OPEN REQUIREMENTS · {courseItems.length}</span>
+                <span>OPEN TO-DOS · {courseItems.length}</span>
               </div>
 
               {courseItems.length === 0 ? (
                 <div className="rounded-2xl border border-border/70 bg-surface p-8 text-center space-y-2 shadow-2xs">
-                  <p className="text-xs font-semibold text-textPrimary">No open requirements</p>
+                  <p className="text-xs font-semibold text-textPrimary">No open to-dos</p>
                   <p className="text-[11px] text-muted">
                     All coursework in {course.code} is complete.
                   </p>
@@ -344,186 +564,11 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               </div>
             </div>
           )}
-
-          {/* Tab 2: Materials with Custom Bespoke SVG Icon Set */}
-          {activeTab === "materials" && (
-            <div className="space-y-4">
-              <span className="text-[11px] font-bold text-textSecondary tracking-wider">
-                COURSE MATERIALS · 3 FILES
-              </span>
-              <div className="divide-y divide-border rounded-2xl border border-border/70 bg-surface overflow-hidden shadow-2xs text-xs">
-                {/* 1. Lab Manual: Custom Blue Document Icon */}
-                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-canvas/70 transition-colors">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-info-bg/90 border border-info-border shadow-2xs group-hover:bg-info-bg/70 transition-colors">
-                      <MaterialLabManualIcon className="h-6 w-6" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-textPrimary truncate">Packet Tracer Lab Manual v3.pdf</p>
-                      <p className="text-[11px] text-muted truncate">Lab guide and network topologies</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 ml-3">
-                    <span className="text-[11px] font-medium text-faint">1.8 MB</span>
-                    <button
-                      type="button"
-                      className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
-                      title="Download Packet Tracer Lab Manual v3.pdf"
-                    >
-                      <SoftDownloadIcon className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* 2. Topology Diagram: Custom Green Schematic Icon */}
-                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-canvas/70 transition-colors">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-bg/90 border border-success-border shadow-2xs group-hover:bg-success-bg/70 transition-colors">
-                      <MaterialTopologyIcon className="h-6 w-6" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-textPrimary truncate">Routing Tables & Topology Diagram.pdf</p>
-                      <p className="text-[11px] text-muted truncate">Reference schema for assignments 1 to 4</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 ml-3">
-                    <span className="text-[11px] font-medium text-faint">920 KB</span>
-                    <button
-                      type="button"
-                      className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
-                      title="Download Routing Tables & Topology Diagram.pdf"
-                    >
-                      <SoftDownloadIcon className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* 3. Syllabus: Custom Multi-Layered Purple Document Stack Icon */}
-                <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-canvas/70 transition-colors">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-button-secondary border border-border shadow-2xs group-hover:bg-pressed transition-colors">
-                      <MaterialSyllabusIcon className="h-6 w-6" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-textPrimary truncate">Syllabus & Grading Criteria.pdf</p>
-                      <p className="text-[11px] text-muted truncate">Term grading breakdown and policies</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 ml-3">
-                    <span className="text-[11px] font-medium text-faint">450 KB</span>
-                    <button
-                      type="button"
-                      className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
-                      title="Download Syllabus & Grading Criteria.pdf"
-                    >
-                      <SoftDownloadIcon className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Tab 3: Updates */}
-          {activeTab === "updates" && (
-            <div className="space-y-4">
-              <span className="text-[11px] font-bold text-textSecondary tracking-wider">
-                COURSE ANNOUNCEMENTS · 1 POST
-              </span>
-              <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-3 text-xs shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-button-secondary border border-border/60 px-3 py-0.5 text-[11px] font-bold text-textPrimary">
-                    Professor Roberto Santos
-                  </span>
-                  <span className="text-[11px] text-faint">Oct 24, 2026</span>
-                </div>
-                <h3 className="font-bold text-textPrimary text-sm">New routing instructions posted</h3>
-                <p className="text-[12px] leading-relaxed text-muted">
-                  Updated steps for the static routing lab have been attached. Please ensure you configure
-                  IPv4 static and default routes strictly according to Topology Diagram 3.
-                </p>
-              </div>
-            </div>
-          )}
         </div>
 
-        {/* Right Column: Source Integration Details + Personal Folder Color Picker */}
+        {/* Right Column: Permanently Docked Course Materials Dashboard */}
         <div className="space-y-6 lg:col-span-4">
-          {/* Source Details Card */}
-          <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-4 text-xs shadow-2xs">
-            <span className="text-[11px] font-bold text-textSecondary tracking-wider">
-              SOURCE DETAILS
-            </span>
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-muted">Platform</span>
-                <span className="font-bold text-textPrimary">{providerLabel}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted">Sync Status</span>
-                <span className="font-bold text-warning">Demo (Not connected)</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted">Folder Code</span>
-                <span className="font-mono font-bold text-textPrimary">{course.code}</span>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-border">
-              <Link
-                href="/settings"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-link hover:underline"
-              >
-                <span>Manage connected sources</span>
-                <SoftArrowRightIcon className="h-3 w-3" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Folder Color Customization Card */}
-          <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-3.5 text-xs shadow-2xs">
-            <div>
-              <span className="text-[11px] font-bold text-textSecondary tracking-wider">
-                PERSONAL FOLDER COLOR
-              </span>
-              <p className="mt-1 text-[11px] text-muted">
-                Changes your personal color scheme for this course folder across the entire workspace.
-              </p>
-            </div>
-
-            {/* Swatches Grid */}
-            <div className="grid grid-cols-5 gap-2 pt-1">
-              {colorOptions.map((opt) => {
-                const isSelected = currentColor === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setCourseColor(course.id, opt.id)}
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center transition-all cursor-pointer",
-                      isSelected
-                        ? "border-primary ring-2 ring-primary/20 shadow-xs"
-                        : "border-border hover:border-divider-dash"
-                    )}
-                    style={{ backgroundColor: opt.bgHex }}
-                    title={`Select ${opt.label}`}
-                  >
-                    <span
-                      className="h-4 w-4 rounded-full border shadow-2xs"
-                      style={{
-                        backgroundColor: opt.dotHex,
-                        borderColor: opt.iconHex,
-                      }}
-                    />
-                    <span className="text-[10px] font-bold line-clamp-1" style={{ color: opt.iconHex }}>
-                      {opt.label.split(" ")[0]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <CourseMaterialsCard materials={courseMaterials} />
         </div>
       </div>
     </PageContainer>

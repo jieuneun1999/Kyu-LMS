@@ -17,9 +17,14 @@ interface NextUpCardProps {
 export function NextUpCard({ item, className }: NextUpCardProps) {
   const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
 
   const colorKey = courseColors[item.courseId] || "campus-blue";
   const pastel = getPastelScheme(colorKey);
+  const storeCustom =
+    customCourseColors[item.courseId] ||
+    customCourseColors[item.courseCode] ||
+    (item.courseCode?.includes("IM") ? customCourseColors["course-im201"] : undefined);
 
   const handleCycleStatus = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -92,11 +97,14 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
               <div className="mt-2 flex items-center gap-2">
                 <span
                   style={{
-                    backgroundColor: pastel.cardBgHex,
-                    color: pastel.textHex,
-                    borderColor: pastel.borderHex,
+                    ["--custom-front" as string]: storeCustom?.layer1,
+                    ["--custom-back" as string]: storeCustom?.layer2,
+                    ["--custom-text" as string]: storeCustom?.layer3,
+                    ["--default-bg" as string]: pastel.cardBgHex,
+                    ["--default-border" as string]: pastel.borderHex,
+                    ["--default-text" as string]: pastel.textHex,
                   }}
-                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-mono font-bold transition-colors"
+                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-mono font-bold transition-colors bg-[var(--custom-front,var(--default-bg))] border-[var(--custom-back,var(--default-border))] text-[var(--custom-text,var(--default-text))]"
                 >
                   <SoftFolderIcon className="h-3 w-3" />
                   {item.courseCode}

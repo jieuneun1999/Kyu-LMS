@@ -183,9 +183,9 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Column: 7-Day Calendar Card with Continuous Vertical Dividers (Exact match to Reference Image 1) */}
         <div className="lg:col-span-8 2xl:col-span-9 relative rounded-3xl bg-surface border border-border shadow-sm overflow-hidden flex flex-col justify-between transition-colors duration-300">
-
-          {/* 7 Vertical Columns with uninterrupted divide-x borders from top to bottom */}
-          <div className="relative z-10 grid grid-cols-7 divide-x divide-border flex-1 items-stretch transition-colors duration-300">
+          <div className="overflow-x-auto no-scrollbar">
+            {/* 7 Vertical Columns with uninterrupted divide-x borders from top to bottom (scrollable on mobile) */}
+            <div className="relative z-10 grid grid-cols-7 divide-x divide-border flex-1 items-stretch min-w-[540px] sm:min-w-0 transition-colors duration-300">
             {calendarDays.map((day) => (
               <div
                 key={day.dateKey}
@@ -286,6 +286,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
             ))}
           </div>
         </div>
+      </div>
 
         {/* Right Column: Weekly Momentum Card (Exact match to Reference Image 1 & Image 3 Box 4) */}
         <div className="lg:col-span-4 2xl:col-span-3 rounded-3xl bg-surface border border-border shadow-sm p-6 flex flex-col justify-between transition-colors duration-300">

@@ -59,15 +59,6 @@ export function Header() {
         </div>
       );
     }
-    if (pathname === "/updates") {
-      return (
-        <div className="flex items-center gap-1.5 text-xs text-textSecondary">
-          <span className="font-medium text-textPrimary">Academic Hub</span>
-          <span className="text-textTertiary">/</span>
-          <span className="text-textSecondary">Updates</span>
-        </div>
-      );
-    }
     if (pathname === "/settings") {
       return (
         <div className="flex items-center gap-1.5 text-xs text-textSecondary">
@@ -85,7 +76,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-surface/95 text-textPrimary px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-canvas/95 text-textPrimary px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
       {/* Desktop Breadcrumb */}
       <div className="hidden md:flex items-center gap-3">
         {getBreadcrumbs()}

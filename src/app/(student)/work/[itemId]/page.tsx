@@ -1,6 +1,6 @@
 "use client";
 
-import { use, Suspense } from "react";
+import { use, Suspense, useState } from "react";
 import Link from "next/link";
 import { PageContainer } from "@/components/layouts/page-container";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
@@ -29,6 +29,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
   const { items } = useAcademicStore();
   const courseColors = useThemeStore((s) => s.courseColors);
   const { openAIWithContext } = useUIStore();
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
 
   const item = items.find((i) => i.id === resolvedParams.itemId);
 
@@ -128,13 +129,25 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
           </span>
         </nav>
 
-        {/* Top Right Sandbox Pill Badge */}
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1 text-[11px] font-medium text-warning shadow-2xs">
-          <span>
-            {item.source === "google_classroom"
-              ? "Google add-on test · not a live QCU class"
-              : "Microsoft Teams sync · sandbox preview"}
-          </span>
+        {/* Top Right Actions: Sandbox Pill Badge & Mobile Submit Trigger */}
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1 text-[11px] font-medium text-warning shadow-2xs">
+            <span>
+              {item.source === "google_classroom"
+                ? "Google add-on test · not a live QCU class"
+                : "Microsoft Teams sync · sandbox preview"}
+            </span>
+          </div>
+
+          {/* Fixed / Upper-Right Mobile Action Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileSheetOpen(true)}
+            className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-xs font-bold text-primary-text shadow-sm hover:bg-primary-hover active:scale-95 transition-all cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Submit</span>
+          </button>
         </div>
       </div>
 
@@ -269,13 +282,49 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Submission Engine & Source Details (lg:col-span-4) */}
-        <div className="lg:col-span-4">
+        {/* RIGHT COLUMN: Submission Engine (Desktop: lg:col-span-4, Mobile: in Bottom Sheet) */}
+        <div className="hidden lg:block lg:col-span-4">
           <div className="sticky top-6">
             <SubmissionPanel key={item.id} item={item} capability={capability} />
           </div>
         </div>
       </div>
+
+      {/* Mobile Submission Flow: Sliding Bottom Sheet Modal */}
+      {isMobileSheetOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Submission panel"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs transition-opacity duration-300 lg:hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsMobileSheetOpen(false);
+          }}
+        >
+          {/* Sliding sheet container with rounded-t-3xl and cubic-bezier transition */}
+          <div className="relative w-full max-h-[88vh] overflow-y-auto rounded-t-3xl bg-surface border-t border-border shadow-2xl p-5 pb-12 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-in slide-in-from-bottom">
+            {/* Small drag-handle indicator at top */}
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
+
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-border/60">
+              <span className="text-xs font-bold text-textPrimary tracking-tight">
+                Coursework Submission Engine
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsMobileSheetOpen(false)}
+                className="rounded-lg p-1 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer text-sm"
+                aria-label="Close sheet"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Submission State Machine UI inside Sheet */}
+            <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} />
+          </div>
+        </div>
+      )}
     </PageContainer>
   );
 }

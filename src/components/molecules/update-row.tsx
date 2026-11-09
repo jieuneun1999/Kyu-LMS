@@ -14,7 +14,13 @@ interface UpdateRowProps {
 export function UpdateRow({ event, className }: UpdateRowProps) {
   return (
     <Link
-      href={event.relatedItemId ? `/work/${event.relatedItemId}` : "/updates"}
+      href={
+        event.relatedItemId
+          ? `/work/${event.relatedItemId}`
+          : event.courseId
+          ? `/courses/${event.courseId}?tab=updates`
+          : "/courses"
+      }
       className={cn(
         "group flex items-start gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-hairline hover:bg-canvas",
         className

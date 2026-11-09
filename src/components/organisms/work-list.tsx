@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   SoftCheckCircleIcon,
@@ -11,6 +12,7 @@ import {
   SourceBrandBadge,
 } from "@/components/atoms";
 import { SoftDropdown, DropdownOption } from "@/components/molecules/soft-dropdown";
+import { UniversalPagination } from "@/components/ui/UniversalPagination";
 import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
@@ -78,11 +80,14 @@ function renderOfficialStatus(item: AcademicItem) {
 }
 
 export function WorkList() {
+  const router = useRouter();
   const { items, courses, filters, setFilter, updatePersonalProgress } = useAcademicStore();
   const { setTaskSheetOpen } = useUIStore();
   const courseColors = useThemeStore((s) => s.courseColors);
 
   const [activeFilterPill, setActiveFilterPill] = useState<string>("all");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const itemsPerPage = 4;
 
   const totalCount = items.length;
   const todoCount = items.filter((i) => i.personalProgress === "todo").length;
@@ -99,6 +104,11 @@ export function WorkList() {
 
     return true;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / itemsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * itemsPerPage;
+  const paginatedItems = filteredItems.slice(startIndex, startIndex + itemsPerPage);
 
   const handleCycleStatus = (e: React.MouseEvent, itemId: string, current: PersonalProgress) => {
     e.preventDefault();
@@ -150,45 +160,67 @@ export function WorkList() {
   return (
     <div className="space-y-6">
       {/* Filter Row: Soft Pill Controls + Standardized Dropdowns */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 gap-0.5">
-          <button
-            type="button"
-            onClick={() => setActiveFilterPill("all")}
-            className={cn(
-              "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
-              activeFilterPill === "all"
-                ? "bg-surface text-textPrimary shadow-sm font-bold"
-                : "text-textSecondary hover:text-textPrimary"
-            )}
-          >
-            All {totalCount}
-          </button>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+        {/* Phase 2: Full-width Flex Container with Segmented Filter on Left and Mobile-only + Add task on Right */}
+        <div className="flex justify-between items-center w-full md:w-auto">
+          <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 gap-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilterPill("all");
+                setCurrentPage(1);
+              }}
+              className={cn(
+                "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                activeFilterPill === "all"
+                  ? "bg-surface text-textPrimary shadow-sm font-bold"
+                  : "text-textSecondary hover:text-textPrimary"
+              )}
+            >
+              All {totalCount}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveFilterPill("todo")}
-            className={cn(
-              "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
-              activeFilterPill === "todo"
-                ? "bg-surface text-textPrimary shadow-sm font-bold"
-                : "text-textSecondary hover:text-textPrimary"
-            )}
-          >
-            To do {todoCount}
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilterPill("todo");
+                setCurrentPage(1);
+              }}
+              className={cn(
+                "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                activeFilterPill === "todo"
+                  ? "bg-surface text-textPrimary shadow-sm font-bold"
+                  : "text-textSecondary hover:text-textPrimary"
+              )}
+            >
+              To do {todoCount}
+            </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilterPill("done");
+                setCurrentPage(1);
+              }}
+              className={cn(
+                "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                activeFilterPill === "done"
+                  ? "bg-surface text-textPrimary shadow-sm font-bold"
+                  : "text-textSecondary hover:text-textPrimary"
+              )}
+            >
+              Done {doneCount}
+            </button>
+          </div>
+
+          {/* Mobile-only "+ Add task" Action Button */}
           <button
             type="button"
-            onClick={() => setActiveFilterPill("done")}
-            className={cn(
-              "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
-              activeFilterPill === "done"
-                ? "bg-surface text-textPrimary shadow-sm font-bold"
-                : "text-textSecondary hover:text-textPrimary"
-            )}
+            onClick={() => setTaskSheetOpen(true)}
+            className="flex md:hidden items-center justify-center bg-[var(--primary)] text-white px-4 py-1.5 rounded-full text-sm font-medium shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
+            aria-label="Add task"
           >
-            Done {doneCount}
+            + Add task
           </button>
         </div>
 
@@ -199,7 +231,10 @@ export function WorkList() {
             prefix="Source:"
             value={filters.source}
             options={sourceOptions}
-            onChange={(val) => setFilter("source", val as ItemSource | "all")}
+            onChange={(val) => {
+              setFilter("source", val as ItemSource | "all");
+              setCurrentPage(1);
+            }}
           />
 
           <SoftDropdown
@@ -207,115 +242,194 @@ export function WorkList() {
             prefix="Course:"
             value={filters.courseId}
             options={courseOptions}
-            onChange={(val) => setFilter("courseId", val)}
+            onChange={(val) => {
+              setFilter("courseId", val);
+              setCurrentPage(1);
+            }}
           />
         </div>
       </div>
 
-      {/* Main Table Container */}
-      <div className="rounded-2xl border border-border/70 bg-surface overflow-hidden shadow-2xs">
-        {/* Table Header */}
-        <div className="grid grid-cols-12 gap-3 border-b border-border/70 bg-canvas px-4 py-2.5 text-[11px] font-bold text-textSecondary tracking-wider">
-          <div className="col-span-4 md:col-span-4 2xl:col-span-4">Item · Due this week</div>
-          <div className="hidden sm:block sm:col-span-2 2xl:col-span-2">Source</div>
-          <div className="col-span-3 sm:col-span-2 2xl:col-span-2">Due</div>
-          <div className="col-span-2 sm:col-span-2 2xl:col-span-2 min-w-[70px]">Personal</div>
-          <div className="col-span-3 sm:col-span-2 2xl:col-span-2 text-right">Official</div>
-        </div>
+      {/* Main Table Container: Responsive Table-to-Card Architecture */}
+      <div className="rounded-xl md:rounded-2xl border border-border md:border-border/70 bg-surface overflow-hidden shadow-xs md:shadow-2xs">
+        <table className="block w-full md:table border-collapse">
+          {/* Phase 1: Table Header (hidden on mobile, table-header-group on desktop) */}
+          <thead className="hidden md:table-header-group border-b border-border/70 bg-canvas text-[11px] font-bold text-textSecondary tracking-wider">
+            <tr>
+              <th className="text-left px-5 py-3 font-bold w-[38%]">Item · Due this week</th>
+              <th className="text-left px-4 py-3 font-bold w-[22%]">Source</th>
+              <th className="text-left px-4 py-3 font-bold w-[16%]">Due</th>
+              <th className="text-left px-4 py-3 font-bold w-[12%] min-w-[70px]">Personal</th>
+              <th className="text-right px-5 py-3 font-bold w-[12%]">Official</th>
+            </tr>
+          </thead>
 
-        {/* Table Rows Container Constrained to 6 rows with seamless custom scrollbar */}
-        <div className="divide-y divide-border max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-pressed hover:[&::-webkit-scrollbar-thumb]:bg-track-off [&::-webkit-scrollbar-thumb]:rounded-full">
-          {filteredItems.map((item) => {
-            return (
-              <Link
-                key={item.id}
-                href={`/work/${item.id}`}
-                className="grid grid-cols-12 items-center gap-3 px-4 py-3 text-xs transition-colors hover:bg-canvas/70 group"
-              >
-                {/* Column 1: Checkbox + Title + Course dot/name */}
-                <div className="col-span-5 md:col-span-4 2xl:col-span-4 flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={(e) => handleCycleStatus(e, item.id, item.personalProgress)}
-                    className="shrink-0 p-1 text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
-                    title="Toggle Personal Status"
-                  >
-                    {item.personalProgress === "done" ? (
-                      <SoftCheckCircleIcon className="h-4 w-4 text-success" />
-                    ) : (
-                      <SoftCircleIcon className="h-4 w-4 text-textTertiary" />
-                    )}
-                  </button>
+          {/* Phase 2: Table Body (block on mobile, table-row-group on desktop) */}
+          <tbody className="block md:table-row-group md:divide-y md:divide-border/70">
+            {paginatedItems.length === 0 ? (
+              <tr className="block md:table-row">
+                <td colSpan={5} className="block md:table-cell py-12 text-center text-xs text-muted">
+                  No tasks match the selected filter.
+                </td>
+              </tr>
+            ) : (
+              paginatedItems.map((item) => (
+                <tr
+                  key={item.id}
+                  onClick={() => router.push(`/work/${item.id}`)}
+                  className="block md:table-row bg-surface border-b border-border/60 last:border-none md:border-b-0 p-4 md:px-0 md:py-0 hover:bg-canvas/70 transition-colors cursor-pointer group"
+                >
+                  {/* Phase 3 - Top Row: Assignment Title & Course Pill */}
+                  <td className="block md:table-cell py-0 md:py-3.5 md:px-5 align-middle">
+                    <div className="flex justify-between items-start gap-3">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCycleStatus(e, item.id, item.personalProgress);
+                          }}
+                          className="shrink-0 mt-0.5 p-0.5 text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
+                          title="Toggle Personal Status"
+                        >
+                          {item.personalProgress === "done" ? (
+                            <SoftCheckCircleIcon className="h-4.5 w-4.5 text-success" />
+                          ) : (
+                            <SoftCircleIcon className="h-4.5 w-4.5 text-textTertiary" />
+                          )}
+                        </button>
 
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-bold text-textPrimary group-hover:text-link transition-colors text-xs leading-snug">
-                      {item.title}
-                    </h3>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted min-w-0">
-                      <CourseCode code={item.courseCode} courseId={item.courseId} />
-                      <span className="truncate font-medium">{item.courseName}</span>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/work/${item.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-bold text-textPrimary group-hover:text-link transition-colors text-xs sm:text-sm leading-snug truncate block"
+                          >
+                            {item.title}
+                          </Link>
+                          {/* Desktop Course Subtitle */}
+                          <div className="mt-0.5 hidden md:flex items-center gap-1.5 text-[11px] text-muted min-w-0">
+                            <CourseCode code={item.courseCode} courseId={item.courseId} />
+                            <span className="truncate font-medium">{item.courseName}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Mobile Top Row Right: Course Pill */}
+                      <div className="md:hidden shrink-0">
+                        <CourseCode code={item.courseCode} courseId={item.courseId} />
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  </td>
 
-                {/* Column 2: Source (Official Brand Logo in Unified Micro-Container + Stacked Text) */}
-                <div className="hidden sm:flex items-center gap-2.5 col-span-3 2xl:col-span-2 min-w-0">
-                  <SourceBrandBadge
-                    source={item.source}
-                    size="sm"
-                    className="w-7 h-7 p-1 rounded-md"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-textPrimary text-xs">
-                      {item.source === "google_classroom"
-                        ? "Google Classroom"
-                        : item.source === "personal"
-                        ? "Personal Task"
-                        : "Microsoft Teams"}
+                  {/* Phase 3 - Middle Row: Stack Source & Due date on Mobile */}
+                  <td className="block md:table-cell py-0 mt-2 md:mt-0 md:py-3.5 md:px-4 align-middle">
+                    <div className="flex justify-between items-center text-xs md:text-sm text-textSecondary">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <SourceBrandBadge
+                          source={item.source}
+                          size="sm"
+                          className="w-5 h-5 sm:w-6 sm:h-6 p-1 rounded-md shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-textPrimary text-xs">
+                            {item.source === "google_classroom"
+                              ? "Google Classroom"
+                              : item.source === "personal"
+                              ? "Personal Task"
+                              : "Microsoft Teams"}
+                          </p>
+                          <p className="text-[10px] text-faint truncate hidden md:block">
+                            {item.source === "personal" ? "Local only" : "Demo source"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Mobile Due Date (Inline with Source on mobile) */}
+                      <div className="md:hidden text-right shrink-0">
+                        <p className="font-semibold text-textPrimary text-xs">
+                          {item.dueAt ? format(item.dueAt, "EEE, MMM d") : "No date"}
+                        </p>
+                        <p className="text-[10px] text-faint">
+                          {item.dueAt ? formatDistanceToNow(item.dueAt, { addSuffix: true }).replace("about ", "") : ""}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Desktop Due Column */}
+                  <td className="hidden md:table-cell py-3.5 px-4 align-middle">
+                    <p className="font-semibold text-textPrimary truncate text-xs">
+                      {item.dueAt ? format(item.dueAt, "EEE, MMM d") : "No date"}
                     </p>
                     <p className="text-[10px] text-faint truncate">
-                      {item.source === "personal" ? "Local only" : "Demo source"}
+                      {item.dueAt ? formatDistanceToNow(item.dueAt, { addSuffix: true }).replace("about ", "") : ""}
                     </p>
-                  </div>
-                </div>
+                  </td>
 
-                {/* Column 3: Due Date */}
-                <div className="col-span-4 sm:col-span-2 2xl:col-span-2 min-w-0">
-                  <p className="font-semibold text-textPrimary truncate text-xs">
-                    {item.dueAt ? format(item.dueAt, "EEE, MMM d") : "No date"}
-                  </p>
-                  <p className="text-[10px] text-faint truncate">
-                    {item.dueAt ? formatDistanceToNow(item.dueAt, { addSuffix: true }).replace("about ", "") : ""}
-                  </p>
-                </div>
+                  {/* Desktop Personal Column */}
+                  <td className="hidden md:table-cell py-3.5 px-4 align-middle min-w-[70px]">
+                    {item.personalProgress === "done" ? (
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
+                        Done
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
+                        To do
+                      </span>
+                    )}
+                  </td>
 
-                {/* Column 4: Personal Status */}
-                <div className="col-span-2 sm:col-span-2 2xl:col-span-2 min-w-[70px] flex items-center">
-                  {item.personalProgress === "done" ? (
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
-                      Done
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
-                      To do
-                    </span>
-                  )}
-                </div>
+                  {/* Desktop Official Column */}
+                  <td className="hidden md:table-cell py-3.5 px-5 align-middle text-right">
+                    {renderOfficialStatus(item)}
+                  </td>
 
-                {/* Column 5: Official Status (Solid-color status pill) */}
-                <div className="col-span-3 sm:col-span-2 2xl:col-span-2 flex items-center justify-end min-w-0">
-                  {renderOfficialStatus(item)}
-                </div>
-              </Link>
-            );
-          })}
+                  {/* Phase 3 - Bottom Row (Status Pills): Clean Side-by-Side on Mobile */}
+                  <td className="block md:hidden mt-3 pt-3 border-t border-border/50 md:border-none md:mt-0 md:pt-0">
+                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] font-medium text-textTertiary">Personal:</span>
+                        {item.personalProgress === "done" ? (
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
+                            Done
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
+                            To do
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] font-medium text-textTertiary">Official:</span>
+                        {renderOfficialStatus(item)}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+
+        {/* Unified Universal Pagination */}
+        <div className="px-4 py-2 border-t border-border/70 bg-surface/50">
+          <UniversalPagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            totalItems={filteredItems.length}
+            itemsPerPage={itemsPerPage}
+            className="mt-0 pt-0 border-t-0"
+          />
         </div>
       </div>
 
       {/* Bottom Info Cards with Enhanced Typographic Hierarchy & Spacing */}
       <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2 pt-2">
-        {/* Card 1: Add personal task helper */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-border/70 bg-surface p-5 text-xs shadow-2xs">
+        {/* Card 1: Add personal task helper (Hidden on mobile, visible on desktop) */}
+        <div className="hidden md:flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-border/70 bg-surface p-5 text-xs shadow-2xs">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="mt-0.5 rounded-xl bg-button-secondary p-2.5 text-textSecondary shrink-0">
               <SoftPlusIcon className="h-4 w-4" />
@@ -334,9 +448,10 @@ export function WorkList() {
           <button
             type="button"
             onClick={() => setTaskSheetOpen(true)}
-            className="rounded-xl border border-border bg-surface px-4 py-2 font-bold text-textPrimary hover:bg-canvas shrink-0 cursor-pointer text-xs shadow-2xs transition-colors self-start sm:self-center"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-xs hover:bg-primary-hover hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer shrink-0 self-start sm:self-center"
           >
-            {items.some((i) => i.source === "personal") ? "+ Add another" : "Add task"}
+            <SoftPlusIcon className="h-3.5 w-3.5 text-primary-text" />
+            <span>{items.some((i) => i.source === "personal") ? "+ Add another" : "Add task"}</span>
           </button>
         </div>
 

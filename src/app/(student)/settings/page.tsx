@@ -5,12 +5,13 @@ import { PageContainer } from "@/components/layouts/page-container";
 import {
   useThemeStore,
   WorkspaceFrame,
-  ListDensity,
+  type CourseFolderLayers,
 } from "@/stores/theme-store";
 import { APPEARANCE_THEMES } from "@/lib/appearance-themes.generated";
-import { COURSE_KEYS, courseSlotName, getPastelScheme } from "@/lib/course-pastels";
+import { COURSE_KEYS } from "@/lib/course-pastels";
 import { useAcademicStore } from "@/stores/academic-store";
 import { cn } from "@/lib/utils";
+import { UniversalPagination } from "@/components/ui/UniversalPagination";
 import {
   SoftRotateCcwIcon,
   SoftFileTextIcon,
@@ -21,28 +22,46 @@ import {
   SoftThemePreviewLight,
   SoftThemePreviewDark,
   SoftThemePreviewSystem,
+  SoftColorWheelIcon,
+  GoogleClassroomLogo,
+  MicrosoftTeamsLogo,
 } from "@/components/atoms";
 import { DEMO_STUDENT } from "@/lib/constants";
+import {
+  CourseColorModal,
+  calculateBackLayer,
+  calculateTextColor,
+  calculateFolderIconColor,
+} from "@/components/organisms/course-color-modal";
+import type { Course } from "@/features/courses/types";
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<"appearance" | "connections" | "account">("appearance");
+  const [activeTab, setActiveTab] = useState<"appearance" | "account-connections">("appearance");
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [customizingCourse, setCustomizingCourse] = useState<Course | null>(null);
 
   const {
     colorMode,
     workspaceFrame,
     workspaceTheme,
-    density,
     courseColors,
+    customCourseColors,
     setColorMode,
     setWorkspaceFrame,
     setWorkspaceTheme,
-    setDensity,
-    setCourseColor,
+    setCustomCourseColor,
     resetTheme,
   } = useThemeStore();
 
   const { courses } = useAcademicStore();
+
+  const [coursePageIndex, setCoursePageIndex] = useState<number>(0);
+  const COURSES_PER_PAGE = 3;
+  const totalCoursePages = Math.ceil(courses.length / COURSES_PER_PAGE);
+  const paginatedCourses = courses.slice(
+    coursePageIndex * COURSES_PER_PAGE,
+    (coursePageIndex + 1) * COURSES_PER_PAGE
+  );
 
   const handleSave = () => {
     setSavedBanner("✓ Appearance preferences saved to your local profile!");
@@ -55,6 +74,12 @@ export default function SettingsPage() {
     setTimeout(() => setSavedBanner(null), 3000);
   };
 
+  const handleSaveCustomColor = (courseId: string, layers: CourseFolderLayers) => {
+    setCustomCourseColor(courseId, layers);
+    setSavedBanner(`✓ Custom folder colors applied for ${customizingCourse?.name || courseId}!`);
+    setTimeout(() => setSavedBanner(null), 3500);
+  };
+
   const resolvedDark =
     colorMode === "dark" ||
     (colorMode === "system" &&
@@ -62,14 +87,30 @@ export default function SettingsPage() {
       window.matchMedia("(prefers-color-scheme: dark)").matches);
   const activeTheme =
     APPEARANCE_THEMES.find((t) => t.id === workspaceTheme) ?? APPEARANCE_THEMES[0];
-  const courseFolderPalettes = COURSE_KEYS.map((id) => {
-    const p = getPastelScheme(id);
-    return { id, label: courseSlotName(workspaceTheme, id), bgHex: p.cardBgHex, borderHex: p.borderHex, iconHex: p.textHex };
-  });
+
+  const getCourseActiveLayers = (courseId: string, courseCode: string): CourseFolderLayers => {
+    if (customCourseColors && customCourseColors[courseId]) {
+      return customCourseColors[courseId];
+    }
+    if (customCourseColors && customCourseColors[courseCode]) {
+      return customCourseColors[courseCode];
+    }
+    const colorKey = courseColors[courseId] || courseColors[courseCode] || "campus-blue";
+    const slotIndex = COURSE_KEYS.indexOf(colorKey);
+    const themeCourses = activeTheme.courses || [];
+    const themeSlot = themeCourses[slotIndex >= 0 ? slotIndex : 0];
+    const frontHex = (resolvedDark ? themeSlot?.dark : themeSlot?.light) || "#C8DDF8";
+    return {
+      layer1: frontHex,
+      layer2: calculateBackLayer(frontHex),
+      layer3: calculateTextColor(frontHex),
+    };
+  };
 
   return (
-    <PageContainer className="space-y-6">
-      {/* Top Header */}
+    <PageContainer className="w-full">
+      <div className="max-w-5xl xl:max-w-6xl mx-auto space-y-6 w-full">
+        {/* Top Header */}
       <div>
         <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
           Settings
@@ -95,27 +136,15 @@ export default function SettingsPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab("connections")}
+          onClick={() => setActiveTab("account-connections")}
           className={cn(
             "min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
-            activeTab === "connections"
+            activeTab === "account-connections"
               ? "bg-segment-on text-textPrimary shadow-sm font-bold"
               : "text-textSecondary hover:text-textPrimary"
           )}
         >
-          Connections
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("account")}
-          className={cn(
-            "min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
-            activeTab === "account"
-              ? "bg-segment-on text-textPrimary shadow-sm font-bold"
-              : "text-textSecondary hover:text-textPrimary"
-          )}
-        >
-          Account & data
+          Account & Connections
         </button>
       </div>
 
@@ -133,14 +162,39 @@ export default function SettingsPage() {
         {/* TAB 1: APPEARANCE                                              */}
         {/* ============================================================== */}
         {activeTab === "appearance" && (
-          <div className="space-y-8 max-w-4xl">
-            {/* Section 1: Color Mode with Bespoke SVG Mini-UI Previews */}
+          <div className="space-y-8 w-full">
+            {/* Section 1: Color Mode with Relocated Workspace Frame Segmented Control */}
             <div className="space-y-4">
-              <div>
-                <h2 className="text-sm font-bold text-textPrimary tracking-tight">Color mode</h2>
-                <p className="text-xs text-textSecondary">
-                  Light, dark, or follow your device settings with smooth day/night adaptation.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-textPrimary tracking-tight">Color mode</h2>
+                  <p className="text-xs text-textSecondary">
+                    Light, dark, or follow your device settings with smooth day/night adaptation.
+                  </p>
+                </div>
+
+                {/* Relocated Segmented Control: Night | Quiet | Campus */}
+                <div className="inline-flex rounded-full bg-canvas p-1 border border-border gap-1 transition-colors duration-300 shrink-0 self-start sm:self-auto">
+                  {(["Night", "Quiet", "Campus"] as const).map((label) => {
+                    const frameKey = label.toLowerCase() as WorkspaceFrame;
+                    const isSelected = workspaceFrame === frameKey;
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => setWorkspaceFrame(frameKey)}
+                        className={cn(
+                          "min-h-[32px] sm:min-h-[34px] rounded-full px-3.5 py-1 text-xs font-semibold transition-all duration-300 cursor-pointer",
+                          isSelected
+                            ? "bg-surface text-textPrimary shadow-sm font-bold"
+                            : "text-textSecondary hover:text-textPrimary"
+                        )}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -227,258 +281,161 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {/* Section 2: Workspace Theme (Kyu Color System) */}
-            <div className="space-y-4 border-t border-border pt-8 transition-colors duration-300">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-bold text-textPrimary tracking-tight">Workspace Theme</h2>
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary font-mono">
-                    {activeTheme.name} Active
+            {/* 2-Column Grid (Left: Workspace Theme, Right: Course Folders) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-border pt-8 transition-colors duration-300 items-start">
+              {/* Left Column: Workspace Theme (Minimized to interactive circular color buttons) */}
+              <div className="space-y-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-bold text-textPrimary tracking-tight">Workspace Theme</h2>
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary font-mono">
+                      {activeTheme.name}
+                    </span>
+                  </div>
+                  <p className="text-xs text-textSecondary leading-relaxed mt-1">
+                    Choose from the {APPEARANCE_THEMES.length} Kyu appearance themes. Colour is the only thing that changes.
+                  </p>
+                </div>
+
+                {/* Minimal row of interactive circular color buttons */}
+                <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap p-4 rounded-2xl border border-border/70 bg-canvas/40 shadow-2xs">
+                  {APPEARANCE_THEMES.map((theme) => {
+                    const isSelected = workspaceTheme === theme.id;
+                    const primaryColor = resolvedDark ? theme.dark.primary : theme.light.primary;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => setWorkspaceTheme(theme.id)}
+                        className={cn(
+                          "group relative flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 cursor-pointer shadow-2xs",
+                          isSelected
+                            ? "ring-2 ring-primary ring-offset-2 ring-offset-surface scale-110 shadow-sm"
+                            : "hover:scale-110 hover:shadow-xs opacity-85 hover:opacity-100"
+                        )}
+                        style={{ backgroundColor: primaryColor }}
+                        title={`${theme.name} · ${theme.personality}`}
+                        aria-label={`Select ${theme.name} theme`}
+                      >
+                        {isSelected && (
+                          <SoftAnimatedCheckmark className="h-4 w-4 text-white drop-shadow-xs" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Active Theme Personality Caption */}
+                <div className="rounded-xl border border-border/60 bg-surface p-3.5 text-xs shadow-2xs space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-textPrimary">{activeTheme.name}</span>
+                    <span className="text-[10px] font-mono text-muted">
+                      {resolvedDark ? activeTheme.dark.primary : activeTheme.light.primary}
+                    </span>
+                  </div>
+                  <p className="text-xs text-textSecondary leading-relaxed">
+                    {activeTheme.personality}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Column: Course Folders (Paginated: 3 per page with Solid Icons & Wheel Trigger) */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-bold text-textPrimary tracking-tight">Course Folders</h2>
+                    <p className="text-xs text-textSecondary leading-relaxed mt-1">
+                      Click each course&apos;s color wheel to customize multi-layer folder colors.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-mono text-textTertiary shrink-0">
+                    {courses.length} courses
                   </span>
                 </div>
-                <p className="text-xs text-textSecondary leading-relaxed mt-1">
-                  {`Choose from the ${APPEARANCE_THEMES.length} Kyu appearance themes. Colour is the only thing that changes; Blueberry Sorbet is the default.`}
-                </p>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
-                {APPEARANCE_THEMES.map((opt) => {
-                  const isSelected = workspaceTheme === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setWorkspaceTheme(opt.id)}
-                      className={cn(
-                        "group cursor-pointer text-left rounded-2xl border p-4 transition-colors duration-300 flex flex-col justify-between hover:shadow-xs",
-                        isSelected
-                          ? "border-primary ring-2 ring-primary/20 bg-surface shadow-xs"
-                          : "border-border bg-surface hover:border-divider-dash"
-                      )}
-                    >
-                      {/* Theme Palette Swatch */}
+                <div className="space-y-2.5 min-h-[178px]">
+                  {paginatedCourses.map((course) => {
+                    const activeLayers = getCourseActiveLayers(course.id, course.code);
+
+                    return (
                       <div
-                        data-workspace-theme={opt.id}
-                        className={cn(
-                          "h-16 w-full rounded-xl overflow-hidden border border-border flex p-2.5 items-end justify-between transition-transform group-hover:scale-[1.01] bg-course-1-bg",
-                          resolvedDark && "dark"
-                        )}
+                        key={course.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-canvas/40 dark:bg-surface/50 p-3 sm:px-4 sm:py-3 transition-colors duration-200 hover:bg-surface hover:border-border shadow-2xs"
                       >
-                        <div className="h-7 px-2.5 rounded-lg shadow-2xs flex items-center justify-center text-[10px] font-bold text-primary-text bg-primary font-mono">
-                          {resolvedDark ? opt.dark.primary : opt.light.primary}
-                        </div>
-                        <span className="flex items-center gap-1" aria-hidden="true">
-                          <span className="h-3 w-3 rounded-full bg-course-2-bg ring-1 ring-black/10" />
-                          <span className="h-3 w-3 rounded-full bg-course-3-bg ring-1 ring-black/10" />
-                          <span className="h-3 w-3 rounded-full bg-course-4-bg ring-1 ring-black/10" />
-                        </span>
-                      </div>
-
-                      <div className="mt-3 flex items-start justify-between gap-2">
-                        <div>
-                          <span className="text-xs font-bold text-textPrimary block leading-tight transition-colors duration-300">
-                            {opt.name}
-                          </span>
-                          <span className="text-[11px] text-textSecondary leading-tight mt-1 block transition-colors duration-300">
-                            {opt.personality}
-                          </span>
-                        </div>
-                        {isSelected && (
-                          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-text shadow-2xs mt-0.5">
-                            <SoftAnimatedCheckmark className="h-3.5 w-3.5 text-primary-text" />
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Section 3: Workspace Frame with Capsule Pill Toggle */}
-            <div className="space-y-3.5 border-t border-border pt-8 transition-colors duration-300">
-              <div>
-                <h2 className="text-sm font-bold text-textPrimary tracking-tight transition-colors duration-300">Workspace frame</h2>
-                <p className="text-xs text-textSecondary leading-relaxed">
-                  Night uses the theme&apos;s deep sidebar panel. Quiet keeps it light. Campus tints it with the theme colour.
-                </p>
-              </div>
-
-              <div className="inline-flex rounded-full bg-canvas p-1 border border-border gap-1 transition-colors duration-300">
-                {(["Night", "Quiet", "Campus"] as const).map((label) => {
-                  const frameKey = label.toLowerCase() as WorkspaceFrame;
-                  const isSelected = workspaceFrame === frameKey;
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => setWorkspaceFrame(frameKey)}
-                      className={cn(
-                        "min-h-[36px] min-w-[90px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
-                        isSelected
-                          ? "bg-surface text-textPrimary shadow-sm font-bold"
-                          : "text-textSecondary hover:text-textPrimary"
-                      )}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Section 4: Course Folders with Pastel Color Palette & Interactive Pickers */}
-            <div className="space-y-4 border-t border-border pt-8 transition-colors duration-300">
-              <div>
-                <h2 className="text-sm font-bold text-textPrimary tracking-tight">Course folders</h2>
-                <p className="text-xs text-textSecondary leading-relaxed">
-                  Pick a colour from the active theme for each course; it is used everywhere the course appears.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {courses.map((course) => {
-                  const currentCourseColor = courseColors[course.id] || "campus-blue";
-                  const currentPalette =
-                    courseFolderPalettes.find((p) => p.id === currentCourseColor) ||
-                    courseFolderPalettes[0];
-
-                  return (
-                    <div
-                      key={course.id}
-                      className="flex flex-col gap-4 rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-4 sm:flex-row sm:items-center sm:justify-between transition-colors duration-300 hover:bg-surface hover:border-border shadow-2xs"
-                    >
-                      {/* Left: Course Folder Identity & Preview in Active Pastel Wash */}
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div
-                          style={{
-                            backgroundColor: currentPalette.bgHex,
-                            borderColor: currentPalette.borderHex,
-                          }}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-2xs transition-all duration-200"
-                          title={`${course.code} active folder wash: ${currentPalette.label}`}
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="h-5 w-5 transition-all duration-200"
+                        {/* Course Folder Identity */}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            style={{
+                              backgroundColor: activeLayers.layer1,
+                              borderColor: activeLayers.layer2,
+                            }}
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-2xs transition-all duration-200"
                           >
-                            {/* Distinct Rounded Top-Tab Folder Silhouette */}
-                            <path
-                              d="M3 7C3 5.34315 4.34315 4 6 4H9.5C10.2956 4 11.0587 4.31607 11.6213 4.87868L12.6213 5.87868C13.1839 6.44129 13.947 6.75736 14.7426 6.75736H18C19.6569 6.75736 21 8.10051 21 9.75736V16.75C21 18.4069 19.6569 19.75 18 19.75H6C4.34315 19.75 3 18.4069 3 16.75V7Z"
-                              fill={currentPalette.bgHex}
-                              stroke={currentPalette.iconHex}
-                              strokeWidth="1.6"
-                              strokeLinejoin="round"
+                            <SoftFolderIcon
+                              className="h-4.5 w-4.5 shrink-0"
+                              style={{ color: calculateFolderIconColor(activeLayers.layer1) }}
                             />
-                            {/* Interior Crease Line */}
-                            <path
-                              d="M3 10H21"
-                              stroke={currentPalette.iconHex}
-                              strokeWidth="1.4"
-                              strokeOpacity="0.4"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                        </div>
-
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-textPrimary truncate">
-                              {course.code === "IM201" ? "Information Management" : course.name}
-                            </span>
-                            <span
-                              style={{
-                                backgroundColor: currentPalette.bgHex,
-                                color: currentPalette.iconHex,
-                                borderColor: currentPalette.borderHex,
-                              }}
-                              className="rounded-md border px-1.5 py-0.5 text-[10px] font-mono font-bold shrink-0 transition-colors"
-                            >
-                              {course.code}
-                            </span>
                           </div>
-                          <p className="text-[11px] text-textSecondary mt-0.5 truncate">
-                            {course.provider === "google_classroom"
-                              ? "Google Classroom"
-                              : "Microsoft Teams"}{" "}
-                            · Demo source
-                          </p>
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-textPrimary truncate">
+                                {course.code === "IM201" ? "Information Management" : course.name}
+                              </span>
+                              <span
+                                style={{
+                                  backgroundColor: activeLayers.layer1,
+                                  color: activeLayers.layer3,
+                                  borderColor: activeLayers.layer2,
+                                }}
+                                className="rounded-md border px-1.5 py-0.2 text-[10px] font-mono font-bold shrink-0"
+                              >
+                                {course.code}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-textSecondary truncate mt-0.5">
+                              {course.provider === "google_classroom"
+                                ? "Google Classroom"
+                                : "Microsoft Teams"}{" "}
+                              · Demo source
+                            </p>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Right: 5 Pastel Folder Color Choice Circles */}
-                      <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-                        {courseFolderPalettes.map((pal) => {
-                          const isSelected = currentCourseColor === pal.id;
-                          return (
-                            <button
-                              key={pal.id}
-                              type="button"
-                              onClick={() => setCourseColor(course.id, pal.id)}
-                              style={{
-                                backgroundColor: pal.bgHex,
-                                borderColor: isSelected ? "var(--primary)" : pal.borderHex,
-                              }}
-                              className={cn(
-                                "group relative flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border transition-all duration-200 cursor-pointer shadow-2xs",
-                                isSelected
-                                  ? "ring-2 ring-offset-2 ring-primary ring-offset-surface scale-110 shadow-xs"
-                                  : "hover:scale-110 hover:shadow-xs opacity-90 hover:opacity-100"
-                              )}
-                              title={pal.label}
-                              aria-label={`Set ${course.name} to ${pal.label}`}
-                            >
-                              {isSelected && (
-                                <SoftAnimatedCheckmark
-                                  style={{ color: pal.iconHex }}
-                                  className="h-3.5 w-3.5 shrink-0"
-                                />
-                              )}
-                            </button>
-                          );
-                        })}
+                        {/* Interactive Chromatic Color Wheel Button triggering Customizer Modal */}
+                        <button
+                          type="button"
+                          onClick={() => setCustomizingCourse(course)}
+                          style={{
+                            backgroundColor: activeLayers.layer1,
+                            borderColor: activeLayers.layer2,
+                          }}
+                          className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-2xs hover:scale-110 hover:shadow-xs active:scale-95 transition-all cursor-pointer ring-offset-2 ring-offset-surface hover:ring-2 hover:ring-primary/40"
+                          title={`Customize multi-layer folder colors for ${course.name}`}
+                          aria-label={`Customize multi-layer folder colors for ${course.name}`}
+                        >
+                          <SoftColorWheelIcon className="h-4.5 w-4.5 transition-transform duration-700 ease-out group-hover:rotate-[360deg] group-hover:scale-110" />
+                        </button>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+
+                {/* Unified Universal Pagination */}
+                {totalCoursePages > 1 && (
+                  <UniversalPagination
+                    currentPage={coursePageIndex + 1}
+                    totalPages={totalCoursePages}
+                    onPageChange={(page) => setCoursePageIndex(page - 1)}
+                    totalItems={courses.length}
+                    itemsPerPage={COURSES_PER_PAGE}
+                    className="mt-4 pt-3"
+                  />
+                )}
               </div>
             </div>
 
-            {/* Section 5: List Density with Capsule Pill Toggle */}
-            <div className="space-y-3.5 border-t border-border pt-8 transition-colors duration-300">
-              <div>
-                <h2 className="text-sm font-bold text-textPrimary tracking-tight transition-colors duration-300">List density</h2>
-                <p className="text-xs text-textSecondary leading-relaxed">
-                  Compact fits more rows in My Work while maintaining WCAG accessible touch targets (minimum 44 px).
-                </p>
-              </div>
-
-              <div className="inline-flex rounded-full bg-canvas p-1 border border-border gap-1 transition-colors duration-300">
-                {(["Comfortable", "Compact"] as const).map((label) => {
-                  const densityKey = label.toLowerCase() as ListDensity;
-                  const isSelected = density === densityKey;
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => setDensity(densityKey)}
-                      className={cn(
-                        "min-h-[36px] min-w-[96px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
-                        isSelected
-                          ? "bg-surface text-textPrimary shadow-sm font-bold"
-                          : "text-textSecondary hover:text-textPrimary"
-                      )}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Section 6: Footer Actions & Local Profile Disclaimer */}
+            {/* Footer Actions & Local Profile Disclaimer */}
             <div className="flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between transition-colors duration-300">
               <p className="text-[11px] text-textSecondary max-w-sm leading-relaxed">
                 Appearance changes only how QCU Hub looks for you. It never mutates course data or any status in Google Classroom or Microsoft Teams.
@@ -507,178 +464,222 @@ export default function SettingsPage() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 2: CONNECTIONS                                             */}
+        {/* TAB 2: ACCOUNT & CONNECTIONS (Unified Identity & LMS Dashboard) */}
         {/* ============================================================== */}
-        {activeTab === "connections" && (
-          <div className="space-y-8 max-w-3xl">
-            {/* Provider Cards */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {/* Google Classroom Card */}
-              <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
+        {(activeTab === "account-connections" || (activeTab as string) === "connections" || (activeTab as string) === "account") && (
+          <div className="space-y-8 w-full">
+            {/* Core 2-Column Architecture: Left = Identity & Data, Right = Integrations */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+              {/* Left Column: Academic Identity & Personal Data */}
+              <div className="flex flex-col gap-6">
                 <div>
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-success-bg text-xs font-black text-success">
-                        GC
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-textPrimary">Google Classroom</h3>
-                        <p className="text-xs text-textSecondary">Classes, coursework, and announcements</p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-surface px-2 py-0.5 text-[11px] font-semibold text-textSecondary border border-border">
-                      ● Not connected
-                    </span>
-                  </div>
+                  <h2 className="text-sm font-bold text-textPrimary tracking-tight">Academic Identity</h2>
+                  <p className="text-xs text-textSecondary">
+                    Verified Single Sign-On profile and local storage retention.
+                  </p>
+                </div>
 
-                  <div className="mt-4 space-y-1.5 text-xs text-textSecondary border-t border-border pt-3">
-                    <p className="font-semibold text-textPrimary text-[11px] uppercase tracking-wider">
-                      What QCU Hub will ask for
-                    </p>
-                    <p>✓ See your classes, coursework, and announcements</p>
-                    <p>✓ Attach a Drive file you choose and turn it in</p>
-                    <p className="text-textTertiary text-[11px]">
-                      · Submitting works only where your professor attached the QCU Hub add-on
-                    </p>
+                {/* User Profile Card */}
+                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-3 shadow-2xs">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-primary-text shadow-xs shrink-0">
+                      {DEMO_STUDENT.initials}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-textPrimary">{DEMO_STUDENT.fullName}</h3>
+                      <p className="text-textSecondary text-xs">{DEMO_STUDENT.email} · {DEMO_STUDENT.institution}</p>
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-surface p-3 text-[11px] text-textSecondary border border-border">
+                    QCU Student ID: {DEMO_STUDENT.studentNumber} · {DEMO_STUDENT.department}
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2 pt-2 border-t border-border">
-                  <button
-                    type="button"
-                    className="w-full min-h-[44px] rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-text shadow-xs hover:opacity-90 transition-colors cursor-pointer"
-                  >
-                    Connect Google Classroom
-                  </button>
-                  <span className="text-center text-[10px] text-textTertiary">
-                    Pilot: add-on in Draft testing
-                  </span>
+                {/* Personal Data Retention Card */}
+                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-2 shadow-2xs">
+                  <h3 className="font-bold text-textPrimary text-xs">Personal Data Retention</h3>
+                  <p className="text-textSecondary leading-relaxed text-[11px]">
+                    Personal tasks and local preferences are stored locally in your browser storage. External learning materials are never duplicated permanently.
+                  </p>
+                </div>
+
+                {/* Section: What each status means (Relocated to balance columns and fill empty left space) */}
+                <div className="space-y-3 pt-1">
+                  <div>
+                    <h3 className="text-xs font-bold text-textPrimary tracking-tight">What each status means</h3>
+                    <p className="text-[11px] text-textSecondary">
+                      Shown per account, never as a blanket &ldquo;can submit&rdquo; promise.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
+                      <div className="flex items-center gap-1.5 font-bold text-success text-[11px]">
+                        <span className="h-2 w-2 rounded-full bg-success" />
+                        <span>Connected</span>
+                      </div>
+                      <p className="text-textSecondary text-[11px] leading-relaxed">
+                        Signed in and synced. Shows the last sync time.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
+                      <div className="flex items-center gap-1.5 font-bold text-textSecondary text-[11px]">
+                        <span className="h-2 w-2 rounded-full bg-textSecondary" />
+                        <span>Read-only</span>
+                      </div>
+                      <p className="text-textSecondary text-[11px] leading-relaxed">
+                        Can read your work. Submitting happens in the original LMS.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
+                      <div className="flex items-center gap-1.5 font-bold text-primary text-[11px]">
+                        <span className="h-2 w-2 rounded-full bg-primary" />
+                        <span>Submit on eligible items</span>
+                      </div>
+                      <p className="text-textSecondary text-[11px] leading-relaxed">
+                        Direct submit for assignments the provider allows. Others open in the LMS.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
+                      <div className="flex items-center gap-1.5 font-bold text-warning text-[11px]">
+                        <span className="h-2 w-2 rounded-full bg-warning" />
+                        <span>Needs school approval</span>
+                      </div>
+                      <p className="text-textSecondary text-[11px] leading-relaxed">
+                        Your school&apos;s administrator must approve access first.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
+                      <div className="flex items-center gap-1.5 font-bold text-textTertiary text-[11px]">
+                        <span className="h-2 w-2 rounded-full bg-track-off" />
+                        <span>Not connected</span>
+                      </div>
+                      <p className="text-textSecondary text-[11px] leading-relaxed">
+                        Nothing linked yet. Demo or personal data only.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
+                      <div className="flex items-center gap-1.5 font-bold text-danger text-[11px]">
+                        <span className="h-2 w-2 rounded-full bg-danger" />
+                        <span>Connection error</span>
+                      </div>
+                      <p className="text-textSecondary text-[11px] leading-relaxed">
+                        Sign-in expired or access changed. Reconnect to refresh.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Microsoft Teams Card */}
-              <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
+              {/* Right Column: Connected LMS Platforms */}
+              <div className="flex flex-col gap-6">
                 <div>
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-bg text-xs font-black text-info">
-                        MT
+                  <h2 className="text-sm font-bold text-textPrimary tracking-tight">Connected Platforms</h2>
+                  <p className="text-xs text-textSecondary">
+                    External LMS integrations syncing course assignments and announcements.
+                  </p>
+                </div>
+
+                {/* Google Classroom Card */}
+                <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
+                  <div>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-slate-200/80 shadow-2xs p-2">
+                          <GoogleClassroomLogo className="w-full h-full object-contain" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-textPrimary">Google Classroom</h3>
+                          <p className="text-xs text-textSecondary">Classes, coursework, and announcements</p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-textPrimary">
-                          Microsoft Teams for Education
-                        </h3>
-                        <p className="text-xs text-textSecondary">Class assignments and posts</p>
-                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-surface px-2 py-0.5 text-[11px] font-semibold text-textSecondary border border-border">
+                        ● Not connected
+                      </span>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning border border-warning-border/50">
-                      ● Needs school approval
-                    </span>
+
+                    <div className="mt-4 space-y-1.5 text-xs text-textSecondary border-t border-border pt-3">
+                      <p className="font-semibold text-textPrimary text-[11px] uppercase tracking-wider">
+                        What QCU Hub will ask for
+                      </p>
+                      <p>✓ See your classes, coursework, and announcements</p>
+                      <p>✓ Attach a Drive file you choose and turn it in</p>
+                      <p className="text-textTertiary text-[11px]">
+                        · Submitting works only where your professor attached the QCU Hub add-on
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Waiting on QCU IT Callout Box */}
-                  <div className="mt-4 rounded-xl border border-warning-border/80 bg-warning-bg p-3 text-xs space-y-1">
-                    <span className="font-bold text-warning">
-                      Waiting on QCU IT
+                  <div className="flex flex-col gap-2 pt-2 border-t border-border">
+                    <button
+                      type="button"
+                      className="w-full min-h-[44px] rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-text shadow-xs hover:opacity-90 transition-colors cursor-pointer"
+                    >
+                      Connect Google Classroom
+                    </button>
+                    <span className="text-center text-[10px] text-textTertiary">
+                      Pilot: add-on in Draft testing
                     </span>
-                    <p className="text-warning text-[11px] leading-relaxed">
-                      Teams assignment access needs a school administrator to approve it. Your school email alone isn&apos;t enough. Until then, open assignments in Teams.
-                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-border">
-                  <button
-                    type="button"
-                    className="flex-1 min-h-[44px] rounded-xl bg-canvas dark:bg-surface border border-border py-2.5 text-xs font-bold text-textPrimary hover:bg-ground transition-colors cursor-pointer"
-                  >
-                    Connect Microsoft Teams
-                  </button>
-                  <a
-                    href="#"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0"
-                  >
-                    <span>How approval works</span>
-                    <SoftExternalLinkIcon className="h-3 w-3" />
-                  </a>
+                {/* Microsoft Teams Card */}
+                <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
+                  <div>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-slate-200/80 shadow-2xs p-1.5">
+                          <MicrosoftTeamsLogo className="w-full h-full object-contain" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-textPrimary">
+                            Microsoft Teams for Education
+                          </h3>
+                          <p className="text-xs text-textSecondary">Class assignments and posts</p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning border border-warning-border/50">
+                        ● Needs school approval
+                      </span>
+                    </div>
+
+                    {/* Waiting on QCU IT Callout Box */}
+                    <div className="mt-4 rounded-xl border border-warning-border/80 bg-warning-bg p-3 text-xs space-y-1">
+                      <span className="font-bold text-warning">
+                        Waiting on QCU IT
+                      </span>
+                      <p className="text-warning text-[11px] leading-relaxed">
+                        Teams assignment access needs a school administrator to approve it. Your school email alone isn&apos;t enough. Until then, open assignments in Teams.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-2 border-t border-border">
+                    <button
+                      type="button"
+                      className="flex-1 min-h-[44px] rounded-xl bg-canvas dark:bg-surface border border-border py-2.5 text-xs font-bold text-textPrimary hover:bg-ground transition-colors cursor-pointer"
+                    >
+                      Connect Microsoft Teams
+                    </button>
+                    <a
+                      href="#"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0"
+                    >
+                      <span>How approval works</span>
+                      <SoftExternalLinkIcon className="h-3 w-3" />
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Section: What each status means */}
-            <div className="space-y-3 border-t border-border pt-6">
-              <div>
-                <h2 className="text-sm font-bold text-textPrimary">What each status means</h2>
-                <p className="text-xs text-textSecondary">
-                  Shown per account, never as a blanket &ldquo;can submit&rdquo; promise.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-success">
-                    <span className="h-2 w-2 rounded-full bg-success" />
-                    <span>Connected</span>
-                  </div>
-                  <p className="text-textSecondary text-[11px] leading-relaxed">
-                    Signed in and synced. Shows the last sync time.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-textSecondary">
-                    <span className="h-2 w-2 rounded-full bg-textSecondary" />
-                    <span>Read-only</span>
-                  </div>
-                  <p className="text-textSecondary text-[11px] leading-relaxed">
-                    Can read your work. Submitting happens in the original LMS.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-primary">
-                    <span className="h-2 w-2 rounded-full bg-primary" />
-                    <span>Submit on eligible items</span>
-                  </div>
-                  <p className="text-textSecondary text-[11px] leading-relaxed">
-                    Direct submit for assignments the provider allows. Others open in the LMS.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-warning">
-                    <span className="h-2 w-2 rounded-full bg-warning" />
-                    <span>Needs school approval</span>
-                  </div>
-                  <p className="text-textSecondary text-[11px] leading-relaxed">
-                    Your school&apos;s administrator must approve access first.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-textTertiary">
-                    <span className="h-2 w-2 rounded-full bg-track-off" />
-                    <span>Not connected</span>
-                  </div>
-                  <p className="text-textSecondary text-[11px] leading-relaxed">
-                    Nothing linked yet. Demo or personal data only.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-3.5 space-y-1 text-xs shadow-2xs">
-                  <div className="flex items-center gap-1.5 font-bold text-danger">
-                    <span className="h-2 w-2 rounded-full bg-danger" />
-                    <span>Connection error</span>
-                  </div>
-                  <p className="text-textSecondary text-[11px] leading-relaxed">
-                    Sign-in expired or access changed. Reconnect to refresh.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Section: Import & File Storage note */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-6">
+            {/* Secondary Actions: Import & File Storage note */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-8">
               <div className="flex items-center justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-4 text-xs shadow-2xs">
                 <div className="flex items-center gap-3">
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-canvas text-textSecondary">
@@ -711,36 +712,20 @@ export default function SettingsPage() {
             </div>
           </div>
         )}
-
-        {/* ============================================================== */}
-        {/* TAB 3: ACCOUNT & DATA                                          */}
-        {/* ============================================================== */}
-        {activeTab === "account" && (
-          <div className="space-y-6 max-w-xl text-xs">
-            <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-3 shadow-2xs">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-primary-text shadow-xs shrink-0">
-                  {DEMO_STUDENT.initials}
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-textPrimary">{DEMO_STUDENT.fullName}</h2>
-                  <p className="text-textSecondary">{DEMO_STUDENT.email} · {DEMO_STUDENT.institution}</p>
-                </div>
-              </div>
-              <div className="rounded-lg bg-surface p-3 text-[11px] text-textSecondary border border-border">
-                QCU Student ID: {DEMO_STUDENT.studentNumber} · {DEMO_STUDENT.department}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-2 shadow-2xs">
-              <h3 className="font-bold text-textPrimary">Personal Data Retention</h3>
-              <p className="text-textSecondary leading-relaxed text-[11px]">
-                Personal tasks and local preferences are stored locally in your browser storage. External learning materials are never duplicated permanently.
-              </p>
-            </div>
-          </div>
-        )}
       </div>
+      </div>
+
+      {/* Course Color Multi-Layer Customizer Pop-up Modal */}
+      {customizingCourse && (
+        <CourseColorModal
+          key={customizingCourse.id}
+          isOpen={Boolean(customizingCourse)}
+          onClose={() => setCustomizingCourse(null)}
+          course={customizingCourse}
+          initialLayers={getCourseActiveLayers(customizingCourse.id, customizingCourse.code)}
+          onSave={handleSaveCustomColor}
+        />
+      )}
     </PageContainer>
   );
 }
