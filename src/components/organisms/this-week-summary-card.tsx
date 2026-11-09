@@ -93,11 +93,10 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
     >
       {/* Subtle Dotted Background Pattern matching the Reference */}
       <div
-        className="absolute inset-0 pointer-events-none"
+        className="absolute inset-0 pointer-events-none bg-widget-dot transition-colors duration-300"
         style={{
-          backgroundImage:
-            "radial-gradient(var(--widget-dot) 1.5px, transparent 1.5px)",
-          backgroundSize: "16px 16px",
+          maskImage: "radial-gradient(#000 1.5px, transparent 1.5px)",
+          maskSize: "16px 16px",
         }}
         aria-hidden="true"
       />

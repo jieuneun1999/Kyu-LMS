@@ -123,3 +123,18 @@ The canvas markup draws sidebar labels, rules and the source card with fixed tra
 | Rendered inspection | Home in all 14 theme × mode combinations, plus Settings, Courses and My Work, in [`evidence/appearance-m08-2026-11-09/`](../../../evidence/appearance-m08-2026-11-09/) |
 
 **Not verified:** pixel-level overlay against the canvas boards (the canvas is a claude.ai artifact and was compared by engine values and visual inspection, not by image diff); Safari and Firefox; mobile widths.
+
+## 5. Follow-up (2026-11-09): animation audit and hydration fix
+
+Mae reported missing animations after `49fe82c`. Every animation and interaction token (transition, duration, animate, opacity, hover/active/focus variants) was counted per file against `96bc4a3`.
+
+**Restored**
+- 300 ms colour transitions on course pills and badges (they lived inside the old hex class strings in `course-pastels.ts`) and on This Week deadline cards.
+- Dot-pattern crossfade on the Today hero and the deadlines card, now a theme-coloured masked layer with a 300 ms colour transition (the old version faded opacity).
+- Hover changes: course-card "…" colour, sidebar Ask AI colour, My Work schedule card fill, course material tile fill, Latest Updates "Next" pill fill, Not-eligible button fill.
+
+**Equivalent, not lost**: removed `dark:hover:` duplicates (the base hover now uses mode-aware tokens), per-course duplicate strings collapsed to one per element, and unused `course-pastels` fields. `globals.css` keyframes, the global 300 ms transitions and the reduced-motion guard are identical to `96bc4a3`.
+
+**Hydration error fixed.** The theme store read `localStorage` while building its initial state, so the server rendered Light and the browser rendered the saved mode; React reported a mismatch on the colour-mode toggle. The store now starts from the same defaults on server and client, `initTheme()` loads saved values after mount, and `ThemeProvider` skips DOM sync until then. Colours still paint correctly on first load through the init script in `layout.tsx`.
+
+**Verified:** `tsc` (src) and ESLint exit 0; 8 routes 200; no hydration errors across Dark → Light toggle, reload, theme change and System mode; dot layers and chips report 0.3 s transitions in the live page.

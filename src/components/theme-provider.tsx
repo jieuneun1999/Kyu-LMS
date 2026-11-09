@@ -10,19 +10,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
   const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
   const density = useThemeStore((s) => s.density);
+  const hasHydrated = useThemeStore((s) => s.hasHydrated);
 
   useEffect(() => {
     initTheme();
   }, [initTheme]);
 
-  // Synchronize DOM attributes and .dark class whenever theme state changes
+  // Synchronize DOM attributes and .dark class whenever theme state changes.
+  // Skipped until initTheme() has loaded saved values, so defaults never overwrite them.
   useEffect(() => {
+    if (!hasHydrated) return;
     applyThemeToDOM(colorMode, accentColor, workspaceFrame, density, workspaceTheme);
-  }, [colorMode, accentColor, workspaceFrame, density, workspaceTheme]);
+  }, [hasHydrated, colorMode, accentColor, workspaceFrame, density, workspaceTheme]);
 
   // Listen to system dark/light changes if mode is 'system'
   useEffect(() => {
-    if (colorMode !== "system") return;
+    if (!hasHydrated || colorMode !== "system") return;
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = () => {
@@ -31,7 +34,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     mediaQuery.addEventListener("change", handler);
     return () => mediaQuery.removeEventListener("change", handler);
-  }, [colorMode, accentColor, workspaceFrame, density, workspaceTheme]);
+  }, [hasHydrated, colorMode, accentColor, workspaceFrame, density, workspaceTheme]);
 
   return <>{children}</>;
 }

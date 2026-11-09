@@ -54,44 +54,20 @@ const DEFAULT_COURSE_COLORS: Record<string, AccentColor> = {
   OOP201: "graphite",
 };
 
-function getStoredCourseColors(): Record<string, AccentColor> {
-  if (typeof window === "undefined") return DEFAULT_COURSE_COLORS;
-  try {
-    const raw = localStorage.getItem("qcu-course-colors");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        return { ...DEFAULT_COURSE_COLORS, ...parsed };
-      }
-    }
-  } catch {
-    // fallback
-  }
-  return DEFAULT_COURSE_COLORS;
-}
-
 export function parseWorkspaceTheme(value: string | null | undefined): WorkspaceTheme {
   return APPEARANCE_THEMES.find((t) => t.id === value)?.id ?? DEFAULT_WORKSPACE_THEME;
 }
 
-function getStoredItem<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = localStorage.getItem(key);
-    return (raw as unknown as T) || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  colorMode: getStoredItem<ColorMode>("qcu-theme-mode", "light"),
-  accentColor: getStoredItem<AccentColor>("qcu-accent-color", "campus-blue"),
-  workspaceFrame: getStoredItem<WorkspaceFrame>("qcu-workspace-frame", "night"), // Default to 'night' as featured in the Soft Academic Baseline!
-  workspaceTheme: parseWorkspaceTheme(getStoredItem<string>("qcu-workspace-theme", DEFAULT_WORKSPACE_THEME)),
-  density: getStoredItem<ListDensity>("qcu-density", "comfortable"),
-  courseColors: getStoredCourseColors(),
-  hasHydrated: typeof window !== "undefined",
+  // Server and first client render share these defaults (no hydration mismatch);
+  // initTheme() loads the saved values after mount. layout.tsx paints saved colours before that.
+  colorMode: "light",
+  accentColor: "campus-blue",
+  workspaceFrame: "night",
+  workspaceTheme: DEFAULT_WORKSPACE_THEME,
+  density: "comfortable",
+  courseColors: DEFAULT_COURSE_COLORS,
+  hasHydrated: false,
 
   setColorMode: (colorMode) => {
     set({ colorMode });

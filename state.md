@@ -168,7 +168,8 @@
 - **Canonical tokens:** [`kyu-appearance-tokens.json`](docs/design/appearance/kyu-appearance-tokens.json) · reference CSS [`kyu-appearance-themes.reference.css`](docs/design/appearance/kyu-appearance-themes.reference.css)
 - **Evidence:** computed contrast of token pairs, 682 pairs / 0 failures — [`evidence/appearance-tokens-contrast-2026-11-09.json`](evidence/appearance-tokens-contrast-2026-11-09.json). Runtime: live cascade readback 840/840 tokens match the canvas engine (7 themes × 2 modes); rendered captures in [`evidence/appearance-m08-2026-11-09/`](evidence/appearance-m08-2026-11-09/).
 - **G1–G9:** closed (see record §3). Blueberry light hero set to the artifact `#3F55B5` per Owner confirmation. Tokens regenerate with `node scripts/appearance/build-themes.cjs`; `node scripts/appearance/diff-tokens.cjs` proves JSON = canvas.
-- **Not verified:** image-diff overlay against the canvas boards, Safari/Firefox, mobile widths.
+- **Follow-up:** animations audited against `96bc4a3` and restored; colour-mode hydration error fixed (record §5).
+- **Not verified:** image-diff overlay against the canvas boards, Safari/Firefox, mobile widths beyond a glance at Home.
 
 ---
 

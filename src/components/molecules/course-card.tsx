@@ -151,7 +151,7 @@ export function CourseCard({ course, stats, className }: CourseCardProps) {
                 <span className="text-[11px] sm:text-xs font-semibold text-[var(--f-copy)] tracking-tight">
                   {sourceLabel}
                 </span>
-                <div className="text-[var(--f-copy)] opacity-70 group-hover:opacity-100 transition-opacity">
+                <div className="text-[var(--f-copy)]/70 group-hover:text-[var(--f-copy)] transition-colors">
                   <SoftDotsHorizontalIcon className="h-4 w-4" />
                 </div>
               </div>

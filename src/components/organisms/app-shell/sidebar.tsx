@@ -92,7 +92,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => openAIWithContext(null)}
-            className="group flex h-10 w-10 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-link border border-rail-border transition-colors duration-300 cursor-pointer shadow-sm"
+            className="group flex h-10 w-10 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-muted hover:text-link border border-rail-border transition-colors duration-300 cursor-pointer shadow-sm"
             title="Ask AI Assistant"
           >
             <SoftSparkleIcon className="h-4.5 w-4.5" />

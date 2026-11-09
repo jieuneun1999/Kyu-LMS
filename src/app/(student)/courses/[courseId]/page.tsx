@@ -355,7 +355,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 {/* 1. Lab Manual: Custom Blue Document Icon */}
                 <div className="group flex items-center justify-between p-4 sm:p-4.5 hover:bg-canvas/70 transition-colors">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-info-bg border border-info-border shadow-2xs group-hover:brightness-95 transition-colors">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-info-bg/90 border border-info-border shadow-2xs group-hover:bg-info-bg/70 transition-colors">
                       <MaterialLabManualIcon className="h-6 w-6" />
                     </div>
                     <div className="min-w-0">

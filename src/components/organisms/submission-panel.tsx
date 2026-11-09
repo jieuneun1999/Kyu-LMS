@@ -847,7 +847,7 @@ export function SubmissionPanel({
                   "_blank"
                 )
               }
-              className="w-full rounded-xl bg-ink hover:opacity-90 text-surface py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full rounded-xl bg-ink hover:bg-ink/90 text-surface py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Open in Google Classroom</span>
               <ExternalLink className="h-3.5 w-3.5 text-surface/70" />

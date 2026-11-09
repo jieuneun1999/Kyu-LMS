@@ -255,10 +255,9 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       e.stopPropagation();
                     }}
                     style={{
-                      backgroundColor: "var(--paper)",
                       color: pastel.textHex,
                     }}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs hover:brightness-95 hover:scale-105 transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs bg-paper/90 hover:bg-paper hover:scale-105 transition-all duration-200 cursor-pointer"
                     title="View updates"
                   >
                     <span>Next</span>

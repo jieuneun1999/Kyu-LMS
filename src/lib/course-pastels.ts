@@ -73,10 +73,10 @@ function paletteForSlot(slot: CourseSlot): PastelPalette {
     docLinePrimary: v("dot"),
     dotClass: c.dot,
     dotTextClass: c.textDot,
-    badgeBg: c.bg,
-    badgeText: c.text,
-    pillBg: c.bg,
-    pillText: c.text,
+    badgeBg: `${c.bg} transition-colors duration-300`,
+    badgeText: `${c.text} transition-colors duration-300`,
+    pillBg: `${c.bg} transition-colors duration-300`,
+    pillText: `${c.text} transition-colors duration-300`,
   };
 }
 

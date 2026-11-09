@@ -20,11 +20,10 @@ export default function HomePage() {
         <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-hero-text p-6 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
           {/* Subtle Dotted Background Pattern */}
           <div
-            className="absolute inset-0 pointer-events-none"
+            className="absolute inset-0 pointer-events-none bg-hero-dot transition-colors duration-300"
             style={{
-              backgroundImage:
-                "radial-gradient(var(--hero-dot) 1.5px, transparent 1.5px)",
-              backgroundSize: "16px 16px",
+              maskImage: "radial-gradient(#000 1.5px, transparent 1.5px)",
+              maskSize: "16px 16px",
             }}
             aria-hidden="true"
           />
