@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticatedStudent } from "@/server/auth/identity";
 import { apiError } from "@/server/http";
 import { googleConnection } from "@/server/integrations/google-classroom/connection";
-import { GoogleConnectionError, validateCallback } from "@/server/integrations/google-classroom/oauth";
+import { GoogleConnectionError, requireRequestOrigin, validateCallback } from "@/server/integrations/google-classroom/oauth";
 import { connectionError, GOOGLE_STATE_COOKIE, googleResponseHeaders } from "@/server/integrations/google-classroom/http";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     } else {
       const code = validateCallback(request.nextUrl.searchParams, request.cookies.get(GOOGLE_STATE_COOKIE)?.value);
       const connection = googleConnection();
-      if (request.nextUrl.origin !== connection.config.origin) throw new GoogleConnectionError("INVALID_INPUT");
+      requireRequestOrigin(request, connection.config.origin);
       const state = request.nextUrl.searchParams.get("state");
       if (!state) throw new GoogleConnectionError("INVALID_INPUT");
       const result = await connection.callback(student.id, state, code);

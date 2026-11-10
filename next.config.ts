@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   agentRules: false,
   logging: {
-    incomingRequests: { ignore: [/\/api\/connections\/google\/callback(?:\?|$)/] },
+    incomingRequests: {
+      ignore: [/^\/auth\/(?:callback|confirm)(?:\?|$)/, /^\/api\/connections\/google\/callback(?:\?|$)/],
+    },
   },
   turbopack: {
     rules: {

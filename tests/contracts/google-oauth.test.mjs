@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { authorizationRequest, validateCallback, seal, unseal, GoogleOAuth, GoogleConnectionError, STUDENT_READ_SCOPES, requireSameOrigin } from "../../src/server/integrations/google-classroom/oauth.ts";
+import { authorizationRequest, validateCallback, seal, unseal, GoogleOAuth, GoogleConnectionError, STUDENT_READ_SCOPES, requireSameOrigin, requireRequestOrigin, parseStoredTokens } from "../../src/server/integrations/google-classroom/oauth.ts";
 
 const config = {
   clientId: "test-client.apps.googleusercontent.com",
@@ -61,6 +61,30 @@ test("mutation origin rejects absent, cross-origin and cross-site requests", () 
   }
 });
 
+test("mutation origin preserves the actual Host when Next normalizes loopback URLs", () => {
+  const origin = "http://127.0.0.1:3444";
+  requireSameOrigin(new Request("http://localhost:3444/api/connections/google", {
+    method: "POST", headers: { origin, host: "127.0.0.1:3444" },
+  }), origin);
+  for (const host of ["localhost:3444", "evil.invalid", "127.0.0.1:3445"]) {
+    assert.throws(() => requireSameOrigin(new Request("http://localhost:3444/api/connections/google", {
+      method: "POST", headers: { origin, host },
+    }), origin), GoogleConnectionError);
+  }
+});
+
+test("callback authority rejects a loopback alias, wrong port, scheme or forwarded host", () => {
+  const origin = "http://127.0.0.1:3444";
+  requireRequestOrigin(new Request("http://localhost:3444/api/connections/google/callback", {
+    headers: { host: "127.0.0.1:3444" },
+  }), origin);
+  for (const [url, headers] of [
+    ["http://localhost:3444", { host: "localhost:3444", "x-forwarded-host": "127.0.0.1:3444" }],
+    ["http://localhost:3444", { host: "127.0.0.1:3445" }],
+    ["https://localhost:3444", { host: "127.0.0.1:3444" }],
+  ]) assert.throws(() => requireRequestOrigin(new Request(url, { headers }), origin), GoogleConnectionError);
+});
+
 test("code exchange sends verifier only to Google and uses authoritative userinfo sub", async () => {
   const calls = [];
   const oauth = new GoogleOAuth(config, async (url, options) => {
@@ -79,6 +103,8 @@ test("code exchange sends verifier only to Google and uses authoritative userinf
 test("missing scopes, refresh token, malformed token, and Google failures never connect", async () => {
   for (const response of [
     reply({ ...token, scope: "openid" }),
+    reply({ ...token, scope: "openid https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.student-submissions.students.readonly" }),
+    reply({ ...token, scope: "openid https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.coursework.me" }),
     reply({ ...token, refresh_token: undefined }),
     reply({ ...token, expires_in: -1 }),
     reply({ ...token, token_type: "MAC" }),
@@ -87,6 +113,30 @@ test("missing scopes, refresh token, malformed token, and Google failures never 
     const oauth = new GoogleOAuth(config, async () => response);
     await assert.rejects(oauth.exchange({ code: "code", verifier: "verifier" }), (error) => error instanceof GoogleConnectionError && !error.message.includes("DO_NOT_LEAK_SECRET"));
   }
+});
+
+const googleReturnedScopes = [
+  "openid",
+  "https://www.googleapis.com/auth/classroom.courses.readonly",
+  "https://www.googleapis.com/auth/classroom.student-submissions.me.readonly",
+];
+
+test("code exchange accepts Google's returned own-student read alias without changing metadata", async () => {
+  const oauth = new GoogleOAuth(config, async url => url.endsWith("/token")
+    ? reply({ ...token, scope: googleReturnedScopes.join(" ") })
+    : reply({ sub: "google-student-one" }));
+  const grant = await oauth.exchange({ code: "synthetic-code", verifier: "synthetic-verifier" });
+  assert.equal(grant.identity.sub, "google-student-one");
+  assert.deepEqual(grant.tokens.scopes, googleReturnedScopes);
+});
+
+test("stored grants and refresh preserve Google's own-student read alias", async () => {
+  const stored = { accessToken: "synthetic-access", refreshToken: "synthetic-refresh", expiresAt: Date.now() + 3600_000, scopes: googleReturnedScopes };
+  assert.deepEqual(parseStoredTokens(stored), stored);
+  const oauth = new GoogleOAuth(config, async () => reply({ ...token, refresh_token: undefined, scope: undefined }));
+  const refreshed = await oauth.refresh(stored);
+  assert.equal(refreshed.refreshToken, stored.refreshToken);
+  assert.deepEqual(refreshed.scopes, googleReturnedScopes);
 });
 
 test("two authorized Google subjects remain distinct regardless of display email", async () => {

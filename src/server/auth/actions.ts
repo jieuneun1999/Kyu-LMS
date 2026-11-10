@@ -4,13 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { safeReturnPath } from "@/lib/auth/redirect";
+import { siteUrl } from "@/lib/auth/site-url";
 import { readCredentials, validNewPassword, type AuthFormState } from "@/lib/auth/validation";
-
-function siteUrl() {
-  const value = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!value) throw new Error("Configure NEXT_PUBLIC_SITE_URL before using email authentication.");
-  return new URL(value).origin;
-}
 
 export async function signIn(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
   const input = readCredentials(form);

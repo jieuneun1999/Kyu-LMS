@@ -1,10 +1,16 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
-export const STUDENT_READ_SCOPES = [
-  "openid",
-  "https://www.googleapis.com/auth/classroom.courses.readonly",
-  "https://www.googleapis.com/auth/classroom.coursework.me.readonly",
+const STUDENT_READ_SCOPE_GROUPS: readonly (readonly [string, ...string[]])[] = [
+  ["openid"],
+  ["https://www.googleapis.com/auth/classroom.courses.readonly"],
+  ["https://www.googleapis.com/auth/classroom.coursework.me.readonly", "https://www.googleapis.com/auth/classroom.student-submissions.me.readonly"],
 ];
+
+export const STUDENT_READ_SCOPES = STUDENT_READ_SCOPE_GROUPS.map(([requested]) => requested);
+
+function hasStudentReadScopes(scopes: readonly string[]) {
+  return STUDENT_READ_SCOPE_GROUPS.every(group => group.some(scope => scopes.includes(scope)));
+}
 
 export type OAuthConfig = { clientId: string; clientSecret: string; redirectUri: string };
 export type GoogleTokens = { accessToken: string; refreshToken: string; expiresAt: number; scopes: string[] };
@@ -60,9 +66,16 @@ export function validateCallback(params: URLSearchParams, cookieState: string | 
   return code;
 }
 
+export function requireRequestOrigin(request: Request, origin: string) {
+  const expected = new URL(origin);
+  const actual = new URL(request.url);
+  if (actual.protocol !== expected.protocol ||
+    (request.headers.get("host") ?? actual.host) !== expected.host) throw new GoogleConnectionError("INVALID_INPUT");
+}
+
 export function requireSameOrigin(request: Request, origin: string) {
+  requireRequestOrigin(request, origin);
   if (request.headers.get("origin") !== origin ||
-    new URL(request.url).origin !== origin ||
     request.headers.get("sec-fetch-site") === "cross-site") throw new GoogleConnectionError("INVALID_INPUT");
 }
 
@@ -100,7 +113,7 @@ function parseTokens(value: unknown, previous?: Pick<GoogleTokens, "refreshToken
     typeof refreshToken !== "string" || !refreshToken ||
     typeof data.token_type !== "string" || data.token_type.toLowerCase() !== "bearer" ||
     typeof data.expires_in !== "number" || !Number.isFinite(data.expires_in) || data.expires_in <= 0 ||
-    !scopes || STUDENT_READ_SCOPES.some((scope) => !scopes.includes(scope))) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+    !scopes || !hasStudentReadScopes(scopes)) throw new GoogleConnectionError("RECONNECT_REQUIRED");
   return { accessToken: data.access_token, refreshToken, scopes, expiresAt: Date.now() + data.expires_in * 1000 };
 }
 
@@ -110,7 +123,7 @@ export function parseStoredTokens(value: unknown): GoogleTokens {
   if (typeof data.accessToken !== "string" || !data.accessToken || typeof data.refreshToken !== "string" || !data.refreshToken ||
     typeof data.expiresAt !== "number" || !Number.isFinite(data.expiresAt) ||
     !Array.isArray(scopes) || !scopes.every((s): s is string => typeof s === "string") ||
-    STUDENT_READ_SCOPES.some((scope) => !scopes.includes(scope))) throw new GoogleConnectionError("UNAVAILABLE");
+    !hasStudentReadScopes(scopes)) throw new GoogleConnectionError("UNAVAILABLE");
   return { accessToken: data.accessToken, refreshToken: data.refreshToken, expiresAt: data.expiresAt, scopes };
 }
 

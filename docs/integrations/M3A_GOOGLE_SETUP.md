@@ -1,6 +1,6 @@
 # Prepare the personal-account Google pilot
 
-G0 is blocked until the owner completes this setup. The current branch contains OAuth backend preparation only. No real Google authorization, coursework synchronization, Drive attachment or turn-in has been verified. Existing application screens still show demo academic data. M1 delivered registration and recovery email acceptance remains open separately.
+This branch implements a guarded student OAuth backend and metadata endpoints. Use this guide for development configuration and the execution record for current observed acceptance. Existing application screens still show demo academic data; real coursework synchronization, Drive attachment and turn-in are separate later gates. Full M1 delivered-link acceptance remains open separately.
 
 ## Configure the development project
 
@@ -30,11 +30,13 @@ The prepared student authorization requests:
 
 No email/profile scope is required for linking. The metadata display name can remain `Google account`. The backend does not match Google and Kyu email addresses. It refuses a different `sub` during reconnect. Disconnect the previous account before intentionally changing Google identities. One active student Google connection per Kyu user is supported by this pilot storage.
 
+Google's console and the observed student consent return `https://www.googleapis.com/auth/classroom.student-submissions.me.readonly` for the requested coursework-read scope. The [official scope guide](https://developers.google.com/workspace/classroom/guides/auth) lists both names with the same own-student read description. The backend still requests the original documented coursework URI, accepts either exact own-student read name at grant/stored/refresh boundaries, and preserves the actual returned scope metadata. Teacher-read or write-only scope names do not substitute for this permission. Local contracts prove both names; actual live callback acceptance must still be recorded separately in the execution record.
+
 The later teacher procedure needs a separate, guarded authorization for `https://www.googleapis.com/auth/classroom.coursework.students` to create one synthetic assignment. Student submission later requires `https://www.googleapis.com/auth/classroom.coursework.me`. Do not add those write scopes to the current student authorization. Determine the actual Drive flow before requesting `drive.file` or other Drive permissions. Teacher credentials must remain separate from student grants. [Classroom scope reference](https://developers.google.com/workspace/classroom/guides/auth).
 
 ## Exercise the prepared endpoints after G0
 
-These developer-facing endpoints are preparation, not a completed student UI. No connection button or live-course hydration was added to Mae's frontend while G0 is blocked.
+These developer-facing endpoints support guarded backend testing. A completed connection button and live-course hydration are not integrated into Mae's frontend by this packet.
 
 | Endpoint | Behavior |
 | --- | --- |
@@ -43,7 +45,7 @@ These developer-facing endpoints are preparation, not a completed student UI. No
 | `GET /api/connections/google/callback` | Requires the same Kyu identity, matching state cookie and unexpired one-use server flow. Exchanges code, retrieves Google `sub`, validates scopes and account, and atomically saves encrypted tokens with read-only metadata. Returns a safe JSON connection result. |
 | `POST /api/connections/google/disconnect` | Requires Kyu identity and exact Origin. Invalidates pending callbacks/refreshes, attempts Google revocation, and clears local credentials on confirmed revocation or explicit `invalid_token`. A network/provider failure leaves the account disabled and the encrypted token available for retry. |
 
-For a controlled developer authorization, sign into Kyu at the exact local origin. From that page's developer console, submit a same-origin form without exposing tokens:
+For a controlled developer authorization, sign into Kyu at the exact local origin and fully navigate to `/home` before each POST/new flow. Do not submit from a callback JSON document: its no-referrer policy persists even if its body is replaced, so the strict Origin guard can correctly reject that context. From the normal Kyu page's developer console, submit a same-origin form without exposing tokens:
 
 ```js
 const form = document.createElement("form");
@@ -63,7 +65,21 @@ Do not use this student authorization to create coursework. G1's teacher authori
 
 AES-256-GCM binds ciphertext to the Kyu user, OAuth client, purpose and Google subject. PostgreSQL locks and generation checks reject repeated/expired callbacks, late saves after disconnect, stale refresh writes and cross-user lookups. A short refresh lease serializes refresh requests; callers retry transient contention without receiving tokens in HTTP responses. Configuration/client/key changes require an explicit credential migration or reconnection.
 
-Next development access logging ignores the Google callback so its authorization code and state do not enter request logs. Before real credentials are bound, verify that the hosting proxy, telemetry and any upstream access logger also redact callback query strings. No production hosting configuration is changed by this branch.
+Next development access logging ignores the Google and email-auth callbacks so authorization codes, state and confirmation hashes do not enter request logs. Email callbacks use the configured site origin. Google request checks use the actual Host and scheme because Next normalizes loopback URL hostnames to `localhost`; `127.0.0.1` must retain its own browser cookies. Forwarded-host headers cannot override the check. Before real credentials are bound, verify that the hosting proxy, telemetry and any upstream access logger also redact callback query strings. No production hosting configuration is changed by this branch.
+
+## Reviewed remote migration application plan — November 9
+
+**Application is not authorized by this plan. Obtain the separately required owner approval before executing the mutation.**
+
+Read-only hosted inspection found only M1 version `20261107143000`, no `kyu_private.google_connections` table, and enabled personal-progress RLS. A linked CLI dry run with `--skip-vault` reported exactly one pending migration, `20261108110000_m3a_google_oauth.sql`; no seeds or roles. Its SHA256 is `dcf803718c49a5b968653151ced9135a9c35b7d401c7c45a1b3c8ebac46e62fe`. Both actual migrations and both storage/RLS suites passed in disposable PGlite. Independent source review found no actionable defect; hosted execution and simultaneous connections remain untested.
+
+1. Reconcile this source/hash, the Kyu development ref `cfabhdbbbwutzgjuplps`, and migration history again. Keep the local pilot disabled. Repeat `supabase db push --linked --project-ref cfabhdbbbwutzgjuplps --dry-run --skip-vault` from this worktree; stop if anything besides the one reviewed migration appears.
+2. After separate exact approval, run the same command without `--dry-run`. Do not add `--include-all`, `--include-seed`, or `--include-roles`. This creates one private credential table and one public security-definer RPC with service-only execution; it does not change personal-task schema or existing records. The migration is transactional and is not safe to rerun blindly as raw SQL. Use the CLI migration ledger.
+3. Read back ledger version `20261108110000`, table RLS, the composite owner/account foreign key, schema/table ACLs, and `has_function_privilege` for the exact RPC signature. `anon` and `authenticated` must have no private schema/table access or RPC execution; `service_role` must execute the RPC but have no direct private-table access. Never select or print ciphertext or credential rows. Preserve M1 ownership policies.
+4. Only after Cloud configuration, ignored server credentials, readback and approved consenting student identity are ready, enable the local pilot and use `next dev` at the exact origin. Production mode intentionally rejects HTTP Google configuration. Exercise metadata-only results and stale/wrong-state denials before claiming G1.
+5. On failure, leave the pilot disabled and preserve errors privately with secrets redacted. A transaction failure should roll back its DDL; inspect actual state and ledger before any retry. After a successful commit, recovery is a reviewed forward repair with the pilot disabled. Do not drop credential storage, rewrite M1, erase accounts, revoke unrelated grants or automatically undo shared remote data.
+
+The remaining legacy personal `in_progress` CHECK belongs to ADR-003's separate M2 forward migration. November 9 inspection found no personal-state rows. Do not bundle that migration into M3A.
 
 ## Record evidence before advancing
 
@@ -72,5 +88,7 @@ Run the dependency-free protocol checks with `node --experimental-strip-types --
 `supabase/tests/m3a_google_oauth.sql` is a transactional storage/security check for a database with both M1 and M3A migrations. It rolls back synthetic fixtures. For a local-only check without Docker or Supabase credentials, provision an approved `@electric-sql/pglite` package outside the application and run `node scripts/verify-google-storage.mjs /absolute/path/to/package/dist/index.js`. The script creates a disposable in-memory PostgreSQL database, supplies a synthetic `auth.uid`, applies both actual migrations and runs both SQL suites. It does not contact or prove hosted Supabase Auth, PostgREST, hosted grants or simultaneous database connections. PGlite is a temporary verification tool, not a new application dependency.
 
 Use `docs/M3A_EXECPLAN.md` for actual dates, source hashes, test commands, live account roles and gate results. Keep private provider IDs and screenshots under ignored `docs/evidence/local/`. Never commit authorization URLs, codes, tokens, student PII or signed file URLs.
+
+Run `node scripts/verify-local-auth.mjs http://127.0.0.1:3444 <ignored-next-dev-log> <ignored-result-json>` for anonymous API/protected-route checks, invalid callback handling, exact email redirect hostname and callback-log protection. It uses fake callback values and a public log control. It does not send email, authenticate a real user, test true token expiry or replace delivered-link acceptance.
 
 G3 must use [courses.courseWork.create](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork/create) with the teacher authorization from this same project. Verify `associatedWithDeveloper` as the student before write capability. G6 requires an independent [StudentSubmission read](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork.studentSubmissions/get) confirming `TURNED_IN` after [turnIn](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork.studentSubmissions/turnIn). No callback, upload, mock response or local test satisfies those gates.
