@@ -17,6 +17,12 @@
 6. [Frozen Visual Reference v1.0](design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md) and [Submission UX Addendum v1.1](design/QCU_Academic_Hub_Submission_Design_Addendum_v1.1.md) — Mae's approved visual/UI direction.
 7. [Visual Direction Handoff v1.1](design/VISUAL_DIRECTION_HANDOFF_v1.1.md) — design artifacts and reference behavior.
 
+## November 10 planning and handoffs
+
+- [Kyu Lecture Companion — simulated shared-transcript pilot v0.1](experiments/KYU_LECTURE_COMPANION_SIMULATED_PILOT_v0.1.md) — **proposed future experiment, not implemented**: one synthetic source, real private Realtime fan-out, many permitted viewers, one prepared summary; no Meet audio, transcription API, or paid requirement.
+- [Leah's M2 Personal Tasks Taglish handoff](handovers/M2_PERSONAL_TASKS_LEAH_TAGLISH_HANDOFF_v1.0.md) — safe branch starting point, M1 schema/RLS, To do/Done migration, tests and coordination boundaries.
+- [Latest backend checkpoint in M3A branch](https://github.com/jieuneun1999/Initial-Centralized-LMS/blob/feat/m3a-google-classroom-api/docs/checkpoints/M3A_2026-11-10_GITHUB_SAVE.md) — student Google OAuth lifecycle tested and narrow private migration verified; G2 course reads and full M1 delivered-link acceptance remain open. This checkpoint is on the **M3A branch**, not merged into main.
+
 ## Active development test plans
 
 - [M3A: Personal Google Account Classroom API Pilot v1.2](integrations/GOOGLE_CLASSROOM_PERSONAL_ACCOUNT_API_PILOT_v1.2.md) — teacher OAuth, project-created assignment, student OAuth, real sync, attachment and official read-back gates.
