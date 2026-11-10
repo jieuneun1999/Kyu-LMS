@@ -1,174 +1,117 @@
-import type { AccentColor } from "@/stores/theme-store";
+import type { AccentColor, CourseFolderLayers } from "@/stores/theme-store";
+import { APPEARANCE_THEMES, type WorkspaceTheme } from "@/lib/appearance-themes.generated";
+
+/**
+ * Course colours are theme-owned ordered slots (ADR-004 §4). Every value here is a CSS
+ * variable from src/app/kyu-themes.css, so folders, chips, dots and calendar events follow
+ * the active theme and colour mode. The legacy AccentColor key only selects the slot.
+ */
+export type CourseSlot = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export const SLOT_BY_COURSE_KEY: Record<AccentColor, CourseSlot> = {
+  "campus-blue": 1,
+  teal: 2,
+  violet: 3,
+  clay: 4,
+  graphite: 5,
+};
+
+export const COURSE_KEY_BY_SLOT = Object.fromEntries(
+  Object.entries(SLOT_BY_COURSE_KEY).map(([key, slot]) => [slot, key])
+) as Record<CourseSlot, AccentColor>;
 
 export interface PastelPalette {
-  id: AccentColor;
-  label: string;
-  dotClass: string;
+  slot: CourseSlot;
+  /** Fill of folders, chips and events. */
+  cardBgHex: string;
+  /** Folder back panel and tab. */
+  folderBackBg: string;
+  folderPocketBg: string;
+  borderHex: string;
+  /** Course label colour on the fill (darkened hue in light, near-black in dark). */
+  textHex: string;
+  codeTextColor: string;
+  titleHex: string;
+  copyHex: string;
+  footBg: string;
   dotHex: string;
-  folderIconClass: string;
-  folderIconHex: string;
-  folderHeaderBg: string;
-  folderHeaderBorder: string;
+  docLinePrimary: string;
+  dotClass: string;
+  dotTextClass: string;
   badgeBg: string;
   badgeText: string;
-  accentText: string;
-  tabAccentBorder: string;
-  cardBorderHover: string;
-  cardTabBg: string;
-  cardTabBorder: string;
-  cardBgHex: string;
-  borderHex: string;
-  textHex: string;
-  docLinePrimary: string;
-  docLineSecondary: string;
-  folderBackBg: string;
-  folderBackBorder: string;
   pillBg: string;
-  pillBorder: string;
   pillText: string;
 }
 
-export const PASTEL_SCHEMES: Record<AccentColor, PastelPalette> = {
-  "campus-blue": {
-    id: "campus-blue",
-    label: "Campus Blue",
-    dotClass: "bg-[#265dad]",
-    dotHex: "#265dad",
-    folderIconClass: "text-[#1E3A8A] fill-[#BFDBFE]/40",
-    folderIconHex: "#265dad",
-    folderHeaderBg: "bg-[#EFF6FF]",
-    folderHeaderBorder: "border-[#BFDBFE]",
-    badgeBg: "bg-[#EFF6FF]",
-    badgeText: "text-[#1E3A8A]",
-    accentText: "text-[#1E3A8A]",
-    tabAccentBorder: "border-b-2 border-[#265dad]",
-    cardBorderHover: "hover:border-[#265dad]",
-    cardTabBg: "bg-[#EFF6FF]",
-    cardTabBorder: "border-[#BFDBFE]",
-    cardBgHex: "#EFF6FF",
-    borderHex: "#BFDBFE",
-    textHex: "#1E3A8A",
-    docLinePrimary: "#60A5FA",
-    docLineSecondary: "#93C5FD",
-    folderBackBg: "#DCEBFB",
-    folderBackBorder: "#C0DAFA",
-    pillBg: "bg-[#EFF6FF]",
-    pillBorder: "border-[#BFDBFE]",
-    pillText: "text-[#1E3A8A]",
-  },
-  teal: {
-    id: "teal",
-    label: "Teal",
-    dotClass: "bg-[#059669]",
-    dotHex: "#059669",
-    folderIconClass: "text-[#064E3B] fill-[#A7F3D0]/40",
-    folderIconHex: "#059669",
-    folderHeaderBg: "bg-[#ECFDF5]",
-    folderHeaderBorder: "border-[#A7F3D0]",
-    badgeBg: "bg-[#ECFDF5]",
-    badgeText: "text-[#064E3B]",
-    accentText: "text-[#064E3B]",
-    tabAccentBorder: "border-b-2 border-[#059669]",
-    cardBorderHover: "hover:border-[#059669]",
-    cardTabBg: "bg-[#ECFDF5]",
-    cardTabBorder: "border-[#A7F3D0]",
-    cardBgHex: "#ECFDF5",
-    borderHex: "#A7F3D0",
-    textHex: "#064E3B",
-    docLinePrimary: "#34D399",
-    docLineSecondary: "#6EE7B7",
-    folderBackBg: "#D6F1E1",
-    folderBackBorder: "#AEE5C3",
-    pillBg: "bg-[#ECFDF5]",
-    pillBorder: "border-[#A7F3D0]",
-    pillText: "text-[#064E3B]",
-  },
-  violet: {
-    id: "violet",
-    label: "Violet",
-    dotClass: "bg-[#7C3AED]",
-    dotHex: "#7C3AED",
-    folderIconClass: "text-[#581C87] fill-[#E9D5FF]/40",
-    folderIconHex: "#7C3AED",
-    folderHeaderBg: "bg-[#FAF5FF]",
-    folderHeaderBorder: "border-[#E9D5FF]",
-    badgeBg: "bg-[#FAF5FF]",
-    badgeText: "text-[#581C87]",
-    accentText: "text-[#581C87]",
-    tabAccentBorder: "border-b-2 border-[#7C3AED]",
-    cardBorderHover: "hover:border-[#7C3AED]",
-    cardTabBg: "bg-[#FAF5FF]",
-    cardTabBorder: "border-[#E9D5FF]",
-    cardBgHex: "#FAF5FF",
-    borderHex: "#E9D5FF",
-    textHex: "#581C87",
-    docLinePrimary: "#A78BFA",
-    docLineSecondary: "#C4B5FD",
-    folderBackBg: "#EBE0FA",
-    folderBackBorder: "#DAC7F7",
-    pillBg: "bg-[#FAF5FF]",
-    pillBorder: "border-[#E9D5FF]",
-    pillText: "text-[#581C87]",
-  },
-  clay: {
-    id: "clay",
-    label: "Clay",
-    dotClass: "bg-[#D97706]",
-    dotHex: "#D97706",
-    folderIconClass: "text-[#92400E] fill-[#FDE68A]/60",
-    folderIconHex: "#D97706",
-    folderHeaderBg: "bg-[#FEF3C7]",
-    folderHeaderBorder: "border-[#FDE68A]",
-    badgeBg: "bg-[#FEF3C7]",
-    badgeText: "text-[#92400E]",
-    accentText: "text-[#92400E]",
-    tabAccentBorder: "border-b-2 border-[#D97706]",
-    cardBorderHover: "hover:border-[#D97706]",
-    cardTabBg: "bg-[#FEF3C7]",
-    cardTabBorder: "border-[#FDE68A]",
-    cardBgHex: "#FEF3C7",
-    borderHex: "#FDE68A",
-    textHex: "#92400E",
-    docLinePrimary: "#FBBF24",
-    docLineSecondary: "#FDE68A",
-    folderBackBg: "#FDECCF",
-    folderBackBorder: "#FCE0AC",
-    pillBg: "bg-[#FEF3C7]",
-    pillBorder: "border-[#FDE68A]",
-    pillText: "text-[#92400E]",
-  },
-  graphite: {
-    id: "graphite",
-    label: "Graphite",
-    dotClass: "bg-[#4B5563]",
-    dotHex: "#4B5563",
-    folderIconClass: "text-[#374151] fill-[#E5E7EB]/70",
-    folderIconHex: "#4B5563",
-    folderHeaderBg: "bg-[#F3F4F6]",
-    folderHeaderBorder: "border-[#E5E7EB]",
-    badgeBg: "bg-[#F3F4F6]",
-    badgeText: "text-[#374151]",
-    accentText: "text-[#374151]",
-    tabAccentBorder: "border-b-2 border-[#4B5563]",
-    cardBorderHover: "hover:border-[#4B5563]",
-    cardTabBg: "bg-[#F3F4F6]",
-    cardTabBorder: "border-[#E5E7EB]",
-    cardBgHex: "#F3F4F6",
-    borderHex: "#E5E7EB",
-    textHex: "#374151",
-    docLinePrimary: "#9CA3AF",
-    docLineSecondary: "#D1D5DB",
-    folderBackBg: "#E7EBF0",
-    folderBackBorder: "#D3D9E2",
-    pillBg: "bg-[#F3F4F6]",
-    pillBorder: "border-[#E5E7EB]",
-    pillText: "text-[#374151]",
-  },
+// Literal class names so Tailwind can see them.
+const SLOT_CLASSES: Record<CourseSlot, { dot: string; textDot: string; bg: string; text: string }> = {
+  1: { dot: "bg-course-1-dot", textDot: "text-course-1-dot", bg: "bg-course-1-bg", text: "text-course-1-text" },
+  2: { dot: "bg-course-2-dot", textDot: "text-course-2-dot", bg: "bg-course-2-bg", text: "text-course-2-text" },
+  3: { dot: "bg-course-3-dot", textDot: "text-course-3-dot", bg: "bg-course-3-bg", text: "text-course-3-text" },
+  4: { dot: "bg-course-4-dot", textDot: "text-course-4-dot", bg: "bg-course-4-bg", text: "text-course-4-text" },
+  5: { dot: "bg-course-5-dot", textDot: "text-course-5-dot", bg: "bg-course-5-bg", text: "text-course-5-text" },
+  6: { dot: "bg-course-6-dot", textDot: "text-course-6-dot", bg: "bg-course-6-bg", text: "text-course-6-text" },
+  7: { dot: "bg-course-7-dot", textDot: "text-course-7-dot", bg: "bg-course-7-bg", text: "text-course-7-text" },
 };
 
-export function getPastelScheme(colorKey?: string): PastelPalette {
-  if (colorKey && colorKey in PASTEL_SCHEMES) {
-    return PASTEL_SCHEMES[colorKey as AccentColor];
+function paletteForSlot(slot: CourseSlot): PastelPalette {
+  const v = (k: string) => `var(--course-${slot}-${k})`;
+  const c = SLOT_CLASSES[slot];
+  return {
+    slot,
+    cardBgHex: v("bg"),
+    folderBackBg: v("tab"),
+    folderPocketBg: v("bg"),
+    borderHex: v("edge"),
+    textHex: v("text"),
+    codeTextColor: v("text"),
+    titleHex: v("title"),
+    copyHex: v("copy"),
+    footBg: v("foot"),
+    dotHex: v("dot"),
+    docLinePrimary: v("dot"),
+    dotClass: c.dot,
+    dotTextClass: c.textDot,
+    badgeBg: `${c.bg} transition-colors duration-300`,
+    badgeText: `${c.text} transition-colors duration-300`,
+    pillBg: `${c.bg} transition-colors duration-300`,
+    pillText: `${c.text} transition-colors duration-300`,
+  };
+}
+
+export function getPastelScheme(colorKey?: string, customLayers?: CourseFolderLayers): PastelPalette {
+  if (customLayers) {
+    return {
+      slot: 1,
+      cardBgHex: customLayers.layer1,
+      folderBackBg: customLayers.layer2,
+      folderPocketBg: customLayers.layer1,
+      borderHex: customLayers.layer2,
+      textHex: customLayers.layer3,
+      codeTextColor: customLayers.layer3,
+      titleHex: customLayers.layer3,
+      copyHex: customLayers.layer3,
+      footBg: customLayers.layer1,
+      dotHex: customLayers.layer1,
+      docLinePrimary: customLayers.layer1,
+      dotClass: "",
+      dotTextClass: "",
+      badgeBg: "",
+      badgeText: "",
+      pillBg: "",
+      pillText: "",
+    };
   }
-  return PASTEL_SCHEMES["campus-blue"];
+  const slot = SLOT_BY_COURSE_KEY[colorKey as AccentColor] ?? 1;
+  return paletteForSlot(slot);
+}
+
+export const COURSE_KEYS = Object.keys(SLOT_BY_COURSE_KEY) as AccentColor[];
+
+/** The active theme's name for the slot a course key selects, e.g. "Baby blue". */
+export function courseSlotName(theme: WorkspaceTheme, colorKey: AccentColor): string {
+  const slot = SLOT_BY_COURSE_KEY[colorKey];
+  const t = APPEARANCE_THEMES.find((x) => x.id === theme) ?? APPEARANCE_THEMES[0];
+  return t.courses[slot - 1]?.name ?? `Colour ${slot}`;
 }

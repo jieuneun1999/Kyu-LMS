@@ -2,7 +2,7 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { supabaseConfig } from "./config";
-import type { Database } from "@/types/database";
+import type { Database } from "@/types/database-client";
 
 export function createClient() {
   const { url, key } = supabaseConfig();

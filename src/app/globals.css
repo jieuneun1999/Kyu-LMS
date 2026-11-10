@@ -1,63 +1,172 @@
 @import "tailwindcss";
+@import "./kyu-themes.css";
 
-@theme {
+/* `dark:` follows the app's colour mode (html.dark / data-theme="dark"), not the OS. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* Theme tokens live in kyu-themes.css (generated, ADR-004). This layer only exposes them as utilities.
+   `inline` makes utilities read the token where they are used, so scoped [data-workspace-theme] previews work. */
+@theme inline {
+  --color-ground: var(--ground);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
-  --color-surface-subtle: var(--surface-subtle);
-  --color-hairline: var(--hairline);
-  --color-hairline-subtle: var(--hairline-subtle);
+  --color-surface-subtle: var(--button-secondary-bg);
+  --color-hairline: var(--border);
+  --color-hairline-subtle: var(--border);
 
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-text: var(--primary-text);
+  --color-primary-hover: var(--primary-hover);
+  --color-link: var(--link);
+  --color-spot: var(--spot);
+  --color-hero: var(--today-hero);
+  --color-today-hero: var(--today-hero);
+  --color-hero-text: var(--hero-text);
+  --color-hero-text-soft: var(--hero-text-soft);
+  --color-hero-sub: var(--hero-sub);
+  --color-hero-numeral: var(--hero-numeral);
+  --color-hero-dot: var(--hero-dot);
+  --color-hero-chip: var(--hero-chip);
+  --color-today-band: var(--today-band);
+  --color-sidebar: var(--sidebar);
 
-  /* Dynamic active accent */
-  --color-accent-primary: var(--accent-primary);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-subtle: var(--accent-subtle);
-  --color-accent-subtle-border: var(--accent-subtle-border);
-  --color-accent-text: var(--accent-text);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-textPrimary: var(--text-primary);
+  --color-textSecondary: var(--text-secondary);
+  --color-textTertiary: var(--text-tertiary);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-faint: var(--text-tertiary);
 
-  /* 5 Specific Accent Palettes */
-  --color-campus-blue: #1D4ED8;
-  --color-campus-blue-subtle: #EFF6FF;
-  --color-campus-blue-border: #BFDBFE;
+  --color-track-off: var(--track-off);
+  --color-divider-dash: var(--divider-dash);
+  --color-input-bg: var(--input-bg);
+  --color-hover: var(--hover);
+  --color-pressed: var(--pressed);
+  --color-focus-ring: var(--focus-ring);
+  --color-disabled-bg: var(--disabled-bg);
+  --color-disabled-text: var(--disabled-text);
+  --color-overlay: var(--overlay);
+  --color-button-secondary: var(--button-secondary-bg);
+  --color-segment: var(--segment-bg);
+  --color-segment-on: var(--segment-on);
+  --color-widget: var(--widget-bg);
+  --color-widget-dot: var(--widget-dot);
+  --color-widget-ring: var(--widget-ring);
+  --color-widget-line: var(--widget-line);
+  --color-badge-head: var(--calendar-badge-head);
+  --color-badge-head-text: var(--calendar-badge-head-text);
+  --color-badge-body: var(--calendar-badge-body);
+  --color-paper: var(--paper);
+  --color-paper-line: var(--paper-line);
+  --color-paper-back: var(--paper-back);
 
-  --color-teal: #0D9488;
-  --color-teal-subtle: #F0FDFA;
-  --color-teal-border: #99F6E4;
+  /* Mine (personal checklist) */
+  --color-done: var(--done);
+  --color-done-bg: var(--done-bg);
+  --color-done-border: var(--done-border);
+  --color-done-text: var(--done-text);
 
-  --color-violet: #7C3AED;
-  --color-violet-subtle: #F5F3FF;
-  --color-violet-border: #DDD6FE;
+  /* Semantic status (Official / Source), independent of course colours */
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
 
-  --color-clay: #C2410C;
-  --color-clay-subtle: #FFF7ED;
-  --color-clay-border: #FED7AA;
+  /* Theme primary (legacy accent names resolve to it, ADR-004 §6) */
+  --color-accent-primary: var(--primary);
+  --color-accent-hover: var(--primary-hover);
+  --color-accent-subtle: var(--today-band);
+  --color-accent-subtle-border: var(--border);
+  --color-accent-text: var(--link);
 
-  --color-graphite: #334155;
-  --color-graphite-subtle: #F1F5F9;
-  --color-graphite-border: #CBD5E1;
-
-  /* Semantic status colors (fixed per spec) */
-  --color-success: #15803D;
-  --color-success-bg: #DCFCE7;
-  --color-warning: #B45309;
-  --color-warning-bg: #FEF3C7;
-  --color-danger: #B91C1C;
-  --color-danger-bg: #FEE2E2;
-
-  /* Sidebar Frame tokens */
+  /* Sidebar (Workspace Frame) */
   --color-sidebar-bg: var(--sidebar-bg);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-text: var(--sidebar-text);
   --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-faint: var(--sidebar-faint);
   --color-sidebar-active-bg: var(--sidebar-active-bg);
   --color-sidebar-active-text: var(--sidebar-active-text);
   --color-sidebar-card-bg: var(--sidebar-card-bg);
   --color-sidebar-card-border: var(--sidebar-card-border);
   --color-sidebar-btn: var(--sidebar-btn);
+  --color-sidebar-btn-text: var(--sidebar-btn-text);
+  --color-sidebar-warn: var(--sidebar-warn);
+  --color-rail-border: var(--rail-border);
 
+  /* Course slots: theme-owned, assigned by course index (ADR-004 §4) */
+  --color-course-1-bg: var(--course-1-bg);
+  --color-course-1-tab: var(--course-1-tab);
+  --color-course-1-edge: var(--course-1-edge);
+  --color-course-1-text: var(--course-1-text);
+  --color-course-1-dot: var(--course-1-dot);
+  --color-course-1-title: var(--course-1-title);
+  --color-course-1-copy: var(--course-1-copy);
+  --color-course-1-foot: var(--course-1-foot);
+  --color-course-2-bg: var(--course-2-bg);
+  --color-course-2-tab: var(--course-2-tab);
+  --color-course-2-edge: var(--course-2-edge);
+  --color-course-2-text: var(--course-2-text);
+  --color-course-2-dot: var(--course-2-dot);
+  --color-course-2-title: var(--course-2-title);
+  --color-course-2-copy: var(--course-2-copy);
+  --color-course-2-foot: var(--course-2-foot);
+  --color-course-3-bg: var(--course-3-bg);
+  --color-course-3-tab: var(--course-3-tab);
+  --color-course-3-edge: var(--course-3-edge);
+  --color-course-3-text: var(--course-3-text);
+  --color-course-3-dot: var(--course-3-dot);
+  --color-course-3-title: var(--course-3-title);
+  --color-course-3-copy: var(--course-3-copy);
+  --color-course-3-foot: var(--course-3-foot);
+  --color-course-4-bg: var(--course-4-bg);
+  --color-course-4-tab: var(--course-4-tab);
+  --color-course-4-edge: var(--course-4-edge);
+  --color-course-4-text: var(--course-4-text);
+  --color-course-4-dot: var(--course-4-dot);
+  --color-course-4-title: var(--course-4-title);
+  --color-course-4-copy: var(--course-4-copy);
+  --color-course-4-foot: var(--course-4-foot);
+  --color-course-5-bg: var(--course-5-bg);
+  --color-course-5-tab: var(--course-5-tab);
+  --color-course-5-edge: var(--course-5-edge);
+  --color-course-5-text: var(--course-5-text);
+  --color-course-5-dot: var(--course-5-dot);
+  --color-course-5-title: var(--course-5-title);
+  --color-course-5-copy: var(--course-5-copy);
+  --color-course-5-foot: var(--course-5-foot);
+  --color-course-6-bg: var(--course-6-bg);
+  --color-course-6-tab: var(--course-6-tab);
+  --color-course-6-edge: var(--course-6-edge);
+  --color-course-6-text: var(--course-6-text);
+  --color-course-6-dot: var(--course-6-dot);
+  --color-course-6-title: var(--course-6-title);
+  --color-course-6-copy: var(--course-6-copy);
+  --color-course-6-foot: var(--course-6-foot);
+  --color-course-7-bg: var(--course-7-bg);
+  --color-course-7-tab: var(--course-7-tab);
+  --color-course-7-edge: var(--course-7-edge);
+  --color-course-7-text: var(--course-7-text);
+  --color-course-7-dot: var(--course-7-dot);
+  --color-course-7-title: var(--course-7-title);
+  --color-course-7-copy: var(--course-7-copy);
+  --color-course-7-foot: var(--course-7-foot);
+
+}
+
+@theme {
   --sidebar-width: 256px;
   --header-height: 56px;
   --bottom-nav-height: 60px;
@@ -65,159 +174,80 @@
   --radius: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-
-  /* Central Theme Palette tokens */
-  --color-sidebar-dark: #16141e;
-  --color-dashboard-bg: #F9FAFB;
-  --color-calendar-container: #F3F4F6;
-
-  /* Course Pastels */
-  --color-net101-bg: #EFF6FF;
-  --color-net101-text: #1E3A8A;
-  --color-infomgmt-bg: #ECFDF5;
-  --color-infomgmt-text: #064E3B;
-  --color-dsa-bg: #FAF5FF;
-  --color-dsa-text: #581C87;
 }
 
 /* =========================================================
-   LIGHT THEME (Default)
+   ALIASES (theme-independent names used by components)
 ========================================================= */
 :root {
-  --canvas: #F9FAFB;
-  --surface: #FFFFFF;
-  --surface-subtle: #F9FAFB;
-  --hairline: #E5E7EB;
-  --hairline-subtle: #F3F4F6;
-  --ink: #111827;
-  --muted: #6B7280;
-  --faint: #9CA3AF;
+  --hero: var(--today-hero);
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --faint: var(--text-tertiary);
+  --textPrimary: var(--text-primary);
+  --textSecondary: var(--text-secondary);
+  --textTertiary: var(--text-tertiary);
+  --hairline: var(--border);
+  --accent-primary: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-subtle: var(--today-band);
+  --accent-subtle-border: var(--border);
+  --accent-text: var(--link);
 
-  /* Default accent: Signature Campus Blue (#265dad) */
-  --accent-primary: #265dad;
-  --accent-hover: #1e4a8a;
-  --accent-subtle: #EFF6FF;
-  --accent-subtle-border: #BFDBFE;
-  --accent-text: #1E3A8A;
-
-  /* Default frame: Night (signature look #16141e) */
-  --sidebar-bg: #16141e;
-  --sidebar-border: #1F2937;
-  --sidebar-text: #F9FAFB;
-  --sidebar-muted: #9CA3AF;
-  --sidebar-active-bg: #265dad;
-  --sidebar-active-text: #FFFFFF;
-  --sidebar-card-bg: #1F2937;
-  --sidebar-card-border: #374151;
-  --sidebar-btn: #265dad;
-
-  /* Density defaults */
   --density-row-py: 0.75rem;
   --density-card-p: 1.25rem;
 }
 
 /* =========================================================
-   DARK THEME
+   WORKSPACE FRAME VARIANTS (colours come from the active theme)
 ========================================================= */
-[data-theme="dark"],
-.dark {
-  --canvas: #0B0F17;
-  --surface: #111827;
-  --surface-subtle: #162032;
-  --hairline: #1F293D;
-  --hairline-subtle: #172033;
-  --ink: #F8FAFC;
-  --muted: #94A3B8;
-  --faint: #64748B;
-
-  --accent-subtle: #172554;
-  --accent-subtle-border: #1E3A8A;
-  --accent-text: #93C5FD;
-}
-
-/* =========================================================
-   ACCENT COLOR VARIANTS
-========================================================= */
-[data-accent="campus-blue"] {
-  --accent-primary: #1D4ED8;
-  --accent-hover: #1E40AF;
-  --accent-subtle: #EFF6FF;
-  --accent-subtle-border: #BFDBFE;
-  --accent-text: #1D4ED8;
-}
-
-[data-accent="teal"] {
-  --accent-primary: #0D9488;
-  --accent-hover: #0F766E;
-  --accent-subtle: #F0FDFA;
-  --accent-subtle-border: #99F6E4;
-  --accent-text: #0D9488;
-}
-
-[data-accent="violet"] {
-  --accent-primary: #7C3AED;
-  --accent-hover: #6D28D9;
-  --accent-subtle: #F5F3FF;
-  --accent-subtle-border: #DDD6FE;
-  --accent-text: #7C3AED;
-}
-
-[data-accent="clay"] {
-  --accent-primary: #C2410C;
-  --accent-hover: #9A3412;
-  --accent-subtle: #FFF7ED;
-  --accent-subtle-border: #FED7AA;
-  --accent-text: #C2410C;
-}
-
-[data-accent="graphite"] {
-  --accent-primary: #334155;
-  --accent-hover: #1E293B;
-  --accent-subtle: #F1F5F9;
-  --accent-subtle-border: #CBD5E1;
-  --accent-text: #334155;
-}
-
-/* =========================================================
-   WORKSPACE FRAME VARIANTS
-========================================================= */
-/* Night Frame */
+/* Night frame = the canvas sidebar */
+:root,
 [data-frame="night"] {
-  --sidebar-bg: #16141e;
-  --sidebar-border: #1F2937;
-  --sidebar-text: #F9FAFB;
-  --sidebar-muted: #9CA3AF;
-  --sidebar-active-bg: #265dad;
-  --sidebar-active-text: #FFFFFF;
-  --sidebar-card-bg: #1F2937;
-  --sidebar-card-border: #374151;
-  --sidebar-btn: #265dad;
+  --sidebar-bg: var(--sidebar);
+  --sidebar-border: var(--nav-border);
+  --sidebar-text: var(--nav-text);
+  --sidebar-muted: var(--nav-muted);
+  --sidebar-faint: var(--nav-faint);
+  --sidebar-active-bg: var(--nav-active-bg);
+  --sidebar-active-text: var(--nav-active-text);
+  --sidebar-card-bg: var(--nav-card-bg);
+  --sidebar-card-border: var(--nav-border);
+  --sidebar-btn: var(--nav-btn);
+  --sidebar-btn-text: var(--nav-btn-text);
+  --sidebar-warn: var(--nav-warn);
 }
 
-/* Quiet Frame */
+/* Quiet frame: sidebar on the theme's surface */
 [data-frame="quiet"] {
-  --sidebar-bg: #FFFFFF;
-  --sidebar-border: #E2E8F0;
-  --sidebar-text: #0F172A;
-  --sidebar-muted: #64748B;
-  --sidebar-active-bg: var(--accent-subtle);
-  --sidebar-active-text: var(--accent-text);
-  --sidebar-card-bg: #F8FAFC;
-  --sidebar-card-border: #E2E8F0;
-  --sidebar-btn: var(--accent-primary);
+  --sidebar-bg: var(--surface);
+  --sidebar-border: var(--border);
+  --sidebar-text: var(--text-primary);
+  --sidebar-muted: var(--text-secondary);
+  --sidebar-faint: var(--text-tertiary);
+  --sidebar-active-bg: var(--today-band);
+  --sidebar-active-text: var(--link);
+  --sidebar-card-bg: var(--canvas);
+  --sidebar-card-border: var(--border);
+  --sidebar-btn: var(--primary);
+  --sidebar-btn-text: var(--primary-text);
+  --sidebar-warn: var(--warning);
 }
 
-/* Campus Frame (Tints with current accent color) */
+/* Campus frame: sidebar tinted with the theme primary */
 [data-frame="campus"] {
-  --sidebar-bg: color-mix(in srgb, var(--accent-primary) 12%, #0F172A);
-  --sidebar-border: color-mix(in srgb, var(--accent-primary) 24%, #1E293B);
-  --sidebar-text: #F8FAFC;
-  --sidebar-muted: color-mix(in srgb, var(--accent-primary) 20%, #94A3B8);
-  --sidebar-active-bg: var(--accent-primary);
-  --sidebar-active-text: #FFFFFF;
-  --sidebar-card-bg: color-mix(in srgb, var(--accent-primary) 18%, #172235);
-  --sidebar-card-border: color-mix(in srgb, var(--accent-primary) 32%, #22324D);
-  --sidebar-btn: var(--accent-primary);
+  --sidebar-bg: color-mix(in srgb, var(--primary) 14%, var(--sidebar));
+  --sidebar-border: var(--nav-border);
+  --sidebar-text: var(--nav-text);
+  --sidebar-muted: var(--nav-muted);
+  --sidebar-faint: var(--nav-faint);
+  --sidebar-active-bg: var(--nav-active-bg);
+  --sidebar-active-text: var(--nav-active-text);
+  --sidebar-card-bg: color-mix(in srgb, var(--primary) 20%, var(--nav-card-bg));
+  --sidebar-card-border: var(--nav-border);
+  --sidebar-btn: var(--nav-btn);
+  --sidebar-btn-text: var(--nav-btn-text);
+  --sidebar-warn: var(--nav-warn);
 }
 
 /* =========================================================
@@ -233,14 +263,84 @@
   --density-card-p: 1.25rem;
 }
 
-/* Base resets */
+/* Base resets & Hardware-Accelerated Transitions */
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Universal hardware-accelerated color transition for seamless theme toggling */
+  html,
   body {
     background-color: var(--canvas);
     color: var(--ink);
     font-family: var(--font-geist-sans), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+  }
+
+  /* Foundational layout and structural elements crossfade without overriding transform */
+  header,
+  nav,
+  main,
+  aside,
+  section,
+  article,
+  div,
+  p,
+  span,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  ul,
+  li,
+  table,
+  tr,
+  td,
+  th,
+  button,
+  input,
+  textarea,
+  select {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+  }
+
+  /* SVG elements & graphics fluidity: fills and strokes fade smoothly over 300ms */
+  svg,
+  svg *,
+  path,
+  circle,
+  rect,
+  line,
+  polyline,
+  polygon,
+  text {
+    transition-property: fill, stroke, color, background-color, border-color;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+  }
+
+  /* Respect prefers-reduced-motion for accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after,
+    html,
+    body,
+    svg,
+    svg * {
+      transition-duration: 0ms !important;
+    }
   }
 }
 
@@ -260,14 +360,10 @@
 }
 
 .paper-sheet {
-  background: #ffffff;
+  background: var(--surface);
   border-radius: 0.875rem; /* 14px */
   box-shadow: 0 6px 18px -3px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  border: 1px solid rgba(226, 232, 240, 0.8);
-}
-:is(.dark) .paper-sheet {
-  background: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
 }
 
 /* =========================================================
@@ -302,3 +398,70 @@
 .animate-timeline-enter {
   animation: timelineFadeSlide 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* =========================================================
+   ENTRANCE ANIMATIONS (animate-in / fade-in / slide-in-from-* / zoom-in-*)
+   Used by dialogs, sheets, banners and submission steps. Defined here because
+   the tw-animate-css plugin these class names come from is not installed.
+========================================================= */
+@keyframes kyu-enter {
+  from {
+    opacity: var(--kyu-enter-opacity, 1);
+    transform: translate3d(0, var(--kyu-enter-y, 0), 0) scale(var(--kyu-enter-scale, 1));
+  }
+}
+
+.animate-in {
+  animation: kyu-enter var(--tw-duration, 200ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.fade-in { --kyu-enter-opacity: 0; }
+.zoom-in-95 { --kyu-enter-scale: 0.95; }
+.slide-in-from-top-2 { --kyu-enter-y: -0.5rem; }
+.slide-in-from-bottom-2 { --kyu-enter-y: 0.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in { animation: none; }
+}
+
+/* =========================================================
+   CUSTOM SCROLLBAR STYLES (Slim, rounded, theme-harmonized)
+========================================================= */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+}
+
+:root[data-theme="dark"] .custom-scrollbar,
+.dark .custom-scrollbar {
+  scrollbar-color: rgba(71, 85, 105, 0.5) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.5);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.8);
+}
+
+:root[data-theme="dark"] .custom-scrollbar::-webkit-scrollbar-thumb,
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(71, 85, 105, 0.5);
+}
+
+:root[data-theme="dark"] .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.8);
+}
+

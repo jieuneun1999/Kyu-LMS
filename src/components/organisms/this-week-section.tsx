@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { SoftArrowRightIcon } from "@/components/atoms";
+import { useStudentNow } from "@/components/auth/student-provider";
+import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/schedule";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { AcademicItem } from "@/features/academic-items/types";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
-import type { AcademicItem } from "@/features/academic-items/types";
 import { getPastelScheme } from "@/lib/course-pastels";
 
 interface ThisWeekSectionProps {
@@ -20,282 +20,243 @@ interface CalendarDay {
   dayNumber: number;
   dateKey: string;
   isToday: boolean;
+  hasDeadline: boolean;
+  itemId?: string;
+  itemTitle?: string;
+  courseCode?: string;
+  dueTime?: string;
   items: AcademicItem[];
 }
 
-export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
-  const router = useRouter();
-  const setViewMode = useAcademicStore((s) => s.setViewMode);
-  const courseColors = useThemeStore((s) => s.courseColors);
-
-  // The 7 days in the reference dataset: Saturday Oct 24 to Friday Oct 30, 2026
-  const weekDays: CalendarDay[] = [
-    {
-      dayName: "Sat",
-      dayNumber: 24,
-      dateKey: "2026-10-24",
-      isToday: true,
-      items: items.filter((i) => i.dueAt && i.dueAt.toISOString().startsWith("2026-10-24")),
-    },
-    {
-      dayName: "Sun",
-      dayNumber: 25,
-      dateKey: "2026-10-25",
-      isToday: false,
-      items: items.filter((i) => i.dueAt && i.dueAt.toISOString().startsWith("2026-10-25")),
-    },
-    {
-      dayName: "Mon",
-      dayNumber: 26,
-      dateKey: "2026-10-26",
-      isToday: false,
-      items: items.filter((i) => i.dueAt && i.dueAt.toISOString().startsWith("2026-10-26")),
-    },
-    {
-      dayName: "Tue",
-      dayNumber: 27,
-      dateKey: "2026-10-27",
-      isToday: false,
-      items: items.filter((i) => i.dueAt && i.dueAt.toISOString().startsWith("2026-10-27")),
-    },
-    {
-      dayName: "Wed",
-      dayNumber: 28,
-      dateKey: "2026-10-28",
-      isToday: false,
-      items: items.filter((i) => i.dueAt && i.dueAt.toISOString().startsWith("2026-10-28")),
-    },
-    {
-      dayName: "Thu",
-      dayNumber: 29,
-      dateKey: "2026-10-29",
-      isToday: false,
-      items: items.filter((i) => i.dueAt && i.dueAt.toISOString().startsWith("2026-10-29")),
-    },
-    {
-      dayName: "Fri",
-      dayNumber: 30,
-      dateKey: "2026-10-30",
-      isToday: false,
-      items: items.filter((i) => i.dueAt && i.dueAt.toISOString().startsWith("2026-10-30")),
-    },
-  ];
-
-  // Weekly progress calculation
-  const thisWeekItems = weekDays.flatMap((d) => d.items);
-  const totalCount = thisWeekItems.length || 3;
-  const doneCount = thisWeekItems.filter((i) => i.personalProgress === "done").length;
-  const progressRatio = totalCount > 0 ? doneCount / totalCount : 0;
-  const progressPercent = Math.round(progressRatio * 100);
-
-  // SVG Circular progress dimensions & smooth stroke animation
-  const radius = 42;
-  const circumference = 2 * Math.PI * radius; // ~263.89
-  const targetOffset = circumference - progressRatio * circumference;
-
-  const [strokeOffset, setStrokeOffset] = useState(circumference);
-
-  useEffect(() => {
-    // Animate stroke draw-in on load
-    const timer = setTimeout(() => {
-      setStrokeOffset(targetOffset);
-    }, 120);
-    return () => clearTimeout(timer);
-  }, [targetOffset]);
-
-  const handleOpenCalendar = () => {
-    setViewMode("calendar");
-    router.push("/work");
-  };
+/**
+ * Circular Progress Donut with top accent indicator dot
+ * Exact match to Reference Image 1 & Image 3 Box 4.
+ */
+function CircularProgressDonut({ done, total }: { done: number; total: number }) {
+  const size = 96;
+  const strokeWidth = 9;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const percent = total > 0 ? done / total : 0;
+  const strokeDashoffset = circumference - percent * circumference;
 
   return (
-    <section className={className}>
-      {/* Section Header */}
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between mb-3">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight text-ink">
+    <div className="relative flex items-center justify-center shrink-0 w-24 h-24">
+      <svg className="w-full h-full -rotate-90" viewBox={`0 0 ${size} ${size}`}>
+        {/* Background Track */}
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          className="stroke-track-off transition-colors duration-300"
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+
+        {/* Animated Progress Stroke */}
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          className={cn(
+            "transition-all duration-300 ease-out",
+            done > 0 ? "stroke-done" : "stroke-primary"
+          )}
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </svg>
+
+      {/* Top Accent Dot at 12 o'clock (as shown in Reference Image 1) */}
+      <span
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-done ring-2 ring-surface shadow-xs z-10 transition-colors duration-300"
+        aria-hidden="true"
+      />
+
+      {/* Centered Ratio Text */}
+      <span className="absolute font-black text-textPrimary text-2xl font-mono tracking-tight transition-colors duration-300">
+        {done}/{total}
+      </span>
+    </div>
+  );
+}
+
+export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
+  const now=useStudentNow();
+  const week=manilaWeek(now);
+  const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
+  const totalTasks=weekTasks.length;
+  const doneTasks=weekTasks.filter(item=>item.personalProgress==="done").length;
+  const dueTasks=totalTasks-doneTasks;
+  const courseColors=useThemeStore(s=>s.courseColors);
+  const calendarDays:CalendarDay[]=week.map(dateKey=> {
+    const date=new Date(dateKey+"T12:00:00+08:00");
+    const dayItems=weekTasks.filter(item=>item.dueAt && manilaDay(item.dueAt)===dateKey);
+    return {dayName:academicDate(date,{weekday:"short"}).toUpperCase(),dayNumber:Number(dateKey.slice(-2)),dateKey,isToday:dateKey===manilaDay(now),hasDeadline:dayItems.length>0,courseCode:dayItems[0]?.courseId,items:dayItems};
+  });
+
+  return (
+    <section className={cn("space-y-4", className)}>
+      {/* Section Header: Title + OCT 24 – 30 · 3 DEADLINES + Open Calendar Link */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h2 className="text-xl font-bold tracking-tight text-textPrimary transition-colors duration-300">
             This Week
           </h2>
-          <p className="text-xs text-muted font-medium">Oct 24 – 30 · {totalCount} deadlines</p>
+          <span className="text-xs font-mono font-semibold text-textTertiary uppercase tracking-wider transition-colors duration-300">
+            {academicDate(new Date(week[0]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} – {academicDate(new Date(week[6]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} · {weekTasks.length} DEADLINES
+          </span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenCalendar}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#265dad] hover:underline shrink-0 cursor-pointer"
+        <Link
+          href="/work"
+          onClick={()=>useAcademicStore.getState().setViewMode("calendar")}
+          className="text-xs font-semibold text-link hover:underline inline-flex items-center gap-1 shrink-0 group transition-colors duration-300"
         >
           <span>Open calendar</span>
-          <SoftArrowRightIcon className="h-3.5 w-3.5" />
-        </button>
+          <ArrowUpRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+        </Link>
       </div>
 
-      {/* Master Container Card: Unified Split Layout */}
-      <div className="w-full rounded-2xl bg-white p-5 sm:p-6 border border-gray-100 shadow-sm">
-        <div className="flex flex-col xl:flex-row items-stretch gap-6 w-full min-h-[190px] sm:min-h-[210px]">
-          {/* Left: 7-Day Calendar Grid (Taking ~70-75% width on desktop & filling full height) */}
-          <div className="flex-1 min-w-0 w-full xl:w-3/4 flex flex-col justify-stretch self-stretch min-h-[190px] sm:min-h-[210px]">
-            <div className="overflow-x-auto pb-1 -mb-1 flex-1 flex flex-col justify-stretch min-h-[190px] sm:min-h-[210px]">
-              <div className="grid grid-cols-7 grid-rows-1 gap-3 min-w-[580px] sm:min-w-[620px] xl:min-w-0 w-full flex-1 min-h-[190px] sm:min-h-[210px] items-stretch transition-all duration-300 ease-in-out">
-                {weekDays.map((day) => {
-                  return (
-                    <div
-                      key={day.dateKey}
-                      onClick={handleOpenCalendar}
-                      className={cn(
-                        "group relative flex flex-col justify-between h-full min-h-[190px] sm:min-h-[210px] w-full min-w-0 cursor-pointer rounded-xl sm:rounded-2xl p-3.5 sm:p-4 transition-all duration-200",
-                        day.isToday
-                          ? "bg-[#265dad] text-white shadow-md shadow-[#265dad]/20"
-                          : "bg-gray-50/50 border border-gray-100 hover:bg-gray-100/70 hover:border-gray-200/80 text-gray-900 shadow-2xs hover:shadow-xs"
-                      )}
-                    >
-                      {/* Day Header: Refined Day Name & High-Contrast Tabular Number */}
-                      <div className="flex items-baseline justify-between shrink-0">
-                        <span
-                          className={cn(
-                            "text-[11px] font-normal leading-none",
-                            day.isToday ? "text-white/80" : "text-gray-500"
-                          )}
-                        >
-                          {day.dayName}
-                        </span>
-                        <span
-                          className={cn(
-                            "text-sm sm:text-base font-black tabular-nums tracking-tight leading-none",
-                            day.isToday ? "text-white" : "text-gray-900"
-                          )}
-                        >
-                          {day.dayNumber}
-                        </span>
-                      </div>
-
-                      {/* Bottom Area: Dynamic Multi-Task Stack Anchored to Bottom */}
-                      <div className="mt-auto flex flex-col justify-end w-full space-y-2 pt-2">
-                        {day.items.length > 0 ? (
-                          day.items.map((item) => {
-                            const isIM =
-                              item.courseCode === "IM201" ||
-                              item.courseName.toLowerCase().includes("information");
-                            const code = isIM ? "Info Mgmt" : item.courseCode === "DSA301" ? "DSA" : item.courseCode;
-                            const colorKey = courseColors[item.courseId] || "campus-blue";
-                            const pastel = getPastelScheme(colorKey);
-
-                            return (
-                              <Link
-                                key={item.id}
-                                href={`/work/${item.id}`}
-                                onClick={(e) => e.stopPropagation()}
-                                style={{
-                                  backgroundColor: pastel.cardBgHex,
-                                  borderColor: `${pastel.borderHex}CC`,
-                                }}
-                                className="block w-full rounded-lg border p-2 text-left transition-transform hover:scale-[1.02] shadow-2xs"
-                                title={item.title}
-                              >
-                                <div
-                                  style={{ color: pastel.textHex }}
-                                  className="text-[9px] font-bold uppercase tracking-wider leading-tight"
-                                >
-                                  {code}
-                                </div>
-                                <div className="mt-1 text-[10px] font-normal leading-snug text-gray-700 line-clamp-2">
-                                  {item.title}
-                                </div>
-                              </Link>
-                            );
-                          })
-                        ) : day.isToday ? (
-                          <div className="py-1 text-center text-[10px] font-medium text-white/85">
-                            Today · 0 due
-                          </div>
-                        ) : (
-                          <div className="py-1 text-center text-[10px] font-normal text-gray-400">
-                            No deadlines
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Strict Vertical Divider Line (Desktop) / Horizontal Divider Line (Mobile) */}
-          <div className="hidden xl:block w-px bg-gray-100 self-stretch my-0.5 shrink-0 min-h-[190px] sm:min-h-[210px]" />
-          <div className="block xl:hidden h-px w-full bg-gray-100 shrink-0" />
-
-          {/* Right: Bespoke Circular Progress Bar Widget (~25-30% width on desktop) */}
-          <div className="w-full xl:w-1/4 shrink-0 flex flex-col items-center justify-center text-center self-stretch h-full min-h-[190px] sm:min-h-[210px] py-1">
-            <div className="flex items-center justify-between w-full max-w-[200px] mb-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Weekly Momentum
-              </span>
-              <span className="text-[10px] font-bold text-[#265dad] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/60">
-                {progressPercent}%
-              </span>
-            </div>
-
-            {/* Bespoke SVG Animated Circular Progress Ring */}
-            <div className="relative flex items-center justify-center my-1.5">
-              <svg
-                viewBox="0 0 110 110"
-                className="h-26 w-26 sm:h-28 sm:w-28 -rotate-90 transform"
-                aria-label={`Weekly progress: ${doneCount} of ${totalCount} completed`}
-                role="progressbar"
-                aria-valuenow={progressPercent}
-                aria-valuemin={0}
-                aria-valuemax={100}
+      {/* Main Grid: 7-Day Calendar (Left) + Weekly Momentum (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left Column: 7-Day Calendar Card with Continuous Vertical Dividers (Exact match to Reference Image 1) */}
+        <div className="lg:col-span-8 2xl:col-span-9 relative rounded-3xl bg-surface border border-border shadow-sm overflow-hidden flex flex-col justify-between transition-colors duration-300">
+          <div className="overflow-x-auto no-scrollbar">
+            {/* 7 Vertical Columns with uninterrupted divide-x borders from top to bottom (scrollable on mobile) */}
+            <div className="relative z-10 grid grid-cols-7 divide-x divide-border flex-1 items-stretch min-w-[540px] sm:min-w-0 transition-colors duration-300">
+            {calendarDays.map((day) => (
+              <div
+                key={day.dateKey}
+                className={cn(
+                  "flex flex-col justify-between min-h-[220px] transition-colors duration-300",
+                  day.isToday ? "bg-today-band" : "bg-surface"
+                )}
               >
-                {/* Soft Track Circle (#EFF6FF) */}
-                <circle
-                  cx="55"
-                  cy="55"
-                  r={radius}
-                  fill="none"
-                  stroke="#EFF6FF"
-                  strokeWidth="8.5"
-                />
-                {/* Smooth Active Stroke (#265dad) Animated on Load */}
-                <circle
-                  cx="55"
-                  cy="55"
-                  r={radius}
-                  fill="none"
-                  stroke="#265dad"
-                  strokeWidth="8.5"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeOffset}
-                  style={{
-                    transition: "stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)",
-                  }}
-                />
-              </svg>
+                {/* 1. Day Header */}
+                <div className="p-3 sm:p-4 flex items-baseline justify-between gap-1 transition-colors duration-300">
+                  <span
+                    className={cn(
+                      "text-xs font-bold font-mono tracking-wider transition-colors duration-300",
+                      day.isToday ? "text-link" : "text-textTertiary"
+                    )}
+                  >
+                    {day.dayName}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-lg sm:text-2xl font-black leading-none transition-colors duration-300",
+                      day.isToday ? "text-link" : "text-textPrimary"
+                    )}
+                  >
+                    {day.dayNumber}
+                  </span>
+                </div>
 
-              {/* Fractional Text Centered Inside Ring */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none">
-                <span className="text-base sm:text-lg font-black tracking-tight text-gray-900 leading-none">
-                  {doneCount} / {totalCount}
-                </span>
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-1">
-                  Done
-                </span>
+                {/* 2. Timeline Dot Area (centered on the horizontal track at top-[60px/68px]) */}
+                <div className="h-7 sm:h-8 flex items-center justify-center relative">
+                  {/* Each column draws its segment of the continuous track behind its dot */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1.5px] bg-border transition-colors duration-300"
+                  />
+                  {day.isToday ? (
+                    <span className="relative w-3.5 h-3.5 rounded-full bg-spot ring-4 ring-today-band shadow-xs transition-colors duration-300" />
+                  ) : day.hasDeadline ? (
+                    <span
+                      className={cn(
+                        "relative w-3.5 h-3.5 rounded-full ring-4 ring-surface shadow-xs transition-colors duration-300",
+                        getPastelScheme(courseColors[day.courseCode ?? ""]).dotClass
+                      )}
+                    />
+                  ) : (
+                    <span className="relative w-2.5 h-2.5 rounded-full bg-border ring-4 ring-surface transition-colors duration-300" />
+                  )}
+                </div>
+
+                {/* 3. Day Content / Sub-Cards (Exact layout matching Reference Image 1) */}
+                <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-start">
+                  {day.isToday && !day.hasDeadline ? (
+                    <div className="pt-2 px-1 text-left">
+                      <span className="text-xs font-semibold text-link transition-colors duration-300">
+                        Today · free
+                      </span>
+                    </div>
+                  ) : day.hasDeadline ? (
+                    <div className="space-y-2">{day.items.map(task=>(
+                    <Link
+                      key={task.id}
+                      href={`/work/${task.id}`}
+                      className="block p-2.5 rounded-xl border shadow-2xs hover:shadow-xs hover:scale-[1.02] text-left group/card transition-all duration-300"
+                      style={{
+                        backgroundColor: getPastelScheme(courseColors[task.courseId]).cardBgHex,
+                        borderColor: getPastelScheme(courseColors[task.courseId]).borderHex,
+                        ["--chip-ink" as string]: getPastelScheme(courseColors[task.courseId]).textHex,
+                        ["--chip-title" as string]: getPastelScheme(courseColors[task.courseId]).titleHex,
+                      }}
+                    >
+                      <p
+                        className={cn(
+                          "text-[10px] font-mono font-bold leading-tight truncate",
+                          "text-[var(--chip-ink)] transition-colors duration-300"
+                        )}
+                      >
+                        {task.courseCode} ·
+                      </p>
+                      <p
+                        className={cn(
+                          "text-[10px] font-mono leading-tight truncate mt-0.5",
+                          "text-[var(--chip-ink)] transition-colors duration-300"
+                        )}
+                      >
+                        {task.dueAt ? academicDate(task.dueAt,{hour:"numeric",minute:"2-digit"}) : ""}
+                      </p>
+                      <p className="text-xs font-bold text-[var(--chip-title)] leading-snug mt-1.5 group-hover/card:text-[var(--chip-ink)] transition-colors duration-300 line-clamp-2">
+                        {task.title}
+                      </p>
+                    </Link>
+
+                    ))}</div>
+                  ) : (
+                    <div className="pt-2 px-1 text-left">
+                      <span className="text-xs font-normal text-textTertiary transition-colors duration-300">
+                        Free
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
-            <div className="mt-1 text-center max-w-[200px]">
-              <p className="text-xs font-semibold text-slate-700">
-                {doneCount === 0
-                  ? `${totalCount} deadlines scheduled`
-                  : doneCount >= totalCount
-                  ? "All deadlines complete! 🎉"
-                  : `${totalCount - doneCount} deadline${totalCount - doneCount === 1 ? "" : "s"} remaining`}
-              </p>
-              <p className="text-[10px] text-faint mt-0.5">
-                Academic week Oct 24 – 30
+        {/* Right Column: Weekly Momentum Card (Exact match to Reference Image 1 & Image 3 Box 4) */}
+        <div className="lg:col-span-4 2xl:col-span-3 rounded-3xl bg-surface border border-border shadow-sm p-6 flex flex-col justify-between transition-colors duration-300">
+          {/* Card Header */}
+          <span className="text-[11px] font-mono font-bold text-textTertiary uppercase tracking-widest block transition-colors duration-300">
+            WEEKLY MOMENTUM
+          </span>
+
+          {/* Middle: Circular Progress Donut + Text */}
+          <div className="my-auto py-5 flex items-center gap-5">
+            {/* Donut Chart SVG */}
+            <CircularProgressDonut done={doneTasks} total={totalTasks} />
+
+            {/* Status Information */}
+            <div className="min-w-0">
+              <h4 className="text-lg sm:text-xl font-black text-textPrimary leading-tight tracking-tight transition-colors duration-300">
+                {dueTasks} left this week
+              </h4>
+              <p className="text-xs sm:text-sm text-textTertiary font-normal mt-1 leading-normal transition-colors duration-300">
+                Personal checklist only
               </p>
             </div>
           </div>
+
         </div>
       </div>
     </section>

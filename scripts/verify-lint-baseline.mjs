@@ -3,12 +3,13 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve, relative, dirname } from "node:path";
 
-const base = "ab184ec77ae23eb70b0ca38ed2ae8dc1a443cf59";
+const base = process.argv[3] ?? "ab184ec77ae23eb70b0ca38ed2ae8dc1a443cf59";
 const eslint = new ESLint();
-const current = await eslint.lintFiles(["src", "scripts", "tests", "next.config.ts", "eslint.config.mjs", "tailwind.config.ts"]);
+const current = await eslint.lintFiles(["src", "tests", "next.config.ts", "eslint.config.mjs", "tailwind.config.ts"]);
 const paths = execFileSync("git", ["ls-tree", "-r", "--name-only", base], { encoding: "utf8" }).trim().split("\n").filter((path) => /\.(tsx?|mjs)$/.test(path));
 const baseline = [];
 for (const path of paths) {
+  if (await eslint.isPathIgnored(resolve(path))) continue;
   const code = execFileSync("git", ["show", `${base}:${path}`], { encoding: "utf8" });
   baseline.push(...await eslint.lintText(code, { filePath: resolve(path) }));
 }

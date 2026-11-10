@@ -8,13 +8,15 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/contracts/*.test.mjs"
+    "test": "node --experimental-strip-types --import ./tests/helpers/register-paths.mjs --test tests/contracts/*.test.mjs",
+    "test:db": "node --test tests/database/*.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "framer-motion": "^14.10.1",
     "lucide-react": "^1.64.0",
     "next": "16.4.3",
     "react": "19.3.0",
@@ -24,6 +26,7 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.15",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

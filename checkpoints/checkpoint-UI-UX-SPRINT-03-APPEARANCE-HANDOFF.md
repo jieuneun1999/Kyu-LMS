@@ -1,0 +1,11 @@
+# Checkpoint — UI-UX-SPRINT-03-APPEARANCE-HANDOFF
+- **Project & Workspace:** `jieuneun1999/initial-centralized-lms` · Branch `UI-UX-Version-1`
+- **Baseline Commit:** `1e0dd2e` (Sprint 02 state update); this checkpoint is committed on top of it.
+- **Active Milestone:** M-08 — Kyu Appearance Theme System (7 themes x Light/Dark, Blueberry Sorbet default)
+- **Status:** `READY` (handoff prepared; no application code changed)
+- **Verified Truth:**
+  - Grounded against code at `1e0dd2e`: 4 of 7 themes defined; course colours hard-coded in `src/lib/course-pastels.ts` (theme vars unused); `data-accent` and `data-frame="night"` override theme colours; hero text hard-coded white; ~52 hard-coded blue/emerald/purple utilities in 18 files; Blueberry tokens differ from spec in 9 values (gap list G1–G9 in the handoff).
+  - Canonical tokens generated from the design canvas engine: `docs/design/appearance/kyu-appearance-tokens.json` + `kyu-appearance-themes.reference.css`.
+  - Computed contrast check of token pairs: 682 pairs, 0 failures (`evidence/appearance-tokens-contrast-2026-11-09.json`). Runtime UI verification: `UNTESTED` (no app run in this session).
+- **Protected Gates Closed:** No deploys, no secrets. Commit + push of these docs to `UI-UX-Version-1` performed on Owner's explicit request.
+- **Exact Next Action:** Claude Code reads `state.md` → `docs/design/appearance/KYU_APPEARANCE_THEMES_HANDOFF_v1.0.md` → ADR-004, then executes Phase 1 (tokens into `globals.css`) and verifies with `pnpm tsc --noEmit`, ESLint and route checks before Phase 2.

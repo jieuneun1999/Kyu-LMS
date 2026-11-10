@@ -1,117 +1,80 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { SoftCloseIcon } from "@/components/atoms";
 import { SoftDropdown, DropdownOption } from "@/components/molecules";
 import { getPastelScheme } from "@/lib/course-pastels";
-import type { PersonalProgress } from "@/features/academic-items/types";
+import { manilaDate, parseTaskDraft } from "@/features/personal-tasks/contract";
+import type { TaskPriority } from "@/features/personal-tasks/contract";
+import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
 import { cn } from "@/lib/utils";
 
 export function PersonalTaskSheet() {
-  const { taskSheetOpen, setTaskSheetOpen } = useUIStore();
-  const { courses, items } = useAcademicStore();
-  const courseColors = useThemeStore((s) => s.courseColors);
-
-  const [title, setTitle] = useState("");
-  const [courseId, setCourseId] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [progress, setProgress] = useState<PersonalProgress>("todo");
-  const [notes, setNotes] = useState("");
-
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const courseOptions: DropdownOption[] = [
-    {
-      value: "",
-      label: "None (personal task)",
-      badge: (
-        <span className="h-2 w-2 rounded-full border border-slate-300 bg-slate-200 shrink-0" />
-      ),
-    },
-    ...courses.map((c) => {
-      const colorKey = courseColors[c.id] || "campus-blue";
-      const pastel = getPastelScheme(colorKey);
-      return {
-        value: c.id,
-        label: `${c.code} — ${c.name}`,
-        badge: (
-          <span
-            style={{
-              backgroundColor: pastel.cardBgHex,
-              borderColor: pastel.borderHex,
-            }}
-            className="h-2 w-2 rounded-full border shrink-0"
-          />
-        ),
-      };
-    }),
-  ];
-
-  // Focus Title input when modal opens & register Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && taskSheetOpen) {
-        handleClose();
+  const {taskSheetOpen, editingTaskId}=useUIStore();
+  const item=useAcademicStore(state=>state.items.find(task=>task.id===editingTaskId));
+  if(!taskSheetOpen) return null;
+  if(editingTaskId && (!item || item.isDemo || item.source!=="personal")) return null;
+  return <PersonalTaskForm key={editingTaskId ?? "new"} item={item} />;
+}
+function PersonalTaskForm({item}:{item?:AcademicItem}) {
+  const setTaskSheetOpen=useUIStore(s=>s.setTaskSheetOpen);
+  const {courses,saveTask,pendingIds,taskError,taskErrorCode,clearTaskError}=useAcademicStore();
+  const courseColors=useThemeStore(s=>s.courseColors);
+  const [title,setTitle]=useState(item?.title ?? "");
+  const [courseId,setCourseId]=useState(item?.courseId === "personal" ? "" : item?.courseId ?? "");
+  const [dueDate,setDueDate]=useState(item?.dueAt ? manilaDate(item.dueAt.toISOString()) : "");
+  const [progress,setProgress]=useState<PersonalProgress>(item?.personalProgress ?? "todo");
+  const [priority,setPriority]=useState<TaskPriority>(item?.priority ?? "normal");
+  const [notes,setNotes]=useState(item?.description ?? "");
+  const [formError,setFormError]=useState<string|null>(null);
+  const inputRef=useRef<HTMLInputElement>(null);
+  const dialogRef=useRef<HTMLDivElement>(null);
+  const submitting=useRef(false);
+  const request=useRef<{body:string;id:string}|null>(null);
+  const originalVersion=useRef(item?.version);
+  const pending=pendingIds.includes(item?.id ?? "new");
+  const courseOptions: DropdownOption[]=[{value:"",label:"None (personal task)"},...courses.filter(c=>!c.isDemo).map(c=>({value:c.id,label:c.code+" — "+c.name,badge:<span style={{backgroundColor:getPastelScheme(courseColors[c.id] || "campus-blue").dotHex}} className="h-2 w-2 rounded-full shrink-0"/>}))];
+  const handleClose=useCallback(()=>{if(!submitting.current) setTaskSheetOpen(false);},[setTaskSheetOpen]);
+  useEffect(()=> {
+    const previous=document.activeElement;
+    inputRef.current?.focus();
+    const keydown=(e:KeyboardEvent)=> {
+      if(e.key==="Escape"){e.preventDefault();handleClose();}
+      if(e.key==="Tab"){
+        const elements=dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]');
+        if(!elements?.length) return;
+        const first=elements[0],last=elements[elements.length-1];
+        if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
       }
     };
-
-    if (taskSheetOpen) {
-      window.addEventListener("keydown", handleKeyDown);
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [taskSheetOpen]);
-
-  if (!taskSheetOpen) return null;
-
-  const handleClose = () => {
-    setTitle("");
-    setCourseId("");
-    setDueDate("");
-    setProgress("todo");
-    setNotes("");
-    setTaskSheetOpen(false);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+    window.addEventListener("keydown",keydown);
+    return ()=>{window.removeEventListener("keydown",keydown);if(previous instanceof HTMLElement) previous.focus();};
+  },[handleClose]);
+  const handleSubmit=async(e:React.FormEvent)=> {
     e.preventDefault();
-    if (!title.trim()) return;
-
-    const selectedCourse = courses.find((c) => c.id === courseId);
-
-    const newTask = {
-      id: `task-${Date.now()}`,
-      type: "personal_task" as const,
-      title: title.trim(),
-      description: notes.trim() || undefined,
-      courseId: selectedCourse?.id || "personal",
-      courseName: selectedCourse?.name || "Personal Planning",
-      courseCode: selectedCourse?.code || "PLAN",
-      source: "personal" as const,
-      dueAt: dueDate ? new Date(dueDate) : undefined,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      personalProgress: progress,
-      isDemo: true,
-    };
-
-    // Prepend to items list in store
-    useAcademicStore.setState({
-      items: [newTask, ...items],
-    });
-
-    handleClose();
+    if(submitting.current) return;
+    const parsed=parseTaskDraft({title,description:notes,dueDate:dueDate || null,courseId:courseId || null,priority,progress});
+    if(!parsed.ok){setFormError(parsed.message);return;}
+    const body=JSON.stringify(parsed.value);
+    if(!request.current || request.current.body!==body) request.current={body,id:crypto.randomUUID()};
+    submitting.current=true;
+    setFormError(null);
+    const result=await saveTask(parsed.value,request.current.id,item?.id,originalVersion.current);
+    submitting.current=false;
+    if(result) handleClose();
   };
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-task-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-xs transition-opacity"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-ink/30 backdrop-blur-xs transition-opacity"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           handleClose();
@@ -119,7 +82,7 @@ export function PersonalTaskSheet() {
       }}
     >
       {/* Centered Overlay Modal Card with Soft Rounded-3XL & 2XL Drop Shadow */}
-      <div className="w-full max-w-lg rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* 1. Modal Header (Exact Baseline Title & Subtext) */}
         <div className="flex items-start justify-between border-b border-hairline px-6 py-4 bg-canvas/30">
           <div>
@@ -127,7 +90,7 @@ export function PersonalTaskSheet() {
               id="new-task-modal-title"
               className="text-base font-bold tracking-tight text-ink"
             >
-              New personal task
+              {item ? "Edit personal task" : "New personal task"}
             </h2>
             <p className="mt-0.5 text-xs text-muted leading-normal">
               Stays in QCU Hub. Never sent to Google Classroom or Teams.
@@ -137,7 +100,7 @@ export function PersonalTaskSheet() {
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-[var(--color-accent-primary)] cursor-pointer"
+            className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-focus-ring cursor-pointer"
             aria-label="Close dialog"
           >
             <SoftCloseIcon className="h-4 w-4" />
@@ -145,24 +108,27 @@ export function PersonalTaskSheet() {
         </div>
 
         {/* 2. Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="p-6 text-xs" aria-busy={pending}>
+          <fieldset disabled={pending} className="space-y-4">
           {/* Title Input Field */}
           <div className="space-y-1.5">
             <label
               htmlFor="task-title"
               className="block font-semibold text-ink text-xs"
             >
-              Title <span className="text-rose-500">*</span>
+              Title <span className="text-danger">*</span>
             </label>
             <input
               ref={inputRef}
               id="task-title"
+              maxLength={300}
+              disabled={pending}
               type="text"
               required
               placeholder="What do you need to do?"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-[var(--color-accent-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-accent-primary)]/15"
+              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15"
             />
           </div>
 
@@ -199,22 +165,28 @@ export function PersonalTaskSheet() {
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink transition-all focus:border-[var(--color-accent-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-accent-primary)]/15 cursor-pointer"
+                  className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 cursor-pointer"
                 />
               </div>
             </div>
           </div>
 
+          <p className="text-[11px] text-muted">Deadlines use 11:59:59 PM Asia/Manila. Sample courses cannot be linked to saved tasks.</p>
+          <div className="space-y-1.5">
+            <label htmlFor="task-priority" className="block font-semibold text-ink text-xs">Priority</label>
+            <select id="task-priority" value={priority} onChange={e=>{const value=e.target.value;if(value==="low" || value==="normal" || value==="high")setPriority(value);}} className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink">
+              <option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option>
+            </select>
+          </div>
           {/* Progress Segmented Control Toggle */}
           <div className="space-y-1.5">
             <label className="block font-semibold text-ink text-xs">
               Progress
             </label>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-hairline bg-canvas/70 p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-hairline bg-canvas/70 p-1">
               {(
                 [
                   { id: "todo", label: "To do" },
-                  { id: "in_progress", label: "In progress" },
                   { id: "done", label: "Done" },
                 ] as const
               ).map((opt) => {
@@ -223,11 +195,12 @@ export function PersonalTaskSheet() {
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setProgress(opt.id)}
                     className={cn(
                       "min-h-[38px] rounded-lg text-xs font-semibold transition-all cursor-pointer",
                       isSelected
-                        ? "bg-[var(--color-accent-primary)] text-white shadow-2xs font-bold"
+                        ? "bg-primary text-primary-text shadow-2xs font-bold"
                         : "text-muted hover:text-ink hover:bg-surface/60"
                     )}
                   >
@@ -248,14 +221,22 @@ export function PersonalTaskSheet() {
             </label>
             <textarea
               id="task-notes"
+              maxLength={10000}
               rows={3}
               placeholder="Add details, links, or reminders..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-[var(--color-accent-primary)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-accent-primary)]/15 resize-none leading-relaxed"
+              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 resize-none leading-relaxed"
             />
           </div>
 
+          {(formError || taskError) && <p role="alert" className="text-danger">{formError || taskError}</p>}
+          {item && taskErrorCode==="CONFLICT" && <div className="space-y-2 text-muted">
+            <p>The saved task changed. Reloading replaces your draft with its latest saved version.</p>
+            <button type="button" className="rounded-xl border border-hairline px-3 py-2 font-semibold text-link" onClick={()=>{
+              setTitle(item.title);setNotes(item.description ?? "");setCourseId(item.courseId==="personal" ? "" : item.courseId);setDueDate(item.dueAt ? manilaDate(item.dueAt.toISOString()) : "");setProgress(item.personalProgress);setPriority(item.priority ?? "normal");originalVersion.current=item.version;request.current=null;setFormError(null);clearTaskError();
+            }}>Reload saved version</button>
+          </div>}
           {/* 3. Action Buttons Footer */}
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-hairline">
             <button
@@ -268,12 +249,13 @@ export function PersonalTaskSheet() {
 
             <button
               type="submit"
-              disabled={!title.trim()}
-              className="min-h-[44px] rounded-xl bg-[var(--color-accent-primary)] px-5 py-2 text-xs font-bold text-white shadow-xs transition-all hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              disabled={pending || !title.trim()}
+              className="min-h-[44px] rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-text shadow-xs transition-all hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
             >
-              Save task
+              {pending ? "Saving…" : "Save task"}
             </button>
           </div>
+          </fieldset>
         </form>
       </div>
     </div>

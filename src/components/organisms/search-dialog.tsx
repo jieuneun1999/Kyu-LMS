@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import {
@@ -19,6 +19,7 @@ export function SearchDialog() {
   const { searchOpen, setSearchOpen, openAIWithContext } = useUIStore();
   const { items, courses, events } = useAcademicStore();
   const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Keyboard shortcut Ctrl+K
   useEffect(() => {
@@ -33,6 +34,18 @@ export function SearchDialog() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [searchOpen, setSearchOpen]);
+
+  // Click-outside listener (mousedown) to cleanly close search dropdown/frame
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => document.removeEventListener("mousedown", handleMouseDown);
   }, [searchOpen, setSearchOpen]);
 
   if (!searchOpen) return null;
@@ -72,10 +85,13 @@ export function SearchDialog() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/30 p-4 pt-16 backdrop-blur-xs">
-      <div className="w-full max-w-xl rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-200">
+      <div
+        ref={containerRef}
+        className="w-full max-w-xl rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-200"
+      >
         {/* Search Input Bar (Baseline Page 9) */}
         <div className="flex items-center gap-3 border-b border-hairline px-5 py-4 bg-canvas/40">
-          <SoftSearchIcon className="h-4 w-4 shrink-0 text-[#265dad]" />
+          <SoftSearchIcon className="h-4 w-4 shrink-0 text-link" />
           <input
             type="text"
             placeholder="Search assignments, courses, updates, rubrics..."
@@ -101,20 +117,20 @@ export function SearchDialog() {
             <button
               type="button"
               onClick={handleAskAI}
-              className="flex w-full items-center justify-between rounded-xl border border-[#265dad]/20 bg-blue-50/60 px-3.5 py-2.5 text-xs text-ink transition-colors hover:bg-blue-50/90 group cursor-pointer"
+              className="flex w-full items-center justify-between rounded-xl border border-primary/20 bg-today-band/60 px-3.5 py-2.5 text-xs text-ink transition-colors hover:bg-today-band/90 group cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
-                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#265dad] text-white">
+                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary text-primary-text">
                   <SoftSparkleIcon className="h-3.5 w-3.5" />
                 </div>
                 <span>
                   Ask AI assistant about{" "}
-                  <strong className="text-[#265dad] font-semibold">
+                  <strong className="text-link font-semibold">
                     &ldquo;{query.trim()}&rdquo;
                   </strong>
                 </span>
               </div>
-              <SoftArrowRightIcon className="h-3.5 w-3.5 text-[#265dad] transition-transform group-hover:translate-x-0.5" />
+              <SoftArrowRightIcon className="h-3.5 w-3.5 text-link transition-transform group-hover:translate-x-0.5" />
             </button>
           )}
 
@@ -187,7 +203,7 @@ export function SearchDialog() {
                 {filteredEvents.map((evt) => (
                   <Link
                     key={evt.id}
-                    href="/updates"
+                    href={evt.courseId ? `/courses/${evt.courseId}?tab=updates` : "/courses"}
                     onClick={() => setSearchOpen(false)}
                     className="flex items-center justify-between rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
                   >

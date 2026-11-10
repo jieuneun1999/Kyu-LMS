@@ -35,7 +35,7 @@ export function WeekStrip({
             onClick={() => onDayClick?.(day)}
             className={cn(
               "flex flex-col items-center rounded-md px-1.5 py-2 text-center transition-colors hover:bg-canvas focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-campus-blue",
-              isToday && "bg-blue-subtle/70"
+              isToday && "bg-today-band/70"
             )}
           >
             <span className="text-[10px] font-semibold uppercase tracking-wider text-faint">

@@ -373,9 +373,9 @@ export function SoftArrowRightIcon({ className, ...props }: IconProps) {
  */
 export function SoftDocumentIcon({
   className,
-  linePrimary = "#60A5FA",
-  lineSecondary = "#BFDBFE",
-  borderColor = "rgba(191,219,254,0.8)",
+  linePrimary = "var(--course-1-dot)",
+  lineSecondary = "var(--paper-line)",
+  borderColor = "transparent",
 }: {
   className?: string;
   linePrimary?: string;
@@ -390,8 +390,7 @@ export function SoftDocumentIcon({
       {/* Back Paper Sheet (Tilted ~6deg with soft elevation) */}
       <svg
         viewBox="0 0 52 64"
-        fill="white"
-        fillOpacity="0.85"
+        style={{ fill: "var(--paper-back)" }}
         xmlns="http://www.w3.org/2000/svg"
         className="absolute inset-0 h-full w-full rotate-6 transform transition-transform duration-300 group-hover:rotate-10 filter drop-shadow-xs"
       >
@@ -409,7 +408,7 @@ export function SoftDocumentIcon({
       {/* Front Paper Sheet (Tilted ~-2deg with course-tinted horizontal lines and folded dog-ear) */}
       <svg
         viewBox="0 0 52 64"
-        fill="white"
+        style={{ fill: "var(--paper)" }}
         xmlns="http://www.w3.org/2000/svg"
         className="absolute inset-0 h-full w-full -rotate-2 transform transition-transform duration-300 group-hover:-rotate-4 filter drop-shadow-xs"
       >
@@ -423,10 +422,10 @@ export function SoftDocumentIcon({
           strokeWidth="1.5"
         />
         {/* Soft simulated text lines */}
-        <rect x="10" y="18" width="26" height="4" rx="2" fill={linePrimary} />
-        <rect x="10" y="27" width="32" height="3.5" rx="1.75" fill={lineSecondary} />
-        <rect x="10" y="35" width="22" height="3.5" rx="1.75" fill={lineSecondary} />
-        <rect x="10" y="43" width="28" height="3.5" rx="1.75" fill={lineSecondary} />
+        <rect x="10" y="18" width="26" height="4" rx="2" style={{ fill: linePrimary }} />
+        <rect x="10" y="27" width="32" height="3.5" rx="1.75" style={{ fill: lineSecondary }} />
+        <rect x="10" y="35" width="22" height="3.5" rx="1.75" style={{ fill: lineSecondary }} />
+        <rect x="10" y="43" width="28" height="3.5" rx="1.75" style={{ fill: lineSecondary }} />
       </svg>
     </div>
   );
@@ -437,9 +436,9 @@ export function SoftDocumentIcon({
  */
 export function SoftFolderTabSvg({
   label,
-  bgColor = "#EFF6FF",
-  borderColor = "#BFDBFE",
-  textColor = "#1E3A8A",
+  bgColor = "var(--course-1-tab)",
+  borderColor = "var(--course-1-edge)",
+  textColor = "var(--course-1-text)",
   className,
 }: {
   label: string;

@@ -31,6 +31,8 @@ interface UIStore {
 
   // Personal task sheet (U02)
   taskSheetOpen: boolean;
+  editingTaskId: string | null;
+  editTask: (itemId: string) => void;
   setTaskSheetOpen: (open: boolean) => void;
 
   // Active detail item
@@ -77,7 +79,9 @@ export const useUIStore = create<UIStore>((set) => ({
     }),
 
   taskSheetOpen: false,
-  setTaskSheetOpen: (open) => set({ taskSheetOpen: open }),
+  editingTaskId: null,
+  editTask: (itemId) => set({ taskSheetOpen: true, editingTaskId: itemId }),
+  setTaskSheetOpen: (open) => set({ taskSheetOpen: open, editingTaskId: null }),
 
   activeItemId: null,
   setActiveItemId: (id) => set({ activeItemId: id }),

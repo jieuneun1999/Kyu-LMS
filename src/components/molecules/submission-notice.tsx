@@ -16,6 +16,8 @@ const REASON_MESSAGES: Record<SubmissionCapabilityReason, string> = {
     "Direct submission requires QCU Microsoft Entra administrator approval for assignment scopes.",
   needs_addon_attachment:
     "This coursework does not have the QCU Academic Hub Add-on attached by the instructor.",
+  not_eligible:
+    "This assignment wasn't created through Kyu, so Google only allows turning it in from Classroom.",
   wrong_account: "Your connected account does not match the enrolled student.",
   not_assigned: "This assignment is not assigned to your account.",
   closed: "This assignment is closed for submissions in the provider LMS.",
@@ -40,7 +42,7 @@ export function SubmissionNotice({
       )}
     >
       <div className="flex items-start gap-2.5">
-        <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="leading-relaxed">{REASON_MESSAGES[reason]}</p>
           {originalLmsUrl && (
@@ -49,7 +51,7 @@ export function SubmissionNotice({
                 href={originalLmsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#265dad] transition-colors hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-link transition-colors hover:underline"
               >
                 <span>Open in {providerName}</span>
                 <SoftExternalLinkIcon className="h-3 w-3" />

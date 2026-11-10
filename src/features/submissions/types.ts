@@ -5,6 +5,7 @@ export type SubmissionCapabilityReason =
   | "not_connected"
   | "needs_admin_consent"
   | "needs_addon_attachment"
+  | "not_eligible"
   | "wrong_account"
   | "not_assigned"
   | "closed"

@@ -95,6 +95,6 @@ select pg_temp.assert_true((select count(*)=1 from public.academic_items),'B can
 select pg_temp.assert_true((select title='B assignment' from public.academic_items),'B assignment unchanged');
 
 reset role;
-select pg_temp.assert_true((select count(*)=11 from pg_tables where schemaname='public' and rowsecurity),'all M1 tables have RLS');
+select pg_temp.assert_true((select count(*)>=11 and bool_and(rowsecurity) from pg_tables where schemaname='public'),'all application tables have RLS');
 select 'M1 RLS PASS: two identities; ownership, writes, grants, foreign keys and official-state protection' as result;
 rollback;

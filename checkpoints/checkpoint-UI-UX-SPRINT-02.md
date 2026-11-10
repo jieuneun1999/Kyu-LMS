@@ -1,0 +1,29 @@
+# Checkpoint — UI-UX-SPRINT-02
+- **Project & Workspace:** `D:\School Projects\LMS-Project` (Branch: `UI-UX-Version-1`, Remote: `jieuneun1999/Initial-Centralized-LMS`)
+- **Baseline Commit:** `0b7ce81`
+- **Active Milestones Closed:**
+  - `M-02`: Assignment Detail Soft Architecture & Inline Submission State Machine
+  - `M-03`: Home Page Pixel-Perfect Horizontal Stacking & Composite Blueprint Rebuild
+  - `M-04`: Persistent Demo Submission State Mappings & State 09 Purge
+  - `M-05`: Home Page Visual Calibration & Blueberry Sorbet Architecture
+  - `M-06`: Hardware-Accelerated 300ms Global Color & SVG Transitions
+  - `M-07`: Deep-Root Blueberry Sorbet CSS Variable Refactoring & Home Calibration
+- **Status:** `DEMO_READY`
+- **Verified Truth:**
+  - **TypeScript:** `pnpm tsc --noEmit` &rarr; Exit Code 0 (0 errors).
+  - **ESLint:** All touched React/Tailwind/CSS files &rarr; Exit Code 0 (0 warnings, 0 errors).
+  - **Runtime HTTP Endpoints (All 200 OK):**
+    - `http://localhost:3000/home` (Horizontal 4-section stack, 0-degree hero, custom calendar SVG, Weekly Momentum donut)
+    - `http://localhost:3000/settings` (Appearance tab exposing 4 Workspace Themes with Blueberry Sorbet active)
+    - `http://localhost:3000/work` (My Work central ledger with course pastel filters)
+    - `http://localhost:3000/work/demo-net-101` (State 01: Ready / Dropzone)
+    - `http://localhost:3000/work/demo-im-201` (State 05: Receipt / Verified ledger submission)
+    - `http://localhost:3000/work/demo-dsa-301` (State 06: Attached, not turned in)
+    - `http://localhost:3000/work/demo-pm-101` (State 07: Couldn't confirm / Warm Clay)
+    - `http://localhost:3000/work/demo-oop-201` (State 08: Not eligible / Graphite)
+  - **Dev Server:** Active daemon task on `http://localhost:3000`.
+- **Protected Gates Closed:**
+  - `git push` LOCKED awaiting explicit Human Owner authorization.
+  - Production deployments / secrets LOCKED.
+  - Zero `.env` files or secrets tracked in staging area.
+- **Exact Next Action:** Human Owner to review drafted commit message and authorize commit & push to `UI-UX-Version-1`.

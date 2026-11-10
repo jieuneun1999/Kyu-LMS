@@ -17,23 +17,23 @@ interface ConnectionCardProps {
 }
 
 const STATUS_CONFIG = {
-  connected: { icon: SoftCheckCircleIcon, label: "Connected", color: "text-emerald-600" },
+  connected: { icon: SoftCheckCircleIcon, label: "Connected", color: "text-success" },
   read_only: { icon: SoftCheckCircleIcon, label: "Read only", color: "text-muted" },
   submission_enabled: {
     icon: SoftCheckCircleIcon,
     label: "Submission enabled (eligible items)",
-    color: "text-emerald-600",
+    color: "text-success",
   },
   requires_admin_consent: {
     icon: SoftShieldCheckIcon,
     label: "Requires organization approval",
-    color: "text-amber-600",
+    color: "text-warning",
   },
-  not_connected: { icon: SoftCloseIcon, label: "Not connected", color: "text-slate-400" },
+  not_connected: { icon: SoftCloseIcon, label: "Not connected", color: "text-textTertiary" },
   connection_error: {
     icon: SoftAlertCircleIcon,
     label: "Connection error",
-    color: "text-rose-600",
+    color: "text-danger",
   },
 } as const;
 
@@ -44,7 +44,7 @@ export function ConnectionCard({ account, className }: ConnectionCardProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/70 bg-white p-5 transition-all shadow-2xs",
+        "rounded-2xl border border-border/70 bg-surface p-5 transition-all shadow-2xs",
         className
       )}
     >

@@ -1,4 +1,6 @@
 "use client";
+import { calendarDay, manilaDay } from "@/features/academic-items/schedule";
+
 
 import {
   format,
@@ -104,7 +106,7 @@ export function CompactCalendar({
             type="button"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#2563EB] hover:text-[#1E40AF] hover:bg-blue-50/70 transition-all cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-primary-hover hover:bg-today-band/70 transition-all cursor-pointer"
           >
             <SoftChevronLeftIcon className="h-4 w-4" />
           </button>
@@ -112,30 +114,30 @@ export function CompactCalendar({
             type="button"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#2563EB] hover:text-[#1E40AF] hover:bg-blue-50/70 transition-all cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-link hover:text-primary-hover hover:bg-today-band/70 transition-all cursor-pointer"
           >
             <SoftChevronRightIcon className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Day of Week Headers (Mon - Sun matching reference) */}
-      <div className="grid grid-cols-7 text-center text-[10px] sm:text-[11px] font-semibold text-slate-400 tracking-wider mt-5 mb-2.5">
+      {/* Day of Week Headers (MON - SUN, perfectly center-aligned above date columns) */}
+      <div className="grid grid-cols-7 gap-2 sm:gap-2.5 text-center text-[10px] sm:text-[11px] font-semibold text-textTertiary tracking-wider mt-5 mb-2">
         {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((initial) => (
-          <div key={initial} className="py-1">
+          <div key={initial} className="py-1 text-center">
             {initial}
           </div>
         ))}
       </div>
 
-      {/* Day Cells Grid with Generous Row Spacing & Soft Squircle Highlights */}
-      <div className="grid grid-cols-7 gap-y-2.5 sm:gap-y-3.5 gap-x-1 sm:gap-x-1.5 w-full">
+      {/* Seamless Day Cells Grid with Uniform Soft Spacing & Solid-Fill Active/Hover States */}
+      <div className="grid grid-cols-7 gap-2 sm:gap-2.5 w-full place-items-center">
         {calendarDays.map((day) => {
           const isSelected = isSameDay(day, selectedDate);
           const isToday = isSameDay(day, todayDate);
           const isCurrentMonth = isSameMonth(day, currentMonth);
           const dayItems = items.filter(
-            (item) => item.dueAt && isSameDay(item.dueAt, day)
+            (item) => item.dueAt && manilaDay(item.dueAt) === calendarDay(day)
           );
           const hasDeadlines = dayItems.length > 0;
 
@@ -144,7 +146,7 @@ export function CompactCalendar({
             return (
               <div
                 key={day.toISOString()}
-                className="w-9 h-9 sm:w-10 sm:h-10 mx-auto"
+                className="h-8 w-8 sm:h-9 sm:w-9"
                 aria-hidden="true"
               />
             );
@@ -156,12 +158,12 @@ export function CompactCalendar({
               type="button"
               onClick={() => onSelectDate(day)}
               className={cn(
-                "group relative flex w-9 h-9 sm:w-10 sm:h-10 mx-auto flex-col items-center justify-center rounded-xl sm:rounded-2xl text-[13px] sm:text-[14px] transition-all duration-150 cursor-pointer select-none",
+                "group relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-xs sm:text-sm transition-all duration-150 cursor-pointer select-none",
                 isSelected
-                  ? "bg-[#F0F4FF] text-[#2563EB] font-semibold shadow-2xs"
+                  ? "bg-primary text-primary-text font-bold shadow-md shadow-spot/20 active:scale-95"
                   : isToday
-                  ? "text-[#2563EB] font-bold hover:bg-slate-100/70"
-                  : "text-slate-700 font-normal sm:font-medium hover:bg-slate-100/70 hover:text-slate-900"
+                  ? "bg-today-band/80 text-link font-bold hover:bg-button-secondary rounded-full"
+                  : "text-textSecondary font-medium hover:bg-button-secondary hover:text-textPrimary rounded-full"
               )}
               title={`${format(day, "EEEE, MMMM d, yyyy")}${
                 hasDeadlines ? ` (${dayItems.length} deadline${dayItems.length > 1 ? "s" : ""})` : ""
@@ -172,7 +174,7 @@ export function CompactCalendar({
                 <span
                   className={cn(
                     "absolute bottom-1 h-1 w-1 rounded-full transition-colors",
-                    isSelected ? "bg-[#2563EB]" : "bg-[#2563EB]/80 group-hover:bg-[#2563EB]"
+                    isSelected ? "bg-surface" : "bg-primary"
                   )}
                 />
               )}

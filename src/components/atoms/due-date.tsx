@@ -1,51 +1,15 @@
+"use client";
 import { cn } from "@/lib/utils";
-import { format, isPast, isToday, isTomorrow } from "date-fns";
-
-interface DueDateProps {
-  date: Date;
-  variant?: "relative" | "absolute";
-  referenceDate?: Date;
-  className?: string;
-}
-
-function getRelativeDisplay(date: Date): { text: string; classes: string } {
-  if (isToday(date)) {
-    return { text: "Due today", classes: "text-warning font-medium" };
-  }
-  if (isTomorrow(date)) {
-    return { text: "Due tomorrow", classes: "text-muted" };
-  }
-  if (isPast(date)) {
-    return { text: "Overdue", classes: "text-danger font-medium" };
-  }
-  return { text: format(date, "MMM d"), classes: "text-muted" };
-}
-
-export function DueDate({
-  date,
-  variant = "relative",
-  referenceDate: _referenceDate,
-  className,
-}: DueDateProps) {
-  if (variant === "absolute") {
-    return (
-      <time
-        dateTime={date.toISOString()}
-        className={cn("text-xs tabular-nums text-muted", className)}
-      >
-        {format(date, "MMM d, yyyy")}
-      </time>
-    );
-  }
-
-  const { text, classes } = getRelativeDisplay(date);
-
-  return (
-    <time
-      dateTime={date.toISOString()}
-      className={cn("text-xs tabular-nums", classes, className)}
-    >
-      {text}
-    </time>
-  );
+import { useStudentNow } from "@/components/auth/student-provider";
+import { academicDate, manilaDay } from "@/features/academic-items/schedule";
+interface DueDateProps {date:Date;variant?:"relative"|"absolute";referenceDate?:Date;className?:string;}
+export function DueDate({date,variant="relative",referenceDate,className}:DueDateProps) {
+  const clock=useStudentNow();
+  const now=referenceDate ?? clock;
+  const today=manilaDay(now);
+  const due=manilaDay(date);
+  const tomorrow=manilaDay(new Date(now.getTime()+86400000));
+  const text=variant==="absolute" ? academicDate(date,{month:"short",day:"numeric",year:"numeric"}) : due===today ? "Due today" : due===tomorrow ? "Due tomorrow" : date<now ? "Overdue" : academicDate(date,{month:"short",day:"numeric"});
+  const color=variant==="absolute" ? "text-muted" : due===today ? "text-warning font-medium" : date<now ? "text-danger font-medium" : "text-muted";
+  return <time dateTime={date.toISOString()} title={academicDate(date,{dateStyle:"medium",timeStyle:"short"})+" Asia/Manila"} className={cn("text-xs tabular-nums",color,className)}>{text}</time>;
 }

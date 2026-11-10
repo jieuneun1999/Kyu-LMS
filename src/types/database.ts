@@ -23,6 +23,9 @@ export type Database = {
           due_at: string | null
           external_id: string | null
           id: string
+          personal_request_hash: string | null
+          personal_request_id: string | null
+          personal_version: number
           provider: string
           source_url: string | null
           title: string
@@ -38,6 +41,9 @@ export type Database = {
           due_at?: string | null
           external_id?: string | null
           id?: string
+          personal_request_hash?: string | null
+          personal_request_id?: string | null
+          personal_version?: number
           provider: string
           source_url?: string | null
           title: string
@@ -53,6 +59,9 @@ export type Database = {
           due_at?: string | null
           external_id?: string | null
           id?: string
+          personal_request_hash?: string | null
+          personal_request_id?: string | null
+          personal_version?: number
           provider?: string
           source_url?: string | null
           title?: string
@@ -242,6 +251,42 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      personal_task_courses: {
+        Row: {
+          course_id: string
+          item_id: string
+          provider: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          item_id: string
+          provider?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          item_id?: string
+          provider?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_task_courses_course_id_user_id_fkey"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "personal_task_courses_item_id_user_id_provider_fkey"
+            columns: ["item_id", "user_id", "provider"]
+            isOneToOne: false
+            referencedRelation: "academic_items"
+            referencedColumns: ["id", "user_id", "provider"]
           },
         ]
       }
@@ -569,7 +614,56 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      kyu_google_connection: {
+        Args: { p_action: string; p_args?: Json; p_user_id: string }
+        Returns: Json
+      }
+      m2_create_personal_task: {
+        Args: {
+          p_course_id: string
+          p_description: string
+          p_due_date: string
+          p_priority: string
+          p_progress: string
+          p_request_id: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      m2_delete_personal_task: {
+        Args: { p_expected_version: number; p_id: string }
+        Returns: boolean
+      }
+      m2_list_personal_tasks: { Args: never; Returns: Json }
+      m2_set_personal_progress: {
+        Args: { p_expected_version: number; p_id: string; p_progress: string }
+        Returns: Json
+      }
+      m2_task_json: { Args: { p_id: string }; Returns: Json }
+      m2_update_personal_task: {
+        Args: {
+          p_course_id: string
+          p_description: string
+          p_due_date: string
+          p_expected_version: number
+          p_id: string
+          p_priority: string
+          p_progress: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      m2_validate_task: {
+        Args: {
+          p_course_id: string
+          p_description: string
+          p_due_date: string
+          p_priority: string
+          p_progress: string
+          p_title: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
