@@ -46,7 +46,7 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
           {item.source === "personal" ? <span className="text-muted">Saved personal task</span> : <SyncFreshness lastSyncedAt={item.lastSyncedAt} isDemo={item.isDemo} />}
         </div>
 
-        <h1 className="text-xl font-bold tracking-tight text-textPrimary md:text-2xl">
+        <h1 className="text-xl font-bold break-words tracking-tight text-textPrimary md:text-2xl">
           {item.title}
         </h1>
 

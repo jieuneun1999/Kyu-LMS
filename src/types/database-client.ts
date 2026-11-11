@@ -1,4 +1,5 @@
 import type { Database as GeneratedDatabase } from "./database";
+import type { Json } from "./database";
 
 type Functions = GeneratedDatabase["public"]["Functions"];
 type TaskWrites = "m2_create_personal_task" | "m2_update_personal_task" | "m2_validate_task";
@@ -8,8 +9,22 @@ type NullableTaskWrites = {
     Args: { [A in keyof Functions[K]["Args"]]: A extends "p_course_id" | "p_due_date" ? Functions[K]["Args"][A] | null : Functions[K]["Args"][A] }
   }
 };
+type Tables = GeneratedDatabase["public"]["Tables"];
+type Extended<T extends { Row: object; Insert: object; Update: object }, F> = Omit<T,"Row"|"Insert"|"Update"> & { Row: T["Row"] & F; Insert: T["Insert"] & Partial<F>; Update: T["Update"] & Partial<F> };
+type SyncRecord = { provider_metadata: Json; synced_at: string | null; stale: boolean };
+// Forward migration contract; regenerate the hosted snapshot only after the reviewed G2 migration is applied.
+type G2Tables = {
+  connected_accounts: Extended<Tables["connected_accounts"],{ sync_state: string; last_sync_error: string|null; last_attempt_at: string|null }>;
+  academic_items: Extended<Tables["academic_items"],SyncRecord>;
+  courses: Extended<Tables["courses"],SyncRecord>;
+  personal_task_states: Extended<Tables["personal_task_states"],{progress_version:number}>;
+};
 export type Database = Omit<GeneratedDatabase,"public"> & {
-  public: Omit<GeneratedDatabase["public"],"Functions"> & {
-    Functions: Omit<Functions,TaskWrites> & NullableTaskWrites
+  public: Omit<GeneratedDatabase["public"],"Functions"|"Tables"> & {
+    Tables: Omit<Tables,keyof G2Tables> & G2Tables;
+    Functions: Omit<Functions,TaskWrites> & NullableTaskWrites & {
+      m3a_academic_snapshot: {Args: Record<never,never>;Returns:Json};
+      m3a_set_provider_progress: {Args:{p_item_id:string;p_version:number;p_progress:string};Returns:Json};
+    }
   }
 };

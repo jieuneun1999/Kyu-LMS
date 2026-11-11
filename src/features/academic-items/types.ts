@@ -25,4 +25,6 @@ export interface AcademicItem {
   priority?: "low" | "normal" | "high";
   completedAt?: Date;
   version?: number;
+  stale?: boolean;
+  googleSubmissionState?: string;
 }

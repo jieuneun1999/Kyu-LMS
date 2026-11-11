@@ -1,0 +1,110 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { GoogleClassroomLogo } from "@/components/atoms";
+import { useStudent, useStudentNow } from "@/components/auth/student-provider";
+import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { useAcademicStore } from "@/stores/academic-store";
+
+type Account = { id: string; displayName: string; status: string; syncedAt: string | null; syncState: string; attemptedAt: string | null };
+function metadata(value: unknown) {
+  if (!isObject(value) || !Array.isArray(value.accounts) || value.canSubmit !== false || typeof value.syncAvailable !== "boolean") throw new Error("Connection status could not be read.");
+  const accounts: Account[] = value.accounts.map(row => {
+    if (!isObject(row) || !isUuid(row.id) || typeof row.connection_status !== "string" || (row.last_sync_at !== null && (typeof row.last_sync_at !== "string" || !Number.isFinite(Date.parse(row.last_sync_at))))) throw new Error("Connection status could not be read.");
+    return { id: row.id, displayName: typeof row.display_name === "string" ? row.display_name : "Google account", status: row.connection_status,
+      syncedAt: row.last_sync_at, syncState: typeof row.sync_state === "string" ? row.sync_state : "idle", attemptedAt: typeof row.last_attempt_at === "string" ? row.last_attempt_at : null };
+  });
+  return { accounts, syncAvailable: value.syncAvailable };
+}
+
+const callbackMessages: Record<string, string> = {
+  connected: "Google Classroom connected with read-only access. Use Sync now to retrieve your coursework.",
+  reconnect_required: "Google consent was canceled, expired, or required permissions were not granted. Try connecting again.",
+  wrong_account: "Use the Google account already linked here. Disconnect before choosing a different account.",
+  invalid_input: "Google authorization could not be validated. Start the connection again.",
+  unavailable: "Google connection is temporarily unavailable. Try again.",
+  sign_in_required: "Sign in to Kyu before connecting Google Classroom.",
+};
+
+export function GoogleConnectionCard() {
+  const student = useStudent(), now = useStudentNow();
+  const [state, setState] = useState<ReturnType<typeof metadata> | null>(null);
+  const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const alive = useRef(true), operation = useRef(false);
+  const load = useCallback(async () => {
+    const result = metadata(await workspaceApi(student.id, "/api/connections/google"));
+    if (alive.current) setState(result);
+  }, [student.id]);
+  useEffect(() => {
+    alive.current = true;
+    const outcome = new URLSearchParams(window.location.search).get("google");
+    const refresh = () => { void load().catch(error => { if (alive.current) setError(error instanceof Error ? error.message : "Connection unavailable."); }); };
+    void load().then(() => { if (alive.current && outcome && callbackMessages[outcome]) setNotice(callbackMessages[outcome]); }).catch(error => { if (alive.current) setError(error instanceof Error ? error.message : "Connection unavailable."); });
+    window.addEventListener("focus", refresh);
+    return () => { alive.current = false; window.removeEventListener("focus", refresh); };
+  }, [load]);
+  const account = state?.accounts.find(a => a.status !== "not_connected");
+  const connected = account?.status === "read_only" || account?.status === "connected";
+  const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
+  const label = busy === "connect" ? "Awaiting Google authorization" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
+    : !state ? "Checking connection" : !account ? "Not connected" : !connected ? "Reconnect required"
+    : interrupted ? "Sync interrupted — retry" : account.syncState === "syncing" ? "Sync running — check again"
+    : ["failed", "partial"].includes(account.syncState) ? "Sync incomplete — data may be stale"
+    : account.syncedAt ? "Connected — synchronized" : "Connected — not yet synchronized";
+
+  async function perform(action: "connect" | "sync" | "disconnect") {
+    if (operation.current) return;
+    operation.current = true; setBusy(action); setError(null); setNotice(null);
+    try {
+      const result = await workspaceApi(student.id, "/api/connections/google/" + (action === "connect" ? "authorize" : action), "POST", undefined, action === "sync" ? 115000 : 20000);
+      if (!alive.current) return;
+      if (action === "connect") {
+        if (!isObject(result) || typeof result.authorizationUrl !== "string" || new URL(result.authorizationUrl).origin !== "https://accounts.google.com") throw new Error("Google authorization could not be started.");
+        window.location.assign(result.authorizationUrl);
+        return;
+      }
+      if (!isObject(result) || (action === "sync" && ((result.status !== "succeeded" && result.status !== "partial") || result.canSubmit !== false)) || (action === "disconnect" && result.disconnected !== true)) throw new Error("The action was not confirmed. Check the connection status before retrying.");
+      await load();
+      await useAcademicStore.getState().loadTasks();
+      if (!alive.current) return;
+      setNotice(action === "disconnect" ? "Google Classroom disconnected. Saved coursework and personal progress are retained as stale data."
+        : isObject(result) && result.status === "partial" ? "Some Google data could not be refreshed. Saved records are retained; try syncing again."
+        : "Your Google courses and coursework were retrieved and saved.");
+      setConfirmDisconnect(false);
+    } catch (error) {
+      if (alive.current) {
+        if (error instanceof TaskApiError && ["UNAUTHENTICATED", "SESSION_CHANGED"].includes(error.code)) useAcademicStore.getState().sessionChanged();
+        setError(error instanceof Error ? error.message : "The action could not be confirmed. Reload to check its status.");
+        await load().catch(() => {});
+        await useAcademicStore.getState().loadTasks();
+      }
+    } finally { operation.current = false; if (alive.current) setBusy(null); }
+  }
+  const button = "min-h-[44px] rounded-xl border border-border px-4 py-2.5 text-xs font-bold disabled:opacity-50 disabled:cursor-wait hover:opacity-90 transition-colors";
+  return <section aria-label="Google Classroom connection" aria-busy={busy !== null} className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0"><div className="h-10 w-10 shrink-0 rounded-xl bg-white border border-slate-200/80 p-2"><GoogleClassroomLogo className="h-full w-full" /></div>
+        <div className="min-w-0"><h3 className="text-sm font-bold text-textPrimary">Google Classroom</h3><p className="text-xs text-textSecondary">Your enrolled classes and published coursework</p></div></div>
+      <span className="rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-textSecondary" role="status">{label}</span>
+    </div>
+    <div className="border-t border-border pt-3 text-xs text-textSecondary space-y-2">
+      {account && <p className="break-words">Google account: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>}
+      <p>Read-only access. Kyu saves course titles, descriptions, deadlines and available submission status. Submit your work in Google Classroom.</p>
+      {account?.syncedAt && <p>Last successful sync: {new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))} · Manila</p>}
+      {state && !state.syncAvailable && <p>Course sync setup is pending. You can connect your account now; your personal tasks remain available.</p>}
+      {notice && <p role="status" className="text-textPrimary">{notice}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
+    </div>
+    <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+      {!connected && <button type="button" disabled={!!busy || !state} onClick={() => void perform("connect")} className={button + " flex-1 bg-primary text-primary-text"}>{account ? "Reconnect Google Classroom" : "Connect Google Classroom"}</button>}
+      {connected && <button type="button" disabled={!!busy || !state?.syncAvailable} onClick={() => void perform("sync")} className={button + " flex-1 bg-primary text-primary-text"}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
+      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={button + " bg-surface text-textPrimary"}>Disconnect</button>}
+      <button type="button" disabled={!!busy} onClick={() => { setError(null); void load().catch(error => setError(error instanceof Error ? error.message : "Connection unavailable.")); }} className={button + " bg-surface text-textPrimary"}>Check status</button>
+    </div>
+    {confirmDisconnect && <div className="rounded-xl border border-border bg-surface p-3 space-y-3 text-xs"><p>Disconnect Google Classroom? Saved coursework and personal progress will remain in Kyu, labeled stale until you reconnect and sync.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={button + " text-danger"}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={button}>Cancel</button></div></div>}
+  </section>;
+}

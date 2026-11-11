@@ -16,4 +16,4 @@ const ignored=execFileSync('git',['check-ignore','.env.local','docs/evidence/loc
 if(ignored.length!==2)throw new Error('Private local inputs are not ignored');
 const hash=createHash('sha256');for(const file of sources.sort()){hash.update(file+'\0');hash.update(await readFile(file));}
 const receipt={at:new Date().toISOString(),sourceInputs:sources.length,sourceDigest:hash.digest('hex'),browserFiles:bundles.length,privateValuesChecked:values.length,findings,privateInputsIgnored:true};
-await mkdir('docs/evidence/local/m2',{recursive:true});await writeFile('docs/evidence/local/m2/secrets-and-source.json',JSON.stringify(receipt,null,2)+'\n');console.log(JSON.stringify(receipt));if(findings.length)process.exitCode=1;
+const directory=process.argv[2]??'docs/evidence/local/m2';if(!/^docs\/evidence\/local\/[a-z0-9-]+$/.test(directory))throw new Error('Use a project-local evidence directory');await mkdir(directory,{recursive:true});await writeFile(directory+'/secrets-and-source.json',JSON.stringify(receipt,null,2)+'\n');console.log(JSON.stringify(receipt));if(findings.length)process.exitCode=1;

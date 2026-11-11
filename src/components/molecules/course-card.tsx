@@ -72,9 +72,9 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
   const pastel = getPastelScheme(colorKey);
 
   const isTeams = course.provider === "microsoft_teams";
-  const sourceLabel = isTeams ? "Microsoft Teams · Demo source" : "Google Classroom · Demo source";
+  const sourceLabel = (isTeams ? "Microsoft Teams" : "Google Classroom") + (course.isDemo ? " · Sample" : course.stale ? " · Stale" : " · Synced");
 
-  const resolvedStats = stats || (() => {
+  const resolvedStats = stats || (!course.isDemo ? {dueText: `${course.upcomingCount} to do`,updatesText: `${course.itemCount} saved`} : (() => {
     switch (course.code) {
       case "NET101":
         return { dueText: "1 open · Due Mon, Oct 26", updatesText: "1 new" };
@@ -90,9 +90,9 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
       default:
         return { dueText: `${course.upcomingCount || 1} open requirement`, updatesText: "1 new" };
     }
-  })();
+  })());
 
-  const primaryTitle = isNet
+  const primaryTitle = !course.isDemo ? course.name : isNet
     ? "NET101"
     : isIM
     ? "Information Management"
@@ -104,7 +104,7 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
     ? "OOP"
     : course.code;
 
-  const secondaryTitle = isNet
+  const secondaryTitle = !course.isDemo ? course.code : isNet
     ? "Networking Fundamentals"
     : isIM
     ? "Databases"

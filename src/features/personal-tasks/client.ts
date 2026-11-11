@@ -2,12 +2,16 @@ import { isObject, isUuid, parseSavedTask } from "./contract";
 import type { SavedTask } from "./contract";
 import type { AcademicItem } from "@/features/academic-items/types";
 import type { Course } from "@/features/courses/types";
+import { providerItems } from "@/features/academic-items/live-data";
 export class TaskApiError extends Error {
   readonly code: string;
   constructor(message: string, code: string) { super(message); this.code=code; }
 }
 export async function taskApi(ownerId: string, path: string, method = "GET", body?: unknown): Promise<unknown> {
-  const response=await fetch("/api/personal-tasks"+path,{method,credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{"X-Kyu-Student":ownerId,...(body === undefined ? {} : {"Content-Type":"application/json"})},body:body === undefined ? undefined : JSON.stringify(body)});
+  return workspaceApi(ownerId,"/api/personal-tasks"+path,method,body);
+}
+export async function workspaceApi(ownerId: string, path: string, method = "GET", body?: unknown, timeout = 15000): Promise<unknown> {
+  const response=await fetch(path,{method,credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(timeout),headers:{"X-Kyu-Student":ownerId,"Accept":"application/json",...(body === undefined ? {} : {"Content-Type":"application/json"})},body:body === undefined ? undefined : JSON.stringify(body)});
   const payload: unknown=await response.json();
   if (!response.ok || !isObject(payload) || payload.ok !== true) {
     const error=isObject(payload) && isObject(payload.error) ? payload.error : null;
@@ -24,7 +28,11 @@ export function taskSnapshot(input: unknown) {
   const tasks=input.tasks.map(parseSavedTask).map(taskItem);
   const courses: Course[]=input.courses.map(course=> {
     if (!isObject(course) || !isUuid(course.id) || typeof course.name !== "string" || !(course.code===null || typeof course.code==="string") || (course.provider!=="google_classroom" && course.provider!=="microsoft_teams")) throw new Error("Your saved courses could not be loaded.");
-    return {id:course.id,name:course.name,code:course.code ?? "COURSE",source:course.provider,provider:course.provider,itemCount:tasks.filter(t=>t.courseId===course.id).length,upcomingCount:tasks.filter(t=>t.courseId===course.id && t.personalProgress==="todo").length,isDemo:false};
+    const sourceUrl=isObject(course.provider_metadata) && typeof course.provider_metadata.sourceUrl==="string" ? course.provider_metadata.sourceUrl : undefined;
+    if(sourceUrl && new URL(sourceUrl).origin!=="https://classroom.google.com") throw new Error("Invalid course source link.");
+    return {id:course.id,name:course.name,code:course.code ?? "COURSE",source:course.provider,provider:course.provider,itemCount:0,upcomingCount:0,isDemo:false,stale:course.stale===true,sourceUrl,lastSyncedAt:typeof course.synced_at==="string" && Number.isFinite(Date.parse(course.synced_at)) ? new Date(course.synced_at) : undefined};
   });
-  return {tasks,courses};
+  const items=[...tasks,...providerItems(input.providerItems ?? [],courses)];
+  for(const course of courses) { course.itemCount=items.filter(i=>i.courseId===course.id).length;course.upcomingCount=items.filter(i=>i.courseId===course.id && i.personalProgress==="todo").length; }
+  return {tasks:items,courses,providerReady:input.providerReady!==false};
 }

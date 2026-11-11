@@ -60,9 +60,9 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
 
           const platformSubtitle =
             item.source === "google_classroom"
-              ? `${item.courseName} · Google Classroom · Demo`
+              ? `${item.courseName} · Google Classroom${item.isDemo ? " · Sample" : item.stale ? " · Stale" : ""}`
               : item.source === "microsoft_teams"
-              ? `${item.courseName} · Microsoft Teams · Demo`
+              ? `${item.courseName} · Microsoft Teams · Sample`
               : `${item.courseName} · Personal task · Saved in Kyu`;
 
           return (

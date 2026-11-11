@@ -42,11 +42,11 @@ export function googleConnection() {
       if (!result || typeof result.account_id !== "string") throw new GoogleConnectionError("INVALID_INPUT");
       return { accountId: result.account_id, status: "read_only", scopes: grant.tokens.scopes, syncedAt: null, canSubmit: false };
     },
-    async accessToken(userId: string) {
+    async accessGrant(userId: string) {
       const current = await storage.command(userId, { action: "read" });
-      if (!current || typeof current.sub !== "string" || typeof current.version !== "string" || current.status === "expired") throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      if (!current || typeof current.sub !== "string" || typeof current.account_id !== "string" || typeof current.version !== "string" || current.status === "expired") throw new GoogleConnectionError("RECONNECT_REQUIRED");
       const tokens = parseStoredTokens(decrypt(userId, current.sub, current.ciphertext));
-      if (tokens.expiresAt > Date.now() + 60_000) return tokens.accessToken;
+      if (tokens.expiresAt > Date.now() + 120_000) return { accessToken: tokens.accessToken, accountId: current.account_id, version: current.version };
       if (current.refresh_locked === true) throw new GoogleConnectionError("UNAVAILABLE");
       const lease = await storage.command(userId, { action: "refresh_claim", args: { version: current.version } });
       if (!lease || typeof lease.version !== "string") throw new GoogleConnectionError("UNAVAILABLE");
@@ -65,7 +65,10 @@ export function googleConnection() {
         version: lease.version, scopes: refreshed.scopes, ciphertext: encrypt(userId, current.sub, refreshed),
       } });
       if (!updated) throw new GoogleConnectionError("RECONNECT_REQUIRED");
-      return refreshed.accessToken;
+      const latest = await storage.command(userId, { action: "read" });
+      if (!latest || latest.account_id !== current.account_id || latest.sub !== current.sub || typeof latest.version !== "string" || latest.status === "expired") throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      const saved = parseStoredTokens(decrypt(userId, current.sub, latest.ciphertext));
+      return { accessToken: saved.accessToken, accountId: current.account_id, version: latest.version };
     },
     async disconnect(userId: string) {
       const current = await storage.command(userId, { action: "disconnect_begin" });

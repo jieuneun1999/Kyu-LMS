@@ -15,6 +15,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  webpack(config) {
+    config.module.rules.push({
+      rules: [{
+        test: /\.css$/i,
+        enforce: "pre",
+        use: [{ loader: "@tailwindcss/turbopack", options: { base: process.cwd() } }],
+      }],
+    });
+    return config;
+  },
 };
 
 export default nextConfig;

@@ -5,7 +5,7 @@ import type { Course } from "@/features/courses/types";
 import type { ActivityEvent } from "@/features/updates/types";
 import type { TaskDraft } from "@/features/personal-tasks/contract";
 import { parseSavedTask } from "@/features/personal-tasks/contract";
-import { TaskApiError, taskApi, taskItem, taskSnapshot } from "@/features/personal-tasks/client";
+import { TaskApiError, taskApi, taskItem, taskSnapshot, workspaceApi } from "@/features/personal-tasks/client";
 import { DEMO_ITEMS } from "@/features/academic-items/mock-data";
 import { DEMO_COURSES } from "@/features/courses/mock-data";
 import { DEMO_EVENTS } from "@/features/updates/mock-data";
@@ -19,6 +19,9 @@ interface AcademicStore {
   items:AcademicItem[];
   courses:Course[];
   events:ActivityEvent[];
+  sampleMode:boolean;
+  providerReady:boolean;
+  setSampleMode:(enabled:boolean)=>void;
   filters:AcademicFilters;
   viewMode:"list"|"calendar";
   taskStatus:"idle"|"loading"|"ready"|"refreshing"|"error"|"signed-out";
@@ -42,7 +45,7 @@ function broadcast() {
 }
 export const useAcademicStore=create<AcademicStore>((set,get)=> {
   function expireSession() {
-    set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:sampleItems,courses:DEMO_COURSES,events:DEMO_EVENTS,pendingIds:[],taskStatus:"signed-out",taskError:"Your account changed or session expired. Reopen the workspace.",taskErrorCode:"SESSION_CHANGED"}));
+    set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,pendingIds:[],taskStatus:"signed-out",taskError:"Your account changed or session expired. Reopen the workspace.",taskErrorCode:"SESSION_CHANGED"}));
   }
   async function writeTask(key:string,action:(ownerId:string)=>Promise<unknown>,remove=false):Promise<AcademicItem|null> {
     const {ownerId,epoch,pendingIds}=get();
@@ -68,18 +71,19 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
   }
   return {
     sessionChanged:expireSession,
-    ownerId:null,epoch:0,loadToken:0,items:sampleItems,courses:DEMO_COURSES,events:DEMO_EVENTS,filters:defaultFilters,viewMode:"list",taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[],
-    startSession:ownerId=>set(state=>({ownerId,epoch:state.epoch+1,loadToken:state.loadToken+1,items:sampleItems,courses:DEMO_COURSES,events:DEMO_EVENTS,filters:defaultFilters,taskStatus:"loading",taskError:null,taskErrorCode:null,pendingIds:[]})),
-    resetSession:()=>set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:sampleItems,courses:DEMO_COURSES,events:DEMO_EVENTS,filters:defaultFilters,taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[]})),
+    ownerId:null,epoch:0,loadToken:0,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,viewMode:"list",taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[],
+    setSampleMode:enabled=>set(state=>({sampleMode:enabled,items:[...state.items.filter(i=>!i.isDemo),...(enabled?sampleItems:[])],courses:[...state.courses.filter(c=>!c.isDemo),...(enabled?DEMO_COURSES:[])],events:enabled?DEMO_EVENTS:[],filters:defaultFilters})),
+    startSession:ownerId=>set(state=>({ownerId,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"loading",taskError:null,taskErrorCode:null,pendingIds:[]})),
+    resetSession:()=>set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[]})),
     loadTasks:async()=> {
       const {ownerId,epoch}=get();
       if(!ownerId) return;
       const token=get().loadToken+1;
       set({loadToken:token,taskStatus:get().taskStatus==="ready" ? "refreshing" : "loading"});
       try {
-        const snapshot=taskSnapshot(await taskApi(ownerId,""));
+        const snapshot=taskSnapshot(await workspaceApi(ownerId,"/api/academic-data"));
         if(get().ownerId!==ownerId || get().epoch!==epoch || get().loadToken!==token) return;
-        set({items:[...snapshot.tasks,...get().items.filter(i=>i.isDemo && i.source!=="personal")],courses:[...snapshot.courses,...DEMO_COURSES],taskStatus:"ready",taskError:null,taskErrorCode:null});
+        set({items:[...snapshot.tasks,...(get().sampleMode?get().items.filter(i=>i.isDemo && i.source!=="personal"):[])],courses:[...snapshot.courses,...(get().sampleMode?DEMO_COURSES:[])],providerReady:snapshot.providerReady,taskStatus:"ready",taskError:null,taskErrorCode:null});
       }catch(error){
         if(get().ownerId===ownerId && get().epoch===epoch && get().loadToken===token) {
           if(error instanceof TaskApiError && ["UNAUTHENTICATED","SESSION_CHANGED"].includes(error.code)) expireSession();
@@ -107,6 +111,23 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
       const item=get().items.find(i=>i.id===itemId);
       if(!item) return false;
       if(item.isDemo){set(state=>({items:state.items.map(i=>i.id===itemId?{...i,personalProgress:status}:i)}));return true;}
+      if(item.source==="google_classroom" && item.version) {
+        const {ownerId,epoch,pendingIds}=get();
+        if(!ownerId || pendingIds.includes(itemId))return false;
+        set({pendingIds:[...pendingIds,itemId],taskError:null,taskErrorCode:null});
+        try {
+          const result=await workspaceApi(ownerId,"/api/academic-items/"+itemId+"/progress","POST",{progress:status,expectedVersion:item.version});
+          if(get().ownerId!==ownerId || get().epoch!==epoch)return false;
+          if(!result || typeof result!=="object" || !("progress" in result) || result.progress!==status)throw new Error("Progress was not confirmed.");
+          await get().loadTasks();broadcast();return true;
+        } catch(error) {
+          if(get().ownerId===ownerId && get().epoch===epoch) {
+            if(error instanceof TaskApiError && ["UNAUTHENTICATED","SESSION_CHANGED"].includes(error.code))expireSession();
+            else {if(error instanceof TaskApiError && error.code==="CONFLICT")await get().loadTasks();set({taskError:error instanceof Error?error.message:"Progress could not be saved.",taskErrorCode:error instanceof TaskApiError?error.code:"UNAVAILABLE"});}
+          }
+          return false;
+        } finally {if(get().ownerId===ownerId && get().epoch===epoch)set(state=>({pendingIds:state.pendingIds.filter(id=>id!==itemId)}));}
+      }
       if(item.source!=="personal" || !item.version) return false;
       return !!await writeTask(itemId,ownerId=>taskApi(ownerId,"/"+itemId,"PATCH",{kind:"progress",progress:status,expectedVersion:item.version}));
     },

@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { taskSnapshot } from '../../src/features/personal-tasks/client.ts';
+import { useAcademicStore } from '../../src/stores/academic-store.ts';
+const course = { id: 'a3000000-1111-4000-8000-000000000001', name: 'Database Systems', code: 'BSIT 2A', provider: 'google_classroom', provider_metadata: { sourceUrl: 'https://classroom.google.com/c/abc' }, synced_at: '2026-11-10T02:00:00Z', stale: false };
+const item = { id: 'a4000000-1111-4000-8000-000000000001', course_id: course.id, title: 'Normalization lab', description: 'Find dependencies.', due_at: '2026-11-17T15:59:00Z', source_url: 'https://classroom.google.com/c/abc/a/def/details', created_at: '2026-11-10T00:00:00Z', updated_at: '2026-11-10T01:00:00Z', synced_at: course.synced_at, stale: false, provider_metadata: { submission: null }, progress: 'todo', completed_at: null, version: 1 };
+const data = changes => ({ tasks: [], courses: [course], providerItems: [item], providerReady: true, ...changes });
+const response = value => Response.json({ ok: true, ownerId: 'A', data: value });
+const store = () => useAcademicStore.getState();
+
+test('provider snapshot preserves full content, actual dates and unknown status without creating a receipt', () => {
+  const result = taskSnapshot(data({ providerItems: [{ ...item, title: 'x'.repeat(3000), description: 'd'.repeat(30000) }] }));
+  assert.equal(result.tasks[0].title.length, 3000); assert.equal(result.tasks[0].description.length, 30000);
+  assert.equal(result.tasks[0].dueAt.toISOString(), '2026-11-17T15:59:00.000Z');
+  assert.equal(result.tasks[0].officialStatus, 'unknown'); assert.equal(result.tasks[0].lastVerifiedAt, undefined); assert.equal(result.tasks[0].isDemo, false);
+  const verified = taskSnapshot(data({ providerItems: [{ ...item, provider_metadata: { submission: { state: 'TURNED_IN' } } }] }));
+  assert.equal(verified.tasks[0].googleSubmissionState, 'TURNED_IN'); assert.ok(verified.tasks[0].lastVerifiedAt); assert.equal(verified.tasks[0].officialStatus, 'unknown');
+  assert.throws(() => taskSnapshot(data({ providerItems: [{ ...item, source_url: 'https://evil.example' }] })));
+  assert.throws(() => taskSnapshot(data({ courses: [] })));
+});
+
+test('live store isolates optional samples, retains confirmed data on failure and persists imported progress', async () => {
+  const original = globalThis.fetch;
+  try {
+    store().startSession('A'); assert.deepEqual(store().items, []); assert.deepEqual(store().courses, []); assert.deepEqual(store().events, []);
+    globalThis.fetch = async url => { assert.equal(url, '/api/academic-data'); return response(data()); };
+    await store().loadTasks(); assert.equal(store().items.length, 1); assert.equal(store().items.some(i => i.isDemo), false);
+    store().setSampleMode(true); assert.ok(store().items.some(i => i.isDemo)); assert.ok(store().events.length);
+    store().setSampleMode(false); assert.equal(store().items.length, 1); assert.deepEqual(store().events, []);
+    globalThis.fetch = async () => { throw new Error('offline'); }; await store().loadTasks(); assert.equal(store().items[0].id, item.id); assert.equal(store().items.some(i => i.isDemo), false);
+    let finish; const pending = new Promise(resolve => { finish = resolve; }); let writes = 0;
+    globalThis.fetch = async (url, options) => {
+      assert.equal(options.headers['X-Kyu-Student'], 'A');
+      if (options.method === 'POST') { writes++; assert.equal(url, '/api/academic-items/' + item.id + '/progress'); assert.deepEqual(JSON.parse(options.body), { progress: 'done', expectedVersion: 1 }); return pending; }
+      return response(data({ providerItems: [{ ...item, progress: 'done', version: 2, completed_at: '2026-11-10T03:00:00Z' }] }));
+    };
+    const write = store().updatePersonalProgress(item.id, 'done'); assert.equal(store().items[0].personalProgress, 'todo'); assert.equal(await store().updatePersonalProgress(item.id, 'done'), false);
+    finish(response({ id: item.id, progress: 'done', version: 2 })); assert.equal(await write, true); assert.equal(writes, 1); assert.equal(store().items[0].personalProgress, 'done');
+    store().setSampleMode(true); store().startSession('B'); assert.deepEqual(store().items, []); assert.equal(store().sampleMode, false); assert.deepEqual(store().events, []);
+  } finally { globalThis.fetch = original; store().resetSession(); }
+});

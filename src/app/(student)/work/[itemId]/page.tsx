@@ -2,6 +2,7 @@
 
 import { use, Suspense, useState } from "react";
 import Link from "next/link";
+import { LiveWorkDetail } from "@/components/organisms/live-work-detail";
 import { PageContainer } from "@/components/layouts/page-container";
 import { ItemDetailHeader } from "@/components/organisms/item-detail-header";
 import { PersonalTaskActions } from "@/components/organisms/personal-task-actions";
@@ -62,6 +63,8 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     </section>
     <PersonalTaskActions item={item} />
   </PageContainer>;
+
+  if(item.source === "google_classroom" && !item.isDemo) return <LiveWorkDetail item={item} />;
 
   const capability = m1Capability(DEMO_CAPABILITIES[item.id]);
 

@@ -9,7 +9,7 @@ import { SoftPlusIcon, SoftBookIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 
 export default function CoursesPage() {
-  const { courses } = useAcademicStore();
+  const { courses, items, sampleMode } = useAcademicStore();
 
   const [selectedFilter, setSelectedFilter] = useState<"all" | "teams" | "classroom">("all");
 
@@ -58,7 +58,7 @@ export default function CoursesPage() {
             Courses
           </h1>
           <p className="mt-1 text-xs text-muted font-medium">
-            3 courses from 2 sources. Demo workspace, not synced
+            {courses.length} saved courses{sampleMode ? " · Includes labeled samples" : " · Live workspace"}
           </p>
         </div>
 
@@ -143,13 +143,13 @@ export default function CoursesPage() {
           <CourseCard
             key={course.id}
             course={course}
-            stats={getCourseStats(course.code)}
+            stats={course.isDemo ? getCourseStats(course.code) : {dueText: `${items.filter(i=>i.courseId===course.id && i.personalProgress==="todo").length} to do`,updatesText: `${items.filter(i=>i.courseId===course.id).length} saved`}}
           />
         ))}
 
         {/* 3. "Connect a Source" Card */}
         <Link
-          href="/settings"
+          href="/settings?tab=account-connections"
           className="group relative flex min-h-[200px] sm:min-h-[240px] flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-border bg-surface/70 p-4 sm:p-6 text-center transition-all duration-300 hover:border-primary hover:bg-surface focus-visible:outline-hidden shadow-2xs hover:shadow-md"
         >
           <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-button-secondary text-textSecondary group-hover:bg-primary group-hover:text-primary-text transition-all shadow-2xs">
@@ -159,7 +159,7 @@ export default function CoursesPage() {
             Connect a source
           </h3>
           <p className="mt-1 text-[10px] sm:text-xs text-muted max-w-[210px] leading-relaxed hidden sm:block">
-            Link Google Classroom or Microsoft Teams to bring in real courses.
+            Connect Google Classroom, then sync your enrolled courses.
           </p>
         </Link>
       </div>
@@ -168,9 +168,9 @@ export default function CoursesPage() {
       {filteredCourses.length === 0 && (
         <div className="py-16 text-center text-xs text-muted border border-dashed border-border rounded-2xl bg-surface p-8 space-y-2">
           <SoftBookIcon className="h-8 w-8 mx-auto text-textTertiary" />
-          <p className="font-bold text-textPrimary">No matching courses found</p>
+          <p className="font-bold text-textPrimary">{courses.length ? "No matching courses found" : "No saved courses yet"}</p>
           <p className="text-muted">
-            Try adjusting your provider filter above.
+            {courses.length ? "Try adjusting your provider filter above." : "Connect Google Classroom and use Sync now to retrieve your courses."}
           </p>
         </div>
       )}

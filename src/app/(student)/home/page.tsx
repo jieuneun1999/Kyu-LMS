@@ -55,7 +55,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-2 text-sm sm:text-base font-normal text-hero-text-soft leading-relaxed">
               {dueToday === 0 ? "Nothing due today." : `${dueToday} outstanding deadline${dueToday===1 ? "" : "s"} today.`}{" "}
-              {next ? <>Next: <span className="font-semibold text-hero-text">{next.title}</span>.</> : "No upcoming deadlines."}
+              {next ? <>Next: <span className="font-semibold text-hero-text line-clamp-2 break-words">{next.title}</span>.</> : "No upcoming deadlines."}
             </p>
           </div>
 
