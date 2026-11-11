@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStudent } from "@/components/auth/student-provider";
 import { workspaceApi } from "@/features/personal-tasks/client";
 import { isObject } from "@/features/personal-tasks/contract";
+import { useAcademicStore } from "@/stores/academic-store";
 import {
   GOOGLE_CAPABILITIES, GOOGLE_SUBMISSION_STATES, turnInGoogleFile, type GoogleSubmissionView,
 } from "@/features/submissions/google-pilot";
@@ -46,6 +47,16 @@ export function useGoogleSubmission(itemId: string | null) {
     }).catch(() => { if (active) setError(unavailable); });
     return () => { active = false; };
   }, [ownerId, endpoint, itemId]);
+
+  useEffect(() => {
+    if (!itemId || phase || !result?.state || !result.verifiedAt) return;
+    const store = useAcademicStore.getState();
+    const item = store.items.find(entry => entry.id === itemId);
+    if (store.ownerId === ownerId && item &&
+      (item.googleSubmissionState !== result.state || (item.lastVerifiedAt?.getTime() ?? 0) < Date.parse(result.verifiedAt))) {
+      void store.loadTasks();
+    }
+  }, [itemId, ownerId, phase, result]);
 
   async function refresh() {
     setResult(parseView(await workspaceApi(ownerId, endpoint, "GET", undefined, 55000)));

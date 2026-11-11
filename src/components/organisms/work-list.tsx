@@ -31,10 +31,12 @@ function renderOfficialStatus(item: AcademicItem) {
     );
   }
 
-  if (!item.isDemo) return <span className="text-[10px] text-textSecondary">{item.stale ? "Saved · may be stale" : "Read-only · open in Classroom"}</span>;
+  if (!item.isDemo && (item.stale || !item.officialStatus || item.officialStatus === "unknown")) {
+    return <span className="text-[10px] text-textSecondary">{item.stale ? "Saved · may be stale" : "Open in Classroom"}</span>;
+  }
 
   // 1. IM201: State 05 (Verified submission / Turned in) -> Solid green pill
-  if (item.id === "demo-im-201" || item.courseCode === "IM201") {
+  if (item.isDemo ? item.id === "demo-im-201" || item.courseCode === "IM201" : item.officialStatus === "submitted") {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
         <span className="h-1.5 w-1.5 rounded-full bg-success" />
@@ -43,8 +45,12 @@ function renderOfficialStatus(item: AcademicItem) {
     );
   }
 
+  if (!item.isDemo && item.officialStatus === "returned") {
+    return <span className="text-[10px] text-textSecondary">Returned</span>;
+  }
+
   // 2. DSA301: State 06 (Attached, not turned in) -> Solid amber pill (Needs attention)
-  if (item.id === "demo-dsa-301" || item.courseCode === "DSA301") {
+  if (item.isDemo && (item.id === "demo-dsa-301" || item.courseCode === "DSA301")) {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-[10px] font-bold text-warning shrink-0">
         <span className="h-1.5 w-1.5 rounded-full bg-warning" />
@@ -54,7 +60,7 @@ function renderOfficialStatus(item: AcademicItem) {
   }
 
   // 3. PM101: State 07 (Couldn't confirm) -> Solid clay/orange pill (Not confirmed)
-  if (item.id === "demo-pm-101" || item.courseCode === "PM101") {
+  if (item.isDemo && (item.id === "demo-pm-101" || item.courseCode === "PM101")) {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-[10px] font-bold text-warning shrink-0">
         <span className="h-1.5 w-1.5 rounded-full bg-warning" />
@@ -64,7 +70,7 @@ function renderOfficialStatus(item: AcademicItem) {
   }
 
   // 4. OOP201: State 08 (Not eligible / Submit in Classroom) -> Solid graphite/slate pill
-  if (item.id === "demo-oop-201" || item.courseCode === "OOP201") {
+  if (item.isDemo && (item.id === "demo-oop-201" || item.courseCode === "OOP201")) {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-pressed px-2.5 py-0.5 text-[10px] font-bold text-textPrimary shrink-0">
         <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
@@ -92,18 +98,17 @@ export function WorkList() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const itemsPerPage = 4;
 
-  const totalCount = items.length;
-  const todoCount = items.filter((i) => i.personalProgress === "todo").length;
-  const doneCount = items.filter((i) => i.personalProgress === "done").length;
+  const scopedItems = items.filter((item) =>
+    (filters.source === "all" || item.source === filters.source) &&
+    (filters.courseId === "all" || item.courseId === filters.courseId));
+  const totalCount = scopedItems.length;
+  const todoCount = scopedItems.filter((i) => i.personalProgress === "todo").length;
+  const doneCount = totalCount - todoCount;
 
-  const filteredItems = items.filter((item) => {
+  const filteredItems = scopedItems.filter((item) => {
     // Top filter pills
     if (activeFilterPill === "todo" && item.personalProgress !== "todo") return false;
     if (activeFilterPill === "done" && item.personalProgress !== "done") return false;
-
-    // Dropdown filters
-    if (filters.source !== "all" && item.source !== filters.source) return false;
-    if (filters.courseId !== "all" && item.courseId !== filters.courseId) return false;
 
     return true;
   });

@@ -2,7 +2,9 @@
 
 ## Active milestone
 
-**M3A G3–G6 is `DEMO_READY` for the private DOCX pilot.** The canonical checkout is `LMS`. The integration for `main` combines the latest `UI-UX-Version-1` visual pass with verified student authentication, personal tasks, Google Classroom sync, and eligible submission.
+**M3A G3–G6 is `DEMO_READY` for private Google Classroom DOCX and PDF submissions.** The canonical checkout is `LMS`. The integration for `main` combines the latest `UI-UX-Version-1` visual pass with verified student authentication, personal tasks, Google Classroom sync, and eligible submission.
+
+The My Work follow-up was verified on five newly published, dated labs in the existing private class. All five have a Google-verified turn-in and matching attachment. Personal To do and Done persisted independently. The owner chose to keep the existing tasks visible. See the [publication checkpoint](docs/checkpoints/M3A_MY_WORK_2026-11-11.md) for the follow-up source, evidence, and recovery steps.
 
 Live Classroom work uses Mae’s assignment detail, right-side submission panel, review and receipt, and mobile sheet. Connected courses use the same folder hero, tabs, and materials rail as the design branch. The live replay returned `TURNED_IN` with exactly one matching DOCX. The original ordinary assignment still routes submission to Classroom.
 

@@ -76,10 +76,10 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
     startSession:ownerId=>set(state=>({ownerId,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"loading",taskError:null,taskErrorCode:null,pendingIds:[]})),
     resetSession:()=>set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[]})),
     loadTasks:async()=> {
-      const {ownerId,epoch}=get();
+      const {ownerId,epoch,taskStatus}=get();
       if(!ownerId) return;
       const token=get().loadToken+1;
-      set({loadToken:token,taskStatus:get().taskStatus==="ready" ? "refreshing" : "loading"});
+      set({loadToken:token,taskStatus:taskStatus==="ready" || taskStatus==="refreshing" ? "refreshing" : "loading"});
       try {
         const snapshot=taskSnapshot(await workspaceApi(ownerId,"/api/academic-data"));
         if(get().ownerId!==ownerId || get().epoch!==epoch || get().loadToken!==token) return;

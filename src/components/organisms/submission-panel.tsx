@@ -22,7 +22,7 @@ import { academicDate } from "@/features/academic-items/schedule";
 import { GOOGLE_FILE_LIMIT } from "@/features/submissions/google-pilot";
 import type { GoogleSubmissionController } from "@/hooks/use-google-submission";
 
-export type LedgerState =
+type LedgerState =
   | "01_ready" // 01 Ready: Choose a file (empty dropzone)
   | "02_file_selected" // 02 File selected: Attached file, checks, Submit button
   | "03_review" // 03 Review: Summary list (File, Goes to, Account) + Turn in now
@@ -36,7 +36,6 @@ export type LedgerState =
 interface SubmissionPanelProps {
   item: AcademicItem;
   capability?: SubmissionCapability;
-  className?: string;
   live?: GoogleSubmissionController;
 }
 
@@ -45,7 +44,6 @@ function determineInitialState(item: AcademicItem): LedgerState {
   // 1. OOP201: State 08 (Not eligible / Submit in Classroom)
   if (
     item.id === "demo-oop-201" ||
-    item.id === "demo-web-101" ||
     item.courseCode === "OOP201" ||
     item.source === "imported" ||
     item.source === "personal"
@@ -55,7 +53,6 @@ function determineInitialState(item: AcademicItem): LedgerState {
   // 2. PM101: State 07 (Couldn't confirm)
   if (
     item.id === "demo-pm-101" ||
-    item.id === "demo-se-101" ||
     item.courseCode === "PM101"
   ) {
     return "07_couldnt_confirm";
@@ -72,17 +69,12 @@ function determineInitialState(item: AcademicItem): LedgerState {
   ) {
     return "05_receipt";
   }
-  // 5. NET101: State 01 (Normal/Default submission state - no file attached yet)
-  if (item.id === "demo-net-101" || item.courseCode === "NET101") {
-    return "01_ready";
-  }
   return "01_ready";
 }
 
 export function SubmissionPanel({
   item,
   capability,
-  className,
   live,
 }: SubmissionPanelProps) {
   const [demoStep, setStep] = useState<LedgerState>(() => item.isDemo ? determineInitialState(item) : "08_not_eligible");
@@ -91,6 +83,8 @@ export function SubmissionPanel({
   const providerFile = result?.file;
   const eligible = result?.capability === "eligible" && !result.pending;
   const reconnect = result?.capability === "reconnect_required" || result?.capability === "insufficient_scopes";
+  const missingAssociation = result?.capability === "not_developer_associated" ||
+    (item.isDemo && item.source === "google_classroom");
   const fileTooLarge = !!live?.file && live.file.size > GOOGLE_FILE_LIMIT;
   const classroomUrl = (live ? item.sourceUrl : capability?.originalLmsUrl) ?? "https://classroom.google.com";
 
@@ -243,7 +237,7 @@ export function SubmissionPanel({
   const providerLabel = live || item.source === "google_classroom" ? "Google Classroom" : item.source === "microsoft_teams" ? "Microsoft Teams" : "Original LMS";
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className="space-y-4">
       {/* ============================================================== */}
       {/* 1. MAIN "DIRECTION A: LEDGER" CARD CONTAINER                   */}
       {/* ============================================================== */}
@@ -313,9 +307,9 @@ export function SubmissionPanel({
             </h4>
             <p className="text-[11px] text-textSecondary font-normal mt-0.5 truncate">
               {live ? [courseCodeFormatted, dueFormatted && "Due " + dueFormatted].filter(Boolean).join(" · ")
-                : step === "07_couldnt_confirm" || item.id === "demo-pm-101" || item.id === "demo-se-101"
+                : step === "07_couldnt_confirm" || item.id === "demo-pm-101"
                 ? "Project Management · Google Classroom · Demo"
-                : step === "08_not_eligible" || item.id === "demo-oop-201" || item.id === "demo-web-101"
+                : step === "08_not_eligible" || item.id === "demo-oop-201"
                 ? "Object Oriented Programming · Google Classroom · Demo"
                 : `${courseCodeFormatted} · Due ${dueFormatted ?? "Wed, Oct 28"}`}
             </p>
@@ -869,7 +863,9 @@ export function SubmissionPanel({
               </h4>
               <p className="text-xs text-textSecondary font-normal leading-relaxed">
                 {reconnect ? "Connect the Google account for this assignment to check whether Kyu can submit it."
-                  : "Use the original classroom for this assignment. Personal progress stays in Kyu."}
+                  : missingAssociation
+                    ? "This assignment wasn’t created through Kyu, so Google only allows turning it in from Classroom. Kyu shows the official status once it can read it."
+                    : "Use the original classroom for this assignment. Personal progress stays in Kyu."}
               </p>
             </div>
 

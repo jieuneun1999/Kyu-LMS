@@ -14,9 +14,30 @@ test('provider snapshot preserves full content, actual dates and unknown status 
   assert.equal(result.tasks[0].dueAt.toISOString(), '2026-11-17T15:59:00.000Z');
   assert.equal(result.tasks[0].officialStatus, 'unknown'); assert.equal(result.tasks[0].lastVerifiedAt, undefined); assert.equal(result.tasks[0].isDemo, false);
   const verified = taskSnapshot(data({ providerItems: [{ ...item, provider_metadata: { submission: { state: 'TURNED_IN' } } }] }));
-  assert.equal(verified.tasks[0].googleSubmissionState, 'TURNED_IN'); assert.ok(verified.tasks[0].lastVerifiedAt); assert.equal(verified.tasks[0].officialStatus, 'unknown');
+  assert.equal(verified.tasks[0].googleSubmissionState, 'TURNED_IN'); assert.ok(verified.tasks[0].lastVerifiedAt); assert.equal(verified.tasks[0].officialStatus, 'submitted');
   assert.throws(() => taskSnapshot(data({ providerItems: [{ ...item, source_url: 'https://evil.example' }] })));
   assert.throws(() => taskSnapshot(data({ courses: [] })));
+});
+
+test('a verified receipt updates official status without changing due date or personal progress', () => {
+  const receipt = { item_id: item.id, google_state: 'TURNED_IN', last_verified_at: '2026-11-10T03:00:00Z' };
+  const providerItems = [{ ...item, provider_metadata: { submission: { state: 'CREATED', updatedAt: '2026-11-10T01:00:00Z' } } }];
+  const snapshot = taskSnapshot(data({ providerItems, submissionReceipts: [receipt] }));
+  assert.equal(snapshot.tasks[0].officialStatus, 'submitted');
+  assert.equal(snapshot.tasks[0].lastVerifiedAt.toISOString(), '2026-11-10T03:00:00.000Z');
+  assert.equal(snapshot.tasks[0].personalProgress, 'todo');
+  assert.equal(snapshot.tasks[0].dueAt.toISOString(), '2026-11-17T15:59:00.000Z');
+
+  const reclaimed = { ...item, synced_at: '2026-11-10T04:01:00Z', provider_metadata: {
+    submission: { state: 'RECLAIMED_BY_STUDENT', updatedAt: '2026-11-10T04:00:00Z' },
+  }, progress: 'done', completed_at: '2026-11-10T03:30:00Z' };
+  const updated = taskSnapshot(data({ providerItems: [reclaimed], submissionReceipts: [receipt] })).tasks[0];
+  assert.equal(updated.officialStatus, 'not_submitted');
+  assert.equal(updated.personalProgress, 'done');
+
+  const unavailable = taskSnapshot(data({ providerItems: [reclaimed], submissionReceipts: null })).tasks[0];
+  assert.equal(unavailable.officialStatus, 'unknown');
+  assert.equal(unavailable.personalProgress, 'done');
 });
 
 test('live store isolates optional samples, retains confirmed data on failure and persists imported progress', async () => {
@@ -37,5 +58,29 @@ test('live store isolates optional samples, retains confirmed data on failure an
     const write = store().updatePersonalProgress(item.id, 'done'); assert.equal(store().items[0].personalProgress, 'todo'); assert.equal(await store().updatePersonalProgress(item.id, 'done'), false);
     finish(response({ id: item.id, progress: 'done', version: 2 })); assert.equal(await write, true); assert.equal(writes, 1); assert.equal(store().items[0].personalProgress, 'done');
     store().setSampleMode(true); store().startSession('B'); assert.deepEqual(store().items, []); assert.equal(store().sampleMode, false); assert.deepEqual(store().events, []);
+  } finally { globalThis.fetch = original; store().resetSession(); }
+});
+
+test('overlapping workspace refreshes keep a loaded detail mounted and ignore the older snapshot', async () => {
+  const original = globalThis.fetch;
+  try {
+    store().startSession('A');
+    globalThis.fetch = async () => response(data());
+    await store().loadTasks();
+    let finishFirst, finishSecond;
+    const first = new Promise(resolve => { finishFirst = resolve; });
+    const second = new Promise(resolve => { finishSecond = resolve; });
+    globalThis.fetch = () => first;
+    const older = store().loadTasks();
+    globalThis.fetch = () => second;
+    const newer = store().loadTasks();
+    assert.equal(store().taskStatus, 'refreshing');
+    assert.equal(store().items[0].id, item.id);
+    finishSecond(response(data({ providerItems: [{ ...item, title: 'Newer coursework' }] })));
+    await newer;
+    finishFirst(response(data()));
+    await older;
+    assert.equal(store().taskStatus, 'ready');
+    assert.equal(store().items[0].title, 'Newer coursework');
   } finally { globalThis.fetch = original; store().resetSession(); }
 });

@@ -32,7 +32,7 @@ export function taskSnapshot(input: unknown) {
     if(sourceUrl && new URL(sourceUrl).origin!=="https://classroom.google.com") throw new Error("Invalid course source link.");
     return {id:course.id,name:course.name,code:course.code ?? "COURSE",source:course.provider,provider:course.provider,itemCount:0,upcomingCount:0,isDemo:false,stale:course.stale===true,sourceUrl,lastSyncedAt:typeof course.synced_at==="string" && Number.isFinite(Date.parse(course.synced_at)) ? new Date(course.synced_at) : undefined};
   });
-  const items=[...tasks,...providerItems(input.providerItems ?? [],courses)];
+  const items=[...tasks,...providerItems(input.providerItems ?? [],courses,input.submissionReceipts)];
   for(const course of courses) { course.itemCount=items.filter(i=>i.courseId===course.id).length;course.upcomingCount=items.filter(i=>i.courseId===course.id && i.personalProgress==="todo").length; }
   return {tasks:items,courses,providerReady:input.providerReady!==false};
 }
