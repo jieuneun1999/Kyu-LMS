@@ -1,62 +1,55 @@
-# QCU Academic Hub
+# Kyu — Centralized Academic Information and Task Management
 
-**Initial Centralized LMS** is the development repository for **QCU Academic Hub**, a proposed student-focused academic companion for Quezon City University. It unifies accessible assignments, activities, deadlines, announcements and resources from supported LMS accounts; students manage personal progress and may submit **eligible** assignments from within the Hub using official provider APIs.
+**Kyu** (previously QCU Academic Hub) is a student-focused application that organizes coursework, deadlines, updates and personal progress from supported learning platforms in one interface.
 
-> **Current state (October 26, 2026):** MVP architecture and frozen UX contracts revised to **v1.1**. The repository documents targeted integrations, **not** proof of school consent, public Marketplace approval, a deployed backend or successful live submission. Presentation target: **November 26, 2026**.
+**Active development plan:** [Kyu Master Implementation Plan v1.2](docs/product/Kyu_Master_Implementation_Plan_v1.2.md), approved November 8, 2026. **Presentation target:** November 26, 2026.
 
-## November v1.1 product scope
+> **IMPORTANT — NEXT BACKEND/UI IMPLEMENTATION:** Student **personal progress must be simplified to `To do` / `Done` only**, with a one-click complete/reopen action. **No `In progress` filter, option, status badge, or Home segment** once M2 integration is implemented. [ADR-003](docs/decisions/ADR-003_2026-11-08_SIMPLIFY_PERSONAL_PROGRESS.md) is authoritative over the older frozen UX wording for this single behavior. **Code is unchanged today; Mae's UI branch and M1 branch are protected from this docs-only update.**
 
-- **Student app:** Home, My Work, Courses, Updates; Search, contextual AI, Settings & Connections, personal task editing, detail and course views.
-- **Target LMS providers:** Google Classroom and Microsoft Teams for Education. **Canvas deferred.**
-- **Professor workflows unchanged:** professors publish and grade inside their original LMS. Google professors attach the QCU Hub add-on to eligible Classroom assignments during the pilot; Teams teachers continue using Teams Assignments.
-- **Submission capability:** Students can upload/submit through Hub **only for provider-verified eligible assignments**. Other assignments use an explicit **Open in Original LMS** fallback; no fake universal Submit button.
-- **Google pilot:** Classroom add-on saved as **Draft** for allowed teacher/student testers, student OAuth, Drive file attachment, Classroom `turnIn`, and official `TURNED_IN` read-back. Public Marketplace publication is not part of November's minimum pilot.
-- **Teams pilot:** Microsoft Graph Education submission, dependent on QCU Entra tenant administrator consent for delegated `EduAssignments.ReadWrite` plus appropriate file scopes, and real Education Class assignments. A `.edu` account is not sufficient.
-- **Storage:** Supabase PostgreSQL stores actual academic/user data and submission attempt metadata. Submitted documents stay in original Google Drive/Classroom or Microsoft SharePoint/Teams wherever the sanctioned flow supports it; no permanent duplicate PDFs by default.
-- **No n8n critical-path submit automation, additional submission microservice, separate professor dashboard or AI-initiated submission.**
+## November integration scope
 
-## Active documentation — start here
+- **Actual Google Classroom API pilot:** personal Google test teacher and student, independently authorized with Google OAuth. Teacher creates an assignment through Kyu's Google Cloud developer project; a student may submit through Kyu only for eligible developer-associated coursework, with a real Google Classroom TURNED_IN read-back required for an official receipt. **Not** a Google Workspace for Education Add-on test, and not universal Classroom submission.
+- **Simulated Teams-style LMS:** our own independent test service with synthetic courses/assignments/submissions and an HTTP API. It must be explicitly labeled **Simulated LMS**. This is **not Microsoft Teams or Microsoft Graph integration**, and cannot issue official Microsoft receipts.
+- **Future institutional paths:** Google teacher-attached Add-on and Microsoft Graph Education (both conditional on licenses, test environment and institutional permissions).
 
-- [Documentation index and precedence](docs/README.md)
-- [Frozen Screen Structure & UX Flow v1.1](docs/product/QCU_Academic_Hub_Frozen_Screen_Structure_v1.1.md)
-- [Master Implementation Plan v1.1](docs/product/QCU_Academic_Hub_Implementation_Plan_v1.1.md)
-- [ADR-001: MVP provider scope and submissions](docs/decisions/ADR-001_MVP_Provider_Submission_Revision_v1.1.md)
-- [Frozen Linear-first Visual Reference Baseline v1.0](docs/design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md) (still art-direction authority)
-- [Submission Design Addendum v1.1](docs/design/QCU_Academic_Hub_Submission_Design_Addendum_v1.1.md)
-- [Active Visual Direction Handoff v1.1](docs/design/VISUAL_DIRECTION_HANDOFF_v1.1.md)
-- [Brand Direction + UI Design System Lite v0.1](docs/design/QCU_Academic_Hub_Brand_Direction_and_Design_System_Lite_v0.1.md) (working tokens)
-- [Google Classroom Draft Add-on Pilot](docs/integrations/GOOGLE_CLASSROOM_ADDON_DRAFT_TEST_PLAN_v1.1.md)
-- [Teams Graph Admin Consent Request](docs/integrations/MICROSOFT_GRAPH_ADMIN_CONSENT_REQUEST_v1.1.md)
-- [Third-Party Reuse Ledger](docs/licenses/THIRD_PARTY_REUSE.md)
+## App architecture
 
-**Historical v1.0 screen and implementation plans are retained for traceability but superseded.** Don't implement the read-only-only v1.0 boundary when building v1.1. The **Linear-first Quiet Academic** visual baseline itself remains approved and unchanged.
+- Next.js App Router, React, TypeScript, Tailwind, Zustand; approved four-tab student frontend **Home, My Work, Courses, Updates**, plus Sign In, Connections, Item Detail, Settings, Search and task editor.
+- Supabase Auth (email/password) is Kyu's primary identity. Google OAuth is a **separate account connection** for Classroom API authorization.
+- Supabase PostgreSQL + row-level security for normalized student-owned records and authenticated task progress; server-only third-party credentials.
+- Shared provider adapter contracts; per-item submission capability and fail-closed behavior. **Personal task Done is never equivalent to official LMS Submitted.**
+- **Approved simplification:** The next M2 implementation uses `todo`/`done` only. Existing M1 SQL still accepts legacy `in_progress` until a separately reviewed migration, with RLS tests and data handling. Upload/verification progress remains separate and unchanged.
+- Preserved **Linear-first Quiet Academic** UI and Mae's approved frontend refinements. No unrelated redesign.
 
-## Technical stack
+## Working branch status — November 8, 2026
 
-- Next.js App Router + TypeScript; Tailwind CSS + shadcn/ui.
-- Supabase Auth and PostgreSQL with per-user RLS.
-- Google Classroom API + Google Drive + embedded Classroom Add-on with Draft testing.
-- Microsoft Graph Education API, Microsoft delegated OAuth, provider SharePoint submission resources.
-- Typed server-side submission capability, upload/attach/submit/verify adapters; state machine + idempotent error recovery.
-- Server-side DeepSeek through OpenRouter **only if student-data privacy controls are approved**; safe deterministic search otherwise.
-- Vercel + Supabase target; mock/contract tests and actual provider read-back acceptance.
+- **main:** current documentation and active v1.2 provider execution plan. It does not contain the Next.js application.
+- **UI-UX-Version-1:** Mae's frontend; November 7 refinements are newer than the M1 starting point.
+- **feat/m1-supabase-foundation:** Supabase email/password Auth, protected Next.js routes, eleven-table SQL/RLS foundation, basic contracts and demo submission safety. Prior implementation tests passed, but **real signup/recovery email delivery remains unverified**, so M1 is not fully accepted.
 
-## Delivery plan
+This documentation update is **not a merge or deployment** of the application code.
 
-| Milestone | Dates in 2026 | Release gate |
-|---|---|---|
-| M0 | Oct 24–28 | v1.1 scopes, initial Google teacher/test eligibility, Teams IT consent request, API contract tests |
-| M1 | Oct 29–Nov 4 | Auth, RLS, shell, account connections, submission state infrastructure |
-| M2 | Nov 5–11 | Core student UX, normalized records, manual fallback, submission UI |
-| M3 | Nov 12–18 | Eligible Classroom Draft pilot and conditional Teams Graph integration, privacy-gated AI |
-| M4 | Nov 19–23 | Security, upload failure/reconciliation, responsive UI, provider evidence |
-| M5 | Nov 24–26 | Honest product demo: only live integrations that passed provider-verified acceptance |
+## Milestone responsibilities
 
-## Engineering rules
+| Milestone | Responsibility | Acceptance |
+| --- | --- | --- |
+| M0-R | Technical lead: document v1.2 provider decision | Updated authoritative plan and test contracts |
+| M1 | Technical lead: complete email/Auth acceptance | Delivered registration and recovery links tested |
+| M2 | Leah: Personal Tasks CRUD, persistence and two-state completion | One-click To do/Done across My Work/Home/calendar, safe legacy migration, private data |
+| M3A | Technical lead: real Google Classroom API pilot | Google OAuth, real course/assignment and, if authorized, TURNED_IN read-back |
+| M3B | Assigned after review: simulated external LMS | Independent API and clearly synthetic verification |
+| M4 | Team: QA and integration | Regression, RLS, privacy, error states, responsive design |
+| M5 | Team: presentation | Honest demonstration, live and simulated operations labeled |
 
-- Preserve **four** primary destinations and canonical academic-item identity across all screens.
-- **Personal Done ≠ Officially Submitted.** An uploaded/attached file ≠ submitted. Official state needs provider read-back.
-- Do not claim Google can submit arbitrary existing teacher-created coursework without add-on/developer association. Do not claim Teams Graph can write using a student `.edu` account without tenant admin consent.
-- Keep source access, freshness, OAuth/permission and testing environment explicit; never present mock results as real.
-- Protect student records, OAuth credentials and file transfers; no permanent duplicate document retention by default.
-- Review actual third-party license/adoption in reuse ledger; implement milestone-by-milestone in reviewed branches.
+Full schedule and gates are in the active [master plan](docs/product/Kyu_Master_Implementation_Plan_v1.2.md).
+
+## Documentation and instruction precedence
+
+Start at [docs/README.md](docs/README.md).
+
+- [Frozen Screen Structure v1.1](docs/product/QCU_Academic_Hub_Frozen_Screen_Structure_v1.1.md) remains the UX contract **except for the three-state personal progress superseded by ADR-003**.
+- [Frozen Visual Reference v1.0](docs/design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md) and [Submission Design Addendum v1.1](docs/design/QCU_Academic_Hub_Submission_Design_Addendum_v1.1.md) remain the visual authority.
+- [ADR-002](docs/decisions/ADR-002_2026-11-08_PROVIDER_PILOT_AND_SIMULATION.md) controls provider execution; **[ADR-003](docs/decisions/ADR-003_2026-11-08_SIMPLIFY_PERSONAL_PROGRESS.md) controls mandatory two-state personal completion**; Master v1.2 governs both.
+- [Master v1.1](docs/product/QCU_Academic_Hub_Implementation_Plan_v1.1.md) and [ADR-001](docs/decisions/ADR-001_MVP_Provider_Submission_Revision_v1.1.md) are retained for history and compatible engineering/security contracts.
+
+**No live provider success is claimed until an official API operation is executed and independently verified.** Demo or synthetic records are always labeled as such.
