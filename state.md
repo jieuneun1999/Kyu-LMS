@@ -10,6 +10,10 @@ Live Classroom work uses Mae’s assignment detail, right-side submission panel,
 
 See the [integration record](docs/M3A_EXECPLAN.md), [live evidence checkpoint](docs/checkpoints/M3A_G3_G6_2026-11-11_CLOUD_ACCESS.md), and [pilot runbook](docs/integrations/M3A_GOOGLE_SUBMISSION_PILOT.md). The write pilot stays limited to the approved development account and class. The former linked checkout is archived outside the active Projects folder.
 
+## M3B handoff branch — November 12
+
+Branch `feat/m3b-coursebridge-simulated-lms` (from `main` `964e857`) holds **documentation only** for the next provider slice: the [CourseBridge simulated LMS handoff](docs/handovers/M3B_COURSEBRIDGE_SIMULATED_LMS_HANDOFF_v1.0.md), the [CourseBridge API v1 contract](docs/integrations/COURSEBRIDGE_API_v1.openapi.yaml), [ADR-007 (PROPOSED)](docs/decisions/ADR-007_2026-11-12_SIMULATED_LMS_PROVIDER_IDENTITY.md) and the [prototype source](docs/design/coursebridge/README.md). No M3B code, migration, hosted change or deployment exists. Next action: owner answers handoff decisions D1–D3, then gate B0.
+
 ## GitHub save instruction
 
 The owner authorized the scoped commit and push on November 11. [GitHub-save checkpoint](docs/checkpoints/M3A_G2_2026-11-11_GITHUB_SAVE.md) records the accepted source and the unimplemented submission boundary. This entry supersedes pre-save publication-status statements below. The containing commit and post-push Git readback identify the saved revision; no PR, merge, deployment, or new submission work is authorized by this save.
