@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from "next/server";
+import { authenticatedStudent } from "@/server/auth/identity";
+import { apiError } from "@/server/http";
+import { googleConnection } from "@/server/integrations/google-classroom/connection";
+import { GoogleConnectionError, requireRequestOrigin, validateCallback } from "@/server/integrations/google-classroom/oauth";
+import { connectionError, GOOGLE_STATE_COOKIE, googleResponseHeaders } from "@/server/integrations/google-classroom/http";
+import { siteUrl } from "@/lib/auth/site-url";
+
+export const runtime = "nodejs";
+
+export async function GET(request: NextRequest) {
+  let response: NextResponse;
+  let outcome = "connected";
+  try {
+    const student = await authenticatedStudent();
+    if (!student) {
+      outcome = "sign_in_required";
+      response = apiError("UNAUTHENTICATED", "Sign in to Kyu and restart the Google connection.", 401);
+    } else {
+      const code = validateCallback(request.nextUrl.searchParams, request.cookies.get(GOOGLE_STATE_COOKIE)?.value);
+      const connection = googleConnection();
+      requireRequestOrigin(request, connection.config.origin);
+      const state = request.nextUrl.searchParams.get("state");
+      if (!state) throw new GoogleConnectionError("INVALID_INPUT");
+      const result = await connection.callback(student.id, state, code);
+      if (result.purpose === "submission") outcome = "submission_connected";
+      response = NextResponse.json({ ok: true, data: result }, { headers: googleResponseHeaders });
+    }
+  } catch (error) {
+    outcome = error instanceof GoogleConnectionError ? error.code.toLowerCase() : "unavailable";
+    response = connectionError(error);
+  }
+  if (request.headers.get("accept")?.includes("text/html")) {
+    const destination = new URL("/settings", siteUrl());
+    destination.search = new URLSearchParams({ tab: "account-connections", google: outcome }).toString();
+    response = NextResponse.redirect(destination, { status: 303, headers: googleResponseHeaders });
+  }
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.cookies.set(GOOGLE_STATE_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/api/connections/google", maxAge: 0 });
+  return response;
+}

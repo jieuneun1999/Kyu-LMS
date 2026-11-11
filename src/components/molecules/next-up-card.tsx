@@ -7,7 +7,8 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
 import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
-import { format, formatDistanceToNow, isPast } from "date-fns";
+import { formatDistanceToNow, isPast } from "date-fns";
+import { academicDate } from "@/features/academic-items/schedule";
 
 interface NextUpCardProps {
   item: AcademicItem;
@@ -15,6 +16,7 @@ interface NextUpCardProps {
 }
 
 export function NextUpCard({ item, className }: NextUpCardProps) {
+  const pending = useAcademicStore(s => s.pendingIds.includes(item.id));
   const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
   const courseColors = useThemeStore((s) => s.courseColors);
   const customCourseColors = useThemeStore((s) => s.customCourseColors);
@@ -33,16 +35,11 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
       todo: "done",
       done: "todo",
     };
-    updatePersonalProgress(item.id, nextStatus[item.personalProgress]);
+    void updatePersonalProgress(item.id, nextStatus[item.personalProgress]);
   };
 
   const getRelativeText = (date?: Date) => {
     if (!date) return "";
-    // Reference date: Saturday, Oct 24, 2026
-    const refDate = new Date("2026-10-24T00:00:00+08:00").getTime();
-    const diffDays = Math.round((date.getTime() - refDate) / (1000 * 60 * 60 * 24));
-    if (diffDays > 0) return `in ${diffDays} days`;
-    if (diffDays === 0) return "due today";
     const isOverdue = isPast(date);
     if (isOverdue) return "overdue";
     return formatDistanceToNow(date, { addSuffix: true }).replace("about ", "");
@@ -59,6 +56,8 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
+              disabled={pending}
+              aria-pressed={item.personalProgress === "done"}
               onClick={handleCycleStatus}
               className="flex items-center justify-center p-0.5 cursor-pointer text-textTertiary hover:text-textPrimary transition-colors"
               title="Click to toggle personal status: To do <-> Done"
@@ -75,6 +74,8 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
             {/* Interactive Status Badge Pill Aligned Top Right */}
             <button
               type="button"
+              disabled={pending}
+              aria-pressed={item.personalProgress === "done"}
               onClick={handleCycleStatus}
               className={cn(
                 "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
@@ -114,10 +115,7 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-textTertiary font-medium">
-                {item.source === "google_classroom"
-                  ? "Google Classroom"
-                  : "Microsoft Teams"}{" "}
-                · Demo source
+                {item.source === "personal" ? "Personal task · Saved in Kyu" : item.source === "google_classroom" ? (item.isDemo ? "Google Classroom · Sample" : item.stale ? "Google Classroom · Stale" : "Google Classroom · Synced") : "Microsoft Teams · Sample"}
               </p>
             </Link>
           </div>
@@ -127,7 +125,7 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
         <div className="mt-5 flex items-center justify-between border-t border-border pt-3 text-xs">
           <div className="flex items-center gap-1.5 text-textSecondary font-medium">
             <SoftCalendarIcon className="h-3.5 w-3.5 text-textTertiary" />
-            <span>{item.dueAt ? `Due ${format(item.dueAt, "EEE, MMM d")}` : "No due date"}</span>
+            <span>{item.dueAt ? `Due ${academicDate(item.dueAt, {weekday:"short",month:"short",day:"numeric"})}` : "No due date"}</span>
           </div>
           <span className="text-textTertiary text-xs font-normal">
             {item.dueAt ? getRelativeText(item.dueAt) : ""}

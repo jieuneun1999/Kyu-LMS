@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { GoogleConnectionCard } from "@/components/molecules/google-connection-card";
 import { PageContainer } from "@/components/layouts/page-container";
 import {
   useThemeStore,
@@ -23,10 +25,10 @@ import {
   SoftThemePreviewDark,
   SoftThemePreviewSystem,
   SoftColorWheelIcon,
-  GoogleClassroomLogo,
   MicrosoftTeamsLogo,
 } from "@/components/atoms";
-import { DEMO_STUDENT } from "@/lib/constants";
+import { useStudent } from "@/components/auth/student-provider";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
   CourseColorModal,
   calculateBackLayer,
@@ -35,8 +37,11 @@ import {
 } from "@/components/organisms/course-color-modal";
 import type { Course } from "@/features/courses/types";
 
-export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<"appearance" | "account-connections">("appearance");
+function SettingsContent() {
+  const searchParams = useSearchParams();
+  const student = useStudent();
+  const [userTab, setActiveTab] = useState<"appearance" | "account-connections" | null>(null);
+  const activeTab = userTab ?? (searchParams.get("tab") === "account-connections" ? "account-connections" : "appearance");
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
   const [customizingCourse, setCustomizingCourse] = useState<Course | null>(null);
 
@@ -397,7 +402,7 @@ export default function SettingsPage() {
                               {course.provider === "google_classroom"
                                 ? "Google Classroom"
                                 : "Microsoft Teams"}{" "}
-                              · Demo source
+                              · {course.isDemo ? "Sample source" : "Saved course"}
                             </p>
                           </div>
                         </div>
@@ -475,7 +480,7 @@ export default function SettingsPage() {
                 <div>
                   <h2 className="text-sm font-bold text-textPrimary tracking-tight">Academic Identity</h2>
                   <p className="text-xs text-textSecondary">
-                    Verified Single Sign-On profile and local storage retention.
+                    Your signed-in Kyu profile and saved-task storage.
                   </p>
                 </div>
 
@@ -483,23 +488,24 @@ export default function SettingsPage() {
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-3 shadow-2xs">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-primary-text shadow-xs shrink-0">
-                      {DEMO_STUDENT.initials}
+                      {student.initials}
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-textPrimary">{DEMO_STUDENT.fullName}</h3>
-                      <p className="text-textSecondary text-xs">{DEMO_STUDENT.email} · {DEMO_STUDENT.institution}</p>
+                      <h3 className="text-sm font-bold text-textPrimary">{student.fullName}</h3>
+                      <p className="text-textSecondary text-xs">{student.email}</p>
                     </div>
                   </div>
                   <div className="rounded-lg bg-surface p-3 text-[11px] text-textSecondary border border-border">
-                    QCU Student ID: {DEMO_STUDENT.studentNumber} · {DEMO_STUDENT.department}
+                    Student account · {student.timezone}
                   </div>
                 </div>
 
+                <SignOutButton />
                 {/* Personal Data Retention Card */}
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-2 shadow-2xs">
                   <h3 className="font-bold text-textPrimary text-xs">Personal Data Retention</h3>
                   <p className="text-textSecondary leading-relaxed text-[11px]">
-                    Personal tasks and local preferences are stored locally in your browser storage. External learning materials are never duplicated permanently.
+                    Personal tasks are saved to your Kyu account and remain available across sessions. Appearance preferences stay on this browser. Google coursework is saved after a successful sync. Sample mode is optional and labeled.
                   </p>
                 </div>
 
@@ -519,7 +525,7 @@ export default function SettingsPage() {
                         <span>Connected</span>
                       </div>
                       <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Signed in and synced. Shows the last sync time.
+                        Google access is authorized. A successful sync shows its real time.
                       </p>
                     </div>
 
@@ -536,10 +542,10 @@ export default function SettingsPage() {
                     <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
                       <div className="flex items-center gap-1.5 font-bold text-primary text-[11px]">
                         <span className="h-2 w-2 rounded-full bg-primary" />
-                        <span>Submit on eligible items</span>
+                        <span>Submit in the LMS</span>
                       </div>
                       <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Direct submit for assignments the provider allows. Others open in the LMS.
+                        Kyu submission is unavailable in this pilot. Open the assignment in its LMS.
                       </p>
                     </div>
 
@@ -559,7 +565,7 @@ export default function SettingsPage() {
                         <span>Not connected</span>
                       </div>
                       <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Nothing linked yet. Demo or personal data only.
+                        Nothing linked yet. Your saved personal tasks remain available.
                       </p>
                     </div>
 
@@ -581,52 +587,11 @@ export default function SettingsPage() {
                 <div>
                   <h2 className="text-sm font-bold text-textPrimary tracking-tight">Connected Platforms</h2>
                   <p className="text-xs text-textSecondary">
-                    External LMS integrations syncing course assignments and announcements.
+                    Connect Google Classroom and manually refresh your courses and coursework.
                   </p>
                 </div>
 
-                {/* Google Classroom Card */}
-                <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
-                  <div>
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-slate-200/80 shadow-2xs p-2">
-                          <GoogleClassroomLogo className="w-full h-full object-contain" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-textPrimary">Google Classroom</h3>
-                          <p className="text-xs text-textSecondary">Classes, coursework, and announcements</p>
-                        </div>
-                      </div>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-surface px-2 py-0.5 text-[11px] font-semibold text-textSecondary border border-border">
-                        ● Not connected
-                      </span>
-                    </div>
-
-                    <div className="mt-4 space-y-1.5 text-xs text-textSecondary border-t border-border pt-3">
-                      <p className="font-semibold text-textPrimary text-[11px] uppercase tracking-wider">
-                        What QCU Hub will ask for
-                      </p>
-                      <p>✓ See your classes, coursework, and announcements</p>
-                      <p>✓ Attach a Drive file you choose and turn it in</p>
-                      <p className="text-textTertiary text-[11px]">
-                        · Submitting works only where your professor attached the QCU Hub add-on
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2 pt-2 border-t border-border">
-                    <button
-                      type="button"
-                      className="w-full min-h-[44px] rounded-xl bg-primary py-2.5 text-xs font-bold text-primary-text shadow-xs hover:opacity-90 transition-colors cursor-pointer"
-                    >
-                      Connect Google Classroom
-                    </button>
-                    <span className="text-center text-[10px] text-textTertiary">
-                      Pilot: add-on in Draft testing
-                    </span>
-                  </div>
-                </div>
+                <GoogleConnectionCard key={student.id} />
 
                 {/* Microsoft Teams Card */}
                 <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
@@ -661,10 +626,10 @@ export default function SettingsPage() {
 
                   <div className="flex items-center gap-2 pt-2 border-t border-border">
                     <button
-                      type="button"
+                      type="button" disabled
                       className="flex-1 min-h-[44px] rounded-xl bg-canvas dark:bg-surface border border-border py-2.5 text-xs font-bold text-textPrimary hover:bg-ground transition-colors cursor-pointer"
                     >
-                      Connect Microsoft Teams
+                      Teams unavailable
                     </button>
                     <a
                       href="#"
@@ -728,4 +693,8 @@ export default function SettingsPage() {
       )}
     </PageContainer>
   );
+}
+
+export default function SettingsPage() {
+  return <Suspense fallback={<PageContainer>Loading settings…</PageContainer>}><SettingsContent /></Suspense>;
 }

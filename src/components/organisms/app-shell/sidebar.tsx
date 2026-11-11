@@ -17,10 +17,11 @@ import { cn } from "@/lib/utils";
 import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useAcademicStore } from "@/stores/academic-store";
-import { DEMO_STUDENT } from "@/lib/constants";
+import { useStudent } from "@/components/auth/student-provider";
 import { getPastelScheme } from "@/lib/course-pastels";
 
 export function Sidebar() {
+  const student = useStudent();
   const pathname = usePathname();
   const {
     sidebarOpen,
@@ -110,11 +111,11 @@ export function Sidebar() {
             )}
           </button>
           <Link
-            href="/settings"
+            href="/settings?tab=account-connections"
             className="flex h-9 w-9 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-xs font-bold text-muted border border-rail-border shadow-sm hover:ring-2 hover:ring-primary transition-colors duration-300"
-            title={`${DEMO_STUDENT.fullName} - Settings`}
+            title={`${student.fullName} - Settings`}
           >
-            {DEMO_STUDENT.initials}
+            {student.initials}
           </Link>
         </div>
       </div>
@@ -303,28 +304,28 @@ export function Sidebar() {
           <div className="rounded-2xl bg-sidebar-card-bg p-3 space-y-2.5 text-xs border border-sidebar-border shadow-xs backdrop-blur-xs">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-semibold text-sidebar-text tracking-tight">
-                Demo workspace
+                Academic workspace
               </span>
               <div className="flex items-center text-sidebar-warn text-[10px] font-medium">
                 <span className="h-1.5 w-1.5 rounded-full bg-sidebar-warn mr-1.5" />
-                <span>Not synced</span>
+                <span>Manual sync</span>
               </div>
             </div>
             <div className="space-y-1 text-[11px] text-sidebar-muted pt-0.5">
               <div className="flex items-center justify-between">
                 <span>Microsoft Teams</span>
-                <span className="font-medium text-sidebar-faint text-[10px]">Not connected</span>
+                <span className="font-medium text-sidebar-faint text-[10px]">Unavailable in pilot</span>
               </div>
               <div className="flex items-center justify-between">
                 <span>Google Classroom</span>
-                <span className="font-medium text-sidebar-faint text-[10px]">Not connected</span>
+                <span className="font-medium text-sidebar-faint text-[10px]">View connection</span>
               </div>
             </div>
             <Link
-              href="/settings"
+              href="/settings?tab=account-connections"
               className="mt-1 flex w-full items-center justify-center rounded-xl bg-sidebar-btn hover:bg-primary-hover py-2 text-xs font-semibold text-sidebar-btn-text shadow-md shadow-sidebar-btn/30 transition-all text-center cursor-pointer"
             >
-              Connect sources
+              Manage connections
             </Link>
           </div>
         </div>

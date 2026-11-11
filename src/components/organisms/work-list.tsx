@@ -18,7 +18,8 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 import type { AcademicItem, ItemSource, PersonalProgress } from "@/features/academic-items/types";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
+import { academicDate } from "@/features/academic-items/schedule";
 import { getPastelScheme } from "@/lib/course-pastels";
 
 function renderOfficialStatus(item: AcademicItem) {
@@ -29,6 +30,8 @@ function renderOfficialStatus(item: AcademicItem) {
       </span>
     );
   }
+
+  if (!item.isDemo) return <span className="text-[10px] text-textSecondary">{item.stale ? "Saved · may be stale" : "Read-only · open in Classroom"}</span>;
 
   // 1. IM201: State 05 (Verified submission / Turned in) -> Solid green pill
   if (item.id === "demo-im-201" || item.courseCode === "IM201") {
@@ -81,7 +84,7 @@ function renderOfficialStatus(item: AcademicItem) {
 
 export function WorkList() {
   const router = useRouter();
-  const { items, courses, filters, setFilter, updatePersonalProgress } = useAcademicStore();
+  const { items, courses, filters, setFilter, updatePersonalProgress, pendingIds } = useAcademicStore();
   const { setTaskSheetOpen } = useUIStore();
   const courseColors = useThemeStore((s) => s.courseColors);
 
@@ -117,7 +120,7 @@ export function WorkList() {
       todo: "done",
       done: "todo",
     };
-    updatePersonalProgress(itemId, next[current]);
+    void updatePersonalProgress(itemId, next[current]);
   };
 
   const sourceOptions: DropdownOption[] = [
@@ -290,6 +293,9 @@ export function WorkList() {
                             handleCycleStatus(e, item.id, item.personalProgress);
                           }}
                           className="shrink-0 mt-0.5 p-0.5 text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
+                          disabled={pendingIds.includes(item.id)}
+                          aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark done " + item.title}
+                          aria-pressed={item.personalProgress === "done"}
                           title="Toggle Personal Status"
                         >
                           {item.personalProgress === "done" ? (
@@ -340,7 +346,7 @@ export function WorkList() {
                               : "Microsoft Teams"}
                           </p>
                           <p className="text-[10px] text-faint truncate hidden md:block">
-                            {item.source === "personal" ? "Local only" : "Demo source"}
+                            {item.isDemo ? "Sample source" : item.source === "personal" ? "Saved in Kyu" : item.stale ? "Saved · stale" : "Synced from Google"}
                           </p>
                         </div>
                       </div>
@@ -348,7 +354,7 @@ export function WorkList() {
                       {/* Mobile Due Date (Inline with Source on mobile) */}
                       <div className="md:hidden text-right shrink-0">
                         <p className="font-semibold text-textPrimary text-xs">
-                          {item.dueAt ? format(item.dueAt, "EEE, MMM d") : "No date"}
+                          {item.dueAt ? academicDate(item.dueAt, {weekday:"short",month:"short",day:"numeric"}) : "No date"}
                         </p>
                         <p className="text-[10px] text-faint">
                           {item.dueAt ? formatDistanceToNow(item.dueAt, { addSuffix: true }).replace("about ", "") : ""}
@@ -360,7 +366,7 @@ export function WorkList() {
                   {/* Desktop Due Column */}
                   <td className="hidden md:table-cell py-3.5 px-4 align-middle">
                     <p className="font-semibold text-textPrimary truncate text-xs">
-                      {item.dueAt ? format(item.dueAt, "EEE, MMM d") : "No date"}
+                      {item.dueAt ? academicDate(item.dueAt, {weekday:"short",month:"short",day:"numeric"}) : "No date"}
                     </p>
                     <p className="text-[10px] text-faint truncate">
                       {item.dueAt ? formatDistanceToNow(item.dueAt, { addSuffix: true }).replace("about ", "") : ""}

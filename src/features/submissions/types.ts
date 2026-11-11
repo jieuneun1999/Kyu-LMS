@@ -31,6 +31,7 @@ export type TransferStage =
   | "submitting"
   | "verification_pending"
   | "verified_submitted"
+  | "unsupported"
   | "failed";
 
 export interface SubmissionAttempt {

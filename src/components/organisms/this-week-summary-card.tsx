@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useStudentNow } from "@/components/auth/student-provider";
+import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/schedule";
 import { cn } from "@/lib/utils";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { useThemeStore } from "@/stores/theme-store";
@@ -52,37 +54,13 @@ interface ThisWeekSummaryCardProps {
 
 export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardProps) {
   const courseColors = useThemeStore((s) => s.courseColors);
-  const targetIds = ["demo-net-101", "demo-im-201", "demo-dsa-301"];
-  const weekTasks = targetIds
-    .map((id) => items.find((i) => i.id === id))
-    .filter((i): i is AcademicItem => Boolean(i));
-
-  const deadlineRows = [
-    {
-      id: "demo-net-101",
-      title: "Static Routing Activity",
-      meta: "MON 26 · 11:59 PM · NET101",
-      relative: "in 2 days",
-      courseCode: "NET101",
-      relativeColor: "text-link font-semibold",
-    },
-    {
-      id: "demo-im-201",
-      title: "SQL Database Exercise",
-      meta: "WED 28 · 11:59 PM · IM201",
-      relative: "in 4 days",
-      courseCode: "IM201",
-      relativeColor: "text-textTertiary font-medium",
-    },
-    {
-      id: "demo-dsa-301",
-      title: "Stacks and Queues Assessment",
-      meta: "FRI 30 · 11:59 PM · DSA301",
-      relative: "in 6 days",
-      courseCode: "DSA301",
-      relativeColor: "text-textTertiary font-medium",
-    },
-  ];
+  const now=useStudentNow();
+  const week=manilaWeek(now);
+  const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
+  const deadlineRows=[...weekTasks].sort((a,b)=>(a.dueAt?.getTime() ?? 0)-(b.dueAt?.getTime() ?? 0)).slice(0,3).map(item=>({
+    id:item.id,title:item.title,meta:academicDate(item.dueAt ?? now,{weekday:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" · "+item.courseCode,
+    relative:item.personalProgress==="done" ? "Done" : (item.dueAt && item.dueAt<now ? "Overdue" : "To do"),courseCode:item.courseId,relativeColor:"text-textTertiary font-medium"
+  }));
 
   return (
     <div
@@ -94,10 +72,10 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
       {/* Top Header Row: Custom Date Calendar Icon + Deadlines Count + WK 43 */}
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div className="inline-flex items-center gap-3">
-          <CustomCalendarDateIcon day="MON" date="26" />
+          <CustomCalendarDateIcon day={academicDate(now,{weekday:"short"}).toUpperCase()} date={academicDate(now,{day:"numeric"})} />
           <div className="flex items-baseline gap-1.5">
             <span className="text-3xl font-black text-textPrimary tracking-tight leading-none transition-colors duration-300">
-              {weekTasks.length || 3}
+              {weekTasks.length}
             </span>
             <span className="text-xs sm:text-sm font-semibold text-textSecondary transition-colors duration-300">
               deadlines this week
@@ -106,12 +84,13 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
         </div>
 
         <span className="text-xs font-bold text-textTertiary font-mono tracking-wider shrink-0 transition-colors duration-300">
-          WK 43
+          THIS WEEK
         </span>
       </div>
 
       {/* 3 Deadline Rows with Colored Vertical Indicator Bars and Dashed Separators */}
       <div className="relative z-10 flex-1 flex flex-col justify-center divide-y divide-dashed divide-border py-1 transition-colors duration-300">
+        {deadlineRows.length === 0 && <p className="py-3 text-sm text-muted">No deadlines this week.</p>}
         {deadlineRows.map((row) => (
           <Link
             key={row.id}

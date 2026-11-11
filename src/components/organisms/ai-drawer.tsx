@@ -13,7 +13,6 @@ import {
   SoftPinIcon,
 } from "@/components/atoms";
 import { cn } from "@/lib/utils";
-import { DEMO_STUDENT } from "@/lib/constants";
 
 interface ActionButton {
   label: string;
@@ -34,7 +33,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: "m-welcome",
     role: "assistant",
-    content: `Hello ${DEMO_STUDENT.firstName}! I'm Kyu, your read-only academic study assistant. I synthesize instructions, clarify grading rubrics, and track deadlines from your enrolled QCU courses and synced LMS records.\n\nHow can I assist your coursework today?`,
+    content: "Hello! This is a demo study assistant using sample coursework. No live AI or provider synchronization is connected.",
     actions: [
       {
         label: "Open NET101 Lab 4",
@@ -398,7 +397,7 @@ export function AIDrawer() {
         </form>
 
         <p className="text-center text-[10px] text-faint leading-tight">
-          Demo AI synthesizes enrolled coursework. Privacy verified.
+          Sample responses only. No live AI service connected.
         </p>
       </div>
     </>

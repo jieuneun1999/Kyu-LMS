@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  agentRules: false,
+  logging: {
+    incomingRequests: {
+      ignore: [/^\/auth\/(?:callback|confirm)(?:\?|$)/, /^\/api\/connections\/google\/callback(?:\?|$)/],
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -8,6 +14,16 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  webpack(config) {
+    config.module.rules.push({
+      rules: [{
+        test: /\.css$/i,
+        enforce: "pre",
+        use: [{ loader: "@tailwindcss/turbopack", options: { base: process.cwd() } }],
+      }],
+    });
+    return config;
   },
 };
 

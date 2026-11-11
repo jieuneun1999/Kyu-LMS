@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useStudentNow } from "@/components/auth/student-provider";
+import { academicDate, calendarDay, manilaDay, manilaCalendarDate } from "@/features/academic-items/schedule";
 import Link from "next/link";
 import { format, isSameDay } from "date-fns";
 import {
@@ -27,15 +29,15 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
   const { setTaskSheetOpen } = useUIStore();
 
   // Reference date: Saturday, October 24, 2026
-  const referenceToday = new Date(2026, 9, 24);
+  const referenceToday = manilaCalendarDate(useStudentNow());
 
   // Calendar state: Selected date & active displayed month
-  const [currentMonth, setCurrentMonth] = useState<Date>(new Date(2026, 9, 1));
+  const [currentMonth, setCurrentMonth] = useState<Date>(()=>new Date(referenceToday.getFullYear(),referenceToday.getMonth(),1,12));
   const [selectedDate, setSelectedDate] = useState<Date>(referenceToday);
 
   // Items due on the selected date
   const selectedDayItems = items
-    .filter((item) => item.dueAt && isSameDay(item.dueAt, selectedDate))
+    .filter((item) => item.dueAt && manilaDay(item.dueAt) === calendarDay(selectedDate))
     .sort((a, b) => (a.dueAt?.getTime() || 0) - (b.dueAt?.getTime() || 0));
 
   const isSelectedToday = isSameDay(selectedDate, referenceToday);
@@ -122,7 +124,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                 // Course identity comes from the theme slot (ADR-004 §4).
                 const pastel = getPastelScheme(courseColors[item.courseId] ?? courseColors[item.courseCode]);
 
-                const dueTimeStr = item.dueAt ? format(item.dueAt, "h:mm a") : "End of day";
+                const dueTimeStr = item.dueAt ? academicDate(item.dueAt,{hour:"numeric",minute:"2-digit"}) : "End of day";
 
                 return (
                   <div key={item.id} className="relative flex items-start gap-2.5 group">

@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import {
   SoftArrowRightIcon,
   SoftShieldCheckIcon,
-  SoftCheckCircleIcon,
   SoftAlertCircleIcon,
 } from "@/components/atoms";
-import { DEMO_WORKSPACE_LABEL, DEMO_STUDENT } from "@/lib/constants";
+import { GoogleConnectionCard } from "@/components/molecules/google-connection-card";
+import { useStudent } from "@/components/auth/student-provider";
 
 export default function ConnectSourcesPage() {
+  const student = useStudent();
   const router = useRouter();
 
   const handleFinish = () => {
@@ -29,33 +30,16 @@ export default function ConnectSourcesPage() {
             Connect Academic Sources
           </h1>
           <p className="text-xs text-muted max-w-sm mx-auto">
-            Authorize your QCU learning accounts to synchronize coursework, deadlines, and announcements.
+            Connect Google Classroom to retrieve your enrolled courses and published coursework. You can also continue with personal tasks.
           </p>
           <div className="inline-block rounded bg-surface px-2 py-0.5 text-[10px] text-faint border border-hairline">
-            {DEMO_WORKSPACE_LABEL}
+            Read-only Classroom pilot
           </div>
         </div>
 
         {/* Source Cards */}
         <div className="space-y-3 text-xs">
-          {/* Google Classroom Card */}
-          <div className="rounded-xl border border-hairline bg-surface p-4 space-y-3">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Google Classroom</h3>
-                <p className="text-muted text-xs mt-0.5">
-                  Synchronizes coursework, drive templates, and add-on assignments.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-md bg-success-bg px-2 py-0.5 text-[11px] font-medium text-success">
-                <SoftCheckCircleIcon className="h-3 w-3" />
-                Connected
-              </span>
-            </div>
-            <div className="text-[11px] text-faint">
-              Account: {DEMO_STUDENT.email} · Scope: classroom.coursework.me
-            </div>
-          </div>
+          <GoogleConnectionCard key={student.id} />
 
           {/* Microsoft Teams Card */}
           <div className="rounded-xl border border-hairline bg-surface p-4 space-y-3">
@@ -65,16 +49,16 @@ export default function ConnectSourcesPage() {
                   Microsoft Teams for Education
                 </h3>
                 <p className="text-muted text-xs mt-0.5">
-                  Synchronizes Class Assignments and SharePoint file resources.
+                  Teams integration is unavailable in this pilot.
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] font-medium text-warning">
                 <SoftAlertCircleIcon className="h-3 w-3" />
-                Consent Pending
+                Not connected
               </span>
             </div>
             <div className="text-[11px] text-faint">
-              Account: {DEMO_STUDENT.email} · Requires QCU Entra IT admin consent
+              Hub account: {student.email} · Future connection requires QCU Entra IT admin consent
             </div>
           </div>
         </div>
@@ -83,7 +67,7 @@ export default function ConnectSourcesPage() {
         <div className="rounded-lg border border-hairline bg-surface p-3.5 text-xs text-muted flex items-start gap-2.5">
           <SoftShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-link" />
           <p className="text-[11px] leading-relaxed">
-            QCU Academic Hub only requests access to coursework assigned to you. We do not store permanent duplicate copies of your documents.
+            Kyu requests read-only access to your courses and coursework. Your Kyu sign-in and Google account connection are separate.
           </p>
         </div>
 
@@ -93,7 +77,7 @@ export default function ConnectSourcesPage() {
             href="/home"
             className="text-xs text-muted hover:text-ink hover:underline"
           >
-            Skip for now (Local only)
+            Continue with personal tasks
           </Link>
 
           <button

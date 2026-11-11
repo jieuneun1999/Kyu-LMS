@@ -16,10 +16,11 @@ interface ItemDetailHeaderProps {
 }
 
 export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
+  const pending = useAcademicStore(s => s.pendingIds.includes(item.id));
   const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
 
   const handleStatusChange = (newStatus: PersonalProgress) => {
-    updatePersonalProgress(item.id, newStatus);
+    void updatePersonalProgress(item.id, newStatus);
   };
 
   return (
@@ -42,10 +43,10 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
           <span className="text-textTertiary">·</span>
           <ProviderBadge provider={item.source} />
           <span className="text-textTertiary">·</span>
-          <SyncFreshness lastSyncedAt={item.lastSyncedAt} isDemo={item.isDemo} />
+          {item.source === "personal" ? <span className="text-muted">Saved personal task</span> : <SyncFreshness lastSyncedAt={item.lastSyncedAt} isDemo={item.isDemo} />}
         </div>
 
-        <h1 className="text-xl font-bold tracking-tight text-textPrimary md:text-2xl">
+        <h1 className="text-xl font-bold break-words tracking-tight text-textPrimary md:text-2xl">
           {item.title}
         </h1>
 
@@ -65,6 +66,8 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
                 <button
                   key={st}
                   type="button"
+                  disabled={pending}
+                  aria-pressed={item.personalProgress === st}
                   onClick={() => handleStatusChange(st)}
                   className={cn(
                     "rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer",

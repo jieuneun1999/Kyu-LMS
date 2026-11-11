@@ -2,12 +2,16 @@
 
 import { use, Suspense, useState } from "react";
 import Link from "next/link";
+import { LiveWorkDetail } from "@/components/organisms/live-work-detail";
 import { PageContainer } from "@/components/layouts/page-container";
+import { ItemDetailHeader } from "@/components/organisms/item-detail-header";
+import { PersonalTaskActions } from "@/components/organisms/personal-task-actions";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
+import { m1Capability } from "@/features/submissions/safety";
 import { DEMO_CAPABILITIES } from "@/features/submissions/mock-data";
 import {
   Calendar,
@@ -38,7 +42,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
       <PageContainer className="py-16 text-center space-y-3">
         <h2 className="text-base font-semibold text-textPrimary">Academic item not found</h2>
         <p className="text-xs text-textSecondary">
-          The requested coursework could not be located in your synchronized records.
+          The requested item could not be found in your workspace.
         </p>
         <Link
           href="/work"
@@ -51,19 +55,18 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     );
   }
 
-  const capability = DEMO_CAPABILITIES[item.id] || {
-    provider: item.source === "google_classroom" ? "google_classroom" : "microsoft_teams",
-    canSubmit: item.source === "google_classroom",
-    reason: (item.source === "google_classroom" ? "available" : "needs_admin_consent") as
-      | "available"
-      | "needs_admin_consent",
-    acceptedMimeTypes: ["application/pdf", "application/vnd.ms-excel", "application/zip"],
-    maxBytes: 15000000,
-    originalLmsUrl:
-      item.source === "google_classroom"
-        ? "https://classroom.google.com"
-        : "https://teams.microsoft.com",
-  };
+  if(item.source === "personal" && !item.isDemo) return <PageContainer className="space-y-6 pb-16">
+    <ItemDetailHeader item={item} />
+    <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+      <h2 className="text-sm font-bold text-textPrimary">Notes</h2>
+      <p className="whitespace-pre-wrap break-words text-sm text-textSecondary">{item.description || "No notes added."}</p>
+    </section>
+    <PersonalTaskActions item={item} />
+  </PageContainer>;
+
+  if(item.source === "google_classroom" && !item.isDemo) return <LiveWorkDetail item={item} />;
+
+  const capability = m1Capability(DEMO_CAPABILITIES[item.id]);
 
   const providerLabel =
     item.source === "google_classroom"

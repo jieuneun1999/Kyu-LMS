@@ -4,8 +4,6 @@
 
 **Active development plan:** [Kyu Master Implementation Plan v1.2](docs/product/Kyu_Master_Implementation_Plan_v1.2.md), approved November 8, 2026. **Presentation target:** November 26, 2026.
 
-> **IMPORTANT — NEXT BACKEND/UI IMPLEMENTATION:** Student **personal progress must be simplified to `To do` / `Done` only**, with a one-click complete/reopen action. **No `In progress` filter, option, status badge, or Home segment** once M2 integration is implemented. [ADR-003](docs/decisions/ADR-003_2026-11-08_SIMPLIFY_PERSONAL_PROGRESS.md) is authoritative over the older frozen UX wording for this single behavior. **Code is unchanged today; Mae's UI branch and M1 branch are protected from this docs-only update.**
-
 ## November integration scope
 
 - **Actual Google Classroom API pilot:** personal Google test teacher and student, independently authorized with Google OAuth. Teacher creates an assignment through Kyu's Google Cloud developer project; a student may submit through Kyu only for eligible developer-associated coursework, with a real Google Classroom TURNED_IN read-back required for an official receipt. **Not** a Google Workspace for Education Add-on test, and not universal Classroom submission.
@@ -18,7 +16,6 @@
 - Supabase Auth (email/password) is Kyu's primary identity. Google OAuth is a **separate account connection** for Classroom API authorization.
 - Supabase PostgreSQL + row-level security for normalized student-owned records and authenticated task progress; server-only third-party credentials.
 - Shared provider adapter contracts; per-item submission capability and fail-closed behavior. **Personal task Done is never equivalent to official LMS Submitted.**
-- **Approved simplification:** The next M2 implementation uses `todo`/`done` only. Existing M1 SQL still accepts legacy `in_progress` until a separately reviewed migration, with RLS tests and data handling. Upload/verification progress remains separate and unchanged.
 - Preserved **Linear-first Quiet Academic** UI and Mae's approved frontend refinements. No unrelated redesign.
 
 ## Working branch status — November 8, 2026
@@ -35,7 +32,7 @@ This documentation update is **not a merge or deployment** of the application co
 | --- | --- | --- |
 | M0-R | Technical lead: document v1.2 provider decision | Updated authoritative plan and test contracts |
 | M1 | Technical lead: complete email/Auth acceptance | Delivered registration and recovery links tested |
-| M2 | Leah: Personal Tasks CRUD, persistence and two-state completion | One-click To do/Done across My Work/Home/calendar, safe legacy migration, private data |
+| M2 | Leah: Personal Tasks CRUD and persistence | Correct user-owned tasks across My Work/Home/calendar |
 | M3A | Technical lead: real Google Classroom API pilot | Google OAuth, real course/assignment and, if authorized, TURNED_IN read-back |
 | M3B | Assigned after review: simulated external LMS | Independent API and clearly synthetic verification |
 | M4 | Team: QA and integration | Regression, RLS, privacy, error states, responsive design |

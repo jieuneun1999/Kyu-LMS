@@ -5,10 +5,20 @@ import { ThisWeekSummaryCard } from "@/components/organisms/this-week-summary-ca
 import { NextUpSection } from "@/components/organisms/next-up-section";
 import { ThisWeekSection } from "@/components/organisms/this-week-section";
 import { LatestUpdates } from "@/components/organisms/latest-updates";
+import { useStudent, useStudentNow } from "@/components/auth/student-provider";
+import { academicDate, manilaDay } from "@/features/academic-items/schedule";
 import { useAcademicStore } from "@/stores/academic-store";
 
 export default function HomePage() {
   const { items, events } = useAcademicStore();
+  const student=useStudent();
+  const now=useStudentNow();
+  const today=manilaDay(now);
+  const dueToday=items.filter(item=>item.personalProgress!=="done" && item.dueAt && manilaDay(item.dueAt)===today).length;
+  const next=[...items].filter(item=>item.personalProgress!=="done" && item.dueAt && item.dueAt>=now).sort((a,b)=>a.dueAt!.getTime()-b.dueAt!.getTime())[0];
+  const hour=Number(academicDate(now,{hour:"numeric",hourCycle:"h23"}));
+  const greeting=hour<12 ? "Good morning" : hour<18 ? "Good afternoon" : "Good evening";
+
 
   return (
     <PageContainer className="space-y-8 pb-12">
@@ -31,24 +41,21 @@ export default function HomePage() {
           {/* Header Meta Badges: SAT OCT on left, 0 due today on right */}
           <div className="relative z-10 flex items-center justify-between gap-2.5">
             <span className="rounded-md bg-hero-chip px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-hero-text">
-              SAT OCT
+              {academicDate(now,{weekday:"short",month:"short"}).toUpperCase()}
             </span>
             <span className="rounded-full bg-hero-chip px-3.5 py-1 text-xs font-semibold text-hero-text">
-              0 due today
+              {dueToday} due today
             </span>
           </div>
 
           {/* Prominent Greeting & Context Copy */}
           <div className="relative z-10 mt-6 max-w-xl">
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-hero-text">
-              Good evening, Alex.
+              {greeting}, {student.firstName}.
             </h1>
             <p className="mt-2 text-sm sm:text-base font-normal text-hero-text-soft leading-relaxed">
-              Nothing due today. Next:{" "}
-              <span className="font-semibold text-hero-text">
-                Static Routing Activity
-              </span>
-              , Monday.
+              {dueToday === 0 ? "Nothing due today." : `${dueToday} outstanding deadline${dueToday===1 ? "" : "s"} today.`}{" "}
+              {next ? <>Next: <span className="font-semibold text-hero-text line-clamp-2 break-words">{next.title}</span>.</> : "No upcoming deadlines."}
             </p>
           </div>
 
@@ -57,7 +64,7 @@ export default function HomePage() {
             aria-hidden="true"
             className="absolute -right-4 -bottom-14 sm:-right-6 sm:-bottom-18 select-none pointer-events-none text-[15rem] sm:text-[18rem] font-black text-hero-numeral leading-none z-0 overflow-hidden"
           >
-            24
+            {academicDate(now,{day:"numeric"})}
           </div>
         </div>
 

@@ -2,6 +2,7 @@
 
 import { use, Suspense, useState } from "react";
 import Link from "next/link";
+import { LiveCourseWorkspace } from "@/components/organisms/live-course-workspace";
 import { useSearchParams } from "next/navigation";
 import {
   SoftChevronLeftIcon,
@@ -270,6 +271,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   }
 
   const courseItems = items.filter((item) => item.courseId === course.id);
+  if (!course.isDemo) return <LiveCourseWorkspace course={course} items={courseItems} />;
   const courseEvents = events.filter(
     (e) => e.courseId === course.id || e.courseCode === course.code
   );

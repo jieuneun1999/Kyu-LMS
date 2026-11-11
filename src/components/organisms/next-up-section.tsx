@@ -14,18 +14,16 @@ interface NextUpSectionProps {
 }
 
 export function NextUpSection({ items, className }: NextUpSectionProps) {
+  const pendingIds = useAcademicStore(s => s.pendingIds);
   const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
   const courseColors = useThemeStore((s) => s.courseColors);
 
-  // Target the three canonical coursework tasks from reference
-  const taskIds = ["demo-net-101", "demo-im-201", "demo-dsa-301"];
-  const displayItems = taskIds
-    .map((id) => items.find((i) => i.id === id))
-    .filter((i): i is AcademicItem => Boolean(i));
+  const displayItems = [...items]
+    .sort((a,b)=>Number(a.isDemo)-Number(b.isDemo) || (a.dueAt?.getTime() ?? Infinity)-(b.dueAt?.getTime() ?? Infinity)).slice(0,3);
 
   const handleToggle = (itemId: string, current: PersonalProgress) => {
     const next: PersonalProgress = current === "done" ? "todo" : "done";
-    updatePersonalProgress(itemId, next);
+    void updatePersonalProgress(itemId, next);
   };
 
   return (
@@ -52,24 +50,20 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
 
       {/* Horizontal Grid of 3 Task Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {displayItems.length === 0 && <p className="text-sm text-muted">You have no outstanding work.</p>}
         {displayItems.map((item) => {
           const colorKey = courseColors[item.courseId] || "campus-blue";
           const pastel = getPastelScheme(colorKey);
           const isDone = item.personalProgress === "done";
 
-          const dueDayLabel =
-            item.id === "demo-net-101"
-              ? "MON 26"
-              : item.id === "demo-im-201"
-              ? "WED 28"
-              : "FRI 30";
+          const dueDayLabel = item.dueAt ? new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",month:"short",day:"numeric"}).format(item.dueAt) : "No due date";
 
           const platformSubtitle =
             item.source === "google_classroom"
-              ? `${item.courseName} · Google Classroom · Demo`
+              ? `${item.courseName} · Google Classroom${item.isDemo ? " · Sample" : item.stale ? " · Stale" : ""}`
               : item.source === "microsoft_teams"
-              ? `${item.courseName} · Microsoft Teams · Demo`
-              : `${item.courseName} · Simulated LMS · Demo`;
+              ? `${item.courseName} · Microsoft Teams · Sample`
+              : `${item.courseName} · Personal task · Saved in Kyu`;
 
           return (
             <div
@@ -113,6 +107,8 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
               {/* Bottom: "Mark done" Button Placed Below the Assignment Title & Source */}
               <button
                 type="button"
+                disabled={pendingIds.includes(item.id)}
+                aria-pressed={isDone}
                 onClick={() => handleToggle(item.id, item.personalProgress)}
                 className={cn(
                   "w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all duration-300 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 mt-auto",

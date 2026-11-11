@@ -22,4 +22,9 @@ export interface AcademicItem {
   lastVerifiedAt?: Date;
   lastSyncedAt?: Date;
   isDemo: boolean;
+  priority?: "low" | "normal" | "high";
+  completedAt?: Date;
+  version?: number;
+  stale?: boolean;
+  googleSubmissionState?: string;
 }

@@ -1,4 +1,6 @@
 "use client";
+import { calendarDay, manilaDay } from "@/features/academic-items/schedule";
+
 
 import {
   format,
@@ -135,7 +137,7 @@ export function CompactCalendar({
           const isToday = isSameDay(day, todayDate);
           const isCurrentMonth = isSameMonth(day, currentMonth);
           const dayItems = items.filter(
-            (item) => item.dueAt && isSameDay(item.dueAt, day)
+            (item) => item.dueAt && manilaDay(item.dueAt) === calendarDay(day)
           );
           const hasDeadlines = dayItems.length > 0;
 

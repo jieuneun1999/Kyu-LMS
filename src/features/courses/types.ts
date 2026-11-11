@@ -10,4 +10,6 @@ export interface Course {
   upcomingCount: number;
   lastSyncedAt?: Date;
   isDemo: boolean;
+  stale?: boolean;
+  sourceUrl?: string;
 }

@@ -8,7 +8,9 @@ The upstream MIT **candidate list R01–R16** is in [Implementation Plan v1.0, s
 
 | Repository / package | Type (dependency / copy / study-only) | Exact version/tag/commit | Verified license and URL | Copyright / NOTICE disposition | Security and compatibility review | Milestone | Status |
 |---|---|---|---|---|---|---|---|
-| _No adoption yet_ | — | — | — | — | — | — | Planned |
+| `@supabase/supabase-js` | dependency | 2.119.0 | MIT; [source](https://github.com/supabase/supabase-js) and installed LICENSE inspected | Package includes Supabase copyright and MIT notice | Compiles with existing Next 16.4.3; live auth and RLS checks; advisory result recorded in M1 execution evidence | M1 | Development |
+| `@supabase/ssr` | dependency | 0.12.7 | MIT; [source](https://github.com/supabase/ssr) and installed LICENSE inspected | Package retains 2022-2023 Supabase MIT notice | Current cookie getAll/setAll API inspected; proxy, callback and refresh tested | M1 | Development |
+| `server-only` | dependency | 0.0.1 | MIT; installed package manifest and [React source](https://github.com/facebook/react/tree/main/packages/server-only) | Package-managed MIT marker, no source copied | Build enforces server-module imports | M1 | Development |
 
 ## Rules
 

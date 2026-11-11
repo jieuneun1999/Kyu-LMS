@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useStudentNow } from "@/components/auth/student-provider";
+import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/schedule";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AcademicItem } from "@/features/academic-items/types";
+import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
 
@@ -22,6 +25,7 @@ interface CalendarDay {
   itemTitle?: string;
   courseCode?: string;
   dueTime?: string;
+  items: AcademicItem[];
 }
 
 /**
@@ -81,81 +85,18 @@ function CircularProgressDonut({ done, total }: { done: number; total: number })
 }
 
 export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
-  // Target canonical tasks
-  const targetIds = ["demo-net-101", "demo-im-201", "demo-dsa-301"];
-  const weekTasks = targetIds
-    .map((id) => items.find((i) => i.id === id))
-    .filter((i): i is AcademicItem => Boolean(i));
-
-  const totalTasks = weekTasks.length || 3;
-  const doneTasks = weekTasks.filter((t) => t.personalProgress === "done").length;
-  const dueTasks = totalTasks - doneTasks;
-  const courseColors = useThemeStore((s) => s.courseColors);
-
-  // 7 Days corresponding to the reference calendar (SAT 24 through FRI 30)
-  const calendarDays: CalendarDay[] = [
-    {
-      dayName: "SAT",
-      dayNumber: 24,
-      dateKey: "2026-10-24",
-      isToday: true,
-      hasDeadline: false,
-    },
-    {
-      dayName: "SUN",
-      dayNumber: 25,
-      dateKey: "2026-10-25",
-      isToday: false,
-      hasDeadline: false,
-    },
-    {
-      dayName: "MON",
-      dayNumber: 26,
-      dateKey: "2026-10-26",
-      isToday: false,
-      hasDeadline: true,
-      itemId: "demo-net-101",
-      itemTitle: "Static Routing Activity",
-      courseCode: "NET101",
-      dueTime: "11:59 PM",
-    },
-    {
-      dayName: "TUE",
-      dayNumber: 27,
-      dateKey: "2026-10-27",
-      isToday: false,
-      hasDeadline: false,
-    },
-    {
-      dayName: "WED",
-      dayNumber: 28,
-      dateKey: "2026-10-28",
-      isToday: false,
-      hasDeadline: true,
-      itemId: "demo-im-201",
-      itemTitle: "SQL Database Exercise",
-      courseCode: "IM201",
-      dueTime: "11:59 PM",
-    },
-    {
-      dayName: "THU",
-      dayNumber: 29,
-      dateKey: "2026-10-29",
-      isToday: false,
-      hasDeadline: false,
-    },
-    {
-      dayName: "FRI",
-      dayNumber: 30,
-      dateKey: "2026-10-30",
-      isToday: false,
-      hasDeadline: true,
-      itemId: "demo-dsa-301",
-      itemTitle: "Stacks and Queues Assessment",
-      courseCode: "DSA301",
-      dueTime: "11:59 PM",
-    },
-  ];
+  const now=useStudentNow();
+  const week=manilaWeek(now);
+  const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
+  const totalTasks=weekTasks.length;
+  const doneTasks=weekTasks.filter(item=>item.personalProgress==="done").length;
+  const dueTasks=totalTasks-doneTasks;
+  const courseColors=useThemeStore(s=>s.courseColors);
+  const calendarDays:CalendarDay[]=week.map(dateKey=> {
+    const date=new Date(dateKey+"T12:00:00+08:00");
+    const dayItems=weekTasks.filter(item=>item.dueAt && manilaDay(item.dueAt)===dateKey);
+    return {dayName:academicDate(date,{weekday:"short"}).toUpperCase(),dayNumber:Number(dateKey.slice(-2)),dateKey,isToday:dateKey===manilaDay(now),hasDeadline:dayItems.length>0,courseCode:dayItems[0]?.courseId,items:dayItems};
+  });
 
   return (
     <section className={cn("space-y-4", className)}>
@@ -166,12 +107,13 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
             This Week
           </h2>
           <span className="text-xs font-mono font-semibold text-textTertiary uppercase tracking-wider transition-colors duration-300">
-            OCT 24 – 30 · 3 DEADLINES
+            {academicDate(new Date(week[0]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} – {academicDate(new Date(week[6]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} · {weekTasks.length} DEADLINES
           </span>
         </div>
 
         <Link
           href="/work"
+          onClick={()=>useAcademicStore.getState().setViewMode("calendar")}
           className="text-xs font-semibold text-link hover:underline inline-flex items-center gap-1 shrink-0 group transition-colors duration-300"
         >
           <span>Open calendar</span>
@@ -237,21 +179,23 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
 
                 {/* 3. Day Content / Sub-Cards (Exact layout matching Reference Image 1) */}
                 <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-start">
-                  {day.isToday ? (
+                  {day.isToday && !day.hasDeadline ? (
                     <div className="pt-2 px-1 text-left">
                       <span className="text-xs font-semibold text-link transition-colors duration-300">
                         Today · free
                       </span>
                     </div>
-                  ) : day.hasDeadline && day.itemId ? (
+                  ) : day.hasDeadline ? (
+                    <div className="space-y-2">{day.items.map(task=>(
                     <Link
-                      href={`/work/${day.itemId}`}
+                      key={task.id}
+                      href={`/work/${task.id}`}
                       className="block p-2.5 rounded-xl border shadow-2xs hover:shadow-xs hover:scale-[1.02] text-left group/card transition-all duration-300"
                       style={{
-                        backgroundColor: getPastelScheme(courseColors[day.courseCode ?? ""]).cardBgHex,
-                        borderColor: getPastelScheme(courseColors[day.courseCode ?? ""]).borderHex,
-                        ["--chip-ink" as string]: getPastelScheme(courseColors[day.courseCode ?? ""]).textHex,
-                        ["--chip-title" as string]: getPastelScheme(courseColors[day.courseCode ?? ""]).titleHex,
+                        backgroundColor: getPastelScheme(courseColors[task.courseId]).cardBgHex,
+                        borderColor: getPastelScheme(courseColors[task.courseId]).borderHex,
+                        ["--chip-ink" as string]: getPastelScheme(courseColors[task.courseId]).textHex,
+                        ["--chip-title" as string]: getPastelScheme(courseColors[task.courseId]).titleHex,
                       }}
                     >
                       <p
@@ -260,7 +204,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                           "text-[var(--chip-ink)] transition-colors duration-300"
                         )}
                       >
-                        {day.courseCode} ·
+                        {task.courseCode} ·
                       </p>
                       <p
                         className={cn(
@@ -268,12 +212,14 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                           "text-[var(--chip-ink)] transition-colors duration-300"
                         )}
                       >
-                        {day.dueTime}
+                        {task.dueAt ? academicDate(task.dueAt,{hour:"numeric",minute:"2-digit"}) : ""}
                       </p>
                       <p className="text-xs font-bold text-[var(--chip-title)] leading-snug mt-1.5 group-hover/card:text-[var(--chip-ink)] transition-colors duration-300 line-clamp-2">
-                        {day.itemTitle}
+                        {task.title}
                       </p>
                     </Link>
+
+                    ))}</div>
                   ) : (
                     <div className="pt-2 px-1 text-left">
                       <span className="text-xs font-normal text-textTertiary transition-colors duration-300">
@@ -303,7 +249,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
             {/* Status Information */}
             <div className="min-w-0">
               <h4 className="text-lg sm:text-xl font-black text-textPrimary leading-tight tracking-tight transition-colors duration-300">
-                {dueTasks} left before Fri
+                {dueTasks} left this week
               </h4>
               <p className="text-xs sm:text-sm text-textTertiary font-normal mt-1 leading-normal transition-colors duration-300">
                 Personal checklist only

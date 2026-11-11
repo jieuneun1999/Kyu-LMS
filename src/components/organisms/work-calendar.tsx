@@ -3,7 +3,9 @@
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
-import { isSameDay } from "date-fns";
+import { useState } from "react";
+import { useStudentNow } from "@/components/auth/student-provider";
+import { academicDate, calendarDay, manilaDay, manilaCalendarDate } from "@/features/academic-items/schedule";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -11,18 +13,19 @@ export function WorkCalendar() {
   const { items } = useAcademicStore();
   const courseColors = useThemeStore((s) => s.courseColors);
 
-  // Reference calendar: October 2026
-  // Generate days 1 to 31
-  const daysInOctober = Array.from({ length: 31 }, (_, i) => {
-    return new Date(2026, 9, i + 1); // October is month 9 (0-indexed)
-  });
+  const now=useStudentNow();
+  const today=manilaCalendarDate(now);
+  const [month,setMonth]=useState(()=>new Date(today.getFullYear(),today.getMonth(),1,12));
+  const days=Array.from({length:new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>new Date(month.getFullYear(),month.getMonth(),i+1,12));
+  const monthPrefix=calendarDay(month).slice(0,7);
+  const deadlines=items.filter(item=>item.dueAt && manilaDay(item.dueAt).startsWith(monthPrefix)).length;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-sm font-bold tracking-tight text-textPrimary">
-            October 2026 Academic Deadlines
+            {month.toLocaleDateString("en-PH",{month:"long",year:"numeric"})} Academic Deadlines
           </h3>
           <p className="text-xs text-muted">
             Month View · Asia/Manila (UTC+8)
@@ -31,16 +34,21 @@ export function WorkCalendar() {
         <div className="flex items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-textSecondary">
             <span className="h-2 w-2 rounded-full bg-primary" />
-            Today (Oct 24)
+            Today ({academicDate(now,{month:"short",day:"numeric"})})
           </span>
           <span className="text-textTertiary">·</span>
           <span className="inline-flex items-center gap-1.5 font-semibold text-textSecondary">
             <span className="h-2 w-2 rounded-full bg-course-1-bg" />
-            3 Deadlines
+            {deadlines} Deadlines
           </span>
         </div>
       </div>
 
+      <div className="flex items-center gap-3 text-xs">
+        <button type="button" aria-label="Previous month" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1,12))} className="rounded-lg border border-border bg-surface px-3 py-2">Previous</button>
+        <button type="button" onClick={()=>setMonth(new Date(today.getFullYear(),today.getMonth(),1,12))} className="rounded-lg border border-border bg-surface px-3 py-2">This month</button>
+        <button type="button" aria-label="Next month" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1,12))} className="rounded-lg border border-border bg-surface px-3 py-2">Next</button>
+      </div>
       {/* Unifying Soft Background Container: Full Width with Horizontal Scroll Container */}
       <div className="w-full">
         <div className="rounded-2xl bg-segment p-2.5 sm:p-3 border border-border/70 shadow-2xs">
@@ -62,18 +70,18 @@ export function WorkCalendar() {
               {/* Month Grid with Responsive Min-Height (No Rigid Aspect-Square) */}
               <div className="grid grid-cols-7 gap-2">
                 {/* Empty cells before October 1, 2026 (Thursday = 4 empty cells) */}
-                {Array.from({ length: 4 }).map((_, i) => (
+                {Array.from({ length: month.getDay() }).map((_, i) => (
                   <div
                     key={`empty-${i}`}
                     className="w-full min-h-[100px] lg:min-h-[120px] xl:min-h-[140px] rounded-xl sm:rounded-2xl border border-dashed border-border/60 bg-surface/40"
                   />
                 ))}
 
-                {daysInOctober.map((date) => {
+                {days.map((date) => {
                   const dayItems = items.filter(
-                    (item) => item.dueAt && isSameDay(item.dueAt, date)
+                    (item) => item.dueAt && manilaDay(item.dueAt) === calendarDay(date)
                   );
-                  const isToday = date.getDate() === 24;
+                  const isToday = calendarDay(date) === manilaDay(now);
                   const hasDeadlines = dayItems.length > 0;
 
                   return (

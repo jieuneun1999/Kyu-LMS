@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskStatusBanner } from "@/components/auth/academic-data-boundary";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { MobileNavBar } from "./mobile-nav-bar";
@@ -43,6 +44,7 @@ export function AppShell({ children }: AppShellProps) {
 
         {/* Scrollable Content Region inside Master Card */}
         <main className="flex-1 bg-canvas text-textPrimary pb-28 md:pb-8">
+          <TaskStatusBanner />
           {children}
         </main>
       </div>
