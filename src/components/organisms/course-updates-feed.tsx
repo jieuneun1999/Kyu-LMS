@@ -151,7 +151,7 @@ export function CourseUpdatesFeed({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-button-secondary border border-border/60 px-3 py-0.5 text-[11px] font-bold text-textPrimary">
-                      {evt.author || (courseCode === "NET101" ? "Professor Roberto Santos" : "Course Instructor")}
+                      {evt.author || (evt.isDemo && courseCode === "NET101" ? "Professor Roberto Santos" : "Course Instructor")}
                     </span>
                     <ProviderBadge provider={evt.source || provider} />
                     <span className="text-[11px] text-faint">

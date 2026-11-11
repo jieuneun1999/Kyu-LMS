@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --import ./tests/helpers/register-paths.mjs --test tests/contracts/*.test.mjs",
-    "test:db": "node --test tests/database/*.test.mjs"
+    "test:db": "node --test tests/database/*.test.mjs",
+    "test:e2e:m3b": "node --experimental-strip-types --import ./tests/helpers/register-paths.mjs --test --test-reporter=spec tests/e2e/m3b-simulated-lms.e2e.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

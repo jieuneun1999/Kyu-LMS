@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
 import { SourceBrandBadge } from "./brand-icons";
+import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 
-type ProviderType = "google_classroom" | "microsoft_teams" | "personal" | "imported";
+type ProviderType = "google_classroom" | "microsoft_teams" | "simulated_lms" | "personal" | "imported";
 
 interface ProviderBadgeProps {
   provider: ProviderType;
@@ -12,6 +13,7 @@ interface ProviderBadgeProps {
 const PROVIDER_LABELS: Record<ProviderType, string> = {
   google_classroom: "Google Classroom",
   microsoft_teams: "Microsoft Teams",
+  simulated_lms: SIMULATED_LABEL,
   personal: "Personal task",
   imported: "Imported",
 };

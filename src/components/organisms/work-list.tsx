@@ -1,5 +1,7 @@
 "use client";
 
+import { sourceLabel } from "@/features/academic-items/provider-label";
+import { SIMULATED_LABEL, observationLabel } from "@/features/simulated-lms/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,6 +31,12 @@ function renderOfficialStatus(item: AcademicItem) {
         Personal
       </span>
     );
+  }
+
+  if (item.source === "simulated_lms") {
+    const confirmed = !!item.simulated?.confirmedAt && !item.stale;
+    return <span className={confirmed ? "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0" : "text-[10px] text-textSecondary"}>
+      {item.stale ? "Saved · may be stale" : observationLabel(item.simulated ?? null)}</span>;
   }
 
   if (!item.isDemo && (item.stale || !item.officialStatus || item.officialStatus === "unknown")) {
@@ -139,6 +147,11 @@ export function WorkList() {
       value: "microsoft_teams",
       label: "Microsoft Teams",
       badge: <SourceBrandBadge source="microsoft_teams" size="xs" className="w-4 h-4 p-0.5 rounded-sm" />,
+    },
+    {
+      value: "simulated_lms",
+      label: SIMULATED_LABEL,
+      badge: <SourceBrandBadge source="simulated_lms" size="xs" className="w-4 h-4 p-0.5 rounded-sm" />,
     },
     {
       value: "personal",
@@ -344,14 +357,10 @@ export function WorkList() {
                         />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium text-textPrimary text-xs">
-                            {item.source === "google_classroom"
-                              ? "Google Classroom"
-                              : item.source === "personal"
-                              ? "Personal Task"
-                              : "Microsoft Teams"}
+                            {item.source === "personal" ? "Personal Task" : sourceLabel(item.source)}
                           </p>
                           <p className="text-[10px] text-faint truncate hidden md:block">
-                            {item.isDemo ? "Sample source" : item.source === "personal" ? "Saved in Kyu" : item.stale ? "Saved · stale" : "Synced from Google"}
+                            {item.isDemo ? "Sample source" : item.source === "personal" ? "Saved in Kyu" : item.stale ? "Saved · stale" : item.source === "simulated_lms" ? "Synced · simulation" : "Synced from Google"}
                           </p>
                         </div>
                       </div>

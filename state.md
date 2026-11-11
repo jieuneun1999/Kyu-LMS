@@ -10,9 +10,25 @@ Live Classroom work uses Mae’s assignment detail, right-side submission panel,
 
 See the [integration record](docs/M3A_EXECPLAN.md), [live evidence checkpoint](docs/checkpoints/M3A_G3_G6_2026-11-11_CLOUD_ACCESS.md), and [pilot runbook](docs/integrations/M3A_GOOGLE_SUBMISSION_PILOT.md). The write pilot stays limited to the approved development account and class. The former linked checkout is archived outside the active Projects folder.
 
-## M3B handoff branch — November 12
+## M3B CourseBridge simulated LMS — November 12
 
-Branch `feat/m3b-coursebridge-simulated-lms` (from `main` `964e857`) holds **documentation only** for the next provider slice: the [CourseBridge simulated LMS handoff](docs/handovers/M3B_COURSEBRIDGE_SIMULATED_LMS_HANDOFF_v1.0.md), the [CourseBridge API v1 contract](docs/integrations/COURSEBRIDGE_API_v1.openapi.yaml), [ADR-007 (PROPOSED)](docs/decisions/ADR-007_2026-11-12_SIMULATED_LMS_PROVIDER_IDENTITY.md) and the [prototype source](docs/design/coursebridge/README.md). No M3B code, migration, hosted change or deployment exists. Next action: owner answers handoff decisions D1–D3, then gate B0.
+Branch `feat/m3b-coursebridge-simulated-lms` now holds the implementation:
+- `coursebridge/`: the separate Teams-style simulated LMS on port 3555 (PGlite + RLS, OAuth-lite PKCE).
+- The Kyu `simulated_lms` provider: migration, adapter, routes, Settings card, materials rail, Updates and the submission panel.
+
+**Status: DEMO_READY_WITH_MOCKS (local).**
+- Both apps pass typecheck, lint, tests and build.
+- Kyu `test:db` passes 29/29.
+- The real-HTTP E2E (`pnpm test:e2e:m3b`) passes all 14 workflow steps plus negative paths.
+- The only stand-in is the Supabase RPC host; PGlite runs the real migrations.
+
+Evidence: [evidence/m3b/README.md](evidence/m3b/README.md), [ExecPlan](docs/M3B_EXECPLAN.md), [checkpoint](checkpoints/checkpoint-M3B.md).
+
+**Protected gate open:** hosted migration `20261112120000_m3b_simulated_lms_provider.sql` (SHA-256 `da64bfbc…6e8e82`) is **not applied**. After the owner approves the exact SQL, hash and target project, the remaining work is:
+- Hosted Kyu connect/sync/turn-in.
+- Rendered Kyu screens at 1440×900 and 390×844, in light and dark.
+
+Next action: owner reviews the migration and decides on hosted application.
 
 ## GitHub save instruction
 

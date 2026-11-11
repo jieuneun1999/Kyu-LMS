@@ -13,6 +13,10 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "scripts/**",
+    // CourseBridge is a separate app with its own lint config.
+    "coursebridge/**",
+    // Git-ignored local evidence tooling (vendored bundles); never project source.
+    "docs/evidence/local/**",
   ]),
 ]);
 

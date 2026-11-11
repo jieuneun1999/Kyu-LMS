@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { GoogleConnectionCard } from "@/components/molecules/google-connection-card";
+import { SimulatedLmsConnectionCard } from "@/components/molecules/simulated-lms-connection-card";
 import { PageContainer } from "@/components/layouts/page-container";
 import {
   useThemeStore,
@@ -36,6 +37,7 @@ import {
   calculateFolderIconColor,
 } from "@/components/organisms/course-color-modal";
 import type { Course } from "@/features/courses/types";
+import { sourceLabel } from "@/features/academic-items/provider-label";
 
 function SettingsContent() {
   const searchParams = useSearchParams();
@@ -399,9 +401,7 @@ function SettingsContent() {
                               </span>
                             </div>
                             <p className="text-[11px] text-textSecondary truncate mt-0.5">
-                              {course.provider === "google_classroom"
-                                ? "Google Classroom"
-                                : "Microsoft Teams"}{" "}
+                              {sourceLabel(course.provider, "Google Classroom")}{" "}
                               · {course.isDemo ? "Sample source" : "Saved course"}
                             </p>
                           </div>
@@ -592,6 +592,8 @@ function SettingsContent() {
                 </div>
 
                 <GoogleConnectionCard key={student.id} />
+
+                <SimulatedLmsConnectionCard key={`simulated-${student.id}`} />
 
                 {/* Microsoft Teams Card */}
                 <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">

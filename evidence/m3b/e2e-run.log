@@ -1,0 +1,18 @@
+▶ M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in through Kyu, teacher returns and edits the deadline
+  ✔ 1. teacher creates a class, publishes an assignment, posts a material and an announcement (6590.829322ms)
+  ✔ 2. student joins with the code and connects Kyu through CourseBridge consent (PKCE) (7093.165841ms)
+  ✔ 3. sync lands the class, assignment, material and announcement in Kyu; drafts stay hidden (2650.362748ms)
+  ✔ 4-5. student uploads a real PDF through Kyu; Kyu independently re-reads it and records "Simulation confirmed" (532.461449ms)
+  ✔ 6. teacher returns feedback; Kyu shows it after sync and on direct readback (2117.996769ms)
+  ✔ 7. teacher deadline edit updates the same Kyu item, without a duplicate (3069.813078ms)
+  ✔ negative paths: wrong file type, foreign item, disconnect revokes upstream access (587.368302ms)
+✔ M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in through Kyu, teacher returns and edits the deadline (35072.282197ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35630.37381
+exit=0

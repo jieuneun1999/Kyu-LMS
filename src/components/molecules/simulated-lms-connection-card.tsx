@@ -1,0 +1,118 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SimulatedLmsIcon } from "@/components/atoms/brand-icons";
+import { useStudent, useStudentNow } from "@/components/auth/student-provider";
+import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { SIMULATED_DISCLAIMER, SIMULATED_LABEL } from "@/features/simulated-lms/contract";
+import { useAcademicStore } from "@/stores/academic-store";
+
+type Account = { id: string; displayName: string; status: string; syncedAt: string | null; syncState: string; attemptedAt: string | null; error: string | null };
+function metadata(value: unknown) {
+  if (!isObject(value) || !Array.isArray(value.accounts) || typeof value.available !== "boolean" || value.mode !== "simulation") throw new Error("Connection status could not be read.");
+  const accounts: Account[] = value.accounts.map(row => {
+    if (!isObject(row) || !isUuid(row.id) || typeof row.connection_status !== "string") throw new Error("Connection status could not be read.");
+    return { id: row.id, displayName: typeof row.display_name === "string" ? row.display_name : "Simulated student", status: row.connection_status,
+      syncedAt: typeof row.last_sync_at === "string" ? row.last_sync_at : null, syncState: typeof row.sync_state === "string" ? row.sync_state : "idle",
+      attemptedAt: typeof row.last_attempt_at === "string" ? row.last_attempt_at : null, error: typeof row.last_sync_error === "string" ? row.last_sync_error : null };
+  });
+  return { accounts, available: value.available };
+}
+
+const callbackMessages: Record<string, string> = {
+  connected: "Simulated LMS connected and synchronized. Your simulated classes now appear in Home, My Work, Courses and Calendar.",
+  connected_sync_failed: "Simulated LMS connected, but the first sync did not finish. Use Sync now to try again.",
+  denied: "You declined access in the simulated LMS. Nothing was connected.",
+  reconnect_required: "The simulated LMS authorization expired or was incomplete. Try connecting again.",
+  wrong_account: "Use the simulated student already linked here. Disconnect before choosing a different student.",
+  invalid_input: "The simulated LMS authorization could not be validated. Start the connection again.",
+  unavailable: "The simulated LMS is unavailable. Check that CourseBridge is running, then try again.",
+  sign_in_required: "Sign in to Kyu before connecting the simulated LMS.",
+};
+
+export function SimulatedLmsConnectionCard() {
+  const student = useStudent(), now = useStudentNow();
+  const [state, setState] = useState<ReturnType<typeof metadata> | null>(null);
+  const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const alive = useRef(true), operation = useRef(false);
+  const load = useCallback(async () => {
+    const result = metadata(await workspaceApi(student.id, "/api/connections/simulated-lms"));
+    if (alive.current) setState(result);
+  }, [student.id]);
+  useEffect(() => {
+    alive.current = true;
+    const outcome = new URLSearchParams(window.location.search).get("simulated");
+    const fail = (e: unknown) => { if (alive.current) setError(e instanceof Error ? e.message : "Connection unavailable."); };
+    void load().then(async () => {
+      if (!alive.current || !outcome || !callbackMessages[outcome]) return;
+      setNotice(callbackMessages[outcome]);
+      if (outcome.startsWith("connected")) await useAcademicStore.getState().loadTasks();
+    }).catch(fail);
+    const refresh = () => { void load().catch(fail); };
+    window.addEventListener("focus", refresh);
+    return () => { alive.current = false; window.removeEventListener("focus", refresh); };
+  }, [load]);
+
+  const account = state?.accounts.find(a => a.status !== "not_connected");
+  const connected = account?.status === "connected";
+  const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
+  const label = busy === "connect" ? "Awaiting authorization" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
+    : !state ? "Checking connection" : !state.available ? "Not configured" : !account ? "Not connected" : !connected ? "Reconnect required"
+    : interrupted ? "Sync interrupted — retry" : account.syncState === "failed" ? "Sync failed — data may be stale"
+    : account.syncedAt ? "Connected — synchronized" : "Connected — not yet synchronized";
+
+  async function perform(action: "connect" | "sync" | "disconnect") {
+    if (operation.current) return;
+    operation.current = true; setBusy(action); setError(null); setNotice(null);
+    try {
+      const result = await workspaceApi(student.id, "/api/connections/simulated-lms/" + (action === "connect" ? "authorize" : action), "POST", undefined, action === "sync" ? 115000 : 20000);
+      if (!alive.current) return;
+      if (action === "connect") {
+        if (!isObject(result) || typeof result.authorizationUrl !== "string" || new URL(result.authorizationUrl).pathname !== "/oauth/authorize") throw new Error("Authorization could not be started.");
+        window.location.assign(result.authorizationUrl);
+        return;
+      }
+      if (!isObject(result) || (action === "sync" && result.status !== "succeeded") || (action === "disconnect" && result.disconnected !== true)) throw new Error("The action was not confirmed. Check the connection status before retrying.");
+      await load();
+      await useAcademicStore.getState().loadTasks();
+      if (!alive.current) return;
+      setNotice(action === "disconnect" ? "Simulated LMS disconnected. Saved simulated coursework and personal progress are kept and marked stale."
+        : `Synchronized ${String(result.courseCount)} simulated classes and ${String(result.itemCount)} items.`);
+      setConfirmDisconnect(false);
+    } catch (e) {
+      if (alive.current) {
+        if (e instanceof TaskApiError && ["UNAUTHENTICATED", "SESSION_CHANGED"].includes(e.code)) useAcademicStore.getState().sessionChanged();
+        setError(e instanceof Error ? e.message : "The action could not be confirmed. Reload to check its status.");
+        await load().catch(() => {});
+        await useAcademicStore.getState().loadTasks();
+      }
+    } finally { operation.current = false; if (alive.current) setBusy(null); }
+  }
+
+  const button = "min-h-[44px] rounded-xl border border-border px-4 py-2.5 text-xs font-bold disabled:opacity-50 disabled:cursor-wait hover:opacity-90 transition-colors";
+  return <section aria-label={`${SIMULATED_LABEL} connection`} aria-busy={busy !== null} className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0"><div className="h-10 w-10 shrink-0 rounded-xl bg-white border border-slate-200/80 p-1.5"><SimulatedLmsIcon className="h-full w-full" /></div>
+        <div className="min-w-0"><h3 className="text-sm font-bold text-textPrimary">{SIMULATED_LABEL}</h3><p className="text-xs text-textSecondary">{SIMULATED_DISCLAIMER}</p></div></div>
+      <span className="rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-textSecondary" role="status">{label}</span>
+    </div>
+    <div className="border-t border-border pt-3 text-xs text-textSecondary space-y-2">
+      {account && <p className="break-words">Simulated student: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>}
+      <p>CourseBridge is a local practice LMS. Kyu syncs its classes, deadlines, materials and announcements, and can turn in files there. Receipts read “Simulation confirmed”, never an official status.</p>
+      {account?.syncedAt && <p>Last successful sync: {new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))} · Manila</p>}
+      {state && !state.available && <p>The simulated LMS is not configured on this Kyu server.</p>}
+      {notice && <p role="status" className="text-textPrimary">{notice}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
+    </div>
+    <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => void perform("connect")} className={button + " flex-1 bg-primary text-primary-text"}>{account ? "Reconnect simulated LMS" : "Connect simulated LMS"}</button>}
+      {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={button + " flex-1 bg-primary text-primary-text"}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
+      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={button + " bg-surface text-textPrimary"}>Disconnect</button>}
+    </div>
+    {confirmDisconnect && <div className="rounded-xl border border-border bg-surface p-3 space-y-3 text-xs"><p>Disconnect the simulated LMS? Kyu revokes its access in CourseBridge. Saved items and your progress stay, marked stale.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={button + " text-danger"}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={button}>Cancel</button></div></div>}
+  </section>;
+}

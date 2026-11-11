@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import { sourceLabel } from "@/features/academic-items/provider-label";
 
 /**
  * Official Microsoft Teams vector logo
@@ -193,12 +194,7 @@ export function SourceBrandBadge({
     lg: "w-9 h-9 rounded-xl p-2",
   }[size];
 
-  const sourceName =
-    source === "google_classroom"
-      ? "Google Classroom"
-      : source === "personal"
-      ? "Personal Task"
-      : "Microsoft Teams";
+  const sourceName = source === "personal" ? "Personal Task" : sourceLabel(source, "Personal Task");
 
   return (
     <div
@@ -216,9 +212,20 @@ export function SourceBrandBadge({
       {source === "microsoft_teams" && (
         <MicrosoftTeamsLogo className="w-full h-full object-contain" />
       )}
-      {source !== "google_classroom" && source !== "microsoft_teams" && (
+      {source === "simulated_lms" && <SimulatedLmsIcon className="w-full h-full object-contain" />}
+      {source !== "google_classroom" && source !== "microsoft_teams" && source !== "simulated_lms" && (
         <PersonalTaskIcon className="w-full h-full object-contain" />
       )}
     </div>
+  );
+}
+
+/** Neutral monogram for the synthetic CourseBridge provider. Deliberately unlike any vendor mark. */
+export function SimulatedLmsIcon({ className = "w-full h-full" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} role="img" aria-label="Teams-style Simulated LMS">
+      <rect x="2" y="2" width="20" height="20" rx="5" fill="#475569" />
+      <path d="M8 8.5h5a2.5 2.5 0 0 1 0 5H8zm0 5h5.5a2.5 2.5 0 0 1 0 5H8z" fill="none" stroke="#f8fafc" strokeWidth="1.6" strokeLinejoin="round" transform="translate(0 -2)" />
+    </svg>
   );
 }

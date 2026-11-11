@@ -1,4 +1,5 @@
 "use client";
+import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -72,7 +73,7 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
   const pastel = getPastelScheme(colorKey);
 
   const isTeams = course.provider === "microsoft_teams";
-  const sourceLabel = (isTeams ? "Microsoft Teams" : "Google Classroom") + (course.isDemo ? " · Sample" : course.stale ? " · Stale" : " · Synced");
+  const sourceLabel = (course.provider === "simulated_lms" ? SIMULATED_LABEL : isTeams ? "Microsoft Teams" : "Google Classroom") + (course.isDemo ? " · Sample" : course.stale ? " · Stale" : " · Synced");
 
   const resolvedStats = stats || (!course.isDemo ? {dueText: `${course.upcomingCount} to do`,updatesText: `${course.itemCount} saved`} : (() => {
     switch (course.code) {

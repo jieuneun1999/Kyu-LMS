@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: CourseBridge Simulated LMS API
-  version: 1.0.0-draft
+  version: 1.0.1-draft
   summary: Teams-style simulated LMS used by Kyu's M3B provider adapter.
   description: |
     CourseBridge is an independent, synthetic education workspace built for the Kyu capstone.
@@ -12,6 +12,17 @@ info:
 
     Status: DRAFT contract for gate B3. Change it through review; both CourseBridge and Kyu
     validate fixtures against this file in contract tests.
+
+    1.0.1-draft (B0 reconciliation, 2026-11-12), compatibility-preserving:
+    - Teacher list/detail reads the CourseBridge UI needs (courses, enrollment, assignments,
+      materials, announcements, activity) and PATCH /teacher/announcements/{id}.
+    - POST /api/v1/student/enrollments (join by code, student session).
+    - AssignmentBase split so TeacherAssignment can carry draft/archived without contradicting the
+      published-only student Assignment.
+    - /oauth/token request is a oneOf per grant type; /oauth/revoke documents its body.
+    - Material content returns an authenticated stream (200) or 303 for link materials; upload
+      validation, partial uploads and provider unavailability (503) are specified.
+    - studentSession cookie documented for the CourseBridge student UI. Kyu only uses studentToken.
 servers:
   - url: http://127.0.0.1:3555
     description: Local development
@@ -165,10 +176,24 @@ paths:
         schema: { type: string, format: uuid }
     get:
       tags: [student]
-      summary: Current version's bytes (302 to a short-lived signed URL, or a stream). Optional in M3B (decision D7).
+      summary: Current version's bytes, streamed after authorization (decision D7).
+      description: |
+        Requires scope `materials.read` and active enrollment. Files are never exposed through a
+        public URL: the bytes are streamed with `Cache-Control: private, no-store`,
+        `Content-Disposition: attachment` and `ETag` set to the version's SHA-256.
+        Link materials respond 303 to their stored https URL.
       responses:
-        "302": { description: Redirect to a signed URL valid for at most 60 seconds. }
+        "200":
+          description: File bytes of the current version.
+          headers:
+            ETag: { schema: { type: string }, description: Quoted SHA-256 of the bytes. }
+            X-Material-Version: { schema: { type: integer } }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "303": { description: Link material; Location is its https URL. }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/courses/{courseId}/announcements:
@@ -252,9 +277,21 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-        "413": { $ref: "#/components/responses/Error" }
-        "415": { $ref: "#/components/responses/Error" }
-        "422": { $ref: "#/components/responses/Error" }
+        "400":
+          description: |
+            `VALIDATION_FAILED` — missing or malformed Idempotency-Key, assignmentId or file, an empty
+            file, or a body that ended before the declared length (partial upload). Nothing is stored.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "413": { description: "`FILE_TOO_LARGE` — over capability.maxBytes.", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "415":
+          description: |
+            `UNSUPPORTED_TYPE` — extension, declared MIME type and the file's own signature must all
+            agree on PDF, DOCX or PPTX (PDF header; OOXML zip with the matching main part).
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: "`IDEMPOTENCY_CONFLICT` — the key was used with a different request."
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "503": { $ref: "#/components/responses/Unavailable" }
 
   /api/v1/student/submissions/{submissionId}:
     parameters: [{ $ref: "#/components/parameters/SubmissionId" }]
@@ -295,7 +332,52 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/student/enrollments:
+    post:
+      tags: [student]
+      security: [{ studentSession: [] }]
+      summary: Join a class with its join code (CourseBridge student UI only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [joinCode]
+              properties:
+                joinCode: { type: string, pattern: "^[A-Z2-9]{6}$" }
+      responses:
+        "201":
+          description: Enrolled (also returned when already actively enrolled).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [course]
+                properties:
+                  course: { $ref: "#/components/schemas/Course" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Error" }
+
   /api/v1/teacher/courses:
+    get:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: Classes owned by the signed-in teacher.
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string, enum: [active, archived] } }
+      responses:
+        "200":
+          description: Owned classes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [courses]
+                properties:
+                  courses: { type: array, items: { $ref: "#/components/schemas/TeacherCourse" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [teacher]
       security: [{ teacherSession: [] }]
@@ -319,6 +401,34 @@ paths:
 
   /api/v1/teacher/courses/{courseId}:
     parameters: [{ $ref: "#/components/parameters/CourseId" }]
+    get:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: One owned class with its enrollment roster.
+      responses:
+        "200":
+          description: Class and roster.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [course, enrollments]
+                properties:
+                  course: { $ref: "#/components/schemas/TeacherCourse" }
+                  enrollments:
+                    type: array
+                    items:
+                      type: object
+                      required: [student, status, joinedAt]
+                      properties:
+                        student:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            displayName: { type: string }
+                        status: { type: string, enum: [active, removed] }
+                        joinedAt: { type: string, format: date-time }
+        "404": { $ref: "#/components/responses/NotFound" }
     patch:
       tags: [teacher]
       security: [{ teacherSession: [] }]
@@ -339,6 +449,23 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
 
   /api/v1/teacher/assignments:
+    get:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: Assignments in the teacher's classes, any state.
+      parameters:
+        - { name: courseId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: state, in: query, required: false, schema: { type: string, enum: [draft, published, archived] } }
+      responses:
+        "200":
+          description: Assignments.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assignments]
+                properties:
+                  assignments: { type: array, items: { $ref: "#/components/schemas/TeacherAssignment" } }
     post:
       tags: [teacher]
       security: [{ teacherSession: [] }]
@@ -368,6 +495,21 @@ paths:
 
   /api/v1/teacher/assignments/{assignmentId}:
     parameters: [{ $ref: "#/components/parameters/AssignmentId" }]
+    get:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: One assignment in an owned class, any state.
+      responses:
+        "200":
+          description: Assignment.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assignment]
+                properties:
+                  assignment: { $ref: "#/components/schemas/TeacherAssignment" }
+        "404": { $ref: "#/components/responses/NotFound" }
     patch:
       tags: [teacher]
       security: [{ teacherSession: [] }]
@@ -463,10 +605,30 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
 
   /api/v1/teacher/materials:
+    get:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: Materials in an owned class (soft-deleted excluded).
+      parameters:
+        - { name: courseId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Materials.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [materials]
+                properties:
+                  materials: { type: array, items: { $ref: "#/components/schemas/Material" } }
     post:
       tags: [teacher]
       security: [{ teacherSession: [] }]
       summary: Add a material (multipart with optional file, or JSON for a link).
+      description: |
+        Multipart fields: courseId, title, category, optional description and assignmentId, and
+        file (PDF, DOCX or PPTX, validated like submissions). JSON body for links:
+        { courseId, title, category: "link", url (https only), description?, assignmentId? }.
       responses:
         "201": { description: Created at version 1. }
         "413": { $ref: "#/components/responses/Error" }
@@ -493,6 +655,22 @@ paths:
         "204": { description: Removed. }
 
   /api/v1/teacher/announcements:
+    get:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: Announcements in an owned class.
+      parameters:
+        - { name: courseId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Announcements.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [announcements]
+                properties:
+                  announcements: { type: array, items: { $ref: "#/components/schemas/Announcement" } }
     post:
       tags: [teacher]
       security: [{ teacherSession: [] }]
@@ -510,6 +688,54 @@ paths:
                 body: { type: string, minLength: 1, maxLength: 4000 }
       responses:
         "201": { description: Published. }
+
+  /api/v1/teacher/announcements/{announcementId}:
+    parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: Edit an announcement; updatedAt changes, publishedAt is kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                body: { type: string, minLength: 1, maxLength: 4000 }
+      responses:
+        "200": { description: Updated. }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/teacher/activity:
+    get:
+      tags: [teacher]
+      security: [{ teacherSession: [] }]
+      summary: Recent activity across the teacher's classes (overview feed).
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        "200":
+          description: Activity, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activity]
+                properties:
+                  activity:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, courseId, kind, text, createdAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        courseId: { type: string, format: uuid }
+                        kind: { type: string }
+                        text: { type: string }
+                        createdAt: { type: string, format: date-time }
 
   /oauth/authorize:
     get:
@@ -537,15 +763,21 @@ paths:
         content:
           application/x-www-form-urlencoded:
             schema:
-              type: object
-              required: [grant_type, code, redirect_uri, client_id, code_verifier]
-              properties:
-                grant_type: { type: string, enum: [authorization_code, refresh_token] }
-                code: { type: string }
-                refresh_token: { type: string }
-                redirect_uri: { type: string, format: uri }
-                client_id: { type: string }
-                code_verifier: { type: string, minLength: 43, maxLength: 128 }
+              oneOf:
+                - type: object
+                  required: [grant_type, code, redirect_uri, client_id, code_verifier]
+                  properties:
+                    grant_type: { const: authorization_code }
+                    code: { type: string }
+                    redirect_uri: { type: string, format: uri }
+                    client_id: { type: string }
+                    code_verifier: { type: string, minLength: 43, maxLength: 128 }
+                - type: object
+                  required: [grant_type, refresh_token, client_id]
+                  properties:
+                    grant_type: { const: refresh_token }
+                    refresh_token: { type: string }
+                    client_id: { type: string }
       responses:
         "200":
           description: Tokens.
@@ -567,6 +799,16 @@ paths:
       tags: [oauth]
       security: []
       summary: Revoke an access or refresh token (used by Kyu disconnect).
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token, client_id]
+              properties:
+                token: { type: string }
+                client_id: { type: string }
       responses:
         "200": { description: Revoked (also returned for unknown tokens). }
 
@@ -579,7 +821,13 @@ components:
     teacherSession:
       type: apiKey
       in: cookie
-      name: sb-coursebridge-auth-token
+      name: cb_session
+      description: HttpOnly CourseBridge session (teacher role). Only a hash of the value is stored.
+    studentSession:
+      type: apiKey
+      in: cookie
+      name: cb_session
+      description: HttpOnly CourseBridge session (student role), used by the CourseBridge student UI.
 
   parameters:
     CourseId:
@@ -616,6 +864,11 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: Not found or not visible to this student (drafts and archived work return 404).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unavailable:
+      description: `UNAVAILABLE` — provider temporarily unavailable; the outcome of a write is unknown and must be read back.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -701,16 +954,15 @@ components:
         section: { type: string, minLength: 1, maxLength: 60 }
         description: { type: string, maxLength: 2000 }
 
-    Assignment:
+    AssignmentBase:
       type: object
-      required: [id, courseId, title, description, dueAt, state, maxPoints, attachmentRefs, version, createdAt, updatedAt, webUrl]
+      required: [id, courseId, title, description, dueAt, maxPoints, attachmentRefs, version, createdAt, updatedAt, webUrl]
       properties:
         id: { type: string, format: uuid }
         courseId: { type: string, format: uuid }
         title: { type: string }
         description: { type: string }
         dueAt: { type: string, format: date-time }
-        state: { const: published, description: Students only ever see published work. }
         maxPoints: { type: [integer, "null"], minimum: 0, maximum: 1000 }
         attachmentRefs: { type: array, items: { type: string } }
         version: { type: integer, minimum: 1 }
@@ -718,14 +970,23 @@ components:
         updatedAt: { type: string, format: date-time }
         webUrl: { type: string, format: uri }
 
+    Assignment:
+      allOf:
+        - { $ref: "#/components/schemas/AssignmentBase" }
+        - type: object
+          required: [state]
+          properties:
+            state: { const: published, description: Students only ever see published work. }
+
     TeacherAssignment:
       allOf:
-        - { $ref: "#/components/schemas/Assignment" }
+        - { $ref: "#/components/schemas/AssignmentBase" }
         - type: object
+          required: [state, turnedInCount, enrolledCount]
           properties:
             state: { type: string, enum: [draft, published, archived] }
-            turnedInCount: { type: integer }
-            enrolledCount: { type: integer }
+            turnedInCount: { type: integer, minimum: 0 }
+            enrolledCount: { type: integer, minimum: 0 }
 
     AssignmentInput:
       type: object
@@ -742,7 +1003,7 @@ components:
       required: [canSubmit, reason, acceptedMimeTypes, maxBytes]
       properties:
         canSubmit: { type: boolean }
-        reason: { type: string, enum: [available, not_published, not_enrolled, already_returned, unsupported] }
+        reason: { type: string, enum: [available, not_published, not_enrolled, already_turned_in, already_returned, unsupported] }
         acceptedMimeTypes:
           type: array
           items: { type: string }

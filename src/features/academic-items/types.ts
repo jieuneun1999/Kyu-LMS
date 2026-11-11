@@ -1,4 +1,6 @@
-export type Provider = "google_classroom" | "microsoft_teams";
+import type { SimulatedObservation } from "@/features/simulated-lms/contract";
+
+export type Provider = "google_classroom" | "microsoft_teams" | "simulated_lms";
 export type ItemSource = Provider | "personal" | "imported";
 export type AcademicItemType = "assignment" | "activity" | "announcement" | "resource" | "personal_task";
 export type PersonalProgress = "todo" | "done";
@@ -27,4 +29,10 @@ export interface AcademicItem {
   version?: number;
   stale?: boolean;
   googleSubmissionState?: string;
+  /** simulated_lms only: what Kyu last observed in CourseBridge. Never an official state. */
+  simulated?: SimulatedObservation | null;
+  /** simulated_lms only: local deep link into CourseBridge (may be http on localhost, so never sourceUrl). */
+  providerLink?: string;
+  /** simulated_lms resources only. */
+  material?: { materialId: string; assignmentId: string | null; category: string; fileName: string | null; version: number };
 }

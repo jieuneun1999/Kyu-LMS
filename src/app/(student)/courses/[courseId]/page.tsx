@@ -23,6 +23,10 @@ import { cn } from "@/lib/utils";
 import { getPastelScheme } from "@/lib/course-pastels";
 import { CourseUpdatesFeed } from "@/components/organisms/course-updates-feed";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
+import { sourceLabel } from "@/features/academic-items/provider-label";
+import { observationLabel } from "@/features/simulated-lms/contract";
+import { openSimulatedMaterial } from "@/features/simulated-lms/client";
+import type { AcademicItem } from "@/features/academic-items/types";
 
 interface MaterialItem {
   id: string;
@@ -30,6 +34,17 @@ interface MaterialItem {
   description: string;
   size: string;
   type: "lab" | "topology" | "syllabus";
+  /** Live simulated material: the Kyu item that proxies its download. */
+  itemId?: string;
+  fileName?: string;
+}
+
+function simulatedMaterial(item: AcademicItem): MaterialItem {
+  const m = item.material;
+  const category = m?.category ?? "file";
+  return { id: item.id, itemId: item.id, title: item.title, fileName: m?.fileName ?? item.title,
+    description: `${category.toUpperCase()} · version ${m?.version ?? 1}${m?.assignmentId ? " · linked to an assignment" : ""}${item.stale ? " · stale" : ""}`,
+    size: "", type: category === "pptx" ? "lab" : category === "pdf" ? "syllabus" : "topology" };
 }
 
 const DEFAULT_MATERIALS_MAP: Record<string, MaterialItem[]> = {
@@ -134,6 +149,16 @@ const FALLBACK_MATERIALS: MaterialItem[] = [
 ];
 
 function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem[]; sourceUrl?: string }) {
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  async function download(mat: MaterialItem) {
+    const ownerId = useAcademicStore.getState().ownerId;
+    if (!mat.itemId || !ownerId || downloading) return;
+    setDownloading(mat.id); setDownloadError(null);
+    try { await openSimulatedMaterial(ownerId, mat.itemId, mat.fileName ?? mat.title); }
+    catch (e) { setDownloadError(e instanceof Error ? e.message : "The material could not be opened."); }
+    finally { setDownloading(null); }
+  }
   // Phase 1: Pagination State Logic
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 5;
@@ -206,7 +231,9 @@ function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem
               </span>
               <button
                 type="button"
-                className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs"
+                onClick={() => void download(mat)}
+                disabled={downloading === mat.id}
+                className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-wait"
                 title={`Download ${mat.title}`}
                 aria-label={`Download ${mat.title}`}
               >
@@ -216,6 +243,8 @@ function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem
           </div>
         ))}
       </div>
+
+      {downloadError && <p role="alert" className="text-[11px] text-danger">{downloadError}</p>}
 
       {/* Unified Universal Pagination (Compact Variant) */}
       {materials.length > ITEMS_PER_PAGE && (
@@ -241,7 +270,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const searchParams = useSearchParams();
   const queryTab = searchParams?.get("tab");
 
-  const { courses, items, updatePersonalProgress, events, pendingIds } = useAcademicStore();
+  const { courses, items, updatePersonalProgress, events, pendingIds, materials } = useAcademicStore();
   const { courseColors, customCourseColors } = useThemeStore();
   const { openAIWithContext } = useUIStore();
 
@@ -278,7 +307,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const courseEvents = events.filter(
     (e) => e.courseId === course.id || (course.isDemo && e.courseCode === course.code)
   );
-  const courseMaterials = course.isDemo ? DEFAULT_MATERIALS_MAP[course.id] || FALLBACK_MATERIALS : [];
+  const courseMaterials = course.isDemo ? DEFAULT_MATERIALS_MAP[course.id] || FALLBACK_MATERIALS
+    : materials.filter((m) => m.courseId === course.id).map(simulatedMaterial);
   const openTasks = courseItems.filter((item) => item.personalProgress === "todo").length;
   const currentColor = courseColors[course.id] || "campus-blue";
   const pastel = getPastelScheme(currentColor);
@@ -291,8 +321,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
     updatePersonalProgress(itemId, next[current] || "todo");
   };
 
-  const providerLabel =
-    course.provider === "google_classroom" ? "Google Classroom" : "Microsoft Teams";
+  const providerLabel = sourceLabel(course.provider, "Google Classroom");
 
   // Retrieve custom 3-layer color configuration from store (keyed by id or code)
   const storeCustom =
@@ -490,7 +519,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 <div className="rounded-2xl border border-border/70 bg-surface p-8 text-center space-y-2 shadow-2xs">
                   <p className="text-xs font-semibold text-textPrimary">No open to-dos</p>
                   <p className="text-[11px] text-muted">
-                    {course.isDemo ? "All coursework in " + course.code + " is complete." : "No coursework has been saved for this course. Sync Google Classroom to check for updates."}
+                    {course.isDemo ? "All coursework in " + course.code + " is complete." : "No coursework has been saved for this course. Sync " + providerLabel + " to check for updates."}
                   </p>
                 </div>
               ) : (
@@ -536,7 +565,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                         <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
                           Personal · {item.personalProgress === "done" ? "Done" : "To do"}
                         </span>
-                        {!course.isDemo ? (item.source !== "personal" && (item.officialStatus === "submitted" && !item.stale ? (
+                        {!course.isDemo && item.source === "simulated_lms" ? (
+                          <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", item.simulated?.confirmedAt ? "bg-success-bg text-success font-bold" : "bg-button-secondary text-textSecondary")}>{observationLabel(item.simulated ?? null)}</span>
+                        ) : !course.isDemo ? (item.source !== "personal" && (item.officialStatus === "submitted" && !item.stale ? (
                           <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-bold text-success">Official · Turned in</span>
                         ) : (
                           <span className="rounded-full bg-button-secondary px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">Official · Check assignment</span>
