@@ -1,7 +1,8 @@
 import "server-only";
-import { googleConfig } from "./config";
+import { googleConfig, googleSubmissionPilot } from "./config";
 import { GoogleCredentialStorage } from "./storage";
 import { authorizationRequest, GoogleConnectionError, GoogleOAuth, hashState, object, parseStoredTokens, seal, unseal } from "./oauth";
+import { STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
 
 export function googleConnection() {
   const config = googleConfig();
@@ -20,10 +21,11 @@ export function googleConnection() {
 
   return {
     config,
-    async begin(userId: string) {
-      const request = authorizationRequest(config);
+    async begin(userId: string, purpose: "read" | "submission" = "read") {
+      if (purpose === "submission" && googleSubmissionPilot()?.owner !== userId) throw new GoogleConnectionError("UNAVAILABLE");
+      const request = authorizationRequest(config, purpose);
       const result = await storage.command(userId, { action: "begin", args: {
-        state_hash: hashState(request.state), ciphertext: encrypt(userId, "flow", { verifier: request.verifier }),
+        state_hash: hashState(request.state), ciphertext: encrypt(userId, "flow", { verifier: request.verifier, purpose }),
       } });
       if (!result) throw new GoogleConnectionError("UNAVAILABLE");
       return { state: request.state, url: request.url };
@@ -35,18 +37,23 @@ export function googleConnection() {
       if (typeof secret.verifier !== "string") throw new GoogleConnectionError("UNAVAILABLE");
       const grant = await oauth.exchange({ code, verifier: secret.verifier });
       if (flow.expected_sub !== null && flow.expected_sub !== grant.identity.sub) throw new GoogleConnectionError("WRONG_ACCOUNT");
+      if (secret.purpose === "submission") {
+        const pilot = googleSubmissionPilot();
+        if (!pilot || pilot.owner !== userId || pilot.sub !== grant.identity.sub) throw new GoogleConnectionError("WRONG_ACCOUNT");
+        if (!STUDENT_WRITE_SCOPES.every(scope => grant.tokens.scopes.includes(scope))) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      }
       const result = await storage.command(userId, { action: "save", args: {
         flow_id: flow.flow_id, sub: grant.identity.sub, display_name: grant.identity.displayName,
         scopes: grant.tokens.scopes, ciphertext: encrypt(userId, grant.identity.sub, grant.tokens),
       } });
       if (!result || typeof result.account_id !== "string") throw new GoogleConnectionError("INVALID_INPUT");
-      return { accountId: result.account_id, status: "read_only", scopes: grant.tokens.scopes, syncedAt: null, canSubmit: false };
+      return { accountId: result.account_id, status: "read_only", scopes: grant.tokens.scopes, syncedAt: null, canSubmit: false, purpose: secret.purpose === "submission" ? "submission" : "read" };
     },
     async accessGrant(userId: string) {
       const current = await storage.command(userId, { action: "read" });
       if (!current || typeof current.sub !== "string" || typeof current.account_id !== "string" || typeof current.version !== "string" || current.status === "expired") throw new GoogleConnectionError("RECONNECT_REQUIRED");
       const tokens = parseStoredTokens(decrypt(userId, current.sub, current.ciphertext));
-      if (tokens.expiresAt > Date.now() + 120_000) return { accessToken: tokens.accessToken, accountId: current.account_id, version: current.version };
+      if (tokens.expiresAt > Date.now() + 120_000) return { accessToken: tokens.accessToken, scopes: tokens.scopes, sub: current.sub, accountId: current.account_id, version: current.version };
       if (current.refresh_locked === true) throw new GoogleConnectionError("UNAVAILABLE");
       const lease = await storage.command(userId, { action: "refresh_claim", args: { version: current.version } });
       if (!lease || typeof lease.version !== "string") throw new GoogleConnectionError("UNAVAILABLE");
@@ -68,7 +75,7 @@ export function googleConnection() {
       const latest = await storage.command(userId, { action: "read" });
       if (!latest || latest.account_id !== current.account_id || latest.sub !== current.sub || typeof latest.version !== "string" || latest.status === "expired") throw new GoogleConnectionError("RECONNECT_REQUIRED");
       const saved = parseStoredTokens(decrypt(userId, current.sub, latest.ciphertext));
-      return { accessToken: saved.accessToken, accountId: current.account_id, version: latest.version };
+      return { accessToken: saved.accessToken, scopes: saved.scopes, sub: current.sub, accountId: current.account_id, version: latest.version };
     },
     async disconnect(userId: string) {
       const current = await storage.command(userId, { action: "disconnect_begin" });

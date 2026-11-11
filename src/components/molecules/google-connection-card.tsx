@@ -20,6 +20,7 @@ function metadata(value: unknown) {
 
 const callbackMessages: Record<string, string> = {
   connected: "Google Classroom connected with read-only access. Use Sync now to retrieve your coursework.",
+  submission_connected: "Google permissions updated. Reopen the assignment to check submission availability.",
   reconnect_required: "Google consent was canceled, expired, or required permissions were not granted. Try connecting again.",
   wrong_account: "Use the Google account already linked here. Disconnect before choosing a different account.",
   invalid_input: "Google authorization could not be validated. Start the connection again.",
@@ -93,7 +94,7 @@ export function GoogleConnectionCard() {
     </div>
     <div className="border-t border-border pt-3 text-xs text-textSecondary space-y-2">
       {account && <p className="break-words">Google account: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>}
-      <p>Read-only access. Kyu saves course titles, descriptions, deadlines and available submission status. Submit your work in Google Classroom.</p>
+      <p>Kyu syncs courses, deadlines and submission status. Each assignment shows where you can submit your work.</p>
       {account?.syncedAt && <p>Last successful sync: {new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))} · Manila</p>}
       {state && !state.syncAvailable && <p>Course sync setup is pending. You can connect your account now; your personal tasks remain available.</p>}
       {notice && <p role="status" className="text-textPrimary">{notice}</p>}

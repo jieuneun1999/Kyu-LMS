@@ -1,5 +1,14 @@
 import "server-only";
 import { GoogleConnectionError } from "./oauth";
+import { isUuid } from "@/features/personal-tasks/contract";
+
+export function googleSubmissionPilot() {
+  const { GOOGLE_SUBMISSION_PILOT_ENABLED: enabled, GOOGLE_SUBMISSION_PILOT_OWNER: owner,
+    GOOGLE_SUBMISSION_PILOT_COURSE: course, GOOGLE_SUBMISSION_PILOT_SUB: sub } = process.env;
+  if (enabled !== "true" || !isUuid(owner) || !course || !/^[0-9]{1,32}$/.test(course) ||
+    !sub || !/^[0-9]{1,32}$/.test(sub)) return null;
+  return { owner, course, sub };
+}
 
 export function googleConfig() {
   const clientId = process.env.GOOGLE_CLASSROOM_CLIENT_ID;

@@ -1,0 +1,11 @@
+# ADR-006. Bound Google Classroom submission writes to the private pilot
+
+The owner approved the G3–G6 personal-account pilot design on November 11. G2 reads ordinary teacher-created coursework. The Classroom attachment and turn-in methods also require project association and a student authorized for that submission.
+
+Kyu enables direct writes for the configured Kyu owner, Google subject and development class. The service resolves each assignment through current Classroom reads, verifies the authenticated Google identity and the student's submission, and requires both coursework and submission project association. Separate consent adds only `classroom.coursework.me` and `drive.file` to the student path. The teacher operator uses an independent loopback grant and verifies the teacher's identity and active course membership before any creation.
+
+Use an app-created Drive file with one reserved provider ID per assignment. A binary upload retry uses that ID and the original content fingerprint. After an uncertain Classroom write, keep the operation pending until Google confirms the corresponding attachment or `TURNED_IN`. A valid but unresolved write can be completed in Classroom. This favors duplicate prevention over a blind retry. The pilot routes overdue and returned coursework to Classroom, which remains the source of authority for those states.
+
+Keep the existing submission attempts, resources, and official receipts. A private recovery record contains the file ID, fingerprint and write lease. Store no file bytes in the database. A service-only procedure checks the owner, account, credential generation and write scopes. Record observations in GET-start order so a slow earlier request cannot replace a newer confirmed provider result. Personal progress remains independent.
+
+A broader Drive grant, a public teacher dashboard and native submission for ordinary coursework were excluded. A scoped Drive picker can be evaluated separately if existing-file selection becomes necessary. [Provider association](https://developers.google.com/workspace/classroom/guides/manage-coursework) · [Drive retry contract](https://developers.google.com/workspace/drive/api/guides/manage-uploads) · [Turn-in](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork.studentSubmissions/turnIn)

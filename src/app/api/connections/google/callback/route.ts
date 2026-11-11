@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
       const state = request.nextUrl.searchParams.get("state");
       if (!state) throw new GoogleConnectionError("INVALID_INPUT");
       const result = await connection.callback(student.id, state, code);
+      if (result.purpose === "submission") outcome = "submission_connected";
       response = NextResponse.json({ ok: true, data: result }, { headers: googleResponseHeaders });
     }
   } catch (error) {

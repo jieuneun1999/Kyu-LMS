@@ -1,5 +1,11 @@
 # Kyu current state
 
+## Active local milestone
+
+**M3A G3–G6 is `DEMO_READY` for the private DOCX pilot.** The existing `feat/m3a-google-classroom-sync` branch is based on published G2 checkpoint `4e2e46e`. Kyu uploaded and attached one synthetic DOCX. Google returned `TURNED_IN`, Supabase recorded the official receipt, and the teacher opened the document in Classroom. Kyu displayed Submitted with personal progress still To do. The original assignment remained ineligible for direct submission.
+
+The [current checkpoint](docs/checkpoints/M3A_G3_G6_2026-11-11_CLOUD_ACCESS.md) records the Cloud changes, readbacks, tests, visual checks, and remaining limits. The [execution envelope](docs/M3A_G3_G6_RUN_PACKET.md) and [pilot runbook](docs/integrations/M3A_GOOGLE_SUBMISSION_PILOT.md) define the private pilot scope. The original pilot runtime stopped after verification. A requested replay is open locally and paused after attachment while the owner reviews the UI difference. The G3–G6 changes remain local.
+
 ## GitHub save instruction
 
 The owner authorized the scoped commit and push on November 11. [GitHub-save checkpoint](docs/checkpoints/M3A_G2_2026-11-11_GITHUB_SAVE.md) records the accepted source and the unimplemented submission boundary. This entry supersedes pre-save publication-status statements below. The containing commit and post-push Git readback identify the saved revision; no PR, merge, deployment, or new submission work is authorized by this save.

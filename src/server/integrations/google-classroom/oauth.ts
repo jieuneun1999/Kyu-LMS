@@ -1,9 +1,10 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { STUDENT_WRITE_SCOPE, STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
 
 const STUDENT_READ_SCOPE_GROUPS: readonly (readonly [string, ...string[]])[] = [
   ["openid"],
   ["https://www.googleapis.com/auth/classroom.courses.readonly"],
-  ["https://www.googleapis.com/auth/classroom.coursework.me.readonly", "https://www.googleapis.com/auth/classroom.student-submissions.me.readonly"],
+  ["https://www.googleapis.com/auth/classroom.coursework.me.readonly", "https://www.googleapis.com/auth/classroom.student-submissions.me.readonly", STUDENT_WRITE_SCOPE],
 ];
 
 export const STUDENT_READ_SCOPES = STUDENT_READ_SCOPE_GROUPS.map(([requested]) => requested);
@@ -36,7 +37,7 @@ export function hashState(state: string) {
   return createHash("sha256").update(state).digest("hex");
 }
 
-export function authorizationRequest(config: OAuthConfig) {
+export function authorizationRequest(config: OAuthConfig, purpose: "read" | "submission" = "read") {
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -44,7 +45,7 @@ export function authorizationRequest(config: OAuthConfig) {
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: STUDENT_READ_SCOPES.join(" "),
+    scope: (purpose === "submission" ? [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES] : STUDENT_READ_SCOPES).join(" "),
     access_type: "offline",
     prompt: "consent select_account",
     include_granted_scopes: "false",
@@ -161,8 +162,12 @@ export class GoogleOAuth {
     const tokens = parseTokens(await this.tokenRequest({
       grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.config.redirectUri,
     }));
+    return { identity: await this.identity(tokens.accessToken), tokens };
+  }
+
+  async identity(accessToken: string): Promise<GoogleIdentity> {
     const response = await this.request("https://openidconnect.googleapis.com/v1/userinfo", {
-      headers: { Authorization: `Bearer ${tokens.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!response.ok) throw new GoogleConnectionError("RECONNECT_REQUIRED");
     let data: Record<string, unknown>;
@@ -172,7 +177,7 @@ export class GoogleOAuth {
       throw new GoogleConnectionError("UNAVAILABLE");
     }
     if (typeof data.sub !== "string" || !data.sub || data.sub.length > 255) throw new GoogleConnectionError("UNAVAILABLE");
-    return { identity: { sub: data.sub, displayName: typeof data.name === "string" ? data.name : "Google account" }, tokens };
+    return { sub: data.sub, displayName: typeof data.name === "string" ? data.name : "Google account" };
   }
 
   async refresh(previous: Pick<GoogleTokens, "refreshToken" | "scopes">) {

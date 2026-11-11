@@ -15,7 +15,8 @@ export async function POST(request: Request) {
     if (!taskOwnerMatches(request.headers.get("x-kyu-student"), student.id)) return NextResponse.json({ok:false,error:{code:"SESSION_CHANGED",message:"Your account changed. Reopen the workspace."}},{status:401,headers:googleResponseHeaders});
     const connection = googleConnection();
     requireSameOrigin(request, connection.config.origin);
-    const authorization = await connection.begin(student.id);
+    const purpose = new URL(request.url).searchParams.get("purpose") === "submission" ? "submission" : "read";
+    const authorization = await connection.begin(student.id, purpose);
     const response = NextResponse.json({ ok: true, ownerId: student.id, data: { authorizationUrl: authorization.url } }, { headers: googleResponseHeaders });
     response.cookies.set(GOOGLE_STATE_COOKIE, authorization.state, {
       httpOnly: true, secure: connection.config.origin.startsWith("https:"), sameSite: "lax",

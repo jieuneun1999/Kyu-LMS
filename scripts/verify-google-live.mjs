@@ -7,6 +7,7 @@ assert.equal(process.argv[2], project, 'Confirm the existing Kyu development pro
 const env = Object.fromEntries((await readFile('.env.local', 'utf8')).split(/\r?\n/).filter(line => /^[A-Z][A-Z0-9_]*=/.test(line)).map(line => { const at = line.indexOf('='); return [line.slice(0, at), line.slice(at + 1).replace(/^['"]|['"]$/g, '')]; }));
 assert.equal(new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname, project + '.supabase.co');
 const origin = 'http://127.0.0.1:3444'; assert.equal(env.NEXT_PUBLIC_SITE_URL, origin);
+const submissionCheck = process.argv.includes('--submission');
 const fixture = JSON.parse(await readFile('docs/evidence/local/m2/auth-fixture.json', 'utf8'));
 assert.equal(fixture.project, project); assert.equal(fixture.users.length, 2);
 const evidence = { at: new Date().toISOString(), project, origin, boundary: 'Real existing Supabase QA sessions and local HTTP; no Google consent, Classroom fixture or hosted G2 schema application', checks: [] };
@@ -26,15 +27,17 @@ async function request(session, path, method = 'GET', headers = {}) {
   return { response, payload };
 }
 const routes = [['/api/connections/google','GET'],['/api/connections/google/authorize','POST'],['/api/connections/google/sync','POST'],['/api/connections/google/disconnect','POST'],['/api/academic-data','GET'],['/api/academic-items/00000000-0000-4000-8000-000000000001/progress','POST']];
+const missingSubmission = '/api/academic-items/00000000-0000-4000-8000-000000000001/submission';
+if (submissionCheck) routes.push([missingSubmission, 'GET'], [missingSubmission, 'PUT'], [missingSubmission + '?action=turn_in', 'POST']);
 for (const [path, method] of routes) assert.equal((await request(null, path, method)).response.status, 401);
-pass('all six Google/academic routes deny anonymous requests');
+pass('all checked Google and academic endpoints deny anonymous requests');
 const [a,b] = await Promise.all(fixture.users.map(login));
 for (const [path, method] of routes) {
   assert.equal((await request(b, path, method, { 'X-Kyu-Student': a.id })).response.status, 401);
   assert.equal((await request(a, path, method, { 'X-Kyu-Student': '' })).response.status, 401);
 }
 pass('wrong or missing workspace owner is denied before reads or mutations');
-for (const [path, method] of routes.filter(([,method]) => method === 'POST')) {
+for (const [path, method] of routes.filter(([,method]) => method !== 'GET')) {
   assert.equal((await request(a, path, method, { Origin: 'https://example.invalid' })).response.status, 400);
   assert.equal((await request(a, path, method, { 'Sec-Fetch-Site': 'cross-site' })).response.status, 400);
 }
@@ -48,8 +51,22 @@ for (const session of [a,b]) {
   evidence.checks.push({ name: 'own metadata and unified workspace match real saved M2 tasks', account: session === a ? 'QA-A' : 'QA-B', personalCount: workspace.payload.data.tasks.length, providerCount: workspace.payload.data.providerItems.length, syncAvailable: metadata.payload.data.syncAvailable, providerReady: workspace.payload.data.providerReady });
 }
 pass('two real accounts hydrate their own M2 data; sample records are never supplied');
+if (submissionCheck) {
+  assert.equal((await request(a, missingSubmission)).response.status, 404);
+  const snapshot = (await request(a, '/api/academic-data')).payload.data;
+  const ordinary = snapshot.providerItems.find(item => item.provider_metadata?.workType === 'ASSIGNMENT');
+  assert.ok(ordinary, 'The existing ordinary Classroom pilot fixture must be present');
+  const path = '/api/academic-items/' + ordinary.id + '/submission';
+  const read = await request(a, path);
+  assert.equal(read.response.status, 200);
+  assert.equal(read.payload.data.capability, 'read_only', 'Verify with submission pilot disabled');
+  assert.equal((await request(b, path)).response.status, 404);
+  assert.equal((await request(b, path + '?action=turn_in', 'POST')).response.status, 404);
+  pass('the original assignment falls back to Classroom and the other student cannot read or submit it');
+}
 const callback = await request(a, '/api/connections/google/callback?state=synthetic-invalid&code=synthetic-invalid', 'GET', { Accept: 'text/html' });
 assert.equal(callback.response.status, 303); const destination = new URL(callback.response.headers.get('location')); assert.equal(destination.origin, origin); assert.equal(destination.pathname, '/settings'); assert.equal(destination.searchParams.get('google'), 'invalid_input'); assert.equal(destination.searchParams.has('code'), false); assert.equal(destination.searchParams.has('state'), false); assert.equal(callback.response.headers.get('referrer-policy'), 'no-referrer'); assert.match(callback.response.headers.get('set-cookie'), /Max-Age=0/);
 pass('browser callback redirects to fixed safe result and clears one-use state cookie');
-await mkdir('docs/evidence/local/g2', { recursive: true }); await writeFile('docs/evidence/local/g2/live-http-results.json', JSON.stringify(evidence, null, 2) + '\n');
+const evidenceDir = submissionCheck ? 'docs/evidence/local/g3-g6' : 'docs/evidence/local/g2';
+await mkdir(evidenceDir, { recursive: true }); await writeFile(evidenceDir + '/live-http-results.json', JSON.stringify(evidence, null, 2) + '\n');
 console.log('No hosted migration, Google grant mutation or Classroom write was performed.');
