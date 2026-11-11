@@ -5,7 +5,7 @@
 **Core application:** Supabase/Auth + Next.js student workspace with **Home, My Work, Courses, Updates**.
 **Current provider development:** real Google Classroom API pilot on personal Google test accounts and a clearly labeled independent simulated Teams-style LMS service. Neither live Google success nor actual Microsoft access is presumed.
 
-> **IMPORTANT — CODING HANDOFF / NEXT IMPLEMENTATION:** [ADR-003](decisions/ADR-003_2026-11-08_SIMPLIFY_PERSONAL_PROGRESS.md) replaces the prior student **To do / In progress / Done** model with **To do / Done only**. This is an approved *future implementation requirement*, not a code change already made. Leah's M2 must remove the obsolete status from UI/actions/summary and safely migrate the M1 database check; Mae's UI branch and M1 branch remain untouched.
+> Student personal progress uses **To do / Done**. Official Classroom status comes from provider readback. See [current state](../state.md) for the verified milestone.
 
 ## Read these first — binding documents
 
@@ -53,6 +53,6 @@
 - **Genuine Google verification ≠ mock service receipt:** Real Google success requires real API read-back of TURNED_IN; Microsoft Teams is **not connected**.
 - **Approved architecture ≠ granted OAuth consent ≠ live test success ≠ institutional production rollout.**
 
-## Immediate next action
+## Current integration
 
-Begin **M3A G0** Google Cloud/Classroom API/OAuth preparation on a separate branch derived from the latest reviewed M1 foundation, incorporating this main documentation update. Verify live personal Google teacher/student API feasibility gate-by-gate; defer M3B until assigned. Do not change Mae's styling, implement Leah's work or enable unverified Submit.
+See [current state](../state.md), the [integration record](M3A_EXECPLAN.md), and the [Classroom submission runbook](integrations/M3A_GOOGLE_SUBMISSION_PILOT.md) for the combined UI and backend.

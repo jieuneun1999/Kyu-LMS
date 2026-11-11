@@ -21,6 +21,7 @@ interface CourseUpdatesFeedProps {
   courseCode: string;
   courseName: string;
   provider?: Provider;
+  sampleCourse?: boolean;
   className?: string;
 }
 
@@ -29,13 +30,14 @@ export function CourseUpdatesFeed({
   courseCode,
   courseName,
   provider = "google_classroom",
+  sampleCourse = true,
   className,
 }: CourseUpdatesFeedProps) {
   const { events, markEventRead, items } = useAcademicStore();
   const [filterMode, setFilterMode] = useState<"all" | "unread">("all");
 
   const courseEvents = events.filter(
-    (e) => e.courseId === courseId || e.courseCode === courseCode
+    (e) => e.courseId === courseId || (sampleCourse && e.courseCode === courseCode)
   );
 
   const unreadCount = courseEvents.filter((e) => !e.isRead).length;
@@ -214,7 +216,8 @@ export function CourseUpdatesFeed({
           <p className="text-[11px] text-muted max-w-sm mx-auto">
             {filterMode === "unread"
               ? "All synchronized broadcasts for this course have been marked as read."
-              : "When your instructor posts official updates in your LMS, they will synchronize and display here."}
+              : sampleCourse ? "When your instructor posts official updates in your LMS, they will synchronize and display here."
+              : "Open the course in Classroom to read announcements."}
           </p>
         </div>
       )}

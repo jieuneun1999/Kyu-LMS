@@ -389,3 +389,11 @@ Owner scope is the explicit November 11 request to wire the verified live submis
 5. Preserve needed ignored local files privately. Relocate the extra linked worktree and verified generated clutter into a recoverable archive.
 
 The canonical Manual, Workflow, Routing and Craft sections were consulted. Pstack router, Multi-phase plan and Figure it out informed the phases. The owner explicitly asked for execution. Impeccable context selected the incumbent source as visual authority. Existing local visual and provider verification recipes are the test route.
+
+### Integrated UI and verification
+
+Mae’s `UI-UX-Version-1` at `18f4ed2` supplied the original assignment and course layout, submission card, four steps, and mobile sheet. Global CSS, theme store, course colors, and public assets match that visual baseline. Live data replaces sample values and only Google’s verified state produces a live receipt. The client stops before turn-in if another tab attached a file while a new upload was being reviewed.
+
+Independent review identified and the primary corrected the confirmation/status binding, file evidence, and concurrent attachment issues. The canonical LMS checkout ran the private replay to `TURNED_IN`. Google and Supabase readback confirmed one matching DOCX. The original assignment’s fallback and personal progress remained intact. Desktop and mobile layout, dark appearance, and Escape focus return were observed.
+
+All 52 contract tests and 21 disposable database tests passed. The final production build, including TypeScript, and source ESLint passed. A scan of 40 production browser assets found no configured server-only values. Whole-directory lint reached Node’s heap limit, so the source scope was run separately. The former linked worktree and obsolete local caches were archived intact. The active local runtime and required ignored development evidence now belong to LMS.

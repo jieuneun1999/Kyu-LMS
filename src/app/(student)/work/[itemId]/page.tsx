@@ -1,10 +1,13 @@
 "use client";
 
-import { use, Suspense, useState } from "react";
+import { use, Suspense, useEffect, useRef } from "react";
+import { useIsDesktop } from "@/hooks/use-media-query";
 import Link from "next/link";
-import { LiveWorkDetail } from "@/components/organisms/live-work-detail";
+import { useGoogleSubmission } from "@/hooks/use-google-submission";
+import { academicDate } from "@/features/academic-items/schedule";
+import type { AcademicItem } from "@/features/academic-items/types";
 import { PageContainer } from "@/components/layouts/page-container";
-import { ItemDetailHeader } from "@/components/organisms/item-detail-header";
+import { ItemDetailHeader, ItemPersonalProgress } from "@/components/organisms/item-detail-header";
 import { PersonalTaskActions } from "@/components/organisms/personal-task-actions";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
 import { useAcademicStore } from "@/stores/academic-store";
@@ -31,9 +34,6 @@ interface ItemDetailPageProps {
 function ItemDetailContent({ params }: ItemDetailPageProps) {
   const resolvedParams = use(params);
   const { items } = useAcademicStore();
-  const courseColors = useThemeStore((s) => s.courseColors);
-  const { openAIWithContext } = useUIStore();
-  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
 
   const item = items.find((i) => i.id === resolvedParams.itemId);
 
@@ -64,9 +64,19 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     <PersonalTaskActions item={item} />
   </PageContainer>;
 
-  if(item.source === "google_classroom" && !item.isDemo) return <LiveWorkDetail item={item} />;
+  return <AssignmentDetail key={item.id} item={item} />;
+}
 
+function AssignmentDetail({ item }: { item: AcademicItem }) {
+  const courseColors = useThemeStore((s) => s.courseColors);
+  const { openAIWithContext } = useUIStore();
+  const mobileSheet = useRef<HTMLDialogElement>(null);
+  const isDesktop = useIsDesktop();
+  useEffect(() => { if (isDesktop) mobileSheet.current?.close(); }, [isDesktop]);
+  const isLiveClassroom = item.source === "google_classroom" && !item.isDemo;
+  const submission = useGoogleSubmission(isLiveClassroom ? item.id : null);
   const capability = m1Capability(DEMO_CAPABILITIES[item.id]);
+  const sourceUrl = isLiveClassroom ? item.sourceUrl : capability.originalLmsUrl;
 
   const providerLabel =
     item.source === "google_classroom"
@@ -103,9 +113,9 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     ? "Posted Oct 23, 2026 · opens in Google Classroom"
     : `Posted Oct 20, 2026 · opens in ${providerLabel}`;
 
-  const dueFormatted = item.dueAt
-    ? `Due ${format(item.dueAt, "EEE, MMM d, yyyy")} · in 4 days`
-    : "Due soon";
+  const dueFormatted = isLiveClassroom
+    ? item.dueAt ? "Due " + academicDate(item.dueAt, { dateStyle: "full", timeStyle: "short" }) + " · Manila" : "No deadline provided"
+    : item.dueAt ? `Due ${format(item.dueAt, "EEE, MMM d, yyyy")} · in 4 days` : "Due soon";
 
   return (
     <PageContainer className="space-y-6 pt-2 pb-16">
@@ -136,7 +146,8 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
         <div className="flex items-center gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1 text-[11px] font-medium text-warning shadow-2xs">
             <span>
-              {item.source === "google_classroom"
+              {isLiveClassroom ? "Google Classroom · connected"
+                : item.source === "google_classroom"
                 ? "Google add-on test · not a live QCU class"
                 : "Microsoft Teams sync · sandbox preview"}
             </span>
@@ -145,7 +156,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
           {/* Fixed / Upper-Right Mobile Action Button */}
           <button
             type="button"
-            onClick={() => setIsMobileSheetOpen(true)}
+            onClick={() => mobileSheet.current?.showModal()}
             className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-xs font-bold text-primary-text shadow-sm hover:bg-primary-hover active:scale-95 transition-all cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -153,6 +164,10 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
           </button>
         </div>
       </div>
+
+      {isLiveClassroom && item.stale && <p role="status" className="rounded-xl border border-warning-border bg-warning-bg p-3 text-sm text-warning">
+        This is saved coursework. Sync again to check for changes from Google Classroom.
+      </p>}
 
       {/* 2. Responsive Two-Column Layout (Left 65% / Right 35%) */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 items-start">
@@ -189,9 +204,9 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
               </div>
 
               {/* Open in LMS Outlined Button */}
-              {capability?.originalLmsUrl && (
+              {sourceUrl && (
                 <a
-                  href={capability.originalLmsUrl}
+                  href={sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full border border-border/90 bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary shadow-2xs hover:bg-canvas hover:text-textPrimary hover:border-divider-dash transition-all cursor-pointer"
@@ -201,6 +216,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
                 </a>
               )}
             </div>
+            {isLiveClassroom && <ItemPersonalProgress item={item} />}
           </div>
 
           {/* Instructions Block (Free of heavy panels/borders, native typography) */}
@@ -210,19 +226,19 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
                 Instructions
               </h2>
               <span className="text-xs text-textTertiary font-normal">
-                {`From ${providerLabel} · Demo content`}
+                {`From ${providerLabel}${item.isDemo ? " · Demo content" : ""}`}
               </span>
             </div>
 
             <div className="text-sm text-textSecondary leading-relaxed space-y-3 font-normal">
               <p>
-                {item.description ||
-                  "Use the practice database from the course update to write queries for each task on the worksheet."}
+                {item.description || (isLiveClassroom ? "No description provided in Google Classroom."
+                  : "Use the practice database from the course update to write queries for each task on the worksheet.")}
               </p>
-              <p className="text-textSecondary">
+              {item.isDemo && <p className="text-textSecondary">
                 Submit one PDF that shows each query and a screenshot of its result. Name
                 the file with your last name.
-              </p>
+              </p>}
             </div>
 
             {/* AI Rubric Explanation Helper */}
@@ -246,7 +262,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
           </div>
 
           {/* Resources Section (Soft, Borderless Cards) */}
-          <div className="space-y-3">
+          {!isLiveClassroom && <div className="space-y-3">
             <h3 className="text-sm font-bold text-textPrimary tracking-tight">
               Resources
             </h3>
@@ -282,28 +298,26 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
                 </div>
               </a>
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* RIGHT COLUMN: Submission Engine (Desktop: lg:col-span-4, Mobile: in Bottom Sheet) */}
         <div className="hidden lg:block lg:col-span-4">
           <div className="sticky top-6">
-            <SubmissionPanel key={item.id} item={item} capability={capability} />
+            <SubmissionPanel key={item.id} item={item} capability={capability} live={isLiveClassroom ? submission : undefined} />
           </div>
         </div>
       </div>
 
       {/* Mobile Submission Flow: Sliding Bottom Sheet Modal */}
-      {isMobileSheetOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Submission panel"
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs transition-opacity duration-300 lg:hidden"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsMobileSheetOpen(false);
-          }}
-        >
+      <dialog
+        ref={mobileSheet}
+        aria-label="Submission panel"
+        className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none flex-col justify-end bg-transparent p-0 open:flex backdrop:bg-black/60 backdrop:backdrop-blur-xs lg:hidden"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) mobileSheet.current?.close();
+        }}
+      >
           {/* Sliding sheet container with rounded-t-3xl and cubic-bezier transition */}
           <div className="relative w-full max-h-[88vh] overflow-y-auto rounded-t-3xl bg-surface border-t border-border shadow-2xl p-5 pb-12 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-in slide-in-from-bottom">
             {/* Small drag-handle indicator at top */}
@@ -315,7 +329,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
               </span>
               <button
                 type="button"
-                onClick={() => setIsMobileSheetOpen(false)}
+                onClick={() => mobileSheet.current?.close()}
                 className="rounded-lg p-1 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer text-sm"
                 aria-label="Close sheet"
               >
@@ -324,10 +338,9 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
             </div>
 
             {/* Submission State Machine UI inside Sheet */}
-            <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} />
+            <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} live={isLiveClassroom ? submission : undefined} />
           </div>
-        </div>
-      )}
+      </dialog>
     </PageContainer>
   );
 }

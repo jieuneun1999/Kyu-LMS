@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { authorizationRequest, GoogleOAuth, STUDENT_READ_SCOPES } from '../../src/server/integrations/google-classroom/oauth.ts';
-import { GOOGLE_FILE_LIMIT, STUDENT_WRITE_SCOPES } from '../../src/features/submissions/google-pilot.ts';
+import { GOOGLE_FILE_LIMIT, STUDENT_WRITE_SCOPES, turnInGoogleFile } from '../../src/features/submissions/google-pilot.ts';
 import { readSubmissionFile, validateSubmissionFile } from '../../src/server/integrations/google-classroom/submission-file.ts';
 import { GoogleSubmissionProvider, inspectStudentSubmission, writeAndReadStudentSubmission } from '../../src/server/integrations/google-classroom/submission-provider.ts';
 import { prepareTeacherPilot, publishTeacherPilot, TEACHER_SCOPES } from '../../src/server/integrations/google-classroom/teacher-pilot.ts';
@@ -12,6 +12,39 @@ const work = { id: '456', courseId: '123', workType: 'ASSIGNMENT', state: 'PUBLI
 const submission = { id: '789', userId: 'student', courseId: '123', courseWorkId: '456',
   state: 'CREATED', associatedWithDeveloper: true };
 const workPath = '/v1/courses/123/courseWork/456';
+
+test('the confirmed student flow uses each verified result before advancing', async () => {
+  const selected = new File(['sample'], 'lab.pdf', { type: 'application/pdf' });
+  const ready = { capability: 'eligible', state: 'CREATED', verifiedAt: '2026-11-11T00:00:00Z', file: null, pending: false };
+  const uploaded = { ...ready, file: { name: selected.name, state: 'uploaded' } };
+  const attached = { ...ready, file: { name: selected.name, state: 'attached' } };
+  const submitted = { ...attached, capability: 'already_submitted', state: 'TURNED_IN' };
+  const steps = { upload: uploaded, attach: attached, turn_in: submitted };
+  const calls = [];
+  const write = async (action, file) => { calls.push([action, file]); return steps[action]; };
+
+  await turnInGoogleFile(ready, selected, write);
+  assert.deepEqual(calls, [['upload', selected], ['attach', undefined], ['turn_in', undefined]]);
+
+  calls.length = 0;
+  await turnInGoogleFile(attached, null, write);
+  assert.deepEqual(calls, [['turn_in', undefined]]);
+
+  calls.length = 0;
+  await turnInGoogleFile(uploaded, null, async (action) => {
+    calls.push(action);
+    return { ...uploaded, pending: true };
+  });
+  assert.deepEqual(calls, ['attach']);
+
+  calls.length = 0;
+  await turnInGoogleFile(ready, selected, async (action) => {
+    calls.push(action);
+    return { ...attached, file: { name: 'other-tab.pdf', state: 'attached' } };
+  });
+  assert.deepEqual(calls, ['upload']);
+});
+
 const responses = {
   '/v1/userinfo': { sub: target.sub },
   '/v1/courses/123': { id: '123', courseState: 'ACTIVE' },

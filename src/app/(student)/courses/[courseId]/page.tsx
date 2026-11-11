@@ -2,7 +2,7 @@
 
 import { use, Suspense, useState } from "react";
 import Link from "next/link";
-import { LiveCourseWorkspace } from "@/components/organisms/live-course-workspace";
+import { academicDate } from "@/features/academic-items/schedule";
 import { useSearchParams } from "next/navigation";
 import {
   SoftChevronLeftIcon,
@@ -133,7 +133,7 @@ const FALLBACK_MATERIALS: MaterialItem[] = [
   },
 ];
 
-function CourseMaterialsCard({ materials }: { materials: MaterialItem[] }) {
+function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem[]; sourceUrl?: string }) {
   // Phase 1: Pagination State Logic
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 5;
@@ -168,6 +168,10 @@ function CourseMaterialsCard({ materials }: { materials: MaterialItem[] }) {
           materials.length > ITEMS_PER_PAGE ? "min-h-[345px]" : "min-h-0"
         )}
       >
+        {!materials.length && <p className="p-3.5 text-muted">
+          {sourceUrl ? <a className="font-semibold text-link hover:underline" href={sourceUrl} target="_blank" rel="noopener noreferrer">View materials in Google Classroom</a>
+            : "No materials are saved for this course."}
+        </p>}
         {paginatedMaterials.map((mat) => (
           <div
             key={mat.id}
@@ -237,7 +241,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const searchParams = useSearchParams();
   const queryTab = searchParams?.get("tab");
 
-  const { courses, items, updatePersonalProgress, events } = useAcademicStore();
+  const { courses, items, updatePersonalProgress, events, pendingIds } = useAcademicStore();
   const { courseColors, customCourseColors } = useThemeStore();
   const { openAIWithContext } = useUIStore();
 
@@ -271,14 +275,11 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   }
 
   const courseItems = items.filter((item) => item.courseId === course.id);
-  if (!course.isDemo) return <LiveCourseWorkspace course={course} items={courseItems} />;
   const courseEvents = events.filter(
-    (e) => e.courseId === course.id || e.courseCode === course.code
+    (e) => e.courseId === course.id || (course.isDemo && e.courseCode === course.code)
   );
-  const courseMaterials =
-    DEFAULT_MATERIALS_MAP[course.id] ||
-    DEFAULT_MATERIALS_MAP[resolvedParams.courseId] ||
-    FALLBACK_MATERIALS;
+  const courseMaterials = course.isDemo ? DEFAULT_MATERIALS_MAP[course.id] || FALLBACK_MATERIALS : [];
+  const openTasks = courseItems.filter((item) => item.personalProgress === "todo").length;
   const currentColor = courseColors[course.id] || "campus-blue";
   const pastel = getPastelScheme(currentColor);
 
@@ -350,7 +351,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                   {providerLabel}
                 </span>
                 <span className="rounded-md bg-paper/90 border border-black/10 px-2 py-0.5 text-[11px] font-medium text-[var(--f-copy)] shadow-2xs">
-                  Demo source
+                  {course.isDemo ? "Demo source" : course.stale ? "Saved source · sync needed" : "Connected source"}
                 </span>
               </div>
             </div>
@@ -364,7 +365,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 {course.name}
               </h1>
               <p className="text-xs font-semibold text-[var(--f-copy)]">
-                {courseItems.length} open to-do{courseItems.length === 1 ? "" : "s"} · {courseMaterials.length} materials · {courseEvents.length} update{courseEvents.length === 1 ? "" : "s"}
+                {openTasks} open to-do{openTasks === 1 ? "" : "s"} · {courseMaterials.length} materials · {courseEvents.length} update{courseEvents.length === 1 ? "" : "s"}
               </p>
             </div>
 
@@ -372,9 +373,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
             <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/10">
               <a
                 href={
-                  course.provider === "google_classroom"
+                  course.sourceUrl ?? (course.provider === "google_classroom"
                     ? "https://classroom.google.com"
-                    : "https://teams.microsoft.com"
+                    : "https://teams.microsoft.com")
                 }
                 target="_blank"
                 rel="noopener noreferrer"
@@ -474,6 +475,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               courseCode={course.code}
               courseName={course.name}
               provider={course.provider}
+              sampleCourse={course.isDemo}
             />
           )}
 
@@ -481,14 +483,14 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           {activeTab === "todos" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-[11px] font-bold text-textSecondary tracking-wider">
-                <span>OPEN TO-DOS · {courseItems.length}</span>
+                <span>{course.isDemo ? "OPEN TO-DOS" : "COURSEWORK AND TASKS"} · {courseItems.length}</span>
               </div>
 
               {courseItems.length === 0 ? (
                 <div className="rounded-2xl border border-border/70 bg-surface p-8 text-center space-y-2 shadow-2xs">
                   <p className="text-xs font-semibold text-textPrimary">No open to-dos</p>
                   <p className="text-[11px] text-muted">
-                    All coursework in {course.code} is complete.
+                    {course.isDemo ? "All coursework in " + course.code + " is complete." : "No coursework has been saved for this course. Sync Google Classroom to check for updates."}
                   </p>
                 </div>
               ) : (
@@ -501,6 +503,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                       <div className="flex items-start gap-3">
                         <button
                           type="button"
+                          disabled={pendingIds.includes(item.id)}
+                          aria-pressed={item.personalProgress === "done"}
+                          aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark " + item.title + " done"}
                           onClick={() => handleCycleStatus(item.id, item.personalProgress)}
                           className={cn(
                             "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors cursor-pointer",
@@ -520,7 +525,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                             {item.title}
                           </Link>
                           <p className="mt-0.5 text-xs text-muted">
-                            Assignment · Due Mon, Oct 26 · in 2 days
+                            {course.isDemo ? "Assignment · Due Mon, Oct 26 · in 2 days" :
+                              (item.source === "personal" ? "Personal task" : "Assignment") +
+                              (item.dueAt ? " · Due " + academicDate(item.dueAt, { dateStyle: "medium" }) : "")}
                           </p>
                         </div>
                       </div>
@@ -529,7 +536,11 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                         <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
                           Personal · {item.personalProgress === "done" ? "Done" : "To do"}
                         </span>
-                        {course.code === "IM201" || item.id === "demo-im-201" ? (
+                        {!course.isDemo ? (item.source !== "personal" && (item.officialStatus === "submitted" && !item.stale ? (
+                          <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-bold text-success">Official · Turned in</span>
+                        ) : (
+                          <span className="rounded-full bg-button-secondary px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">Official · Check assignment</span>
+                        ))) : course.code === "IM201" || item.id === "demo-im-201" ? (
                           <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-bold text-success">
                             Official · Turned in
                           </span>
@@ -560,8 +571,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               <div className="flex items-start gap-2.5 rounded-xl border border-border bg-canvas p-3.5 text-xs text-muted shadow-2xs">
                 <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
                 <p className="text-[11px] leading-relaxed">
-                  This is demo data. Connect {providerLabel} to bring in every {course.code} requirement,
-                  including completed and returned work.
+                  {course.isDemo ? "This is demo data. Connect " + providerLabel + " to bring in " + course.code + " coursework."
+                    : "Kyu’s To do and Done controls update your personal checklist. Open the assignment to check its official status."}
                 </p>
               </div>
             </div>
@@ -570,7 +581,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
         {/* Right Column: Permanently Docked Course Materials Dashboard */}
         <div className="space-y-6 lg:col-span-4">
-          <CourseMaterialsCard materials={courseMaterials} />
+          <CourseMaterialsCard materials={courseMaterials} sourceUrl={course.isDemo ? undefined : course.sourceUrl} />
         </div>
       </div>
     </PageContainer>

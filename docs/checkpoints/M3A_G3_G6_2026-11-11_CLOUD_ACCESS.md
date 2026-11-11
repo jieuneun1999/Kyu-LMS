@@ -30,3 +30,7 @@
 A second owner-requested synthetic assignment was published in the same private class and synced to Kyu. The DOCX was uploaded and attached through Kyu. The independent Google read found one matching attachment in `CREATED`. The owner asked about the layout before turn-in. The new assignment is paused at **Turn in**, with the local development runtime and student Edge tab open. The original completed submission remains the prior demo evidence.
 
 The live route renders `GoogleSubmissionPanel` under assignment details in LMS-M2. Mae’s separate `UI-UX-Version-1` work uses the right-side `SubmissionPanel`. Matching the live panel to the polished design is open.
+
+## Integrated replay
+
+The approved replay finished through Mae’s review screen in the canonical LMS checkout. The desktop receipt was visible in the right rail at 1440 × 900. The mobile sheet opened at 390 × 844 and Escape returned focus to Submit. Kyu showed Turned in while personal progress stayed To do. The teacher’s Classroom tab showed the same DOCX. The independent readback in ignored local evidence confirmed `TURNED_IN`, one matching attachment, and the correct owner. The original ordinary assignment still offered the Classroom fallback.

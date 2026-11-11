@@ -1,10 +1,12 @@
 # Kyu current state
 
-## Active local milestone
+## Active milestone
 
-**M3A G3–G6 is `DEMO_READY` for the private DOCX pilot.** The existing `feat/m3a-google-classroom-sync` branch is based on published G2 checkpoint `4e2e46e`. Kyu uploaded and attached one synthetic DOCX. Google returned `TURNED_IN`, Supabase recorded the official receipt, and the teacher opened the document in Classroom. Kyu displayed Submitted with personal progress still To do. The original assignment remained ineligible for direct submission.
+**M3A G3–G6 is `DEMO_READY` for the private DOCX pilot.** The canonical checkout is `LMS`. The integration for `main` combines the latest `UI-UX-Version-1` visual pass with verified student authentication, personal tasks, Google Classroom sync, and eligible submission.
 
-The [current checkpoint](docs/checkpoints/M3A_G3_G6_2026-11-11_CLOUD_ACCESS.md) records the Cloud changes, readbacks, tests, visual checks, and remaining limits. The [execution envelope](docs/M3A_G3_G6_RUN_PACKET.md) and [pilot runbook](docs/integrations/M3A_GOOGLE_SUBMISSION_PILOT.md) define the private pilot scope. The original pilot runtime stopped after verification. A requested replay is open locally and paused after attachment while the owner reviews the UI difference. The G3–G6 changes remain local.
+Live Classroom work uses Mae’s assignment detail, right-side submission panel, review and receipt, and mobile sheet. Connected courses use the same folder hero, tabs, and materials rail as the design branch. The live replay returned `TURNED_IN` with exactly one matching DOCX. The original ordinary assignment still routes submission to Classroom.
+
+See the [integration record](docs/M3A_EXECPLAN.md), [live evidence checkpoint](docs/checkpoints/M3A_G3_G6_2026-11-11_CLOUD_ACCESS.md), and [pilot runbook](docs/integrations/M3A_GOOGLE_SUBMISSION_PILOT.md). The write pilot stays limited to the approved development account and class. The former linked checkout is archived outside the active Projects folder.
 
 ## GitHub save instruction
 

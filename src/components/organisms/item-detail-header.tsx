@@ -16,13 +16,6 @@ interface ItemDetailHeaderProps {
 }
 
 export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
-  const pending = useAcademicStore(s => s.pendingIds.includes(item.id));
-  const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
-
-  const handleStatusChange = (newStatus: PersonalProgress) => {
-    void updatePersonalProgress(item.id, newStatus);
-  };
-
   return (
     <div className={className}>
       {/* Back button navigation */}
@@ -58,31 +51,43 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
             </div>
           )}
 
-          {/* Personal status toggle */}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-muted font-medium">Personal Progress:</span>
-            <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60">
-              {(["todo", "done"] as const).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  disabled={pending}
-                  aria-pressed={item.personalProgress === st}
-                  onClick={() => handleStatusChange(st)}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer",
-                    item.personalProgress === st
-                      ? "bg-surface text-textPrimary shadow-sm font-bold"
-                      : "text-textSecondary hover:text-textPrimary"
-                  )}
-                >
-                  {st === "todo" ? "To do" : "Done"}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ItemPersonalProgress item={item} />
         </div>
       </div>
     </div>
+  );
+}
+
+export function ItemPersonalProgress({ item }: { item: AcademicItem }) {
+  const pending = useAcademicStore(s => s.pendingIds.includes(item.id));
+  const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
+
+  const handleStatusChange = (newStatus: PersonalProgress) => {
+    void updatePersonalProgress(item.id, newStatus);
+  };
+
+  return (
+  <div className="flex items-center gap-2 text-xs">
+    <span className="text-muted font-medium">Personal Progress:</span>
+    <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60">
+      {(["todo", "done"] as const).map((st) => (
+        <button
+          key={st}
+          type="button"
+          disabled={pending}
+          aria-pressed={item.personalProgress === st}
+          onClick={() => handleStatusChange(st)}
+          className={cn(
+            "rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer",
+            item.personalProgress === st
+              ? "bg-surface text-textPrimary shadow-sm font-bold"
+              : "text-textSecondary hover:text-textPrimary"
+          )}
+        >
+          {st === "todo" ? "To do" : "Done"}
+        </button>
+      ))}
+    </div>
+  </div>
   );
 }
