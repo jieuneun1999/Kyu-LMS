@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CourseBridge — Education Workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F5FA;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#141B2E;-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
+body:has(.app[data-theme="dark"]){background:#0E121D;color:#E7EBF5}
+*{box-sizing:border-box}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--link)}a:hover{color:var(--accent-h)}
+h1,h2,h3,p{margin:0}
+.app{--brand:#3F55B5;
+--bg:#F2F5FA;--surface:#FFFFFF;--surface-2:#F8FAFD;--side:#EAEEF5;--ink:#141B2E;--ink-2:#2B3348;--muted:#4F5872;--faint:#6A7389;--line:#DFE5EF;--line-strong:#CDD5E3;
+--hover:#EEF2F8;--hover-soft:#F7F9FC;--press:#E4E9F2;--nav-hover:#E0E6F0;--seg:#E2E7F0;--seg-on:#FFFFFF;--chip-bg:#E9EDF5;--chip-fg:#3A4258;--note-bg:#F5F7FB;--note-line:#D5DCE8;--input-bg:#FFFFFF;--topbar:rgba(242,245,250,.86);
+--accent:var(--brand);--accent-h:color-mix(in srgb,var(--brand) 86%,#000);--on-accent:#FFFFFF;--accent-ink:color-mix(in srgb,var(--brand) 82%,#000);--link:color-mix(in srgb,var(--brand) 92%,#000);
+--accent-50:color-mix(in srgb,var(--brand) 6%,#fff);--accent-100:color-mix(in srgb,var(--brand) 13%,#fff);--accent-line:color-mix(in srgb,var(--brand) 32%,#fff);
+--ok-bg:#E1F2EB;--ok-fg:#1A6450;--ok-line:#C9E6DA;--warn-bg:#F6ECD9;--warn-fg:#73501B;--err-bg:#F8E4E7;--err-fg:#9A3342;--err-line:#EDCDD3;--mute-bg:#EEF1F6;--mute-fg:#5B647C;
+--late:#A93A47;--soon:#7E561E;--shadow-1:0 1px 2px rgba(20,27,46,.05);--shadow-2:0 10px 28px rgba(20,27,46,.09);--shadow-3:0 18px 48px rgba(20,27,46,.16);--overlay:rgba(20,27,46,.34);--toast-bg:#141B2E;--toast-fg:#FFFFFF;--toast-ic:#8FD3BC;--hl:rgba(255,255,255,.16);
+color-scheme:light;min-height:100vh;display:flex;flex-wrap:wrap;align-items:stretch;background:var(--bg);color:var(--ink)}
+.app[data-theme="dark"]{
+--bg:#0E121D;--surface:#161B29;--surface-2:#1A2030;--side:#0B0F19;--ink:#E7EBF5;--ink-2:#C9D0E2;--muted:#A3ABC2;--faint:#8E97AE;--line:#262D40;--line-strong:#343C54;
+--hover:#212839;--hover-soft:#1A2030;--press:#2A3246;--nav-hover:#161C2A;--seg:#1A2030;--seg-on:#2A3246;--chip-bg:#232A3B;--chip-fg:#C3CADC;--note-bg:#131826;--note-line:#2C3448;--input-bg:#121725;--topbar:rgba(14,18,29,.84);
+--accent:color-mix(in srgb,var(--brand) 42%,#fff);--accent-h:color-mix(in srgb,var(--brand) 32%,#fff);--on-accent:#0E1430;--accent-ink:color-mix(in srgb,var(--brand) 34%,#fff);--link:color-mix(in srgb,var(--brand) 34%,#fff);
+--accent-50:color-mix(in srgb,var(--brand) 14%,#161B29);--accent-100:color-mix(in srgb,var(--brand) 26%,#161B29);--accent-line:color-mix(in srgb,var(--brand) 45%,#161B29);
+--ok-bg:#15302A;--ok-fg:#86D9BB;--ok-line:#22463C;--warn-bg:#33291A;--warn-fg:#EBC685;--err-bg:#3A1D24;--err-fg:#F3A9B3;--err-line:#55303A;--mute-bg:#1C2232;--mute-fg:#9AA3B9;
+--late:#F3A9B3;--soon:#EBC685;--shadow-1:0 1px 2px rgba(0,0,0,.35);--shadow-2:0 10px 28px rgba(0,0,0,.4);--shadow-3:0 18px 48px rgba(0,0,0,.55);--overlay:rgba(3,5,10,.62);--toast-bg:#E7EBF5;--toast-fg:#0E121D;--toast-ic:#1A6450;--hl:rgba(255,255,255,.22);
+color-scheme:dark}
+.pg{animation:pg .22s ease-out}
+@keyframes pg{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.side{flex:1 1 236px;max-width:244px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;padding:18px 12px;min-height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 var(--hl),var(--shadow-1)}
+.brand-t{display:flex;flex-direction:column;line-height:1.2}
+.brand-t strong{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.brand-t span{font-size:12px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:0 10px 6px}
+.nav-i{position:relative;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:9px;border:0;background:transparent;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;width:100%;text-align:left;white-space:nowrap;transition:background .14s,color .14s}
+.nav-i svg{flex:none;opacity:.8}
+.nav-i:hover{background:var(--nav-hover);color:var(--ink)}
+.nav-i:active{background:var(--press)}
+.nav-i.on{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line),var(--shadow-1)}
+.nav-i.on svg{color:var(--accent);opacity:1}
+.nav-n{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent-100);color:var(--accent-ink);font-size:11px;font-weight:700;display:grid;place-items:center}
+.side-foot{margin-top:auto}
+.sim-box{border:1px dashed var(--accent-line);background:var(--accent-50);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.sim-box strong{font-size:11px;color:var(--accent-ink);letter-spacing:.06em}
+.sim-box span{font-size:12px;color:var(--muted);line-height:1.45}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:60px;padding:10px 32px;background:var(--topbar);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:500;min-width:0;overflow:hidden;white-space:nowrap}
+.crumbs b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sim{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px dashed var(--accent-line);color:var(--accent-ink);font-size:12px;font-weight:600;background:var(--accent-50)}
+.sim i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;box-shadow:0 0 0 3px var(--accent-100)}
+.seg{display:inline-flex;padding:3px;background:var(--seg);border-radius:10px;gap:2px}
+.seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;height:30px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:background .14s,color .14s,box-shadow .14s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--seg-on);color:var(--ink);box-shadow:var(--shadow-1),0 0 0 1px var(--line)}
+.acct{position:relative}
+.av-btn{border:0;background:transparent;padding:2px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.av-btn:hover .av{box-shadow:0 0 0 3px var(--accent-100)}
+.av{width:32px;height:32px;border-radius:50%;background:var(--accent-100);color:var(--accent-ink);font-size:12px;font-weight:700;display:grid;place-items:center;transition:box-shadow .14s}
+.menu{position:absolute;right:0;top:44px;width:284px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-3);padding:6px;z-index:30;animation:pop .14s ease-out;transform-origin:top right}
+@keyframes pop{from{opacity:0;transform:scale(.97) translateY(-4px)}to{opacity:1;transform:none}}
+.menu-h{display:flex;flex-direction:column;padding:10px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.menu-h strong{font-size:14px}
+.menu-h span{font-size:12px;color:var(--muted)}
+.menu-sec{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:8px 10px 4px}
+.menu-i{display:flex;width:100%;align-items:center;gap:10px;height:36px;padding:0 10px;border:0;background:transparent;border-radius:8px;cursor:pointer;font-size:13px;text-align:left;color:var(--ink)}
+.menu-i svg{flex:none;color:var(--faint)}
+.menu-i:hover{background:var(--hover)}
+.menu-i .ck{margin-left:auto;color:var(--accent);opacity:0}
+.menu-i.on .ck{opacity:1}
+.menu-i.on{font-weight:600}
+.menu-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:2px 4px 6px}
+.menu-row button{height:56px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:border-color .14s,background .14s,color .14s}
+.menu-row button:hover{border-color:var(--line-strong);color:var(--ink)}
+.menu-row button.on{border-color:var(--accent);background:var(--accent-50);color:var(--accent-ink);font-weight:600}
+.menu-note{font-size:12px;color:var(--muted);padding:8px 10px 6px;border-top:1px solid var(--line);margin-top:6px;line-height:1.45}
+.content{width:100%;max-width:1200px;margin:0 auto;padding:30px 32px 72px}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.ph h1{font-size:24px;font-weight:600;letter-spacing:-.022em;line-height:1.25}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.ph-a{display:flex;gap:8px;flex-wrap:wrap}
+.btn{position:relative;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow-1);font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;text-decoration:none;color:var(--ink);transition:background .14s,border-color .14s,color .14s,box-shadow .14s,transform .08s}
+.btn svg{flex:none}
+.btn:hover{background:var(--hover);border-color:var(--line-strong);color:var(--ink)}
+.btn:active{transform:translateY(1px);background:var(--press);box-shadow:none}
+.btn-primary{background:var(--accent);border-color:transparent;color:var(--on-accent);box-shadow:inset 0 1px 0 var(--hl),0 1px 2px rgba(20,27,46,.12),0 2px 6px color-mix(in srgb,var(--accent) 22%,transparent)}
+.btn-primary:hover{background:var(--accent-h);border-color:transparent;color:var(--on-accent)}
+.btn-primary:active{background:var(--accent-h)}
+.btn-ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--muted)}
+.btn-ghost:hover{background:var(--hover);border-color:transparent;color:var(--ink)}
+.btn-danger{color:var(--err-fg);border-color:var(--err-line)}
+.btn-danger:hover{background:var(--err-bg);color:var(--err-fg);border-color:var(--err-line)}
+.btn-sm{height:30px;padding:0 10px;font-size:13px;border-radius:8px;gap:6px}
+.btn-block{width:100%}
+.btn:disabled,.btn:disabled:hover{opacity:.5;cursor:not-allowed;transform:none;background:var(--surface);border-color:var(--line);color:var(--ink);box-shadow:none}
+.btn-primary:disabled,.btn-primary:disabled:hover{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn:focus-visible,.nav-i:focus-visible,.seg button:focus-visible,.link:focus-visible,.tab:focus-visible,.stat:focus-visible,.ccard:focus-visible,.av-btn:focus-visible,.menu-i:focus-visible,.menu-row button:focus-visible,.icon-btn:focus-visible,.btn-link:focus-visible,.back:focus-visible,.btn:focus-within{outline:none;box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.link{border:0;background:none;padding:0;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;font-size:14px;border-radius:4px;transition:color .14s}
+.link:hover{color:var(--link)}
+.btn-link{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:2px 4px;margin:-2px -4px;border-radius:6px;color:var(--link);font-size:13px;font-weight:600;cursor:pointer}
+.btn-link:hover{background:var(--accent-50)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
+.b-neutral{background:var(--chip-bg);color:var(--chip-fg)}
+.b-brand{background:var(--accent-100);color:var(--accent-ink)}
+.b-ok{background:var(--ok-bg);color:var(--ok-fg)}
+.b-warn{background:var(--warn-bg);color:var(--warn-fg)}
+.b-err{background:var(--err-bg);color:var(--err-fg)}
+.b-muted{background:var(--mute-bg);color:var(--mute-fg)}
+.chip{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;background:var(--chip-bg);color:var(--chip-fg);font-size:11px;font-weight:700;letter-spacing:.03em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-1)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 20px;border-bottom:1px solid var(--line)}
+.card-h h2,.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.card-b{padding:18px 20px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:30px}
+.stat{position:relative;padding:16px 18px;display:flex;flex-direction:column;gap:2px;text-align:left;cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s;width:100%}
+.stat:hover{border-color:var(--accent-line);box-shadow:var(--shadow-2);transform:translateY(-1px)}
+.stat:active{transform:none}
+.stat-l{font-size:13px;color:var(--muted);font-weight:500;padding-right:22px}
+.stat-v{font-size:28px;font-weight:600;letter-spacing:-.025em;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat-n{font-size:12px;color:var(--muted)}
+.stat-go{position:absolute;top:14px;right:14px;color:var(--faint);opacity:0;transform:translateX(-3px);transition:opacity .16s,transform .16s}
+.stat:hover .stat-go,.stat:focus-visible .stat-go{opacity:1;transform:none;color:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.ccard{display:flex;flex-direction:column;gap:12px;padding:16px 18px;text-align:left;cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s;width:100%}
+.ccard:hover{border-color:var(--accent-line);box-shadow:var(--shadow-2);transform:translateY(-1px)}
+.ccard:active{transform:none}
+.ccard-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ccard-t{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.ccard-s{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.ccard-f{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid var(--line)}
+.ccard-f b{color:var(--ink);font-weight:600}
+.ccard-f .go{margin-left:auto;color:var(--faint);transition:transform .16s,color .16s}
+.ccard:hover .go{transform:translateX(2px);color:var(--accent)}
+.feed{padding:6px 0}
+.feed-i{display:flex;gap:12px;padding:10px 18px}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:var(--line-strong)}
+.dot.k-published{background:var(--accent)}.dot.k-turned_in,.dot.k-returned{background:#2E9A7A}.dot.k-deadline{background:#C08A3E}.dot.k-material{background:#5B86C6}.dot.k-announcement{background:#8F74C2}.dot.k-class,.dot.k-joined{background:#6F86A8}
+.feed-t{font-size:13px;line-height:1.45}
+.feed-b{font-size:13px;line-height:1.45;color:var(--ink-2)}
+.feed-m{font-size:12px;color:var(--muted)}
+.tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.search{position:relative;flex:1 1 240px;max-width:320px}
+.search svg{position:absolute;left:11px;top:11.5px;color:var(--faint);pointer-events:none}
+.search .input{padding-left:34px}
+.input{width:100%;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 12px;background:var(--input-bg);color:var(--ink);font-size:14px;transition:border-color .14s,box-shadow .14s}
+.input::placeholder{color:var(--faint)}
+.input:hover{border-color:var(--line-strong)}
+select.input{width:auto;min-width:150px;padding-right:28px;cursor:pointer}
+textarea.input{height:auto;padding:10px 12px;min-height:120px;resize:vertical;line-height:1.5}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-100)}
+.input.bad{border-color:var(--err-fg);box-shadow:0 0 0 3px var(--err-bg)}
+.full{width:100% !important}
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-1)}
+.tbl{min-width:760px}
+.tr{display:grid;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px;transition:background .12s}
+.tr:last-child{border-bottom:0}
+.tr:not(.th):hover{background:var(--hover-soft)}
+.th{background:var(--surface-2);font-size:12px;font-weight:600;color:var(--muted);padding:10px 18px;border-radius:12px 12px 0 0}
+.td-s{font-size:12px;color:var(--muted)}
+.soft{color:var(--ink-2)}
+.t-asg{grid-template-columns:minmax(220px,2.4fr) 90px 1.5fr 104px 90px 110px 64px}
+.t-sasg{grid-template-columns:minmax(220px,2.4fr) 90px 1.6fr 110px 72px}
+.t-cls{grid-template-columns:minmax(220px,2.2fr) 1fr 80px 100px 96px 110px 130px}
+.t-sub{grid-template-columns:minmax(180px,1.6fr) 120px 1.3fr 130px}
+.t-mat{grid-template-columns:minmax(240px,2.4fr) 120px 80px 1fr 64px 1fr 210px}
+.cell{min-width:0;display:flex;flex-direction:column;gap:2px}
+.who{display:flex;align-items:center;gap:10px}
+.av-s{width:28px;height:28px;border-radius:50%;background:var(--chip-bg);color:var(--chip-fg);font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+.empty{padding:44px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.empty-ic{width:40px;height:40px;border-radius:11px;background:var(--accent-50);color:var(--accent);display:grid;place-items:center;margin-bottom:6px;border:1px solid var(--accent-100)}
+.empty strong{font-size:15px}
+.empty span{color:var(--muted);font-size:13px;max-width:380px}
+.empty .btn{margin-top:10px}
+.back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:4px 8px 4px 4px;margin:-4px 0 12px -4px;border-radius:7px;color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;transition:background .14s,color .14s}
+.back:hover{color:var(--ink);background:var(--hover)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:20px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+.sticky{position:sticky;top:80px}
+.dl{display:flex;flex-direction:column}
+.dl-r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.dl-r:last-child{border-bottom:0}
+.dl-r span:first-child{color:var(--muted)}
+.dl-r span:last-child{font-weight:500;text-align:right;min-width:0;overflow-wrap:anywhere}
+.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12px}
+.prose{white-space:pre-line;font-size:14px;line-height:1.7;color:var(--ink-2)}
+.meta-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:13px;margin-top:6px}
+.file{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.ftag{width:40px;height:40px;border-radius:9px;background:var(--accent-50);border:1px solid var(--accent-100);color:var(--accent-ink);font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;letter-spacing:.03em}
+.file-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.file-t strong{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-t span{font-size:12px;color:var(--muted)}
+.res{display:flex;flex-direction:column;gap:8px}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 16px;border:1.5px dashed var(--line-strong);border-radius:12px;background:var(--surface-2);text-align:center;cursor:pointer;transition:border-color .14s,background .14s}
+.drop:hover,.drop:focus-within{border-color:var(--accent);background:var(--accent-50)}
+.drop:focus-within{box-shadow:0 0 0 3px var(--accent-100)}
+.drop .di{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--accent)}
+.drop strong{font-size:14px}
+.drop span{font-size:12px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding:10px 12px;background:var(--note-bg);border-radius:9px;border:1px dashed var(--note-line);line-height:1.45}
+.note svg{flex:none;margin-top:1px;color:var(--faint)}
+.sim-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent-50);border:1px dashed var(--accent-line);border-radius:6px;padding:3px 8px;align-self:flex-start}
+.confirm{border:1px solid var(--accent-line);background:var(--accent-50);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;animation:pop .14s ease-out}
+.fb{background:var(--ok-bg);border:1px solid var(--ok-line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.fb p{font-size:14px;line-height:1.55;color:var(--ink)}
+.fb .label{color:var(--ok-fg)}
+.steps{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.step{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.step i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-strong);display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;color:var(--faint);background:var(--surface)}
+.step.cur{color:var(--ink);font-weight:600}
+.step.cur i{border-color:var(--accent);color:var(--accent)}
+.step.done i{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.step-bar{flex:1;height:1.5px;min-width:10px;background:var(--line)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tab{display:inline-flex;align-items:center;gap:8px;border:0;background:none;height:42px;padding:0 12px;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;margin-bottom:-1px;white-space:nowrap;transition:color .14s,border-color .14s}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tab em{font-style:normal;font-size:11px;font-weight:700;min-width:20px;height:18px;padding:0 6px;border-radius:999px;background:var(--chip-bg);color:var(--chip-fg);display:grid;place-items:center}
+.tab.on em{background:var(--accent-100);color:var(--accent-ink)}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);transition:background .12s}
+.lrow:hover{background:var(--hover-soft)}
+.lrow:last-child{border-bottom:0}
+.lrow-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.ws-h{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:22px 24px;margin-bottom:20px}
+.code-box{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;font-weight:600;letter-spacing:.14em}
+.ann{padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.ann-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ann h3{font-size:15px;font-weight:600}
+.scrim{position:fixed;inset:0;background:var(--overlay);border:0;padding:0;margin:0;z-index:40;cursor:default;width:100%;height:100%;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);border-left:1px solid var(--line);z-index:41;display:flex;flex-direction:column;box-shadow:var(--shadow-3);animation:slide .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes slide{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+.drawer-h{padding:20px 24px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.drawer-h h2{font-size:18px;font-weight:600;letter-spacing:-.015em}
+.drawer-b{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:18px}
+.drawer-f{padding:14px 24px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface-2)}
+.drawer-f .sp{margin-right:auto;font-size:12px;color:var(--faint);display:flex;align-items:center;gap:6px}
+kbd{font-family:inherit;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid var(--line-strong);background:var(--surface);color:var(--muted)}
+.icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid transparent;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--muted);flex:none;transition:background .14s,color .14s}
+.icon-btn:hover{background:var(--hover);color:var(--ink)}
+.icon-btn:active{background:var(--press)}
+.field{display:flex;flex-direction:column;gap:6px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.label{font-size:13px;font-weight:600}
+.label em{font-style:normal;font-weight:400;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);line-height:1.45}
+.err{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--err-fg);font-weight:500}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--toast-bg);color:var(--toast-fg);padding:11px 16px;border-radius:11px;font-size:13px;font-weight:500;box-shadow:var(--shadow-3);z-index:60;max-width:calc(100% - 32px);display:flex;gap:10px;align-items:center;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+.toast svg{color:var(--toast-ic);flex:none}
+@keyframes rise{from{transform:translate(-50%,10px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.rel-late{color:var(--late);font-weight:500}
+.rel-soon{color:var(--soon);font-weight:500}
+.rel-ok{color:var(--muted)}
+.join{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.join .input{max-width:200px;text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+@media (max-width:1080px){.two,.detail{grid-template-columns:minmax(0,1fr)}.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.sticky{position:static}}
+@media (max-width:820px){
+.side{max-width:none;min-height:0;flex:1 1 100%;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;gap:10px}
+.nav{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:2px}
+.nav-lbl{display:none}
+.nav-i{width:auto;height:44px;padding:0 12px}
+.side-foot{display:none}
+.top{position:static;padding:10px 16px}
+.crumbs{display:none}
+.content{padding:20px 16px 64px}
+.btn{height:44px}.btn-sm{height:36px}
+.seg button{height:38px}
+.icon-btn{width:44px;height:44px}
+.row2{grid-template-columns:minmax(0,1fr)}
+.search{max-width:none;flex:1 1 100%}
+select.input{flex:1 1 140px}
+.ph h1{font-size:22px}
+.drawer-f .sp{display:none}
+}
+</style>
+</helmet>
+
+<div class="app" data-theme="{{theme}}" style="--brand: {{accent}}">
+
+<aside class="side" aria-label="Primary navigation">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c3-6 15-6 18 0"></path><path d="M7 12.5V19M12 11v8M17 12.5V19M3 19h18"></path></svg></span>
+    <span class="brand-t"><strong>CourseBridge</strong><span>Education Workspace</span></span>
+  </div>
+  <nav class="nav">
+    <span class="nav-lbl">{{navLabel}}</span>
+    <button class="{{nav.overview}}" aria-current="{{cur.overview}}" onClick="{{go.overview}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</button>
+    <button class="{{nav.classes}}" aria-current="{{cur.classes}}" onClick="{{go.classes}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path></svg>Classes</button>
+    <button class="{{nav.assignments}}" aria-current="{{cur.assignments}}" onClick="{{go.assignments}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V3h6v1M9 11h6M9 15h4"></path></svg>Assignments<sc-if value="{{navN.show}}" hint-placeholder-val="{{ true }}"><span class="nav-n" title="{{navN.title}}">{{navN.value}}</span></sc-if></button>
+    <button class="{{nav.materials}}" aria-current="{{cur.materials}}" onClick="{{go.materials}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Materials</button>
+    <button class="{{nav.announcements}}" aria-current="{{cur.announcements}}" onClick="{{go.announcements}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path></svg>Announcements</button>
+  </nav>
+  <div class="side-foot">
+    <div class="sim-box">
+      <strong>SIMULATION ENVIRONMENT</strong>
+      <span>Synthetic data for the Kyu Academic Hub capstone demo. Not connected to Microsoft Teams, Microsoft Graph or any school system.</span>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+<header class="top">
+  <div class="crumbs"><span>CourseBridge</span><span aria-hidden="true">/</span><sc-for list="{{crumbs}}" as="c" hint-placeholder-count="1"><sc-if value="{{c.last}}" hint-placeholder-val="{{ true }}"><b>{{c.label}}</b></sc-if><sc-if value="{{c.mid}}" hint-placeholder-val="{{ false }}"><span>{{c.label}}</span><span aria-hidden="true">/</span></sc-if></sc-for></div>
+  <div class="top-r">
+    <span class="sim"><i></i>Simulation Environment</span>
+    <div class="seg" role="group" aria-label="Demo view">
+      <button class="{{roleT}}" aria-pressed="{{isT}}" onClick="{{setTeacher}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"></path><path d="M6 11v5c3 2 9 2 12 0v-5"></path></svg>Teacher</button>
+      <button class="{{roleS}}" aria-pressed="{{isS}}" onClick="{{setStudent}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>Student</button>
+    </div>
+    <button class="icon-btn" aria-label="{{themeToggleLabel}}" title="{{themeToggleLabel}}" onClick="{{toggleTheme}}">
+      <sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+      <sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"></path></svg></sc-if>
+    </button>
+    <div class="acct">
+      <button class="av-btn" aria-label="Account menu" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}"><span class="av">{{me.initials}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+        <div class="menu">
+          <div class="menu-h"><strong>{{me.name}}</strong><span>{{me.role}}</span></div>
+          <div class="menu-sec">Demo view</div>
+          <button class="{{menuT}}" onClick="{{setTeacher}}">Teacher · Prof. Dana Villareal<svg class="ck" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></button>
+          <button class="{{menuS}}" onClick="{{setStudent}}">Student · Alex Reyes<svg class="ck" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></button>
+          <div class="menu-sec">Appearance</div>
+          <div class="menu-row" role="group" aria-label="Theme">
+            <button class="{{themeBtn.light}}" aria-pressed="{{themeOn.light}}" onClick="{{setThemeTo.light}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg>Light</button>
+            <button class="{{themeBtn.dark}}" aria-pressed="{{themeOn.dark}}" onClick="{{setThemeTo.dark}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"></path></svg>Dark</button>
+            <button class="{{themeBtn.system}}" aria-pressed="{{themeOn.system}}" onClick="{{setThemeTo.system}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>System</button>
+          </div>
+          <button class="menu-i" onClick="{{resetDemo}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Reset demo data</button>
+          <p class="menu-note">Demo-only persistence: changes stay in this browser’s local storage. There is no real sign-in.</p>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</header>
+
+<main class="content">
+
+<!-- ============ TEACHER OVERVIEW ============ -->
+<sc-if value="{{vOverT}}" hint-placeholder-val="{{ true }}">
+<section class="pg">
+  <div class="ph">
+    <div><h1>Overview</h1><p class="sub">{{today}} · Teaching {{activeClassCount}} active classes</p></div>
+    <div class="ph-a"><button class="btn" onClick="{{newClass}}">New class</button><button class="btn btn-primary" onClick="{{newAssignment}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create assignment</button></div>
+  </div>
+  <div class="grid-4">
+    <sc-for list="{{stats}}" as="st" hint-placeholder-count="4">
+      <button class="card stat" onClick="{{st.go}}" aria-label="{{st.aria}}"><span class="stat-l">{{st.label}}</span><span class="stat-v">{{st.value}}</span><span class="stat-n">{{st.note}}</span><svg class="stat-go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg></button>
+    </sc-for>
+  </div>
+  <div class="two">
+    <div>
+      <div class="sec-h"><h2>My classes</h2><button class="btn-link" onClick="{{go.classes}}">All classes<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>
+      <sc-if value="{{hasClassCards}}" hint-placeholder-val="{{ true }}">
+        <div class="grid-cards">
+          <sc-for list="{{classCards}}" as="c" hint-placeholder-count="3">
+            <button class="card ccard" onClick="{{c.open}}">
+              <span class="ccard-top"><span class="chip">{{c.code}}</span><span class="td-s">{{c.section}}</span></span>
+              <span><span class="ccard-t">{{c.title}}</span><span class="ccard-s">{{c.next}}</span></span>
+              <span class="ccard-f"><span><b>{{c.students}}</b> students</span><span><b>{{c.upcoming}}</b> upcoming</span><svg class="go" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{noClassCards}}" hint-placeholder-val="{{ false }}">
+        <div class="card empty"><span class="empty-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path></svg></span><strong>No active classes</strong><span>Create a class to start publishing assignments.</span><button class="btn btn-primary" onClick="{{newClass}}">Create class</button></div>
+      </sc-if>
+    </div>
+    <div>
+      <div class="sec-h"><h2>Recent activity</h2></div>
+      <div class="card feed">
+        <sc-for list="{{activity}}" as="ev" hint-placeholder-count="6">
+          <div class="feed-i"><span class="{{ev.dot}}"></span><div><p class="feed-t">{{ev.text}}</p><p class="feed-m">{{ev.meta}}</p></div></div>
+        </sc-for>
+        <sc-if value="{{noActivity}}" hint-placeholder-val="{{ false }}"><div class="empty"><span>No activity yet.</span></div></sc-if>
+      </div>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<!-- ============ STUDENT OVERVIEW ============ -->
+<sc-if value="{{vOverS}}" hint-placeholder-val="{{ false }}">
+<section class="pg">
+  <div class="ph"><div><h1>Welcome back, Alex</h1><p class="sub">{{today}} · {{sDueSummary}}</p></div></div>
+  <div class="two">
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h2>Upcoming deadlines</h2><button class="btn-link" onClick="{{go.assignments}}">All assignments<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>
+        <sc-for list="{{sUpcoming}}" as="a" hint-placeholder-count="3">
+          <div class="lrow">
+            <div class="cell"><button class="link" onClick="{{a.open}}">{{a.title}}</button><span class="td-s">{{a.classCode}} · {{a.dueText}}</span></div>
+            <div class="lrow-r"><span class="{{a.relCls}}" style="font-size: 13px">{{a.dueRel}}</span><span class="{{a.stateCls}}">{{a.stateLabel}}</span></div>
+          </div>
+        </sc-for>
+        <sc-if value="{{noUpcoming}}" hint-placeholder-val="{{ false }}"><div class="empty"><span class="empty-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><strong>You’re all caught up</strong><span>Nothing is due right now. New work appears here once your teacher publishes it.</span></div></sc-if>
+      </div>
+      <div>
+        <div class="sec-h"><h2>My classes</h2><button class="btn-link" onClick="{{go.classes}}">Join a class<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>
+        <div class="grid-cards">
+          <sc-for list="{{classCards}}" as="c" hint-placeholder-count="3">
+            <button class="card ccard" onClick="{{c.open}}">
+              <span class="ccard-top"><span class="chip">{{c.code}}</span><span class="td-s">{{c.section}}</span></span>
+              <span><span class="ccard-t">{{c.title}}</span><span class="ccard-s">{{c.next}}</span></span>
+              <span class="ccard-f"><span><b>{{c.upcoming}}</b> upcoming</span><svg class="go" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+            </button>
+          </sc-for>
+        </div>
+        <sc-if value="{{noClassCards}}" hint-placeholder-val="{{ false }}"><div class="card empty"><strong>Not enrolled yet</strong><span>Ask your teacher for a join code.</span><button class="btn" onClick="{{go.classes}}">Enter a join code</button></div></sc-if>
+      </div>
+    </div>
+    <div>
+      <div class="sec-h"><h2>Announcements</h2><button class="btn-link" onClick="{{go.announcements}}">View all<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>
+      <div class="card feed">
+        <sc-for list="{{sAnnPreview}}" as="n" hint-placeholder-count="2">
+          <div class="feed-i"><span class="dot k-announcement"></span><div><p class="feed-t"><strong>{{n.title}}</strong></p><p class="feed-b">{{n.body}}</p><p class="feed-m">{{n.classCode}} · {{n.when}}</p></div></div>
+        </sc-for>
+        <sc-if value="{{noAnnPreview}}" hint-placeholder-val="{{ false }}"><div class="empty"><span>No announcements yet.</span></div></sc-if>
+      </div>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<!-- ============ CLASSES LIST ============ -->
+<sc-if value="{{vClasses}}" hint-placeholder-val="{{ false }}">
+<section class="pg">
+  <div class="ph">
+    <div><h1>Classes</h1><p class="sub">{{classesSub}}</p></div>
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div class="ph-a"><button class="btn btn-primary" onClick="{{newClass}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create class</button></div></sc-if>
+  </div>
+
+  <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}">
+    <div class="tbl-wrap"><div class="tbl" role="table" aria-label="Classes">
+      <div class="tr th t-cls" role="row"><span>Class</span><span>Section</span><span>Students</span><span>Assignments</span><span>Status</span><span>Created</span><span></span></div>
+      <sc-for list="{{classRows}}" as="c" hint-placeholder-count="3">
+        <div class="tr t-cls" role="row">
+          <div class="cell"><button class="link" onClick="{{c.open}}">{{c.title}}</button><span class="td-s">{{c.code}} · Join code <span class="mono">{{c.joinCode}}</span></span></div>
+          <span>{{c.section}}</span>
+          <span>{{c.students}}</span>
+          <span>{{c.assignments}}</span>
+          <span><span class="{{c.statusCls}}">{{c.statusLabel}}</span></span>
+          <span class="td-s">{{c.created}}</span>
+          <span style="display: flex; gap: 6px; justify-content: flex-end"><button class="btn btn-sm btn-ghost" onClick="{{c.edit}}">Edit</button><button class="btn btn-sm" onClick="{{c.open}}">Open</button></span>
+        </div>
+      </sc-for>
+      <sc-if value="{{noClassRows}}" hint-placeholder-val="{{ false }}"><div class="empty"><strong>No classes yet</strong><span>Create your first synthetic class to begin.</span></div></sc-if>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{isS}}" hint-placeholder-val="{{ false }}">
+    <div class="card" style="padding: 18px 20px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px">
+      <label class="label" for="join-code">Join a class with a code</label>
+      <div class="join">
+        <input id="join-code" class="input" placeholder="e.g. K7P2QM" maxlength="8" autocomplete="off" value="{{joinCode}}" onChange="{{onJoinCode}}" onKeyDown="{{joinKey}}">
+        <button class="btn btn-primary" onClick="{{joinClass}}">Join class</button>
+      </div>
+      <sc-if value="{{joinErrShow}}" hint-placeholder-val="{{ false }}"><span class="err" role="alert">{{joinError}}</span></sc-if>
+      <span class="hint">Your teacher shares this code from the class workspace. Joining is simulated for the demo student only.</span>
+    </div>
+    <div class="grid-cards">
+      <sc-for list="{{classCards}}" as="c" hint-placeholder-count="3">
+        <button class="card ccard" onClick="{{c.open}}">
+          <span class="ccard-top"><span class="chip">{{c.code}}</span><span class="td-s">{{c.section}}</span></span>
+          <span><span class="ccard-t">{{c.title}}</span><span class="ccard-s">{{c.desc}}</span></span>
+          <span class="ccard-f"><span><b>{{c.upcoming}}</b> upcoming</span><svg class="go" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+        </button>
+      </sc-for>
+    </div>
+    <sc-if value="{{noClassCards}}" hint-placeholder-val="{{ false }}"><div class="card empty"><strong>No classes yet</strong><span>Enter a join code above to enrol in a class.</span></div></sc-if>
+  </sc-if>
+</section>
+</sc-if>
+
+<!-- ============ CLASS WORKSPACE ============ -->
+<sc-if value="{{vWS}}" hint-placeholder-val="{{ false }}">
+<section class="pg">
+  <button class="back" onClick="{{go.classes}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>All classes</button>
+  <div class="card ws-h">
+    <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 360px">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span class="chip">{{ws.code}}</span><span class="{{ws.statusCls}}">{{ws.statusLabel}}</span></div>
+      <h1 style="font-size: 24px; font-weight: 600; letter-spacing: -0.022em">{{ws.title}}</h1>
+      <p class="sub" style="margin: 0">{{ws.section}} · {{ws.students}} students enrolled · Created {{ws.created}}</p>
+      <p class="soft" style="max-width: 640px">{{ws.desc}}</p>
+    </div>
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+        <span class="label">Student join code</span>
+        <div class="code-box"><span class="code">{{ws.joinCode}}</span><button class="btn btn-sm btn-ghost" onClick="{{ws.copy}}" aria-label="Copy join code"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>Copy</button></div>
+        <span class="hint">Enter it in Student view → Classes.</span>
+        <button class="btn btn-sm" onClick="{{ws.edit}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Edit class</button>
+      </div>
+    </sc-if>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="{{tabCls.assignments}}" role="tab" aria-selected="{{tabOn.assignments}}" onClick="{{tabGo.assignments}}">Assignments<em>{{ws.aCount}}</em></button>
+    <button class="{{tabCls.materials}}" role="tab" aria-selected="{{tabOn.materials}}" onClick="{{tabGo.materials}}">Materials<em>{{ws.mCount}}</em></button>
+    <button class="{{tabCls.announcements}}" role="tab" aria-selected="{{tabOn.announcements}}" onClick="{{tabGo.announcements}}">Announcements<em>{{ws.nCount}}</em></button>
+  </div>
+
+  <sc-if value="{{tabOn.assignments}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div class="tb"><button class="btn btn-primary" onClick="{{ws.newAssignment}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create assignment in {{ws.code}}</button></div></sc-if>
+    <div class="card">
+      <sc-for list="{{ws.assignments}}" as="a" hint-placeholder-count="2">
+        <div class="lrow">
+          <div class="cell"><button class="link" onClick="{{a.open}}">{{a.title}}</button><span class="td-s">{{a.dueText}} · <span class="{{a.relCls}}">{{a.dueRel}}</span></span></div>
+          <div class="lrow-r"><sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><span class="td-s">{{a.subText}} turned in</span></sc-if><span class="{{a.stateCls}}">{{a.stateLabel}}</span></div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ws.noAssignments}}" hint-placeholder-val="{{ false }}"><div class="empty"><span class="empty-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 11h6M9 15h4"></path></svg></span><strong>No assignments here yet</strong><span>{{ws.emptyA}}</span></div></sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{tabOn.materials}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div class="tb"><button class="btn btn-primary" onClick="{{ws.newMaterial}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add material to {{ws.code}}</button></div></sc-if>
+    <div class="card">
+      <sc-for list="{{ws.materials}}" as="m" hint-placeholder-count="2">
+        <div class="lrow">
+          <div style="display: flex; gap: 12px; align-items: center; min-width: 0"><span class="ftag">{{m.tag}}</span><div class="cell"><strong style="font-size: 14px">{{m.title}}</strong><span class="td-s">{{m.typeLabel}} · v{{m.version}} · Updated {{m.updated}}</span></div></div>
+          <div class="lrow-r">
+            <sc-if value="{{m.canOpen}}" hint-placeholder-val="{{ false }}"><a class="btn btn-sm" href="{{m.href}}" target="_blank" rel="noopener">{{m.openLabel}}</a></sc-if>
+            <sc-if value="{{m.noOpen}}" hint-placeholder-val="{{ true }}"><span class="td-s">{{m.noOpenShort}}</span></sc-if>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ws.noMaterials}}" hint-placeholder-val="{{ false }}"><div class="empty"><strong>No materials yet</strong><span>Lecture files, references and links for this class will appear here.</span></div></sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{tabOn.announcements}}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div class="tb"><button class="btn btn-primary" onClick="{{ws.newAnn}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Post announcement to {{ws.code}}</button></div></sc-if>
+    <div class="stack" style="gap: 12px">
+      <sc-for list="{{ws.anns}}" as="n" hint-placeholder-count="1">
+        <div class="card ann"><div class="ann-h"><h3>{{n.title}}</h3><span class="td-s">{{n.when}}</span></div><p class="prose">{{n.body}}</p></div>
+      </sc-for>
+    </div>
+    <sc-if value="{{ws.noAnns}}" hint-placeholder-val="{{ false }}"><div class="card empty"><strong>No announcements</strong><span>Posts for this class will appear here.</span></div></sc-if>
+  </sc-if>
+</section>
+</sc-if>
+
+<!-- ============ ASSIGNMENTS LIST ============ -->
+<sc-if value="{{vAssign}}" hint-placeholder-val="{{ false }}">
+<section class="pg">
+  <div class="ph">
+    <div><h1>Assignments</h1><p class="sub">{{assignSub}}</p></div>
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div class="ph-a"><button class="btn btn-primary" onClick="{{newAssignment}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create assignment</button></div></sc-if>
+  </div>
+  <div class="tb">
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input class="input" type="search" aria-label="Search assignments" placeholder="Search assignments or class" value="{{search}}" onChange="{{onSearch}}">
+    </div>
+    <select class="input" aria-label="Filter by class" value="{{fClass}}" onChange="{{onFClass}}">
+      <option value="all">All classes</option>
+      <sc-for list="{{classOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+    </select>
+    <select class="input" aria-label="Filter by status" value="{{fState}}" onChange="{{onFState}}">
+      <sc-for list="{{stateOptions}}" as="o" hint-placeholder-count="4"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+    </select>
+    <sc-if value="{{filtersOn}}" hint-placeholder-val="{{ false }}"><button class="btn btn-sm btn-ghost" onClick="{{clearFilters}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Clear filters</button></sc-if>
+    <span class="td-s" style="margin-left: auto">{{resultCount}}</span>
+  </div>
+
+  <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}">
+    <div class="tbl-wrap"><div class="tbl" role="table" aria-label="Assignments" style="min-width: 900px">
+      <div class="tr th t-asg" role="row"><span>Assignment</span><span>Class</span><span>Due</span><span>State</span><span>Turned in</span><span>Updated</span><span></span></div>
+      <sc-for list="{{rows}}" as="a" hint-placeholder-count="5">
+        <div class="tr t-asg" role="row">
+          <div class="cell"><button class="link" onClick="{{a.open}}">{{a.title}}</button><span class="td-s mono">{{a.id}} · {{a.version}}</span></div>
+          <span><span class="chip">{{a.classCode}}</span></span>
+          <div class="cell"><span>{{a.dueText}}</span><span class="{{a.relCls}}" style="font-size: 12px">{{a.dueRel}}</span></div>
+          <span><span class="{{a.stateCls}}">{{a.stateLabel}}</span></span>
+          <span style="font-variant-numeric: tabular-nums">{{a.subText}}</span>
+          <span class="td-s">{{a.updatedText}}</span>
+          <span style="display: flex; justify-content: flex-end"><button class="btn btn-sm btn-ghost" onClick="{{a.edit}}" aria-label="Edit {{a.title}}">Edit</button></span>
+        </div>
+      </sc-for>
+      <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><div class="empty"><span class="empty-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span><strong>{{emptyTitle}}</strong><span>{{emptyText}}</span></div></sc-if>
+    </div></div>
+  </sc-if>
+
+  <sc-if value="{{isS}}" hint-placeholder-val="{{ false }}">
+    <div class="tbl-wrap"><div class="tbl" role="table" aria-label="My assignments" style="min-width: 680px">
+      <div class="tr th t-sasg" role="row"><span>Assignment</span><span>Class</span><span>Due</span><span>Status</span><span></span></div>
+      <sc-for list="{{rows}}" as="a" hint-placeholder-count="5">
+        <div class="tr t-sasg" role="row">
+          <div class="cell"><button class="link" onClick="{{a.open}}">{{a.title}}</button><span class="td-s">{{a.className}}</span></div>
+          <span><span class="chip">{{a.classCode}}</span></span>
+          <div class="cell"><span>{{a.dueText}}</span><span class="{{a.relCls}}" style="font-size: 12px">{{a.dueRel}}</span></div>
+          <span><span class="{{a.stateCls}}">{{a.stateLabel}}</span></span>
+          <span style="display: flex; justify-content: flex-end"><button class="btn btn-sm" onClick="{{a.open}}">Open</button></span>
+        </div>
+      </sc-for>
+      <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><div class="empty"><span class="empty-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span><strong>{{emptyTitle}}</strong><span>{{emptyText}}</span></div></sc-if>
+    </div></div>
+  </sc-if>
+</section>
+</sc-if>
+
+<!-- ============ ASSIGNMENT DETAIL ============ -->
+<sc-if value="{{vDetail}}" hint-placeholder-val="{{ false }}">
+<section class="pg">
+  <button class="back" onClick="{{ad.back}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>{{ad.backLabel}}</button>
+  <div class="ph">
+    <div style="min-width: 0">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px"><span class="chip">{{ad.classCode}}</span><span class="{{ad.stateCls}}">{{ad.stateLabel}}</span></div>
+      <h1>{{ad.title}}</h1>
+      <div class="meta-row"><span>{{ad.className}}</span><span aria-hidden="true">·</span><span>Due {{ad.dueText}}</span><span class="{{ad.relCls}}">{{ad.dueRel}}</span></div>
+    </div>
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}">
+      <div class="ph-a">
+        <sc-if value="{{ad.canArchive}}" hint-placeholder-val="{{ false }}"><button class="btn btn-ghost" onClick="{{ad.archive}}">Archive</button></sc-if>
+        <sc-if value="{{ad.canRestore}}" hint-placeholder-val="{{ false }}"><button class="btn" onClick="{{ad.restore}}">Restore to published</button></sc-if>
+        <button class="btn" onClick="{{ad.edit}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Edit</button>
+        <sc-if value="{{ad.isDraft}}" hint-placeholder-val="{{ false }}"><button class="btn btn-primary" onClick="{{ad.publish}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"></path></svg>Publish</button></sc-if>
+      </div>
+    </sc-if>
+  </div>
+  <sc-if value="{{ad.publishErrShow}}" hint-placeholder-val="{{ false }}"><p class="err" role="alert" style="margin: -8px 0 16px">{{ad.publishErr}}</p></sc-if>
+
+  <div class="detail">
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h2>Instructions</h2><sc-if value="{{ad.hasPoints}}" hint-placeholder-val="{{ true }}"><span class="td-s">{{ad.points}} points</span></sc-if></div>
+        <div class="card-b"><p class="prose">{{ad.desc}}</p></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Learning resources</h2><span class="td-s">{{ad.resCount}}</span></div>
+        <div class="card-b res">
+          <sc-for list="{{ad.resources}}" as="r" hint-placeholder-count="2">
+            <div class="file"><span class="ftag">{{r.tag}}</span><div class="file-t"><strong>{{r.title}}</strong><span>{{r.sub}}</span></div>
+              <sc-if value="{{r.canOpen}}" hint-placeholder-val="{{ false }}"><a class="btn btn-sm" href="{{r.href}}" target="_blank" rel="noopener">{{r.openLabel}}</a></sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{ad.noResources}}" hint-placeholder-val="{{ false }}"><span class="td-s">No resources attached. Teachers can add references when editing the assignment, or link a class material to it.</span></sc-if>
+        </div>
+      </div>
+
+      <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}">
+        <div class="card">
+          <div class="card-h"><h2>Student work</h2><span class="td-s">{{ad.subSummary}}</span></div>
+          <sc-if value="{{ad.isDraftNote}}" hint-placeholder-val="{{ false }}"><div class="card-b"><div class="note">Students can’t see drafts. Publish this assignment to start collecting submissions.</div></div></sc-if>
+          <sc-if value="{{ad.showSubs}}" hint-placeholder-val="{{ true }}">
+            <div style="overflow-x: auto"><div style="min-width: 560px">
+              <div class="tr th t-sub" style="border-radius: 0"><span>Student</span><span>Status</span><span>Submitted at</span><span></span></div>
+              <sc-for list="{{ad.subs}}" as="r" hint-placeholder-count="4">
+                <div class="tr t-sub">
+                  <div class="who"><span class="av-s">{{r.initials}}</span><span>{{r.name}}</span></div>
+                  <span><span class="{{r.statusCls}}">{{r.statusLabel}}</span></span>
+                  <span class="td-s">{{r.submittedText}}</span>
+                  <span style="display: flex; justify-content: flex-end"><button class="{{r.btnCls}}" onClick="{{r.open}}">{{r.action}}</button></span>
+                </div>
+              </sc-for>
+              <sc-if value="{{ad.noSubs}}" hint-placeholder-val="{{ false }}"><div class="empty"><span>No students enrolled. Share the class join code to add the demo student.</span></div></sc-if>
+            </div></div>
+          </sc-if>
+        </div>
+      </sc-if>
+    </div>
+
+    <div class="stack sticky">
+      <sc-if value="{{isS}}" hint-placeholder-val="{{ false }}">
+        <div class="card">
+          <div class="card-h"><h2>Your work</h2><span class="{{sw.statusCls}}">{{sw.statusLabel}}</span></div>
+          <div class="card-b" style="display: flex; flex-direction: column; gap: 14px">
+            <div class="steps" aria-label="Submission progress">
+              <sc-for list="{{sw.steps}}" as="stp" hint-placeholder-count="3">
+                <span class="{{stp.cls}}"><i>{{stp.n}}</i>{{stp.label}}</span><sc-if value="{{stp.bar}}" hint-placeholder-val="{{ true }}"><span class="step-bar"></span></sc-if>
+              </sc-for>
+            </div>
+            <sc-if value="{{sw.canSubmit}}" hint-placeholder-val="{{ true }}">
+              <sc-if value="{{sw.hasPick}}" hint-placeholder-val="{{ false }}">
+                <div class="file"><span class="ftag">{{sw.pickTag}}</span><div class="file-t"><strong>{{sw.pickName}}</strong><span>{{sw.pickMeta}}</span></div><button class="icon-btn" aria-label="Remove selected file" onClick="{{sw.clearPick}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+              </sc-if>
+              <sc-if value="{{sw.noPick}}" hint-placeholder-val="{{ true }}">
+                <label class="drop"><input class="sr" type="file" onChange="{{sw.onPick}}"><span class="di"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg></span><strong>Attach a local file</strong><span>Only the file name and metadata are recorded</span></label>
+              </sc-if>
+              <sc-if value="{{sw.confirming}}" hint-placeholder-val="{{ false }}">
+                <div class="confirm" role="alertdialog" aria-label="Confirm simulated turn in">
+                  <strong style="font-size: 14px">Turn in “{{ad.title}}”?</strong>
+                  <span class="td-s">This records a simulated submission in this browser. The file itself is not uploaded anywhere.</span>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn btn-primary btn-sm" onClick="{{sw.turnIn}}">Confirm turn in</button><button class="btn btn-sm btn-ghost" onClick="{{sw.cancel}}">Cancel</button></div>
+                </div>
+              </sc-if>
+              <sc-if value="{{sw.notConfirming}}" hint-placeholder-val="{{ true }}">
+                <button class="btn btn-primary btn-block" disabled="{{sw.noPick}}" onClick="{{sw.ask}}">Turn in</button>
+              </sc-if>
+              <span class="hint">{{sw.hint}}</span>
+            </sc-if>
+
+            <sc-if value="{{sw.hasSub}}" hint-placeholder-val="{{ false }}">
+              <span class="sim-label">Simulated submission — CourseBridge Demo</span>
+              <div class="file"><span class="ftag">{{sw.subTag}}</span><div class="file-t"><strong>{{sw.subName}}</strong><span>{{sw.subMeta}}</span></div></div>
+              <div class="dl">
+                <div class="dl-r"><span>Turned in</span><span>{{sw.submittedText}}</span></div>
+                <div class="dl-r"><span>Submission ID</span><span class="mono">{{sw.subId}}</span></div>
+                <div class="dl-r"><span>File bytes</span><span>Not uploaded (metadata only)</span></div>
+              </div>
+              <sc-if value="{{sw.isReturned}}" hint-placeholder-val="{{ false }}">
+                <div class="fb"><span class="label">Feedback from {{sw.fbAuthor}}</span><p>{{sw.fbText}}</p><span class="hint">Returned {{sw.fbWhen}} · internal demo data</span></div>
+              </sc-if>
+              <sc-if value="{{sw.canUndo}}" hint-placeholder-val="{{ false }}"><button class="btn btn-block" onClick="{{sw.undo}}">Undo turn in</button></sc-if>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <div class="card">
+        <div class="card-h"><h2>Details</h2></div>
+        <div class="card-b dl">
+          <div class="dl-r"><span>Class</span><span>{{ad.classCode}} · {{ad.section}}</span></div>
+          <div class="dl-r"><span>Due</span><span>{{ad.dueFull}}</span></div>
+          <div class="dl-r"><span>Points</span><span>{{ad.pointsText}}</span></div>
+          <div class="dl-r"><span>State</span><span>{{ad.stateRaw}}</span></div>
+          <div class="dl-r"><span>Record ID</span><span class="mono">{{ad.id}}</span></div>
+          <div class="dl-r"><span>Version</span><span>{{ad.version}}</span></div>
+          <div class="dl-r"><span>Created</span><span>{{ad.created}}</span></div>
+          <div class="dl-r"><span>Last edited</span><span>{{ad.updated}}</span></div>
+          <div class="dl-r"><span>Source</span><span>CourseBridge (simulated)</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<!-- ============ MATERIALS ============ -->
+<sc-if value="{{vMaterials}}" hint-placeholder-val="{{ false }}">
+<section class="pg">
+  <div class="ph">
+    <div><h1>Materials</h1><p class="sub">{{matSub}}</p></div>
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div class="ph-a"><button class="btn btn-primary" onClick="{{newMaterial}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add material</button></div></sc-if>
+  </div>
+  <div class="tb">
+    <select class="input" aria-label="Filter by class" value="{{fClass}}" onChange="{{onFClass}}">
+      <option value="all">All classes</option>
+      <sc-for list="{{classOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+    </select>
+    <div class="note" style="flex: 1 1 320px; margin: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8h.01M11 12h1v5h1"></path></svg><span>Files are selected locally and open only in this browser session. Nothing is uploaded or stored on a server; seeded files are metadata-only records.</span></div>
+  </div>
+  <div class="tbl-wrap"><div class="tbl" role="table" aria-label="Course materials" style="min-width: 1000px">
+    <div class="tr th t-mat" role="row"><span>Material</span><span>Type</span><span>Class</span><span>Linked assignment</span><span>Ver.</span><span>Updated</span><span></span></div>
+    <sc-for list="{{mRows}}" as="m" hint-placeholder-count="4">
+      <div class="tr t-mat" role="row">
+        <div style="display: flex; gap: 12px; align-items: center; min-width: 0"><span class="ftag">{{m.tag}}</span><div class="cell"><strong style="font-size: 14px">{{m.title}}</strong><span class="td-s">{{m.desc}}</span></div></div>
+        <span class="td-s">{{m.typeLabel}}</span>
+        <span><span class="chip">{{m.classCode}}</span></span>
+        <span class="td-s">{{m.linked}}</span>
+        <span class="td-s">v{{m.version}}</span>
+        <span class="td-s">{{m.updated}}</span>
+        <span style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap">
+          <sc-if value="{{m.canOpen}}" hint-placeholder-val="{{ false }}"><a class="btn btn-sm" href="{{m.href}}" target="_blank" rel="noopener">{{m.openLabel}}</a></sc-if>
+          <sc-if value="{{m.noOpen}}" hint-placeholder-val="{{ true }}"><button class="btn btn-sm" disabled="{{ true }}" title="{{m.noOpenText}}">{{m.noOpenShort}}</button></sc-if>
+          <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{m.confirming}}" hint-placeholder-val="{{ false }}"><button class="btn btn-sm btn-danger" onClick="{{m.remove}}">Confirm remove</button><button class="btn btn-sm btn-ghost" onClick="{{m.cancelRemove}}">Keep</button></sc-if>
+            <sc-if value="{{m.notConfirming}}" hint-placeholder-val="{{ true }}"><button class="btn btn-sm btn-ghost" onClick="{{m.edit}}">Edit</button><button class="btn btn-sm btn-ghost" onClick="{{m.askRemove}}">Remove</button></sc-if>
+          </sc-if>
+        </span>
+      </div>
+    </sc-for>
+    <sc-if value="{{noMRows}}" hint-placeholder-val="{{ false }}"><div class="empty"><span class="empty-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span><strong>No materials</strong><span>{{mEmpty}}</span></div></sc-if>
+  </div></div>
+</section>
+</sc-if>
+
+<!-- ============ ANNOUNCEMENTS ============ -->
+<sc-if value="{{vAnn}}" hint-placeholder-val="{{ false }}">
+<section class="pg">
+  <div class="ph">
+    <div><h1>Announcements</h1><p class="sub">{{annSub}}</p></div>
+    <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div class="ph-a"><button class="btn btn-primary" onClick="{{newAnn}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New announcement</button></div></sc-if>
+  </div>
+  <div class="tb">
+    <select class="input" aria-label="Filter by class" value="{{fClass}}" onChange="{{onFClass}}">
+      <option value="all">All classes</option>
+      <sc-for list="{{classOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+    </select>
+  </div>
+  <div class="stack" style="gap: 12px; max-width: 820px">
+    <sc-for list="{{nRows}}" as="n" hint-placeholder-count="2">
+      <div class="card ann">
+        <div class="ann-h">
+          <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 8px; align-items: center"><span class="chip">{{n.classCode}}</span><span class="td-s">{{n.when}}</span></div><h3>{{n.title}}</h3></div>
+          <sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><button class="btn btn-sm btn-ghost" onClick="{{n.edit}}">Edit</button></sc-if>
+        </div>
+        <p class="prose">{{n.body}}</p>
+      </div>
+    </sc-for>
+  </div>
+  <sc-if value="{{noNRows}}" hint-placeholder-val="{{ false }}"><div class="card empty" style="max-width: 820px"><span class="empty-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"></path></svg></span><strong>No announcements</strong><span>{{nEmpty}}</span></div></sc-if>
+</section>
+</sc-if>
+
+</main>
+</div>
+
+<!-- ============ DRAWER ============ -->
+<sc-if value="{{d.open}}" hint-placeholder-val="{{ false }}">
+  <button class="scrim" aria-label="Close panel" onClick="{{closeDrawer}}"></button>
+  <div class="drawer" role="dialog" aria-modal="true" aria-label="{{d.title}}" onKeyDown="{{drawerKey}}">
+    <div class="drawer-h">
+      <div><h2>{{d.title}}</h2><p class="sub" style="font-size: 13px">{{d.sub}}</p></div>
+      <button class="icon-btn" aria-label="Close" onClick="{{closeDrawer}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <!-- assignment form -->
+    <sc-if value="{{d.isA}}" hint-placeholder-val="{{ false }}">
+      <div class="drawer-b">
+        <div class="field"><label class="label" for="f-title">Title</label><input id="f-title" autoFocus="{{ true }}" class="{{E.title.cls}}" value="{{f.title}}" onChange="{{on.title}}" placeholder="e.g. Static Routing Lab"><sc-if value="{{E.title.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.title.text}}</span></sc-if></div>
+        <div class="field"><label class="label" for="f-class">Class</label>
+          <select id="f-class" class="{{E.classId.cls}}" value="{{f.classId}}" onChange="{{on.classId}}"><option value="">Select a class…</option><sc-for list="{{activeClassOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for></select>
+          <sc-if value="{{E.classId.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.classId.text}}</span></sc-if></div>
+        <div class="field"><label class="label" for="f-desc">Instructions <em>(optional)</em></label><textarea id="f-desc" class="input" value="{{f.description}}" onChange="{{on.description}}" placeholder="What should students do, and what should they turn in?"></textarea></div>
+        <div class="row2">
+          <div class="field"><label class="label" for="f-date">Due date</label><input id="f-date" type="date" class="{{E.dueDate.cls}}" value="{{f.dueDate}}" onChange="{{on.dueDate}}"><sc-if value="{{E.dueDate.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.dueDate.text}}</span></sc-if></div>
+          <div class="field"><label class="label" for="f-time">Due time</label><input id="f-time" type="time" class="{{E.dueTime.cls}}" value="{{f.dueTime}}" onChange="{{on.dueTime}}"><sc-if value="{{E.dueTime.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.dueTime.text}}</span></sc-if></div>
+        </div>
+        <div class="field"><label class="label" for="f-pts">Maximum points <em>(optional)</em></label><input id="f-pts" inputmode="numeric" class="{{E.points.cls}}" value="{{f.points}}" onChange="{{on.points}}" placeholder="Ungraded" style="max-width: 180px"><sc-if value="{{E.points.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.points.text}}</span></sc-if></div>
+        <div class="field"><label class="label" for="f-refs">Attachment references <em>(optional)</em></label><textarea id="f-refs" class="input" style="min-height: 80px" value="{{f.refs}}" onChange="{{on.refs}}" placeholder="One per line, e.g. Routing Fundamentals.pdf"></textarea><span class="hint">References are names only. To attach an actual file, add it under Materials and link it to this assignment.</span></div>
+        <sc-if value="{{d.isEditA}}" hint-placeholder-val="{{ false }}"><div class="note">Editing updates record <span class="mono">{{d.editId}}</span> in place (currently {{d.editVersion}}). No duplicate is created.</div></sc-if>
+      </div>
+      <div class="drawer-f">
+        <span class="sp"><kbd>Esc</kbd> to close</span>
+        <button class="btn btn-ghost" onClick="{{closeDrawer}}">Cancel</button>
+        <sc-if value="{{d.aDraftable}}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{saveDraft}}">Save as draft</button><button class="btn btn-primary" onClick="{{savePublish}}">Publish assignment</button></sc-if>
+        <sc-if value="{{d.aSaveOnly}}" hint-placeholder-val="{{ false }}"><button class="btn btn-primary" onClick="{{saveChanges}}">Save changes</button></sc-if>
+      </div>
+    </sc-if>
+
+    <!-- class form -->
+    <sc-if value="{{d.isC}}" hint-placeholder-val="{{ false }}">
+      <div class="drawer-b">
+        <div class="field"><label class="label" for="c-title">Class name</label><input id="c-title" autoFocus="{{ true }}" class="{{E.title.cls}}" value="{{f.title}}" onChange="{{on.title}}" placeholder="e.g. Web Systems and Technologies"><sc-if value="{{E.title.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.title.text}}</span></sc-if></div>
+        <div class="row2">
+          <div class="field"><label class="label" for="c-code">Class code</label><input id="c-code" class="{{E.code.cls}}" value="{{f.code}}" onChange="{{on.code}}" placeholder="e.g. WS301"><sc-if value="{{E.code.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.code.text}}</span></sc-if></div>
+          <div class="field"><label class="label" for="c-sec">Section</label><input id="c-sec" class="{{E.section.cls}}" value="{{f.section}}" onChange="{{on.section}}" placeholder="e.g. BSIT 3B"><sc-if value="{{E.section.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.section.text}}</span></sc-if></div>
+        </div>
+        <div class="field"><label class="label" for="c-desc">Description <em>(optional)</em></label><textarea id="c-desc" class="input" value="{{f.description}}" onChange="{{on.description}}" placeholder="What the class covers this term"></textarea></div>
+        <sc-if value="{{d.isEditC}}" hint-placeholder-val="{{ false }}">
+          <div class="field"><label class="label" for="c-status">Status</label><select id="c-status" class="input" value="{{f.status}}" onChange="{{on.status}}"><option value="active">Active</option><option value="archived">Archived</option></select><span class="hint">Archived classes are hidden from students.</span></div>
+        </sc-if>
+        <sc-if value="{{d.isNewC}}" hint-placeholder-val="{{ true }}"><div class="note">A join code is generated when you create the class. Students enrol by entering it — no approval step.</div></sc-if>
+      </div>
+      <div class="drawer-f"><span class="sp"><kbd>Esc</kbd> to close</span><button class="btn btn-ghost" onClick="{{closeDrawer}}">Cancel</button><button class="btn btn-primary" onClick="{{saveClass}}">{{d.cSaveLabel}}</button></div>
+    </sc-if>
+
+    <!-- material form -->
+    <sc-if value="{{d.isM}}" hint-placeholder-val="{{ false }}">
+      <div class="drawer-b">
+        <div class="field"><label class="label" for="m-class">Class</label>
+          <select id="m-class" class="{{E.classId.cls}}" value="{{f.classId}}" onChange="{{on.classId}}"><option value="">Select a class…</option><sc-for list="{{activeClassOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for></select>
+          <sc-if value="{{E.classId.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.classId.text}}</span></sc-if></div>
+        <div class="field"><label class="label" for="m-cat">Type</label>
+          <select id="m-cat" class="input full" value="{{f.category}}" onChange="{{on.category}}"><option value="pdf">PDF lecture</option><option value="docx">DOCX reference</option><option value="pptx">PPTX presentation</option><option value="syllabus">Syllabus</option><option value="link">External reference link</option></select></div>
+        <sc-if value="{{d.mIsLink}}" hint-placeholder-val="{{ false }}">
+          <div class="field"><label class="label" for="m-url">Link URL</label><input id="m-url" type="url" class="{{E.url.cls}}" value="{{f.url}}" onChange="{{on.url}}" placeholder="https://"><sc-if value="{{E.url.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.url.text}}</span></sc-if></div>
+        </sc-if>
+        <sc-if value="{{d.mIsFile}}" hint-placeholder-val="{{ true }}">
+          <div class="field"><span class="label">File <em>(optional)</em></span>
+            <sc-if value="{{d.mHasFile}}" hint-placeholder-val="{{ false }}"><div class="file"><span class="ftag">{{d.mTag}}</span><div class="file-t"><strong>{{d.mFileName}}</strong><span>{{d.mFileMeta}}</span></div><button class="icon-btn" aria-label="Remove selected file" onClick="{{clearMatFile}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-if>
+            <label class="drop"><input class="sr" type="file" accept="{{d.mAccept}}" onChange="{{onMatFile}}"><span class="di"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg></span><strong>{{d.mPickLabel}}</strong><span>{{d.mAcceptText}}</span></label>
+            <span class="hint">{{d.mFileHint}}</span>
+          </div>
+        </sc-if>
+        <div class="field"><label class="label" for="m-title">Title</label><input id="m-title" class="{{E.title.cls}}" value="{{f.title}}" onChange="{{on.title}}" placeholder="e.g. Subnetting Practice Set"><sc-if value="{{E.title.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.title.text}}</span></sc-if></div>
+        <div class="field"><label class="label" for="m-desc">Description <em>(optional)</em></label><textarea id="m-desc" class="input" style="min-height: 80px" value="{{f.description}}" onChange="{{on.description}}"></textarea></div>
+        <div class="field"><label class="label" for="m-asg">Link to assignment <em>(optional)</em></label>
+          <select id="m-asg" class="input full" value="{{f.assignmentId}}" onChange="{{on.assignmentId}}"><option value="">None — class-wide material</option><sc-for list="{{d.mAsgOptions}}" as="o" hint-placeholder-count="2"><option value="{{o.id}}">{{o.label}}</option></sc-for></select></div>
+        <sc-if value="{{d.isEditM}}" hint-placeholder-val="{{ false }}"><div class="note">Attaching a new file bumps this material to v{{d.mNextVersion}}. Record ID <span class="mono">{{d.editId}}</span> stays the same.</div></sc-if>
+      </div>
+      <div class="drawer-f"><span class="sp"><kbd>Esc</kbd> to close</span><button class="btn btn-ghost" onClick="{{closeDrawer}}">Cancel</button><button class="btn btn-primary" onClick="{{saveMaterial}}">{{d.mSaveLabel}}</button></div>
+    </sc-if>
+
+    <!-- announcement form -->
+    <sc-if value="{{d.isN}}" hint-placeholder-val="{{ false }}">
+      <div class="drawer-b">
+        <div class="field"><label class="label" for="n-class">Class</label>
+          <select id="n-class" class="{{E.classId.cls}}" value="{{f.classId}}" onChange="{{on.classId}}"><option value="">Select a class…</option><sc-for list="{{activeClassOptions}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for></select>
+          <sc-if value="{{E.classId.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.classId.text}}</span></sc-if></div>
+        <div class="field"><label class="label" for="n-title">Title</label><input id="n-title" autoFocus="{{ true }}" class="{{E.title.cls}}" value="{{f.title}}" onChange="{{on.title}}" placeholder="e.g. Lab session moved to 9:00 AM"><sc-if value="{{E.title.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.title.text}}</span></sc-if></div>
+        <div class="field"><label class="label" for="n-body">Message</label><textarea id="n-body" class="{{E.body.cls}}" value="{{f.body}}" onChange="{{on.body}}" placeholder="Tomorrow’s lab session will begin at 9:00 AM."></textarea><sc-if value="{{E.body.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.body.text}}</span></sc-if></div>
+        <span class="hint">{{d.nHint}}</span>
+      </div>
+      <div class="drawer-f"><span class="sp"><kbd>Esc</kbd> to close</span><button class="btn btn-ghost" onClick="{{closeDrawer}}">Cancel</button><button class="btn btn-primary" onClick="{{saveAnn}}">{{d.nSaveLabel}}</button></div>
+    </sc-if>
+
+    <!-- review -->
+    <sc-if value="{{d.isR}}" hint-placeholder-val="{{ false }}">
+      <div class="drawer-b">
+        <div class="who"><span class="av-s" style="width: 36px; height: 36px">{{rv.initials}}</span><div class="cell"><strong>{{rv.name}}</strong><span class="td-s">{{rv.assignment}}</span></div><span class="{{rv.statusCls}}" style="margin-left: auto">{{rv.statusLabel}}</span></div>
+        <sc-if value="{{rv.hasSub}}" hint-placeholder-val="{{ true }}">
+          <span class="sim-label">Simulated submission — CourseBridge Demo</span>
+          <div class="file"><span class="ftag">{{rv.tag}}</span><div class="file-t"><strong>{{rv.fileName}}</strong><span>{{rv.fileMeta}}</span></div></div>
+          <div class="dl">
+            <div class="dl-r"><span>Turned in</span><span>{{rv.submittedText}}</span></div>
+            <div class="dl-r"><span>MIME type</span><span class="mono">{{rv.mime}}</span></div>
+            <div class="dl-r"><span>File last modified</span><span>{{rv.lastModified}}</span></div>
+            <div class="dl-r"><span>Submission ID</span><span class="mono">{{rv.id}}</span></div>
+            <div class="dl-r"><span>Bytes received</span><span>None — metadata only</span></div>
+          </div>
+          <div class="field"><label class="label" for="r-fb">Feedback</label><textarea id="r-fb" class="{{E.feedback.cls}}" style="min-height: 100px" value="{{f.feedback}}" onChange="{{on.feedback}}" placeholder="Brief, specific feedback for the student"></textarea><sc-if value="{{E.feedback.show}}" hint-placeholder-val="{{ false }}"><span class="err">{{E.feedback.text}}</span></sc-if></div>
+          <div class="note">Feedback and the Returned status are internal demo data stored in this browser. Nothing is sent to the student by email or to any external system.</div>
+        </sc-if>
+        <sc-if value="{{rv.noSub}}" hint-placeholder-val="{{ false }}">
+          <div class="empty card"><strong>No work turned in</strong><span>{{rv.noSubText}}</span></div>
+        </sc-if>
+      </div>
+      <div class="drawer-f"><span class="sp"><kbd>Esc</kbd> to close</span><button class="btn btn-ghost" onClick="{{closeDrawer}}">Close</button><sc-if value="{{rv.hasSub}}" hint-placeholder-val="{{ true }}"><button class="btn btn-primary" onClick="{{returnWork}}">{{rv.returnLabel}}</button></sc-if></div>
+    </sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{toastShow}}" hint-placeholder-val="{{ false }}">
+  <div class="toast" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{toast}}</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3F55B5","options":["#3F55B5","#6256A8","#2F6F8F","#3B3F56"]},"$preview":{"width":1440,"height":900}}'>
+var ME = 'stu_001';
+var KEY = 'coursebridge.demo.v1';
+var THEME_KEY = 'coursebridge.theme';
+function loadTheme() { try { var t = window.localStorage.getItem(THEME_KEY); if (t === 'light' || t === 'dark' || t === 'system') return t; } catch (e) {} return 'system'; }
+function sysDark() { try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; } }
+var DAY = 86400000;
+var LABEL = { draft: 'Draft', published: 'Published', archived: 'Archived', assigned: 'Assigned', missing: 'Missing', turned_in: 'Turned in', returned: 'Returned', active: 'Active' };
+var BADGE = { draft: 'b-neutral', published: 'b-brand', archived: 'b-muted', assigned: 'b-neutral', missing: 'b-err', turned_in: 'b-ok', returned: 'b-brand', active: 'b-ok' };
+var CATS = {
+  pdf: { label: 'PDF lecture', tag: 'PDF', mime: 'application/pdf', accept: '.pdf' },
+  docx: { label: 'DOCX reference', tag: 'DOC', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', accept: '.docx,.doc' },
+  pptx: { label: 'PPTX slides', tag: 'PPT', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', accept: '.pptx,.ppt' },
+  syllabus: { label: 'Syllabus', tag: 'SYL', mime: 'application/pdf', accept: '.pdf,.docx' },
+  link: { label: 'External link', tag: 'URL', mime: 'text/uri-list', accept: '' }
+};
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function at(d, h, m) { var x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m || 0, 0, 0); return x.toISOString(); }
+function uid(p) { return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function makeCode() { var a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function fmtDue(iso) { return new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+function fmtDT(iso) { return iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'; }
+function fmtD(iso) { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+function ago(iso) {
+  var s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  var d = Math.floor(s / 86400);
+  return d === 1 ? 'yesterday' : (d < 7 ? d + ' days ago' : fmtD(iso));
+}
+function rel(iso) {
+  var ms = new Date(iso).getTime() - Date.now();
+  if (ms < 0) { var p = Math.floor(-ms / DAY); return p < 1 ? 'Past due today' : p + (p === 1 ? ' day' : ' days') + ' past due'; }
+  if (ms < DAY) { var h = Math.max(1, Math.round(ms / 3600000)); return 'Due in ' + h + (h === 1 ? ' hour' : ' hours'); }
+  var d = Math.ceil(ms / DAY); return 'Due in ' + d + ' days';
+}
+function relCls(iso, st) {
+  if (st === 'turned_in' || st === 'returned' || st === 'archived' || st === 'draft') return 'rel-ok';
+  var ms = new Date(iso).getTime() - Date.now();
+  if (ms < 0) return 'rel-late';
+  if (ms < 2 * DAY) return 'rel-soon';
+  return 'rel-ok';
+}
+function size(b) { if (b == null) return '—'; if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(1) + ' KB'; return (b / 1048576).toFixed(1) + ' MB'; }
+function toLD(iso) { var d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function toLT(iso) { var d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function initials(n) { return n.split(' ').map(function (p) { return p[0]; }).slice(0, 2).join(''); }
+function extTag(name, mime) {
+  var m = /\.([a-z0-9]+)$/i.exec(name || ''); var e = m ? m[1].toUpperCase() : '';
+  if (e) return e.slice(0, 4);
+  return mime && mime.indexOf('pdf') > -1 ? 'PDF' : 'FILE';
+}
+function log(db, kind, text, classId) {
+  db.activity.unshift({ id: uid('act'), kind: kind, text: text, classId: classId || null, at: new Date().toISOString() });
+  db.activity = db.activity.slice(0, 40);
+}
+
+function seed() {
+  var t0 = at(-62, 9, 0);
+  var students = [
+    { id: 'stu_001', name: 'Alex Reyes' }, { id: 'stu_002', name: 'Mika Santos' }, { id: 'stu_003', name: 'Jun Dela Cruz' },
+    { id: 'stu_004', name: 'Pia Navarro' }, { id: 'stu_005', name: 'Carlo Mendoza' }, { id: 'stu_006', name: 'Lea Bautista' }
+  ];
+  var classes = [
+    { id: 'cls_net101', title: 'Networking Fundamentals', code: 'NET101', section: 'BSIT 2A', description: 'Network models, IP addressing, subnetting and static routing, with weekly Packet Tracer laboratories.', status: 'active', joinCode: 'NT4K7Q', createdAt: t0, updatedAt: t0 },
+    { id: 'cls_im201', title: 'Information Management', code: 'IM201', section: 'BSIT 2B', description: 'Relational modelling, normalization and SQL for transactional systems.', status: 'active', joinCode: 'IM8R2X', createdAt: t0, updatedAt: t0 },
+    { id: 'cls_pm101', title: 'Project Management', code: 'PM101', section: 'BSIT 3A', description: 'Agile and plan-driven project management applied to the capstone project.', status: 'active', joinCode: 'PM3H9W', createdAt: t0, updatedAt: t0 }
+  ];
+  var en = function (c, ids) { return ids.map(function (s) { return { classId: c, studentId: s, status: 'active' }; }); };
+  var enrollments = [].concat(
+    en('cls_net101', ['stu_001', 'stu_002', 'stu_003', 'stu_004', 'stu_005', 'stu_006']),
+    en('cls_im201', ['stu_001', 'stu_002', 'stu_004', 'stu_006']),
+    en('cls_pm101', ['stu_001', 'stu_002', 'stu_003', 'stu_004', 'stu_005'])
+  );
+  var A = function (id, classId, title, description, dueAt, state, points, refs, created) {
+    return { id: id, classId: classId, title: title, description: description, dueAt: dueAt, state: state, maxPoints: points, attachmentRefs: refs, createdAt: created, updatedAt: created, version: 1 };
+  };
+  var assignments = [
+    A('asg_net_001', 'cls_net101', 'Static Routing Laboratory', 'Configure static routes across the three-router topology provided in class.\n\n1. Assign the addressing scheme from the lab sheet.\n2. Add static and default routes on R1–R3.\n3. Verify end-to-end reachability with ping and traceroute.\n\nTurn in your Packet Tracer file and a one-page PDF summary of each routing table.', at(3, 23, 59), 'published', 50, ['Lab sheet — three-router topology'], at(-6, 10, 15)),
+    A('asg_net_002', 'cls_net101', 'Network Topology Report', 'Compare star, mesh and hybrid topologies for a three-floor campus building. Recommend one design and justify it in terms of cost, fault tolerance and scalability (800–1,000 words).', at(9, 23, 59), 'published', 100, [], at(-3, 14, 0)),
+    A('asg_im_001', 'cls_im201', 'Database Normalization Exercise', 'Normalize the library-loans dataset to third normal form. Show each intermediate form, list the functional dependencies you identified, and submit the final relational schema.', at(2, 17, 0), 'published', 40, ['library_loans.csv'], at(-5, 9, 30)),
+    A('asg_im_002', 'cls_im201', 'SQL Query Laboratory', 'Write ten queries against the enrollment database covering joins, grouping and subqueries. Include the result set for each query.', at(12, 23, 59), 'draft', 60, [], at(-1, 16, 40)),
+    A('asg_pm_001', 'cls_pm101', 'Sprint Backlog', 'Using your capstone project, write a prioritized product backlog of 15–20 user stories with acceptance criteria and story-point estimates for the first two sprints.', at(5, 23, 59), 'published', 50, [], at(-4, 11, 0)),
+    A('asg_pm_002', 'cls_pm101', 'Project Charter', 'Draft a project charter covering objectives, scope, stakeholders, milestones and risks. Follow the structure in Project Guidelines.pdf.', at(-2, 23, 59), 'published', 100, ['Project Guidelines.pdf'], at(-14, 9, 0))
+  ];
+  var M = function (id, classId, title, cat, fileName, bytes, desc, assignmentId) {
+    return { id: id, classId: classId, assignmentId: assignmentId || null, title: title, category: cat, mimeType: CATS[cat].mime, fileName: fileName, sizeBytes: bytes, description: desc, sourceReference: 'seed://' + classId + '/' + fileName.toLowerCase().replace(/\s+/g, '-'), version: 1, createdAt: at(-20, 8, 0), updatedAt: at(-20, 8, 0) };
+  };
+  var materials = [
+    M('mat_net_001', 'cls_net101', 'Routing Fundamentals', 'pdf', 'Routing Fundamentals.pdf', 2411520, 'Week 6 lecture: routing tables, administrative distance and static routes.', 'asg_net_001'),
+    M('mat_net_002', 'cls_net101', 'Network Topologies', 'pptx', 'Network Topologies.pptx', 5872025, 'Slides on physical and logical topologies with campus examples.'),
+    M('mat_im_001', 'cls_im201', 'Normalization Lecture', 'pdf', 'Normalization Lecture.pdf', 1887436, '1NF through BCNF with worked examples.', 'asg_im_001'),
+    M('mat_im_002', 'cls_im201', 'Relational Schema Guide', 'docx', 'Relational Schema Guide.docx', 389120, 'Naming conventions and diagram notation for schema submissions.'),
+    M('mat_pm_001', 'cls_pm101', 'Agile Planning Slides', 'pptx', 'Agile Planning Slides.pptx', 4404019, 'User stories, estimation and sprint planning.'),
+    M('mat_pm_002', 'cls_pm101', 'Project Guidelines', 'pdf', 'Project Guidelines.pdf', 734003, 'Capstone deliverable templates and grading rubric.', 'asg_pm_002')
+  ];
+  var S = function (id, aid, sid, file, bytes, mime, when, status, fb) {
+    return { id: id, assignmentId: aid, studentId: sid, attachmentMetadata: { fileName: file, sizeBytes: bytes, mimeType: mime, lastModified: new Date(when).getTime() - 3600000, origin: 'seed', bytesUploaded: false }, status: status, submittedAt: when, feedback: fb || null };
+  };
+  var submissions = [
+    S('sub_seed_01', 'asg_net_001', 'stu_003', 'DelaCruz_StaticRouting.pkt', 182340, 'application/octet-stream', at(-1, 20, 12), 'turned_in'),
+    S('sub_seed_02', 'asg_net_001', 'stu_004', 'Navarro_RoutingTables.pdf', 412880, 'application/pdf', at(0, 8, 41), 'turned_in'),
+    S('sub_seed_03', 'asg_im_001', 'stu_002', 'Santos_Normalization.pdf', 655360, 'application/pdf', at(-1, 15, 5), 'turned_in'),
+    S('sub_seed_04', 'asg_pm_002', 'stu_001', 'Reyes_ProjectCharter.docx', 98304, CATS.docx.mime, at(-3, 21, 30), 'returned', { text: 'Clear scope statement and a realistic milestone plan. Expand the risk register with an owner and mitigation for each risk.', authorName: 'Prof. Dana Villareal', at: at(-1, 10, 0), demo: true }),
+    S('sub_seed_05', 'asg_pm_002', 'stu_002', 'Santos_Charter.pdf', 512000, 'application/pdf', at(-3, 18, 2), 'turned_in'),
+    S('sub_seed_06', 'asg_pm_002', 'stu_003', 'DelaCruz_Charter.pdf', 476211, 'application/pdf', at(-2, 22, 47), 'turned_in'),
+    S('sub_seed_07', 'asg_pm_001', 'stu_005', 'Mendoza_Backlog.xlsx', 41200, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', at(0, 7, 55), 'turned_in')
+  ];
+  var announcements = [
+    { id: 'ann_seed_01', classId: 'cls_net101', title: 'Lab session starts at 9:00 AM tomorrow', body: 'Tomorrow’s lab session will begin at 9:00 AM in Room 304. Bring your laptop with Packet Tracer installed.', publishedAt: at(0, 7, 30), updatedAt: at(0, 7, 30) },
+    { id: 'ann_seed_02', classId: 'cls_pm101', title: 'Project Charter feedback released', body: 'Feedback on the Project Charter is now available. Review the comments before the Sprint Backlog deadline.', publishedAt: at(-1, 10, 5), updatedAt: at(-1, 10, 5) }
+  ];
+  var activity = [
+    { id: 'act_s1', kind: 'turned_in', text: 'Pia Navarro turned in “Static Routing Laboratory”', classId: 'cls_net101', at: at(0, 8, 41) },
+    { id: 'act_s2', kind: 'announcement', text: 'Posted “Lab session starts at 9:00 AM tomorrow”', classId: 'cls_net101', at: at(0, 7, 30) },
+    { id: 'act_s3', kind: 'turned_in', text: 'Carlo Mendoza turned in “Sprint Backlog”', classId: 'cls_pm101', at: at(0, 7, 55) },
+    { id: 'act_s4', kind: 'returned', text: 'Returned “Project Charter” to Alex Reyes', classId: 'cls_pm101', at: at(-1, 10, 0) },
+    { id: 'act_s5', kind: 'material', text: 'Uploaded “Normalization Lecture”', classId: 'cls_im201', at: at(-2, 9, 0) },
+    { id: 'act_s6', kind: 'published', text: 'Published “Network Topology Report”', classId: 'cls_net101', at: at(-3, 14, 0) }
+  ].sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
+  return { schema: 1, providerId: 'microsoft_teams_simulated', seededAt: new Date().toISOString(), teacher: { id: 'tch_001', name: 'Prof. Dana Villareal' }, students: students, classes: classes, enrollments: enrollments, assignments: assignments, materials: materials, submissions: submissions, announcements: announcements, activity: activity };
+}
+function loadDb() {
+  try { var raw = window.localStorage.getItem(KEY); if (raw) { var d = JSON.parse(raw); if (d && d.schema === 1) return d; } } catch (e) {}
+  return seed();
+}
+function saveDb(db) { try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    this.blobs = {};
+    this.timer = null;
+    this.state = {
+      db: loadDb(), role: 'teacher', page: 'overview', classId: null, assignmentId: null, returnClassId: null, wsTab: 'assignments',
+      search: '', fClass: 'all', fState: 'all',
+      drawer: null, form: {}, errors: {}, editingId: null, review: null,
+      picked: null, confirming: false, removeId: null, publishErr: '',
+      toast: '', menuOpen: false, joinCode: '', joinError: '',
+      theme: loadTheme(), sysDark: sysDark()
+    };
+  }
+  componentDidMount() {
+    var self = this;
+    try {
+      this.mq = window.matchMedia('(prefers-color-scheme: dark)');
+      this.onMq = function (e) { self.setState({ sysDark: e.matches }); };
+      if (this.mq.addEventListener) this.mq.addEventListener('change', this.onMq); else if (this.mq.addListener) this.mq.addListener(this.onMq);
+    } catch (e) {}
+  }
+  componentWillUnmount() {
+    clearTimeout(this.timer);
+    try { if (this.mq) { if (this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq); else if (this.mq.removeListener) this.mq.removeListener(this.onMq); } } catch (e) {}
+  }
+  setTheme(t) {
+    try { window.localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    this.setState({ theme: t });
+  }
+  copyCode(code) {
+    var self = this;
+    try {
+      navigator.clipboard.writeText(code).then(function () { self.notify('Join code ' + code + ' copied.'); }, function () { self.notify('Copy was blocked by the browser. The code is ' + code + '.'); });
+    } catch (e) { this.notify('Copy isn’t available here. The code is ' + code + '.'); }
+  }
+
+  commit(mutate, extra) {
+    var db = clone(this.state.db);
+    mutate(db);
+    saveDb(db);
+    this.setState(Object.assign({ db: db }, extra || {}));
+    return db;
+  }
+  notify(t) {
+    clearTimeout(this.timer);
+    this.setState({ toast: t });
+    var self = this;
+    this.timer = setTimeout(function () { self.setState({ toast: '' }); }, 3800);
+  }
+  nav(page) {
+    this.setState({ page: page, classId: null, assignmentId: null, returnClassId: null, menuOpen: false, picked: null, confirming: false, removeId: null, publishErr: '' });
+  }
+  setRole(r) {
+    var s = this.state;
+    if (r === s.role) { this.setState({ menuOpen: false }); return; }
+    var db = s.db, keepA = null, keepC = null;
+    if (r === 'student') {
+      var mine = db.enrollments.filter(function (e) { return e.studentId === ME && e.status === 'active'; }).map(function (e) { return e.classId; });
+      var a = s.assignmentId && db.assignments.find(function (x) { return x.id === s.assignmentId; });
+      if (a && a.state === 'published' && mine.indexOf(a.classId) > -1) keepA = a.id;
+      var c = s.classId && db.classes.find(function (x) { return x.id === s.classId; });
+      if (c && c.status === 'active' && mine.indexOf(c.id) > -1) keepC = c.id;
+    } else { keepA = s.assignmentId; keepC = s.classId; }
+    var page = s.page;
+    if (s.assignmentId && !keepA) page = 'assignments';
+    if (s.classId && !keepC) page = 'classes';
+    this.setState({ role: r, page: page, assignmentId: keepA, classId: keepC, returnClassId: keepC ? s.returnClassId : null, fState: 'all', drawer: null, picked: null, confirming: false, menuOpen: false, removeId: null, publishErr: '' });
+    this.notify(r === 'teacher' ? 'Teacher demo view · Prof. Dana Villareal' : 'Student demo view · Alex Reyes');
+  }
+  openClass(id) { this.setState({ page: 'classes', classId: id, assignmentId: null, wsTab: 'assignments', removeId: null }); }
+  openAssignment(id) {
+    this.setState({ page: 'assignments', assignmentId: id, returnClassId: this.state.classId, classId: null, picked: null, confirming: false, publishErr: '' });
+  }
+  backFromDetail() {
+    var rc = this.state.returnClassId;
+    this.setState({ assignmentId: null, classId: rc, page: rc ? 'classes' : 'assignments', returnClassId: null, picked: null, confirming: false, publishErr: '' });
+  }
+  firstActiveClass() { var c = this.state.db.classes.find(function (x) { return x.status === 'active'; }); return c ? c.id : ''; }
+  fset(k) { var self = this; return function (e) { var v = e.target.value; self.setState(function (s) { var f = Object.assign({}, s.form); f[k] = v; var er = Object.assign({}, s.errors); er[k] = null; return { form: f, errors: er }; }); }; }
+
+  /* ---------- assignments ---------- */
+  openAssignmentForm(id, preset) {
+    var s = this.state, a = id && s.db.assignments.find(function (x) { return x.id === id; });
+    var def = new Date(); def.setDate(def.getDate() + 7); def.setHours(23, 59, 0, 0);
+    var form = a ? { title: a.title, classId: a.classId, description: a.description || '', dueDate: toLD(a.dueAt), dueTime: toLT(a.dueAt), points: a.maxPoints == null ? '' : String(a.maxPoints), refs: (a.attachmentRefs || []).join('\n') }
+      : { title: '', classId: preset || (s.fClass !== 'all' ? s.fClass : '') || this.firstActiveClass(), description: '', dueDate: toLD(def.toISOString()), dueTime: '23:59', points: '', refs: '' };
+    this.setState({ drawer: 'assignment', editingId: a ? a.id : null, form: form, errors: {}, menuOpen: false });
+  }
+  saveAssignment(mode) {
+    var s = this.state, f = s.form, errs = {};
+    if (!f.title.trim()) errs.title = 'Add a title.';
+    if (!f.classId) errs.classId = 'Choose a class.';
+    if (!f.dueDate) errs.dueDate = 'Pick a due date.';
+    if (!f.dueTime) errs.dueTime = 'Pick a due time.';
+    if (f.points !== '' && (!/^\d+$/.test(f.points) || +f.points > 1000)) errs.points = 'Use a whole number from 0 to 1000.';
+    var dueAt = null;
+    if (f.dueDate && f.dueTime) { var dd = new Date(f.dueDate + 'T' + f.dueTime); if (isNaN(dd.getTime())) errs.dueDate = 'That date isn’t valid.'; else dueAt = dd.toISOString(); }
+    var existing = s.editingId && s.db.assignments.find(function (x) { return x.id === s.editingId; });
+    var willBePublished = mode === 'publish' || (existing && existing.state === 'published');
+    var dueMoved = !existing || existing.dueAt !== dueAt || (mode === 'publish' && existing.state === 'draft');
+    if (willBePublished && dueMoved && dueAt && new Date(dueAt).getTime() < Date.now()) errs.dueDate = 'Published work needs a future deadline.';
+    if (Object.keys(errs).length) { this.setState({ errors: errs }); return; }
+    var now = new Date().toISOString();
+    var refs = f.refs.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    var msg = '', targetId = s.editingId;
+    this.commit(function (db) {
+      if (targetId) {
+        var a = db.assignments.find(function (x) { return x.id === targetId; });
+        var dueChanged = a.dueAt !== dueAt, wasDraft = a.state === 'draft';
+        Object.assign(a, { title: f.title.trim(), classId: f.classId, description: f.description.trim(), dueAt: dueAt, maxPoints: f.points === '' ? null : +f.points, attachmentRefs: refs, updatedAt: now, version: a.version + 1 });
+        if (mode === 'publish') a.state = 'published';
+        if (mode === 'publish' && wasDraft) { log(db, 'published', 'Published “' + a.title + '”', a.classId); msg = 'Published. Students in the class can see it now.'; }
+        else if (dueChanged && a.state === 'published') { log(db, 'deadline', 'Moved “' + a.title + '” deadline to ' + fmtDue(dueAt), a.classId); msg = 'Deadline updated on the same record (v' + a.version + ').'; }
+        else { log(db, 'edited', 'Edited “' + a.title + '”', a.classId); msg = 'Changes saved (v' + a.version + ').'; }
+      } else {
+        targetId = uid('asg');
+        db.assignments.push({ id: targetId, classId: f.classId, title: f.title.trim(), description: f.description.trim(), dueAt: dueAt, state: mode === 'publish' ? 'published' : 'draft', maxPoints: f.points === '' ? null : +f.points, attachmentRefs: refs, createdAt: now, updatedAt: now, version: 1 });
+        if (mode === 'publish') { log(db, 'published', 'Published “' + f.title.trim() + '”', f.classId); msg = 'Published. Students in the class can see it now.'; }
+        else { log(db, 'draft', 'Saved draft “' + f.title.trim() + '”', f.classId); msg = 'Draft saved. Students can’t see it yet.'; }
+      }
+    }, { drawer: null, editingId: null, errors: {}, page: 'assignments', assignmentId: targetId, returnClassId: s.assignmentId ? s.returnClassId : s.classId, classId: null, publishErr: '' });
+    this.notify(msg);
+  }
+  quickPublish(id) {
+    var a = this.state.db.assignments.find(function (x) { return x.id === id; });
+    if (new Date(a.dueAt).getTime() < Date.now()) { this.setState({ publishErr: 'The deadline has passed. Edit the assignment to set a future due date, then publish.' }); return; }
+    this.commit(function (db) { var x = db.assignments.find(function (y) { return y.id === id; }); x.state = 'published'; x.updatedAt = new Date().toISOString(); x.version += 1; log(db, 'published', 'Published “' + x.title + '”', x.classId); }, { publishErr: '' });
+    this.notify('Published. Students in the class can see it now.');
+  }
+  setAssignmentState(id, st) {
+    this.commit(function (db) { var x = db.assignments.find(function (y) { return y.id === id; }); x.state = st; x.updatedAt = new Date().toISOString(); x.version += 1; log(db, 'edited', (st === 'archived' ? 'Archived “' : 'Restored “') + x.title + '”', x.classId); });
+    this.notify(st === 'archived' ? 'Assignment archived and hidden from students.' : 'Assignment restored to published.');
+  }
+
+  /* ---------- classes ---------- */
+  openClassForm(id) {
+    var c = id && this.state.db.classes.find(function (x) { return x.id === id; });
+    var form = c ? { title: c.title, code: c.code, section: c.section, description: c.description || '', status: c.status } : { title: '', code: '', section: '', description: '', status: 'active' };
+    this.setState({ drawer: 'class', editingId: c ? c.id : null, form: form, errors: {}, menuOpen: false });
+  }
+  saveClass() {
+    var s = this.state, f = s.form, errs = {}, id = s.editingId;
+    var code = f.code.trim().toUpperCase();
+    if (!f.title.trim()) errs.title = 'Add a class name.';
+    if (!/^[A-Z0-9-]{2,12}$/.test(code)) errs.code = '2–12 letters, numbers or dashes.';
+    else if (s.db.classes.some(function (c) { return c.code === code && c.id !== id; })) errs.code = 'Another class already uses this code.';
+    if (!f.section.trim()) errs.section = 'Add a section.';
+    if (Object.keys(errs).length) { this.setState({ errors: errs }); return; }
+    var now = new Date().toISOString(), newId = id, jc = '';
+    this.commit(function (db) {
+      if (id) {
+        var c = db.classes.find(function (x) { return x.id === id; });
+        Object.assign(c, { title: f.title.trim(), code: code, section: f.section.trim(), description: f.description.trim(), status: f.status, updatedAt: now });
+        log(db, 'edited', 'Updated class ' + code, id);
+      } else {
+        newId = uid('cls'); jc = makeCode();
+        while (db.classes.some(function (c) { return c.joinCode === jc; })) jc = makeCode();
+        db.classes.push({ id: newId, title: f.title.trim(), code: code, section: f.section.trim(), description: f.description.trim(), status: 'active', joinCode: jc, createdAt: now, updatedAt: now });
+        log(db, 'class', 'Created class ' + code + ' — ' + f.title.trim(), newId);
+      }
+    }, { drawer: null, editingId: null, errors: {}, page: 'classes', classId: newId, assignmentId: null, wsTab: 'assignments' });
+    this.notify(id ? 'Class details saved.' : 'Class created. Join code ' + jc + ' is ready for the student demo.');
+  }
+  joinClass() {
+    var s = this.state, code = s.joinCode.trim().toUpperCase();
+    if (!code) { this.setState({ joinError: 'Enter the join code your teacher shared.' }); return; }
+    var c = s.db.classes.find(function (x) { return x.joinCode === code; });
+    if (!c) { this.setState({ joinError: 'No class uses that code. Check it and try again.' }); return; }
+    if (c.status !== 'active') { this.setState({ joinError: 'That class is archived and not accepting students.' }); return; }
+    if (s.db.enrollments.some(function (e) { return e.classId === c.id && e.studentId === ME && e.status === 'active'; })) { this.setState({ joinError: 'You’re already enrolled in ' + c.code + '.' }); return; }
+    this.commit(function (db) { db.enrollments.push({ classId: c.id, studentId: ME, status: 'active' }); log(db, 'joined', 'Alex Reyes joined ' + c.code + ' with a join code', c.id); }, { joinCode: '', joinError: '' });
+    this.notify('Joined ' + c.code + ' — ' + c.title + '.');
+  }
+
+  /* ---------- materials ---------- */
+  openMaterialForm(id, preset) {
+    var s = this.state, m = id && s.db.materials.find(function (x) { return x.id === id; });
+    var form = m ? { title: m.title, classId: m.classId, category: m.category, description: m.description || '', url: m.category === 'link' ? m.sourceReference : '', assignmentId: m.assignmentId || '', file: null }
+      : { title: '', classId: preset || (s.fClass !== 'all' ? s.fClass : '') || this.firstActiveClass(), category: 'pdf', description: '', url: '', assignmentId: '', file: null };
+    this.setState({ drawer: 'material', editingId: m ? m.id : null, form: form, errors: {}, menuOpen: false });
+  }
+  onMatFile(e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    this.setState(function (s) { var f = Object.assign({}, s.form, { file: file }); if (!f.title.trim()) f.title = file.name.replace(/\.[^.]+$/, ''); var er = Object.assign({}, s.errors, { title: null }); return { form: f, errors: er }; });
+    e.target.value = '';
+  }
+  saveMaterial() {
+    var s = this.state, f = s.form, errs = {}, id = s.editingId, self = this;
+    if (!f.classId) errs.classId = 'Choose a class.';
+    if (!f.title.trim()) errs.title = 'Add a title.';
+    if (f.category === 'link' && !/^https?:\/\/\S+\.\S+/.test(f.url.trim())) errs.url = 'Enter a full link starting with https://';
+    if (Object.keys(errs).length) { this.setState({ errors: errs }); return; }
+    var now = new Date().toISOString(), file = f.category === 'link' ? null : f.file, newId = id;
+    var cat = CATS[f.category];
+    this.commit(function (db) {
+      var m = id && db.materials.find(function (x) { return x.id === id; });
+      if (!m) { newId = uid('mat'); m = { id: newId, createdAt: now, version: 1, fileName: null, sizeBytes: null, sourceReference: 'placeholder://not-attached' }; db.materials.push(m); }
+      else if (file || (f.category === 'link' && m.sourceReference !== f.url.trim())) m.version += 1;
+      Object.assign(m, { classId: f.classId, assignmentId: f.assignmentId || null, title: f.title.trim(), category: f.category, description: f.description.trim(), updatedAt: now });
+      if (f.category === 'link') { m.sourceReference = f.url.trim(); m.mimeType = cat.mime; m.fileName = null; m.sizeBytes = null; }
+      else if (file) { m.sourceReference = 'local-session://' + file.name; m.mimeType = file.type || cat.mime; m.fileName = file.name; m.sizeBytes = file.size; }
+      else if (!m.mimeType || m.mimeType === 'text/uri-list') { m.mimeType = cat.mime; if (m.sourceReference.indexOf('http') === 0) m.sourceReference = 'placeholder://not-attached'; }
+      log(db, 'material', (id ? 'Updated “' : 'Added “') + m.title + '”', m.classId);
+    }, { drawer: null, editingId: null, errors: {} });
+    if (file) { try { if (self.blobs[newId]) URL.revokeObjectURL(self.blobs[newId]); self.blobs[newId] = URL.createObjectURL(file); } catch (e) {} }
+    this.notify(file ? 'Material saved. The file opens in this session only — it was not uploaded.' : (id ? 'Material updated.' : 'Material added to the demo library.'));
+  }
+  removeMaterial(id) {
+    var m = this.state.db.materials.find(function (x) { return x.id === id; });
+    this.commit(function (db) { db.materials = db.materials.filter(function (x) { return x.id !== id; }); log(db, 'material', 'Removed “' + m.title + '”', m.classId); }, { removeId: null });
+    if (this.blobs[id]) { try { URL.revokeObjectURL(this.blobs[id]); } catch (e) {} delete this.blobs[id]; }
+    this.notify('Removed from the demo library.');
+  }
+
+  /* ---------- announcements ---------- */
+  openAnnForm(id, preset) {
+    var s = this.state, n = id && s.db.announcements.find(function (x) { return x.id === id; });
+    var form = n ? { title: n.title, body: n.body, classId: n.classId } : { title: '', body: '', classId: preset || (s.fClass !== 'all' ? s.fClass : '') || this.firstActiveClass() };
+    this.setState({ drawer: 'announcement', editingId: n ? n.id : null, form: form, errors: {}, menuOpen: false });
+  }
+  saveAnn() {
+    var s = this.state, f = s.form, errs = {}, id = s.editingId;
+    if (!f.classId) errs.classId = 'Choose a class.';
+    if (!f.title.trim()) errs.title = 'Add a title.';
+    if (!f.body.trim()) errs.body = 'Write the announcement.';
+    if (Object.keys(errs).length) { this.setState({ errors: errs }); return; }
+    var now = new Date().toISOString();
+    this.commit(function (db) {
+      if (id) { var n = db.announcements.find(function (x) { return x.id === id; }); Object.assign(n, { title: f.title.trim(), body: f.body.trim(), classId: f.classId, updatedAt: now }); log(db, 'announcement', 'Edited announcement “' + n.title + '”', n.classId); }
+      else { db.announcements.push({ id: uid('ann'), classId: f.classId, title: f.title.trim(), body: f.body.trim(), publishedAt: now, updatedAt: now }); log(db, 'announcement', 'Posted “' + f.title.trim() + '”', f.classId); }
+    }, { drawer: null, editingId: null, errors: {} });
+    this.notify(id ? 'Announcement updated.' : 'Announcement published to students.');
+  }
+
+  /* ---------- submissions ---------- */
+  openReview(aid, sid) {
+    var sb = this.state.db.submissions.find(function (x) { return x.assignmentId === aid && x.studentId === sid; });
+    this.setState({ drawer: 'review', review: { aid: aid, sid: sid }, form: { feedback: sb && sb.feedback ? sb.feedback.text : '' }, errors: {} });
+  }
+  returnWork() {
+    var s = this.state, r = s.review, text = (s.form.feedback || '').trim();
+    if (!text) { this.setState({ errors: { feedback: 'Add brief feedback before returning.' } }); return; }
+    var stu = s.db.students.find(function (x) { return x.id === r.sid; });
+    var wasReturned = false;
+    this.commit(function (db) {
+      var sb = db.submissions.find(function (x) { return x.assignmentId === r.aid && x.studentId === r.sid; });
+      var a = db.assignments.find(function (x) { return x.id === r.aid; });
+      wasReturned = sb.status === 'returned';
+      sb.status = 'returned'; sb.feedback = { text: text, authorName: db.teacher.name, at: new Date().toISOString(), demo: true };
+      log(db, 'returned', (wasReturned ? 'Updated feedback on “' : 'Returned “') + a.title + '” to ' + stu.name, a.classId);
+    }, { drawer: null, review: null, errors: {} });
+    this.notify(wasReturned ? 'Feedback updated (demo data).' : 'Returned to ' + stu.name + ' with feedback (demo data).');
+  }
+  onPick(e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    this.setState({ picked: { name: file.name, size: file.size, type: file.type || 'unknown', lastModified: file.lastModified }, confirming: false });
+    e.target.value = '';
+  }
+  turnIn() {
+    var s = this.state, p = s.picked, aid = s.assignmentId;
+    if (!p) return;
+    var a = s.db.assignments.find(function (x) { return x.id === aid; });
+    this.commit(function (db) {
+      db.submissions = db.submissions.filter(function (x) { return !(x.assignmentId === aid && x.studentId === ME); });
+      db.submissions.push({ id: uid('sub'), assignmentId: aid, studentId: ME, attachmentMetadata: { fileName: p.name, sizeBytes: p.size, mimeType: p.type, lastModified: p.lastModified, origin: 'browser-selection', bytesUploaded: false }, status: 'turned_in', submittedAt: new Date().toISOString(), feedback: null });
+      log(db, 'turned_in', 'Alex Reyes turned in “' + a.title + '”', a.classId);
+    }, { picked: null, confirming: false });
+    this.notify('Simulated turn in recorded. Your teacher can review it now.');
+  }
+  undoTurnIn() {
+    var aid = this.state.assignmentId, a = this.state.db.assignments.find(function (x) { return x.id === aid; });
+    this.commit(function (db) { db.submissions = db.submissions.filter(function (x) { return !(x.assignmentId === aid && x.studentId === ME && x.status === 'turned_in'); }); log(db, 'turned_in', 'Alex Reyes withdrew their turn in for “' + a.title + '”', a.classId); });
+    this.notify('Turn in undone. You can attach a different file.');
+  }
+  resetDemo() {
+    try { window.localStorage.removeItem(KEY); } catch (e) {}
+    var db = seed(); saveDb(db);
+    this.setState({ db: db, page: 'overview', classId: null, assignmentId: null, returnClassId: null, drawer: null, menuOpen: false, picked: null, confirming: false, search: '', fClass: 'all', fState: 'all', removeId: null, joinCode: '', joinError: '', publishErr: '' });
+    this.notify('Demo data reset to the seeded state.');
+  }
+
+  renderVals() {
+    var self = this, s = this.state, db = s.db, isT = s.role === 'teacher', isS = !isT, now = Date.now();
+    var cls = function (id) { return db.classes.find(function (c) { return c.id === id; }); };
+    var enr = function (cid) { return db.enrollments.filter(function (e) { return e.classId === cid && e.status === 'active'; }); };
+    var stu = function (id) { return db.students.find(function (x) { return x.id === id; }) || { name: 'Unknown student' }; };
+    var myCids = db.enrollments.filter(function (e) { return e.studentId === ME && e.status === 'active'; }).map(function (e) { return e.classId; }).filter(function (id) { var c = cls(id); return c && c.status === 'active'; });
+    var visClasses = isT ? db.classes : db.classes.filter(function (c) { return myCids.indexOf(c.id) > -1; });
+    var activeClasses = db.classes.filter(function (c) { return c.status === 'active'; });
+    var subOf = function (aid, sid) { return db.submissions.find(function (x) { return x.assignmentId === aid && x.studentId === sid; }); };
+    var turned = function (a) { var ids = enr(a.classId).map(function (e) { return e.studentId; }); return db.submissions.filter(function (x) { return x.assignmentId === a.id && ids.indexOf(x.studentId) > -1; }).length; };
+    var visAssign = isT ? db.assignments : db.assignments.filter(function (a) { return a.state === 'published' && myCids.indexOf(a.classId) > -1; });
+    var myStatus = function (a) { var sb = subOf(a.id, ME); if (sb && sb.status === 'returned') return 'returned'; if (sb) return 'turned_in'; return new Date(a.dueAt).getTime() < now ? 'missing' : 'assigned'; };
+    var aVM = function (a) {
+      var c = cls(a.classId) || {}, st = isT ? a.state : myStatus(a);
+      return { id: a.id, title: a.title, classCode: c.code || '—', className: c.title || 'Unknown class', dueText: fmtDue(a.dueAt), dueRel: rel(a.dueAt), relCls: relCls(a.dueAt, st),
+        stateLabel: LABEL[st], stateCls: 'badge ' + BADGE[st], subText: a.state === 'draft' ? '—' : turned(a) + ' / ' + enr(a.classId).length, updatedText: ago(a.updatedAt), version: 'v' + a.version,
+        open: function () { self.openAssignment(a.id); }, edit: function () { self.openAssignmentForm(a.id); } };
+    };
+    var byDue = function (x, y) { return new Date(x.dueAt) - new Date(y.dueAt); };
+    var mVM = function (m) {
+      var c = cls(m.classId) || {}, cat = CATS[m.category] || CATS.pdf, blob = self.blobs[m.id], isLink = m.category === 'link';
+      var linkedA = m.assignmentId && db.assignments.find(function (x) { return x.id === m.assignmentId; });
+      var canOpen = isLink || !!blob;
+      var noOpenText = m.fileName ? 'Seeded metadata record — no file bytes exist in this demo.' : 'No file attached yet.';
+      if (m.sourceReference && m.sourceReference.indexOf('local-session://') === 0 && !blob) noOpenText = 'File was selected in an earlier session; only its metadata was kept.';
+      return { id: m.id, title: m.title, tag: cat.tag, typeLabel: cat.label, classCode: c.code || '—', desc: m.description || (m.fileName || ''), version: m.version, updated: ago(m.updatedAt),
+        linked: linkedA ? linkedA.title : '—', canOpen: canOpen, noOpen: !canOpen, href: isLink ? m.sourceReference : (blob || '#'), openLabel: isLink ? 'Open link' : 'Open file', noOpenText: noOpenText, noOpenShort: m.fileName ? 'Metadata only' : 'No file',
+        confirming: s.removeId === m.id, notConfirming: s.removeId !== m.id,
+        edit: function () { self.openMaterialForm(m.id); }, askRemove: function () { self.setState({ removeId: m.id }); }, cancelRemove: function () { self.setState({ removeId: null }); }, remove: function () { self.removeMaterial(m.id); } };
+    };
+    var nVM = function (n) { var c = cls(n.classId) || {}; return { title: n.title, body: n.body, classCode: c.code || '—', when: fmtDT(n.publishedAt) + (n.updatedAt && n.updatedAt !== n.publishedAt ? ' · edited' : ''), edit: function () { self.openAnnForm(n.id); } }; };
+    var visAnns = db.announcements.filter(function (n) { var c = cls(n.classId); return isT || (c && c.status === 'active' && myCids.indexOf(n.classId) > -1); }).sort(function (a, b) { return new Date(b.publishedAt) - new Date(a.publishedAt); });
+    var visMats = db.materials.filter(function (m) { return isT || myCids.indexOf(m.classId) > -1; }).sort(function (a, b) { return new Date(b.updatedAt) - new Date(a.updatedAt); });
+
+    var page = s.page;
+    var vDetail = !!(s.assignmentId && db.assignments.some(function (x) { return x.id === s.assignmentId; }));
+    var vWS = !vDetail && page === 'classes' && !!(s.classId && cls(s.classId));
+    var navCls = function (p) { return 'nav-i' + (page === p ? ' on' : ''); };
+    var go = {}; ['overview', 'classes', 'assignments', 'materials', 'announcements'].forEach(function (p) { go[p] = function () { self.nav(p); }; });
+
+    // class cards
+    var classCards = visClasses.filter(function (c) { return c.status === 'active'; }).map(function (c) {
+      var up = db.assignments.filter(function (a) { return a.classId === c.id && a.state === 'published' && new Date(a.dueAt).getTime() > now; }).sort(byDue);
+      return { code: c.code, title: c.title, section: c.section, desc: c.description, students: enr(c.id).length, upcoming: up.length, next: up.length ? 'Next: ' + up[0].title + ' · ' + fmtDue(up[0].dueAt) : 'No upcoming deadlines', open: function () { self.openClass(c.id); } };
+    });
+
+    var published = db.assignments.filter(function (a) { return a.state === 'published'; });
+    var week = published.filter(function (a) { var t = new Date(a.dueAt).getTime(); return t > now && t < now + 7 * DAY; }).length;
+    var awaiting = db.submissions.filter(function (x) { return x.status === 'turned_in'; }).length;
+    var returnedN = db.submissions.filter(function (x) { return x.status === 'returned'; }).length;
+    var stats = [
+      { label: 'Active classes', value: activeClasses.length, note: (db.classes.length - activeClasses.length) + ' archived', go: function () { self.nav('classes'); } },
+      { label: 'Published assignments', value: published.length, note: db.assignments.filter(function (a) { return a.state === 'draft'; }).length + ' drafts', go: function () { self.nav('assignments'); self.setState({ fState: 'published', fClass: 'all', search: '' }); } },
+      { label: 'Due in the next 7 days', value: week, note: 'across all classes', go: function () { self.nav('assignments'); self.setState({ fState: 'published', fClass: 'all', search: '' }); } },
+      { label: 'Turned in, awaiting review', value: awaiting, note: returnedN + ' returned with feedback', go: function () { var t = self.state.db.assignments.filter(function (a) { return self.state.db.submissions.some(function (x) { return x.assignmentId === a.id && x.status === 'turned_in'; }); }).sort(byDue)[0]; if (t) self.openAssignment(t.id); else self.nav('assignments'); } }
+    ].map(function (x) { x.aria = x.label + ': ' + x.value + '. Open'; return x; });
+    var activity = db.activity.slice(0, 8).map(function (ev) { var c = cls(ev.classId); return { text: ev.text, meta: ago(ev.at) + (c ? ' · ' + c.code : ''), dot: 'dot k-' + ev.kind }; });
+
+    var sUpcoming = visAssign.filter(function (a) { var st = myStatus(a); return st === 'assigned' || st === 'missing'; }).sort(byDue).slice(0, 6).map(aVM);
+
+    // assignments list
+    var q = s.search.trim().toLowerCase();
+    var list = visAssign.filter(function (a) {
+      if (s.fClass !== 'all' && a.classId !== s.fClass) return false;
+      var st = isT ? a.state : myStatus(a);
+      if (s.fState !== 'all' && st !== s.fState) return false;
+      if (q) { var c = cls(a.classId) || {}; return (a.title + ' ' + (c.code || '') + ' ' + (c.title || '')).toLowerCase().indexOf(q) > -1; }
+      return true;
+    }).sort(byDue);
+    var filtersOn = !!q || s.fClass !== 'all' || s.fState !== 'all';
+    var stateOptions = isT ? [{ id: 'all', label: 'All states' }, { id: 'draft', label: 'Draft' }, { id: 'published', label: 'Published' }, { id: 'archived', label: 'Archived' }]
+      : [{ id: 'all', label: 'All statuses' }, { id: 'assigned', label: 'Assigned' }, { id: 'missing', label: 'Missing' }, { id: 'turned_in', label: 'Turned in' }, { id: 'returned', label: 'Returned' }];
+    var classOptions = visClasses.map(function (c) { return { id: c.id, label: c.code + ' — ' + c.title + (c.status === 'archived' ? ' (archived)' : '') }; });
+    var activeClassOptions = activeClasses.map(function (c) { return { id: c.id, label: c.code + ' — ' + c.title }; });
+
+    // workspace
+    var ws = {};
+    if (vWS) {
+      var c = cls(s.classId);
+      var wa = (isT ? db.assignments : visAssign).filter(function (a) { return a.classId === c.id; }).sort(byDue).map(aVM);
+      var wm = db.materials.filter(function (m) { return m.classId === c.id; }).map(mVM);
+      var wn = db.announcements.filter(function (n) { return n.classId === c.id; }).sort(function (a, b) { return new Date(b.publishedAt) - new Date(a.publishedAt); }).map(nVM);
+      ws = { title: c.title, code: c.code, section: c.section, desc: c.description || 'No description yet.', joinCode: c.joinCode, students: enr(c.id).length, created: fmtD(c.createdAt),
+        statusLabel: LABEL[c.status], statusCls: 'badge ' + BADGE[c.status], aCount: wa.length, mCount: wm.length, nCount: wn.length,
+        assignments: wa, materials: wm, anns: wn, noAssignments: !wa.length, noMaterials: !wm.length, noAnns: !wn.length,
+        emptyA: isT ? 'Create one to share it with students in ' + c.code + '.' : 'Your teacher hasn’t published anything here yet.',
+        copy: function () { self.copyCode(c.joinCode); }, edit: function () { self.openClassForm(c.id); }, newAssignment: function () { self.openAssignmentForm(null, c.id); }, newMaterial: function () { self.openMaterialForm(null, c.id); }, newAnn: function () { self.openAnnForm(null, c.id); } };
+    }
+    var tabOn = { assignments: s.wsTab === 'assignments', materials: s.wsTab === 'materials', announcements: s.wsTab === 'announcements' };
+    var tabCls = {}, tabGo = {};
+    ['assignments', 'materials', 'announcements'].forEach(function (t) { tabCls[t] = 'tab' + (tabOn[t] ? ' on' : ''); tabGo[t] = function () { self.setState({ wsTab: t, removeId: null }); }; });
+
+    // detail
+    var ad = {}, sw = {};
+    if (vDetail) {
+      var a = db.assignments.find(function (x) { return x.id === s.assignmentId; }), ac = cls(a.classId) || {};
+      var st = isT ? a.state : myStatus(a);
+      var refs = (a.attachmentRefs || []).map(function (r) { return { tag: extTag(r) === 'FILE' ? 'REF' : extTag(r), title: r, sub: 'Reference (name only)', canOpen: false }; });
+      var linkedMats = db.materials.filter(function (m) { return m.assignmentId === a.id; }).map(function (m) { var v = mVM(m); return { tag: v.tag, title: v.title, sub: v.typeLabel + ' · v' + v.version + ' · course material', canOpen: v.canOpen, href: v.href, openLabel: v.openLabel }; });
+      var resources = linkedMats.concat(refs);
+      var subs = enr(a.classId).map(function (e) {
+        var sb = subOf(a.id, e.studentId), person = stu(e.studentId);
+        var code = sb ? sb.status : (new Date(a.dueAt).getTime() < now ? 'missing' : 'assigned');
+        return { name: person.name, initials: initials(person.name), statusLabel: code === 'assigned' ? 'Not submitted' : LABEL[code], statusCls: 'badge ' + BADGE[code],
+          submittedText: sb ? fmtDT(sb.submittedAt) : '—', action: !sb ? 'View' : (sb.status === 'returned' ? 'View feedback' : 'Review'), btnCls: sb && sb.status === 'turned_in' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-ghost', open: function () { self.openReview(a.id, e.studentId); }, _rank: sb ? (sb.status === 'turned_in' ? 0 : 1) : 2 };
+      }).sort(function (x, y) { return x._rank - y._rank || x.name.localeCompare(y.name); });
+      var tCount = subs.filter(function (r) { return r._rank < 2; }).length;
+      ad = { id: a.id, title: a.title, classCode: ac.code || '—', className: ac.title || '', section: ac.section || '', dueText: fmtDue(a.dueAt), dueFull: fmtDT(a.dueAt), dueRel: rel(a.dueAt), relCls: relCls(a.dueAt, st),
+        stateLabel: LABEL[st], stateCls: 'badge ' + BADGE[st], stateRaw: LABEL[a.state], desc: a.description || 'No instructions provided.', hasPoints: a.maxPoints != null, points: a.maxPoints, pointsText: a.maxPoints == null ? 'Ungraded' : a.maxPoints + ' points',
+        resources: resources, noResources: !resources.length, resCount: resources.length ? resources.length + (resources.length === 1 ? ' item' : ' items') : '', version: 'v' + a.version, created: fmtDT(a.createdAt), updated: fmtDT(a.updatedAt) + ' by Prof. Dana Villareal',
+        isDraft: a.state === 'draft', isDraftNote: a.state === 'draft', showSubs: a.state !== 'draft', canArchive: a.state === 'published', canRestore: a.state === 'archived',
+        subs: subs, noSubs: !subs.length, subSummary: a.state === 'draft' ? 'Draft' : tCount + ' of ' + subs.length + ' turned in',
+        publishErr: s.publishErr, publishErrShow: !!s.publishErr, backLabel: s.returnClassId && cls(s.returnClassId) ? 'Back to ' + cls(s.returnClassId).code : 'All assignments',
+        back: function () { self.backFromDetail(); }, edit: function () { self.openAssignmentForm(a.id); }, publish: function () { self.quickPublish(a.id); },
+        archive: function () { self.setAssignmentState(a.id, 'archived'); }, restore: function () { self.setAssignmentState(a.id, 'published'); } };
+      if (isS) {
+        var mine = subOf(a.id, ME), p = s.picked, md = mine && mine.attachmentMetadata;
+        sw = { statusLabel: LABEL[st], statusCls: 'badge ' + BADGE[st], canSubmit: !mine, hasSub: !!mine, isReturned: !!(mine && mine.status === 'returned'), canUndo: !!(mine && mine.status === 'turned_in'),
+          hasPick: !!p, noPick: !p, pickName: p ? p.name : '', pickTag: p ? extTag(p.name, p.type) : '', pickMeta: p ? size(p.size) + ' · ' + p.type + ' · modified ' + fmtDT(new Date(p.lastModified).toISOString()) : '',
+          confirming: !!(p && s.confirming), notConfirming: !(p && s.confirming),
+          hint: st === 'missing' ? 'This is past due. Late turn ins are still accepted in the demo.' : 'Select a file from your device. Only its name and metadata are recorded.',
+          subTag: md ? extTag(md.fileName, md.mimeType) : '', subName: md ? md.fileName : '', subMeta: md ? size(md.sizeBytes) + ' · ' + md.mimeType : '', submittedText: mine ? fmtDT(mine.submittedAt) : '', subId: mine ? mine.id : '',
+          fbText: mine && mine.feedback ? mine.feedback.text : '', fbAuthor: mine && mine.feedback ? mine.feedback.authorName : '', fbWhen: mine && mine.feedback ? fmtDT(mine.feedback.at) : '',
+          steps: (function () {
+            var stage = mine ? 3 : (p ? 2 : 1);
+            return [['Attach', 1], ['Confirm', 2], [mine && mine.status === 'returned' ? 'Returned' : 'Turned in', 3]].map(function (x, i) {
+              return { label: x[0], n: x[1] < stage || (mine && x[1] === 3) ? '✓' : String(x[1]), cls: 'step' + (x[1] < stage || (mine && x[1] === 3) ? ' done' : (x[1] === stage ? ' cur' : '')), bar: i < 2 };
+            });
+          })(),
+          onPick: function (e) { self.onPick(e); }, clearPick: function () { self.setState({ picked: null, confirming: false }); }, ask: function () { if (self.state.picked) self.setState({ confirming: true }); },
+          cancel: function () { self.setState({ confirming: false }); }, turnIn: function () { self.turnIn(); }, undo: function () { self.undoTurnIn(); } };
+      }
+    }
+
+    // drawer
+    var f = s.form || {}, er = s.errors || {}, E = {};
+    ['title', 'classId', 'dueDate', 'dueTime', 'points', 'code', 'section', 'url', 'body', 'feedback'].forEach(function (k) {
+      var base = (k === 'classId') ? 'input full' : 'input';
+      E[k] = { show: !!er[k], text: er[k] || '', cls: base + (er[k] ? ' bad' : '') };
+    });
+    var on = {}; ['title', 'classId', 'description', 'dueDate', 'dueTime', 'points', 'refs', 'code', 'section', 'status', 'category', 'url', 'assignmentId', 'body', 'feedback'].forEach(function (k) { on[k] = self.fset(k); });
+    var dk = s.drawer, editA = dk === 'assignment' && s.editingId ? db.assignments.find(function (x) { return x.id === s.editingId; }) : null;
+    var editM = dk === 'material' && s.editingId ? db.materials.find(function (x) { return x.id === s.editingId; }) : null;
+    var mcat = CATS[f.category] || CATS.pdf;
+    var d = {
+      open: !!dk, isA: dk === 'assignment', isC: dk === 'class', isM: dk === 'material', isN: dk === 'announcement', isR: dk === 'review',
+      title: dk === 'assignment' ? (editA ? 'Edit assignment' : 'Create assignment') : dk === 'class' ? (s.editingId ? 'Edit class' : 'Create class') : dk === 'material' ? (s.editingId ? 'Edit material' : 'Add material') : dk === 'announcement' ? (s.editingId ? 'Edit announcement' : 'New announcement') : 'Student submission',
+      sub: dk === 'assignment' ? (editA ? LABEL[editA.state] + ' · last edited ' + ago(editA.updatedAt) : 'Save as a draft or publish to students right away.') : dk === 'class' ? 'Synthetic class for the CourseBridge demo.' : dk === 'material' ? 'Course library item for students.' : dk === 'announcement' ? 'Visible to everyone enrolled in the class.' : 'Simulated submission — CourseBridge Demo',
+      isEditA: !!editA, editId: s.editingId || '', editVersion: editA ? 'v' + editA.version : (editM ? 'v' + editM.version : ''),
+      aDraftable: !editA || editA.state === 'draft', aSaveOnly: !!editA && editA.state !== 'draft',
+      isEditC: dk === 'class' && !!s.editingId, isNewC: dk === 'class' && !s.editingId, cSaveLabel: s.editingId ? 'Save class' : 'Create class',
+      mIsLink: f.category === 'link', mIsFile: f.category !== 'link', mHasFile: !!f.file, mAccept: mcat.accept, mTag: f.file ? extTag(f.file.name, f.file.type) : '',
+      mFileName: f.file ? f.file.name : '', mFileMeta: f.file ? size(f.file.size) + ' · ' + (f.file.type || 'unknown type') + ' · selected locally' : '',
+      mPickLabel: f.file ? 'Choose a different file' : (editM && editM.fileName ? 'Replace file (' + editM.fileName + ')' : 'Choose file from device'),
+      mAcceptText: f.category === 'syllabus' ? 'PDF or DOCX' : (f.category === 'docx' ? 'DOCX or DOC' : (f.category === 'pptx' ? 'PPTX or PPT' : 'PDF')),
+      mFileHint: 'The browser reads the file locally so it can be opened during this session. It is not uploaded, and it won’t survive a page refresh — only its metadata does.',
+      isEditM: !!editM, mNextVersion: editM ? editM.version + 1 : 2, mSaveLabel: editM ? 'Save material' : 'Add material',
+      mAsgOptions: f.classId ? db.assignments.filter(function (x) { return x.classId === f.classId && x.state !== 'archived'; }).map(function (x) { return { id: x.id, label: x.title + (x.state === 'draft' ? ' (draft)' : '') }; }) : [],
+      nHint: s.editingId ? 'Edits keep the original publication time and mark the post as edited.' : 'Publishes immediately with the current time. It also appears in the teacher activity feed.', nSaveLabel: s.editingId ? 'Save changes' : 'Publish announcement'
+    };
+    var rv = {};
+    if (dk === 'review' && s.review) {
+      var ra = db.assignments.find(function (x) { return x.id === s.review.aid; }), rs = stu(s.review.sid), rsub = subOf(s.review.aid, s.review.sid), rm = rsub && rsub.attachmentMetadata;
+      var rcode = rsub ? rsub.status : (ra && new Date(ra.dueAt).getTime() < now ? 'missing' : 'assigned');
+      rv = { name: rs.name, initials: initials(rs.name), assignment: ra ? ra.title : '', statusLabel: rcode === 'assigned' ? 'Not submitted' : LABEL[rcode], statusCls: 'badge ' + BADGE[rcode],
+        hasSub: !!rsub, noSub: !rsub, noSubText: rcode === 'missing' ? rs.name + ' hasn’t turned anything in, and the deadline has passed.' : rs.name + ' hasn’t turned anything in yet.',
+        tag: rm ? extTag(rm.fileName, rm.mimeType) : '', fileName: rm ? rm.fileName : '', fileMeta: rm ? size(rm.sizeBytes) + (rm.origin === 'seed' ? ' · seeded demo record' : ' · selected in browser') : '',
+        mime: rm ? rm.mimeType : '', lastModified: rm && rm.lastModified ? fmtDT(new Date(rm.lastModified).toISOString()) : '—', submittedText: rsub ? fmtDT(rsub.submittedAt) : '', id: rsub ? rsub.id : '',
+        returnLabel: rsub && rsub.status === 'returned' ? 'Update feedback' : 'Return with feedback' };
+    }
+
+    var pageNames = { overview: 'Overview', classes: 'Classes', assignments: 'Assignments', materials: 'Materials', announcements: 'Announcements' };
+    var crumbParts = [pageNames[page]];
+    if (vWS) crumbParts.push(ws.code);
+    if (vDetail) crumbParts = ['Assignments', ad.title];
+    var crumbs = crumbParts.map(function (l, i) { var last = i === crumbParts.length - 1; return { label: l, last: last, mid: !last }; });
+    var effDark = s.theme === 'dark' || (s.theme === 'system' && s.sysDark);
+    var navCount = isT ? db.submissions.filter(function (x) { return x.status === 'turned_in'; }).length : visAssign.filter(function (a) { var st = myStatus(a); return st === 'assigned' || st === 'missing'; }).length;
+    var curOf = function (p) { return page === p ? 'page' : undefined; };
+
+    var mRows = visMats.filter(function (m) { return s.fClass === 'all' || m.classId === s.fClass; }).map(mVM);
+    var nRows = visAnns.filter(function (n) { return s.fClass === 'all' || n.classId === s.fClass; }).map(nVM);
+    var rows = list.map(aVM);
+
+    return {
+      accent: this.props.accent ?? '#3F55B5',
+      isT: isT, isS: isS, me: isT ? { name: 'Prof. Dana Villareal', initials: 'DV', role: 'Teacher demo view' } : { name: 'Alex Reyes', initials: 'AR', role: 'Student demo view · stu_001' },
+      roleT: isT ? 'on' : '', roleS: isS ? 'on' : '', menuT: 'menu-i' + (isT ? ' on' : ''), menuS: 'menu-i' + (isS ? ' on' : ''),
+      setTeacher: function () { self.setRole('teacher'); }, setStudent: function () { self.setRole('student'); },
+      menuOpen: s.menuOpen, toggleMenu: function () { self.setState({ menuOpen: !self.state.menuOpen }); }, resetDemo: function () { self.resetDemo(); },
+      nav: { overview: navCls('overview'), classes: navCls('classes'), assignments: navCls('assignments'), materials: navCls('materials'), announcements: navCls('announcements') }, go: go, crumbs: crumbs, navLabel: isT ? 'Teaching' : 'Learning',
+      cur: { overview: curOf('overview'), classes: curOf('classes'), assignments: curOf('assignments'), materials: curOf('materials'), announcements: curOf('announcements') },
+      navN: { show: navCount > 0, value: navCount, title: isT ? navCount + ' submissions awaiting review' : navCount + ' assignments still to turn in' },
+      theme: effDark ? 'dark' : 'light', isDark: effDark, isLight: !effDark, themeToggleLabel: effDark ? 'Switch to light mode' : 'Switch to dark mode',
+      toggleTheme: function () { self.setTheme(effDark ? 'light' : 'dark'); },
+      themeBtn: { light: s.theme === 'light' ? 'on' : '', dark: s.theme === 'dark' ? 'on' : '', system: s.theme === 'system' ? 'on' : '' },
+      themeOn: { light: s.theme === 'light', dark: s.theme === 'dark', system: s.theme === 'system' },
+      setThemeTo: { light: function () { self.setTheme('light'); }, dark: function () { self.setTheme('dark'); }, system: function () { self.setTheme('system'); } },
+      sDueSummary: (function () { var n = sUpcoming.filter(function (a) { return a.stateLabel === 'Missing'; }).length; var open = navCount; return open ? open + (open === 1 ? ' assignment' : ' assignments') + ' to turn in' + (n ? ' · ' + n + ' past due' : '') : 'Nothing due right now'; })(),
+      resultCount: rows.length + (rows.length === 1 ? ' result' : ' results'),
+      today: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+      vOverT: !vDetail && page === 'overview' && isT, vOverS: !vDetail && page === 'overview' && isS, vClasses: !vDetail && page === 'classes' && !vWS, vWS: vWS,
+      vAssign: !vDetail && page === 'assignments', vDetail: vDetail, vMaterials: !vDetail && page === 'materials', vAnn: !vDetail && page === 'announcements',
+      activeClassCount: activeClasses.length, stats: stats, classCards: classCards, hasClassCards: classCards.length > 0, noClassCards: classCards.length === 0,
+      activity: activity, noActivity: !activity.length, sUpcoming: sUpcoming, noUpcoming: !sUpcoming.length,
+      sAnnPreview: visAnns.slice(0, 3).map(nVM), noAnnPreview: !visAnns.length,
+      newClass: function () { self.openClassForm(null); }, newAssignment: function () { self.openAssignmentForm(null); }, newMaterial: function () { self.openMaterialForm(null); }, newAnn: function () { self.openAnnForm(null); },
+      classesSub: isT ? db.classes.length + ' classes · ' + activeClasses.length + ' active' : 'Enrolled in ' + myCids.length + ' classes',
+      classRows: db.classes.slice().sort(function (a, b) { return (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1) || a.code.localeCompare(b.code); }).map(function (c) {
+        return { title: c.title, code: c.code, section: c.section, joinCode: c.joinCode, students: enr(c.id).length, assignments: db.assignments.filter(function (a) { return a.classId === c.id; }).length,
+          statusLabel: LABEL[c.status], statusCls: 'badge ' + BADGE[c.status], created: fmtD(c.createdAt), open: function () { self.openClass(c.id); }, edit: function () { self.openClassForm(c.id); } }; }),
+      noClassRows: !db.classes.length,
+      joinCode: s.joinCode, onJoinCode: function (e) { self.setState({ joinCode: e.target.value, joinError: '' }); }, joinClass: function () { self.joinClass(); }, joinKey: function (e) { if (e.key === 'Enter') self.joinClass(); }, joinError: s.joinError, joinErrShow: !!s.joinError,
+      ws: ws, tabOn: tabOn, tabCls: tabCls, tabGo: tabGo,
+      assignSub: isT ? db.assignments.length + ' assignments across ' + db.classes.length + ' classes' : 'Published work from your enrolled classes',
+      search: s.search, onSearch: function (e) { self.setState({ search: e.target.value }); }, fClass: s.fClass, onFClass: function (e) { self.setState({ fClass: e.target.value }); }, fState: s.fState, onFState: function (e) { self.setState({ fState: e.target.value }); },
+      clearFilters: function () { self.setState({ search: '', fClass: 'all', fState: 'all' }); }, filtersOn: filtersOn, classOptions: classOptions, activeClassOptions: activeClassOptions, stateOptions: stateOptions,
+      rows: rows, noRows: !rows.length, emptyTitle: filtersOn ? 'No matching assignments' : (isT ? 'No assignments yet' : 'Nothing assigned yet'),
+      emptyText: filtersOn ? 'Try a different search or clear the filters.' : (isT ? 'Create an assignment and publish it to make it visible to students.' : 'Published assignments from your classes will appear here.'),
+      ad: ad, sw: sw,
+      matSub: isT ? db.materials.length + ' items in the demo library' : 'Course files and links from your classes',
+      mRows: mRows, noMRows: !mRows.length, mEmpty: isT ? 'Add lecture files, references or links for a class.' : 'Your teachers haven’t shared materials for this selection.',
+      annSub: isT ? 'Post short updates to a class' : 'Updates from your classes', nRows: nRows, noNRows: !nRows.length, nEmpty: isT ? 'Post an update such as a schedule change or reminder.' : 'Nothing posted for this selection yet.',
+      d: d, f: f, E: E, on: on, rv: rv,
+      drawerKey: function (e) { if (e.key === 'Escape') { e.stopPropagation(); self.setState({ drawer: null, editingId: null, errors: {}, review: null }); } },
+      closeDrawer: function () { self.setState({ drawer: null, editingId: null, errors: {}, review: null }); },
+      saveDraft: function () { self.saveAssignment('draft'); }, savePublish: function () { self.saveAssignment('publish'); }, saveChanges: function () { self.saveAssignment('save'); },
+      saveClass: function () { self.saveClass(); }, saveMaterial: function () { self.saveMaterial(); }, saveAnn: function () { self.saveAnn(); }, returnWork: function () { self.returnWork(); },
+      onMatFile: function (e) { self.onMatFile(e); }, clearMatFile: function () { self.setState(function (st) { return { form: Object.assign({}, st.form, { file: null }) }; }); },
+      toast: s.toast, toastShow: !!s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

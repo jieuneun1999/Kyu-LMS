@@ -9,5 +9,9 @@ export async function resolve(specifier,context,nextResolve){
    const url=new URL(base.href+suffix);
    if(existsSync(fileURLToPath(url)))return nextResolve(url.href,context);
  }
+ // Tests import server modules directly; the server-only guard is a bundler concern.
+ if(specifier==='server-only')return {url:'data:text/javascript,export{}',shortCircuit:true};
+ // Next ships CJS entry points without an exports map; Node ESM needs the explicit file.
+ if(/^next\/[a-z-]+$/.test(specifier))return nextResolve(specifier+'.js',context);
  return nextResolve(specifier,context);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { sourceLabel } from "@/features/academic-items/provider-label";
 import { useState } from "react";
 import { useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, calendarDay, manilaDay, manilaCalendarDate } from "@/features/academic-items/schedule";
@@ -186,11 +187,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
 
                       <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--f-copy)]">
                         <span className="truncate">
-                          {item.source === "google_classroom"
-                            ? "Google Classroom"
-                            : item.source === "personal"
-                            ? "Personal Task"
-                            : "Microsoft Teams"}
+                          {item.source === "personal" ? "Personal Task" : sourceLabel(item.source)}
                         </span>
                         <span className="inline-flex items-center gap-0.5 font-bold text-[var(--f-ink)] group-hover/card:translate-x-0.5 transition-transform shrink-0">
                           <span>View</span>

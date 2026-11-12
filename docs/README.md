@@ -24,6 +24,12 @@
 - [Leah's M2 Personal Tasks implementation handoff](handovers/M2_PERSONAL_TASKS_LEAH_TAGLISH_HANDOFF_v1.0.md) — safe branch starting point, M1 schema/RLS, To do/Done migration, tests and coordination boundaries.
 - [Latest backend checkpoint in M3A branch](https://github.com/jieuneun1999/Initial-Centralized-LMS/blob/feat/m3a-google-classroom-api/docs/checkpoints/M3A_2026-11-10_GITHUB_SAVE.md) — student Google OAuth lifecycle tested and narrow private migration verified; G2 course reads and full M1 delivered-link acceptance remain open. This checkpoint is on the **M3A branch**, not merged into main.
 
+## November 12 — M3B handoff (branch `feat/m3b-coursebridge-simulated-lms`)
+
+- [M3B CourseBridge simulated LMS handoff v1.0](handovers/M3B_COURSEBRIDGE_SIMULATED_LMS_HANDOFF_v1.0.md) — end-to-end plan: independent CourseBridge service, OAuth-lite connection, Kyu `simulated_lms` adapter, gates B0–B7.
+- [CourseBridge API v1 (OpenAPI)](integrations/COURSEBRIDGE_API_v1.openapi.yaml) and [ADR-007 (PROPOSED)](decisions/ADR-007_2026-11-12_SIMULATED_LMS_PROVIDER_IDENTITY.md).
+- [CourseBridge prototype design reference](design/coursebridge/README.md).
+
 ## Active development test plans
 
 - [M3A: Personal Google Account Classroom API Pilot v1.2](integrations/GOOGLE_CLASSROOM_PERSONAL_ACCOUNT_API_PILOT_v1.2.md) — teacher OAuth, project-created assignment, student OAuth, real sync, attachment and official read-back gates.

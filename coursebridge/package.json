@@ -1,0 +1,31 @@
+{
+  "name": "coursebridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CourseBridge: independent Teams-style simulated LMS for Kyu M3B. Not Microsoft Teams.",
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1 --port 3555",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1 --port 3555",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --test tests/*.test.mjs",
+    "seed:reset": "node scripts/seed.mjs --reset"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.15",
+    "next": "16.4.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.3",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@12.16.1"
+}

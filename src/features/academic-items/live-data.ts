@@ -2,6 +2,7 @@ import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import type { AcademicItem, OfficialSubmissionState } from "./types";
 import type { Course } from "@/features/courses/types";
 import { GOOGLE_SUBMISSION_STATES } from "@/features/submissions/google-pilot";
+import { parseObservation } from "@/features/simulated-lms/contract";
 
 function date(value: unknown, required = false): Date | undefined {
   if ((value === null || value === undefined) && !required) return undefined;
@@ -30,6 +31,7 @@ export function providerItems(input: unknown, courses: Course[], receiptInput: u
     return [receipt.item_id, { state, verifiedAt: date(receipt.last_verified_at, true)! }] as const;
   }));
   return input.map(row => {
+    if (isObject(row) && row.provider === "simulated_lms") return simulatedItem(row, courses);
     if (!isObject(row) || !isUuid(row.id) || !isUuid(row.course_id) || typeof row.title !== "string" || typeof row.description !== "string" ||
       (row.progress !== "todo" && row.progress !== "done") || !Number.isSafeInteger(row.version) || Number(row.version) < 1 || typeof row.stale !== "boolean" || !isObject(row.provider_metadata)) throw new Error("Saved coursework could not be read.");
     const course = courses.find(c => c.id === row.course_id && c.provider === "google_classroom");
@@ -55,4 +57,29 @@ export function providerItems(input: unknown, courses: Course[], receiptInput: u
       lastSyncedAt: syncedAt, stale: row.stale, officialStatus: officialStatus(observation.state), googleSubmissionState: observation.state,
       lastVerifiedAt: observation.verifiedAt };
   });
+}
+
+const TYPES = ["assignment", "resource", "announcement"] as const;
+
+/** CourseBridge rows: the course must be a simulated_lms course; official status stays unknown. */
+function simulatedItem(row: Record<string, unknown>, courses: Course[]): AcademicItem {
+  const meta = row.provider_metadata;
+  const type = TYPES.find(t => t === row.type);
+  if (!isUuid(row.id) || !isUuid(row.course_id) || typeof row.title !== "string" || typeof row.description !== "string" || !type ||
+    (row.progress !== "todo" && row.progress !== "done") || !Number.isSafeInteger(row.version) || Number(row.version) < 1 ||
+    typeof row.stale !== "boolean" || !isObject(meta) || meta.mode !== "simulation") throw new Error("Saved simulated coursework could not be read.");
+  const course = courses.find(c => c.id === row.course_id && c.provider === "simulated_lms");
+  if (!course) throw new Error("The saved simulated course is unavailable.");
+  const link = typeof meta.webUrl === "string" && /^https?:\/\//.test(meta.webUrl) ? meta.webUrl : undefined;
+  const material = type === "resource" && isUuid(meta.materialId)
+    ? { materialId: meta.materialId, assignmentId: isUuid(meta.assignmentId) ? meta.assignmentId : null,
+        category: typeof meta.category === "string" ? meta.category : "file", fileName: typeof meta.fileName === "string" ? meta.fileName : null,
+        version: Number.isSafeInteger(meta.version) ? Number(meta.version) : 1 }
+    : undefined;
+  const simulated = type === "assignment" ? parseObservation(row.simulated) : undefined;
+  return { id: row.id, courseId: course.id, courseName: course.name, courseCode: course.code, type, source: "simulated_lms", title: row.title,
+    description: row.description, dueAt: date(row.due_at), createdAt: date(row.created_at, true)!, updatedAt: date(row.updated_at, true)!,
+    personalProgress: row.progress, completedAt: date(row.completed_at), version: Number(row.version), isDemo: false,
+    lastSyncedAt: date(row.synced_at), stale: row.stale, officialStatus: "unknown", simulated, providerLink: link, material,
+    lastVerifiedAt: simulated?.verifiedAt ? new Date(simulated.verifiedAt) : undefined };
 }

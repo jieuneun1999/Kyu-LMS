@@ -10,6 +10,33 @@ Live Classroom work uses Mae’s assignment detail, right-side submission panel,
 
 See the [integration record](docs/M3A_EXECPLAN.md), [live evidence checkpoint](docs/checkpoints/M3A_G3_G6_2026-11-11_CLOUD_ACCESS.md), and [pilot runbook](docs/integrations/M3A_GOOGLE_SUBMISSION_PILOT.md). The write pilot stays limited to the approved development account and class. The former linked checkout is archived outside the active Projects folder.
 
+## M3B CourseBridge simulated LMS — November 12
+
+Branch `feat/m3b-coursebridge-simulated-lms` now holds the implementation:
+- `coursebridge/`: the separate Teams-style simulated LMS on port 3555 (PGlite + RLS, OAuth-lite PKCE).
+- The Kyu `simulated_lms` provider: migration, adapter, routes, Settings card, materials rail, Updates and the submission panel.
+
+**Status: DEMO_READY against hosted Kyu Supabase**, with CourseBridge running locally (decision D3).
+- On 2026-11-12 the owner applied migration `20261112120000_m3b_simulated_lms_provider.sql` (SHA-256 `da64bfbc…6e8e82`) to the `Kyu` project. It is recorded under that version.
+- Walked in the browser against hosted, with database readbacks:
+  - Connect as the CourseBridge demo student.
+  - Sync: 5 classes, 7 assignments, 8 materials, 5 announcements.
+  - Two turn-ins through Mae's submission panel, each ending in "Simulation confirmed" with `official_state='unknown'`.
+  - Teacher return with feedback, and a deadline edit that updated the same item with no duplicate.
+- Fixed during the walk-through:
+  - Simulated items now use Mae's `SubmissionPanel`, not a replacement panel.
+  - CourseBridge UI writes no longer fail the same-origin check at `127.0.0.1`.
+- Final local Kyu checks: typecheck, lint, build, 57/57 contracts and 29/29 `test:db`. The real HTTP E2E passed 8/8 after the atomic retry fix.
+
+Evidence: [evidence/m3b/README.md](evidence/m3b/README.md) (hosted acceptance and screenshots), [ExecPlan](docs/M3B_EXECPLAN.md), [checkpoint](checkpoints/checkpoint-M3B.md).
+
+Still open:
+- Mae's visual sign-off.
+- The disconnect flow on hosted. It is covered locally by the E2E.
+- A hosted CourseBridge project, which needs owner approval.
+
+The owner authorized landing PR #1 after the visible test. On November 12, the owner completed CourseBridge consent in regular Edge and the Kyu UI confirmed reconnection as Alex Reyes. A manual sync read five classes and 20 items. The Network Topology Report PDF showed Simulation confirmed with a verified receipt. The isolated HTTP suite also passed. QA student B remains available for a fresh connection using the [manual acceptance guide](docs/checkpoints/M3B_OWNER_MANUAL_ACCEPTANCE.md). The [file-level audit](evidence/m3b/finalization-audit.md) records the changes and remaining checks.
+
 ## GitHub save instruction
 
 The owner authorized the scoped commit and push on November 11. [GitHub-save checkpoint](docs/checkpoints/M3A_G2_2026-11-11_GITHUB_SAVE.md) records the accepted source and the unimplemented submission boundary. This entry supersedes pre-save publication-status statements below. The containing commit and post-push Git readback identify the saved revision; no PR, merge, deployment, or new submission work is authorized by this save.

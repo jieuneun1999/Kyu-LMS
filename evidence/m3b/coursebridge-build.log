@@ -1,0 +1,75 @@
+▲ Next.js 16.4.3 (webpack)
+- Environments: .env.local
+✓ Running next.config.ts took 1636ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 95s
+  Running TypeScript ...
+  Finished TypeScript in 19.2s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/28) ...
+  Generating static pages using 7 workers (7/28) 
+  Generating static pages using 7 workers (14/28) 
+  Generating static pages using 7 workers (21/28) 
+✓ Generating static pages using 7 workers (28/28) in 596ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/health
+├ ƒ /api/v1/assignments/[assignmentId]
+├ ƒ /api/v1/courses
+├ ƒ /api/v1/courses/[courseId]
+├ ƒ /api/v1/courses/[courseId]/announcements
+├ ƒ /api/v1/courses/[courseId]/assignments
+├ ƒ /api/v1/courses/[courseId]/materials
+├ ƒ /api/v1/materials/[materialId]/content
+├ ƒ /api/v1/me
+├ ƒ /api/v1/student/enrollments
+├ ƒ /api/v1/student/session-materials/[materialId]/content
+├ ƒ /api/v1/student/session-submissions
+├ ƒ /api/v1/student/session-submissions/[submissionId]/unsubmit
+├ ƒ /api/v1/student/submissions
+├ ƒ /api/v1/student/submissions/[submissionId]
+├ ƒ /api/v1/student/submissions/[submissionId]/unsubmit
+├ ƒ /api/v1/teacher/activity
+├ ƒ /api/v1/teacher/announcements
+├ ƒ /api/v1/teacher/announcements/[announcementId]
+├ ƒ /api/v1/teacher/assignments
+├ ƒ /api/v1/teacher/assignments/[assignmentId]
+├ ƒ /api/v1/teacher/assignments/[assignmentId]/[transition]
+├ ƒ /api/v1/teacher/assignments/[assignmentId]/submissions
+├ ƒ /api/v1/teacher/courses
+├ ƒ /api/v1/teacher/courses/[courseId]
+├ ƒ /api/v1/teacher/courses/[courseId]/join-code
+├ ƒ /api/v1/teacher/materials
+├ ƒ /api/v1/teacher/materials/[materialId]
+├ ƒ /api/v1/teacher/materials/[materialId]/content
+├ ƒ /api/v1/teacher/submissions/[submissionId]/file
+├ ƒ /api/v1/teacher/submissions/[submissionId]/return
+├ ƒ /login
+├ ƒ /oauth/authorize
+├ ƒ /oauth/authorize/decision
+├ ƒ /oauth/revoke
+├ ƒ /oauth/token
+├ ƒ /student
+├ ƒ /student/assignments/[id]
+├ ƒ /student/classes
+├ ƒ /student/classes/[id]
+├ ƒ /teacher
+├ ƒ /teacher/announcements
+├ ƒ /teacher/assignments
+├ ƒ /teacher/assignments/[id]
+├ ƒ /teacher/classes
+├ ƒ /teacher/classes/[id]
+└ ƒ /teacher/materials
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+cb_build_exit=0

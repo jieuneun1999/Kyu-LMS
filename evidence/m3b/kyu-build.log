@@ -1,0 +1,58 @@
+▲ Next.js 16.4.3 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 3.7s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 52s
+  Running TypeScript ...
+  Finished TypeScript in 31.7s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/28) ...
+  Generating static pages using 7 workers (7/28) 
+  Generating static pages using 7 workers (14/28) 
+  Generating static pages using 7 workers (21/28) 
+✓ Generating static pages using 7 workers (28/28) in 1396ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/academic-data
+├ ƒ /api/academic-items/[itemId]/progress
+├ ƒ /api/academic-items/[itemId]/simulated-material
+├ ƒ /api/academic-items/[itemId]/simulated-submission
+├ ƒ /api/academic-items/[itemId]/submission
+├ ƒ /api/connections/google
+├ ƒ /api/connections/google/authorize
+├ ƒ /api/connections/google/callback
+├ ƒ /api/connections/google/disconnect
+├ ƒ /api/connections/google/sync
+├ ƒ /api/connections/simulated-lms
+├ ƒ /api/connections/simulated-lms/authorize
+├ ƒ /api/connections/simulated-lms/callback
+├ ƒ /api/connections/simulated-lms/disconnect
+├ ƒ /api/connections/simulated-lms/sync
+├ ƒ /api/me
+├ ƒ /api/personal-tasks
+├ ƒ /api/personal-tasks/[itemId]
+├ ƒ /auth/callback
+├ ƒ /auth/confirm
+├ ƒ /connect
+├ ƒ /courses
+├ ƒ /courses/[courseId]
+├ ○ /forgot-password
+├ ƒ /home
+├ ○ /register
+├ ƒ /settings
+├ ƒ /sign-in
+├ ƒ /update-password
+├ ƒ /work
+└ ƒ /work/[itemId]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+kyu_build_exit=0

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { SoftArrowRightIcon, SoftDocumentIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
+import { sourceLabel } from "@/features/academic-items/provider-label";
 import type { ActivityEvent } from "@/features/updates/types";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
@@ -146,7 +147,9 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
             ? "OOP"
             : event.courseCode;
 
-          const metaHeader = isNet
+          const metaHeader = !event.isDemo
+            ? `${event.courseName} · ${sourceLabel(event.source)}`
+            : isNet
             ? "Networking Fundamentals · Teams · Demo"
             : isDSA
             ? "Data Structures and Algorithms · Teams · Demo"

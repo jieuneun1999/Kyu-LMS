@@ -10,6 +10,8 @@ import { PageContainer } from "@/components/layouts/page-container";
 import { ItemDetailHeader, ItemPersonalProgress } from "@/components/organisms/item-detail-header";
 import { PersonalTaskActions } from "@/components/organisms/personal-task-actions";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
+import { useSimulatedSubmission } from "@/hooks/use-simulated-submission";
+import { SIMULATED_COPY } from "@/features/submissions/panel-copy";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
@@ -26,6 +28,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { sourceLabel } from "@/features/academic-items/provider-label";
 
 interface ItemDetailPageProps {
   params: Promise<{ itemId: string }>;
@@ -76,14 +79,13 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
   const isLiveClassroom = item.source === "google_classroom" && !item.isDemo;
   const submission = useGoogleSubmission(isLiveClassroom ? item.id : null);
   const capability = m1Capability(DEMO_CAPABILITIES[item.id]);
-  const sourceUrl = isLiveClassroom ? item.sourceUrl : capability.originalLmsUrl;
+  const isSimulated = item.source === "simulated_lms";
+  const simulated = useSimulatedSubmission(isSimulated ? item.id : null);
+  const live = isLiveClassroom ? submission : isSimulated ? simulated : undefined;
+  const panelCopy = isSimulated ? SIMULATED_COPY : undefined;
+  const sourceUrl = isLiveClassroom ? item.sourceUrl : isSimulated ? item.providerLink : capability.originalLmsUrl;
 
-  const providerLabel =
-    item.source === "google_classroom"
-      ? "Google Classroom"
-      : item.source === "microsoft_teams"
-      ? "Microsoft Teams"
-      : "Personal Workspace";
+  const providerLabel = sourceLabel(item.source, "Personal Workspace");
 
   const isIM =
     item.courseCode === "IM201" ||
@@ -113,7 +115,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
     ? "Posted Oct 23, 2026 · opens in Google Classroom"
     : `Posted Oct 20, 2026 · opens in ${providerLabel}`;
 
-  const dueFormatted = isLiveClassroom
+  const dueFormatted = isLiveClassroom || isSimulated
     ? item.dueAt ? "Due " + academicDate(item.dueAt, { dateStyle: "full", timeStyle: "short" }) + " · Manila" : "No deadline provided"
     : item.dueAt ? `Due ${format(item.dueAt, "EEE, MMM d, yyyy")} · in 4 days` : "Due soon";
 
@@ -147,6 +149,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
           <div className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1 text-[11px] font-medium text-warning shadow-2xs">
             <span>
               {isLiveClassroom ? "Google Classroom · connected"
+                : item.source === "simulated_lms" ? "Teams-style Simulated LMS · synthetic demo"
                 : item.source === "google_classroom"
                 ? "Google add-on test · not a live QCU class"
                 : "Microsoft Teams sync · sandbox preview"}
@@ -216,7 +219,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                 </a>
               )}
             </div>
-            {isLiveClassroom && <ItemPersonalProgress item={item} />}
+            {(isLiveClassroom || isSimulated) && <ItemPersonalProgress item={item} />}
           </div>
 
           {/* Instructions Block (Free of heavy panels/borders, native typography) */}
@@ -262,7 +265,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
           </div>
 
           {/* Resources Section (Soft, Borderless Cards) */}
-          {!isLiveClassroom && <div className="space-y-3">
+          {!isLiveClassroom && !isSimulated && <div className="space-y-3">
             <h3 className="text-sm font-bold text-textPrimary tracking-tight">
               Resources
             </h3>
@@ -304,7 +307,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
         {/* RIGHT COLUMN: Submission Engine (Desktop: lg:col-span-4, Mobile: in Bottom Sheet) */}
         <div className="hidden lg:block lg:col-span-4">
           <div className="sticky top-6">
-            <SubmissionPanel key={item.id} item={item} capability={capability} live={isLiveClassroom ? submission : undefined} />
+            <SubmissionPanel key={item.id} item={item} capability={capability} live={live} copy={panelCopy} />
           </div>
         </div>
       </div>
@@ -338,7 +341,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             </div>
 
             {/* Submission State Machine UI inside Sheet */}
-            <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} live={isLiveClassroom ? submission : undefined} />
+            <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} live={live} copy={panelCopy} />
           </div>
       </dialog>
     </PageContainer>

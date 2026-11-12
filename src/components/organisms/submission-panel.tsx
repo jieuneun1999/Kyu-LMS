@@ -19,8 +19,8 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { academicDate } from "@/features/academic-items/schedule";
-import { GOOGLE_FILE_LIMIT } from "@/features/submissions/google-pilot";
-import type { GoogleSubmissionController } from "@/hooks/use-google-submission";
+import type { GoogleSubmissionView } from "@/features/submissions/google-pilot";
+import { GOOGLE_COPY, type SubmissionCopy } from "@/features/submissions/panel-copy";
 
 type LedgerState =
   | "01_ready" // 01 Ready: Choose a file (empty dropzone)
@@ -33,10 +33,25 @@ type LedgerState =
   | "09_checking"
   | "08_not_eligible"; // 08 Not eligible: Submit in Classroom, no track, flat instruction
 
+/** A provider-backed submission: Google Classroom or the simulated LMS. */
+export type LiveSubmission = {
+  result: GoogleSubmissionView | null;
+  file: File | null;
+  setFile: (file: File | null) => void;
+  phase: "upload" | "attach" | "turn_in" | "refresh" | "reconnect" | null;
+  error: string | null;
+  perform: (action: "refresh" | "reconnect" | "submit") => Promise<void>;
+  feedback?: { text: string; at: string } | null;
+  returned?: boolean;
+  submittedAt?: string | null;
+  late?: boolean;
+};
+
 interface SubmissionPanelProps {
   item: AcademicItem;
   capability?: SubmissionCapability;
-  live?: GoogleSubmissionController;
+  live?: LiveSubmission;
+  copy?: SubmissionCopy;
 }
 
 function determineInitialState(item: AcademicItem): LedgerState {
@@ -76,6 +91,7 @@ export function SubmissionPanel({
   item,
   capability,
   live,
+  copy = GOOGLE_COPY,
 }: SubmissionPanelProps) {
   const [demoStep, setStep] = useState<LedgerState>(() => item.isDemo ? determineInitialState(item) : "08_not_eligible");
   const [reviewing, setReviewing] = useState(false);
@@ -85,8 +101,8 @@ export function SubmissionPanel({
   const reconnect = result?.capability === "reconnect_required" || result?.capability === "insufficient_scopes";
   const missingAssociation = result?.capability === "not_developer_associated" ||
     (item.isDemo && item.source === "google_classroom");
-  const fileTooLarge = !!live?.file && live.file.size > GOOGLE_FILE_LIMIT;
-  const classroomUrl = (live ? item.sourceUrl : capability?.originalLmsUrl) ?? "https://classroom.google.com";
+  const fileTooLarge = !!live?.file && live.file.size > copy.maxBytes;
+  const classroomUrl = (live ? item.sourceUrl ?? item.providerLink : capability?.originalLmsUrl) ?? "https://classroom.google.com";
 
   // Attached files state
   const isIM =
@@ -234,7 +250,7 @@ export function SubmissionPanel({
   const dueFormatted = item.dueAt ? academicDate(item.dueAt, { dateStyle: "medium" }) : null;
   const courseCodeFormatted = isIM && !live ? "Information Management" : item.courseName;
   const openClassroom = () => window.open(classroomUrl, "_blank", "noopener,noreferrer");
-  const providerLabel = live || item.source === "google_classroom" ? "Google Classroom" : item.source === "microsoft_teams" ? "Microsoft Teams" : "Original LMS";
+  const providerLabel = live ? copy.provider : item.source === "google_classroom" ? "Google Classroom" : item.source === "microsoft_teams" ? "Microsoft Teams" : "Original LMS";
 
   return (
     <div className="space-y-4">
@@ -246,18 +262,19 @@ export function SubmissionPanel({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-textPrimary tracking-tight">
-              Official submission
+              {copy.title}
             </h3>
             <p className="mt-0.5 text-xs text-textSecondary font-normal">
+              {copy.provider} ·{" "}
               {step === "09_checking"
-                ? "Google Classroom · checking status"
+                ? "checking status"
                 : step === "05_receipt"
-                ? "Google Classroom · verified by read-back"
+                ? "verified by read-back"
                 : step === "07_couldnt_confirm"
-                ? "Google Classroom · waiting on Classroom"
+                ? copy === GOOGLE_COPY ? "waiting on Classroom" : "waiting on the simulated LMS"
                 : step === "08_not_eligible"
-                ? "Google Classroom · submit there"
-                : "Google Classroom · not yet verified"}
+                ? "submit there"
+                : "not yet verified"}
             </p>
           </div>
 
@@ -269,7 +286,7 @@ export function SubmissionPanel({
           ) : step === "05_receipt" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
               <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              <span>Turned in</span>
+              <span>{live?.returned ? "Returned" : "Turned in"}</span>
             </span>
           ) : step === "06_attached_not_turned_in" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
@@ -284,7 +301,7 @@ export function SubmissionPanel({
           ) : step === "08_not_eligible" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-pressed px-2.5 py-0.5 text-xs font-medium text-textPrimary">
               <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
-              <span>{reconnect ? "Reconnect Google" : "Submit in Classroom"}</span>
+              <span>{reconnect ? copy.reconnectPill : "Submit in Classroom"}</span>
             </span>
           ) : step === "04_turning_in" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
@@ -408,13 +425,13 @@ export function SubmissionPanel({
                 Choose a file
               </span>
               <span className="text-[11px] text-textTertiary font-normal mt-0.5">
-                {live ? "One PDF or DOCX up to 2 MB" : "PDF or DOCX · type and size limits come from Classroom"}
+                {live ? copy.fileHint : "PDF or DOCX · type and size limits come from Classroom"}
               </span>
               <input
                 type="file"
                 onChange={handleFileDrop}
                 className="sr-only"
-                accept={live ? ".pdf,.docx" : ".pdf,.docx,.xlsx"}
+                accept={live ? copy.accept : ".pdf,.docx,.xlsx"}
               />
             </label>
 
@@ -423,7 +440,7 @@ export function SubmissionPanel({
               disabled
               className="w-full rounded-xl bg-button-secondary py-3 px-4 text-xs sm:text-sm font-semibold text-textTertiary cursor-not-allowed text-center transition-all"
             >
-              Submit to Google Classroom
+              {copy.submit}
             </button>
 
             {!live && <div className="text-center">
@@ -458,14 +475,14 @@ export function SubmissionPanel({
             <div className="flex items-center justify-between rounded-xl bg-canvas p-3.5 shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger font-extrabold text-[10px] tracking-wider uppercase">
-                  {fileName?.toLowerCase().endsWith(".docx") ? "DOCX" : "PDF"}
+                  {fileName?.toLowerCase().endsWith(".docx") ? "DOCX" : fileName?.toLowerCase().endsWith(".pptx") ? "PPTX" : "PDF"}
                 </div>
                 <div className="min-w-0">
                   <span className="text-xs font-semibold text-textPrimary block truncate">
                     {fileName}
                   </span>
                   <span className="text-[11px] text-textTertiary font-normal block mt-0.5">
-                    {live ? (providerFile?.state === "uploaded" ? "Uploaded to Drive" : "Ready to upload") : "412 KB · ready, not uploaded yet"}
+                    {live ? (providerFile?.state === "uploaded" ? copy.fileUploaded : "Ready to upload") : "412 KB · ready, not uploaded yet"}
                   </span>
                 </div>
               </div>
@@ -481,7 +498,7 @@ export function SubmissionPanel({
             </div>
 
             {/* Validation checks */}
-            {fileTooLarge && <p role="alert" className="text-xs text-danger">Choose a file no larger than 2 MB.</p>}
+            {fileTooLarge && <p role="alert" className="text-xs text-danger">{copy.tooLarge}</p>}
             {!live && <div className="flex items-center gap-4 text-[11px] text-textSecondary font-normal px-1">
               <span className="inline-flex items-center gap-1.5 text-success">
                 <Check className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -501,7 +518,7 @@ export function SubmissionPanel({
                 onClick={() => live ? setReviewing(true) : setStep("03_review")}
                 className="w-full rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
               >
-                Submit to Google Classroom
+                {copy.submit}
               </button>
               <p className="mt-2 text-center text-[11px] text-textTertiary font-normal">
                 You’ll review the details before anything is turned in.
@@ -530,13 +547,13 @@ export function SubmissionPanel({
               <div className="flex items-center justify-between">
                 <span className="text-textSecondary font-normal">Goes to</span>
                 <span className="font-semibold text-textPrimary">
-                  Google Classroom
+                  {copy.provider}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-textSecondary font-normal">Account</span>
                 <span className="font-mono text-[11px] text-textPrimary font-normal">
-                  {live ? "Connected Google account" : "Google test account a••••@gmail.com"}
+                  {live ? copy.account : "Google test account a••••@gmail.com"}
                 </span>
               </div>
             </div>
@@ -545,8 +562,7 @@ export function SubmissionPanel({
             <div className="flex items-start gap-2 rounded-xl bg-canvas p-3 text-[11px] text-textSecondary leading-relaxed font-normal">
               <Info className="h-4 w-4 shrink-0 text-textTertiary mt-0.5" />
               <p>
-                Turning in makes this your official submission in Google Classroom.
-                {live ? " Ownership of the attached Drive file transfers to your teacher." : " To change it later, unsubmit in Classroom."}
+                {live ? copy.reviewNote : "Turning in makes this your official submission in Google Classroom. To change it later, unsubmit in Classroom."}
               </p>
             </div>
 
@@ -589,10 +605,10 @@ export function SubmissionPanel({
                 </div>
                 <div>
                   <h5 className="text-xs font-semibold text-textPrimary leading-tight">
-                    Uploading to your Google Drive
+                    {copy.steps[0][0]}
                   </h5>
                   <p className="text-[11px] text-textTertiary font-normal mt-0.5">
-                    a copy Classroom can see
+                    {copy.steps[0][1]}
                   </p>
                 </div>
               </div>
@@ -619,10 +635,10 @@ export function SubmissionPanel({
                         : "font-normal text-textTertiary"
                     )}
                   >
-                    Attaching to the assignment
+                    {copy.steps[1][0]}
                   </h5>
                   <p className="text-[11px] text-textTertiary font-normal mt-0.5">
-                    your submission in Classroom
+                    {copy.steps[1][1]}
                   </p>
                 </div>
               </div>
@@ -649,10 +665,10 @@ export function SubmissionPanel({
                         : "font-normal text-textTertiary"
                     )}
                   >
-                    Turning in
+                    {copy.steps[2][0]}
                   </h5>
                   <p className="text-[11px] text-textTertiary font-normal mt-0.5">
-                    official turn-in request
+                    {copy.steps[2][1]}
                   </p>
                 </div>
               </div>
@@ -675,10 +691,10 @@ export function SubmissionPanel({
                         : "font-normal text-textTertiary"
                     )}
                   >
-                    Confirming with Classroom
+                    {copy.steps[3][0]}
                   </h5>
                   <p className="text-[11px] text-textTertiary font-normal mt-0.5">
-                    reading the status back
+                    {copy.steps[3][1]}
                   </p>
                 </div>
               </div>
@@ -710,9 +726,9 @@ export function SubmissionPanel({
                 <Check className="h-4.5 w-4.5 stroke-[2.5]" />
               </div>
               <div className="space-y-0.5 min-w-0">
-                <h4 className="text-sm font-bold text-success">Turned in</h4>
+                <h4 className="text-sm font-bold text-success">{live?.returned ? "Returned · " + copy.receiptTitle : copy.receiptTitle}</h4>
                 <p className="text-xs text-success font-normal">
-                  {live ? "Confirmed by reading it back from Google Classroom" : "Sample Classroom receipt"}
+                  {live ? copy.receiptDetail : "Sample Classroom receipt"}
                 </p>
               </div>
             </div>
@@ -725,9 +741,9 @@ export function SubmissionPanel({
                   {live && result?.verifiedAt ? academicDate(new Date(result.verifiedAt), { dateStyle: "medium", timeStyle: "short" }) : format(receiptData.timestamp, "EEE, MMM d · h:mm a")}
                 </span>
               </div>
-              {!live && <div className="flex items-center justify-between py-1.5">
+              {(!live || live.submittedAt) && <div className="flex items-center justify-between py-1.5">
                 <span className="text-textSecondary font-normal">Timing</span>
-                <span className="font-normal text-textPrimary">On time</span>
+                <span className="font-normal text-textPrimary">{live?.late ? "Late" : "On time"}</span>
               </div>}
               {(!live || providerFile?.state === "attached") && <div className="flex items-center justify-between py-1.5">
                 <span className="text-textSecondary font-normal">File</span>
@@ -743,13 +759,23 @@ export function SubmissionPanel({
               </div>}
             </div>
 
+            {live?.feedback && (
+              <div className="rounded-xl bg-canvas/80 p-3.5 space-y-1 text-xs">
+                <span className="block text-textSecondary font-normal">Teacher feedback</span>
+                <p className="whitespace-pre-wrap break-words font-normal text-textPrimary">{live.feedback.text}</p>
+                <span className="block text-[11px] text-textTertiary font-normal">
+                  {academicDate(new Date(live.feedback.at), { dateStyle: "medium", timeStyle: "short" })}
+                </span>
+              </div>
+            )}
+
             {/* Action Button: View in Google Classroom */}
             <button
               type="button"
               onClick={openClassroom}
               className="w-full rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs font-medium shadow-2xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span>View in Google Classroom</span>
+              <span>{copy.view}</span>
               <ExternalLink className="h-3.5 w-3.5 text-textTertiary" />
             </button>
 
@@ -761,7 +787,7 @@ export function SubmissionPanel({
                 onClick={live ? openClassroom : handleResetToReady}
                 className="text-textSecondary underline hover:text-textPrimary cursor-pointer font-normal"
               >
-                Unsubmit in Classroom
+                {copy.unsubmit}
               </button>
             </p>
           </div>
@@ -802,7 +828,7 @@ export function SubmissionPanel({
                 onClick={openClassroom}
                 className="w-full rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
               >
-                Open in Google Classroom
+                {copy.open}
               </button>
             </div>
           </div>
@@ -823,7 +849,7 @@ export function SubmissionPanel({
                   We can’t confirm it yet
                 </h4>
                 <p className="text-xs text-warning/80 font-normal leading-relaxed">
-                  {live ? live.error ?? "Check Google Classroom before trying again."
+                  {live ? live.error ?? copy.checkFallback
                     : "Classroom didn’t answer in time. Your work may or may not be turned in, so Kyu won’t show Turned in until Classroom confirms."}
                 </p>
                 {!live && <p className="text-[11px] text-warning/70 font-normal pt-1.5">
@@ -846,7 +872,7 @@ export function SubmissionPanel({
                 onClick={openClassroom}
                 className="flex-1 rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
               >
-                Open Classroom
+                {copy.openShort}
               </button>
             </div>
           </div>
@@ -859,10 +885,10 @@ export function SubmissionPanel({
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
             <div className="rounded-xl bg-canvas p-4 space-y-1.5 shadow-2xs">
               <h4 className="text-sm font-bold text-textPrimary">
-                {reconnect ? "Reconnect Google Classroom" : "Turn this in on " + providerLabel}
+                {reconnect ? copy.reconnectTitle : "Turn this in on " + providerLabel}
               </h4>
               <p className="text-xs text-textSecondary font-normal leading-relaxed">
-                {reconnect ? "Connect the Google account for this assignment to check whether Kyu can submit it."
+                {reconnect ? copy.reconnectBody
                   : missingAssociation
                     ? "This assignment wasn’t created through Kyu, so Google only allows turning it in from Classroom. Kyu shows the official status once it can read it."
                     : "Use the original classroom for this assignment. Personal progress stays in Kyu."}
@@ -874,7 +900,7 @@ export function SubmissionPanel({
               onClick={reconnect && live ? () => void live.perform("reconnect") : openClassroom}
               className="w-full rounded-xl bg-ink hover:bg-ink/90 text-surface py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span>{reconnect ? "Reconnect Google Classroom" : "Open in " + providerLabel}</span>
+              <span>{reconnect ? copy.reconnectTitle : "Open in " + providerLabel}</span>
               <ExternalLink className="h-3.5 w-3.5 text-surface/70" />
             </button>
 
@@ -900,14 +926,14 @@ export function SubmissionPanel({
           <div className="flex items-center justify-between py-2">
             <span className="text-textSecondary font-normal">Environment</span>
             <span className="font-semibold text-textPrimary">
-              {live ? "Connected coursework" : "Sample coursework"}
+              {live ? copy.environment : "Sample coursework"}
             </span>
           </div>
           <div className="flex items-center justify-between py-2">
             <span className="text-textSecondary font-normal">Verification</span>
             <span className="font-semibold text-textPrimary">
               {step === "05_receipt"
-                ? "Authoritative read-back"
+                ? copy.verification
                 : "Pending turn-in"}
             </span>
           </div>

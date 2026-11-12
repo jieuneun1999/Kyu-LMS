@@ -19,6 +19,8 @@ interface AcademicStore {
   items:AcademicItem[];
   courses:Course[];
   events:ActivityEvent[];
+  /** Course materials from simulated_lms (Google has none yet). */
+  materials:AcademicItem[];
   sampleMode:boolean;
   providerReady:boolean;
   setSampleMode:(enabled:boolean)=>void;
@@ -45,7 +47,7 @@ function broadcast() {
 }
 export const useAcademicStore=create<AcademicStore>((set,get)=> {
   function expireSession() {
-    set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,pendingIds:[],taskStatus:"signed-out",taskError:"Your account changed or session expired. Reopen the workspace.",taskErrorCode:"SESSION_CHANGED"}));
+    set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],materials:[],sampleMode:false,pendingIds:[],taskStatus:"signed-out",taskError:"Your account changed or session expired. Reopen the workspace.",taskErrorCode:"SESSION_CHANGED"}));
   }
   async function writeTask(key:string,action:(ownerId:string)=>Promise<unknown>,remove=false):Promise<AcademicItem|null> {
     const {ownerId,epoch,pendingIds}=get();
@@ -71,10 +73,10 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
   }
   return {
     sessionChanged:expireSession,
-    ownerId:null,epoch:0,loadToken:0,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,viewMode:"list",taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[],
-    setSampleMode:enabled=>set(state=>({sampleMode:enabled,items:[...state.items.filter(i=>!i.isDemo),...(enabled?sampleItems:[])],courses:[...state.courses.filter(c=>!c.isDemo),...(enabled?DEMO_COURSES:[])],events:enabled?DEMO_EVENTS:[],filters:defaultFilters})),
-    startSession:ownerId=>set(state=>({ownerId,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"loading",taskError:null,taskErrorCode:null,pendingIds:[]})),
-    resetSession:()=>set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[]})),
+    ownerId:null,epoch:0,loadToken:0,items:[],courses:[],events:[],materials:[],sampleMode:false,providerReady:true,filters:defaultFilters,viewMode:"list",taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[],
+    setSampleMode:enabled=>set(state=>({sampleMode:enabled,items:[...state.items.filter(i=>!i.isDemo),...(enabled?sampleItems:[])],courses:[...state.courses.filter(c=>!c.isDemo),...(enabled?DEMO_COURSES:[])],events:[...state.events.filter(e=>!e.isDemo),...(enabled?DEMO_EVENTS:[])],filters:defaultFilters})),
+    startSession:ownerId=>set(state=>({ownerId,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],materials:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"loading",taskError:null,taskErrorCode:null,pendingIds:[]})),
+    resetSession:()=>set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],materials:[],sampleMode:false,providerReady:true,filters:defaultFilters,taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[]})),
     loadTasks:async()=> {
       const {ownerId,epoch,taskStatus}=get();
       if(!ownerId) return;
@@ -83,7 +85,9 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
       try {
         const snapshot=taskSnapshot(await workspaceApi(ownerId,"/api/academic-data"));
         if(get().ownerId!==ownerId || get().epoch!==epoch || get().loadToken!==token) return;
-        set({items:[...snapshot.tasks,...(get().sampleMode?get().items.filter(i=>i.isDemo && i.source!=="personal"):[])],courses:[...snapshot.courses,...(get().sampleMode?DEMO_COURSES:[])],providerReady:snapshot.providerReady,taskStatus:"ready",taskError:null,taskErrorCode:null});
+        const readIds=new Set(get().events.filter(e=>e.isRead).map(e=>e.id));
+        const liveEvents=snapshot.events.map(e=>readIds.has(e.id)?{...e,isRead:true}:e);
+        set({materials:snapshot.materials,events:[...liveEvents,...get().events.filter(e=>e.isDemo)],items:[...snapshot.tasks,...(get().sampleMode?get().items.filter(i=>i.isDemo && i.source!=="personal"):[])],courses:[...snapshot.courses,...(get().sampleMode?DEMO_COURSES:[])],providerReady:snapshot.providerReady,taskStatus:"ready",taskError:null,taskErrorCode:null});
       }catch(error){
         if(get().ownerId===ownerId && get().epoch===epoch && get().loadToken===token) {
           if(error instanceof TaskApiError && ["UNAUTHENTICATED","SESSION_CHANGED"].includes(error.code)) expireSession();
@@ -111,7 +115,7 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
       const item=get().items.find(i=>i.id===itemId);
       if(!item) return false;
       if(item.isDemo){set(state=>({items:state.items.map(i=>i.id===itemId?{...i,personalProgress:status}:i)}));return true;}
-      if(item.source==="google_classroom" && item.version) {
+      if((item.source==="google_classroom" || item.source==="simulated_lms") && item.version) {
         const {ownerId,epoch,pendingIds}=get();
         if(!ownerId || pendingIds.includes(itemId))return false;
         set({pendingIds:[...pendingIds,itemId],taskError:null,taskErrorCode:null});
