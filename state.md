@@ -26,7 +26,7 @@ Branch `feat/m3b-coursebridge-simulated-lms` now holds the implementation:
 - Fixed during the walk-through:
   - Simulated items now use Mae's `SubmissionPanel`, not a replacement panel.
   - CourseBridge UI writes no longer fail the same-origin check at `127.0.0.1`.
-- Kyu checks: typecheck, lint, 57/57 contracts and 29/29 `test:db`. The real-HTTP E2E passed 8/8 before these fixes.
+- Final local Kyu checks: typecheck, lint, build, 57/57 contracts and 29/29 `test:db`. The real HTTP E2E passed 8/8 after the atomic retry fix.
 
 Evidence: [evidence/m3b/README.md](evidence/m3b/README.md) (hosted acceptance and screenshots), [ExecPlan](docs/M3B_EXECPLAN.md), [checkpoint](checkpoints/checkpoint-M3B.md).
 
@@ -34,9 +34,8 @@ Still open:
 - Mae's visual sign-off.
 - The disconnect flow on hosted. It is covered locally by the E2E.
 - A hosted CourseBridge project, which needs owner approval.
-- A PR or merge to `main`, which needs owner approval.
 
-Next action: Mae reviews the simulated submission panel and screens in `evidence/m3b/screens/`. Then the owner decides on a PR.
+The owner authorized landing PR #1 after the visible test. On November 12, the owner completed CourseBridge consent in regular Edge and the Kyu UI confirmed reconnection as Alex Reyes. A manual sync read five classes and 20 items. The Network Topology Report PDF showed Simulation confirmed with a verified receipt. The isolated HTTP suite also passed. QA student B remains available for a fresh connection using the [manual acceptance guide](docs/checkpoints/M3B_OWNER_MANUAL_ACCEPTANCE.md). The [file-level audit](evidence/m3b/finalization-audit.md) records the changes and remaining checks.
 
 ## GitHub save instruction
 

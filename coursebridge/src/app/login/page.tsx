@@ -5,7 +5,10 @@ export const metadata = { title: "Sign in — CourseBridge (Simulation)" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; email?: string }> }) {
   const { next, email } = await searchParams;
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "";
+  const localOrigin = "http://coursebridge.invalid";
+  const target = typeof next === "string" && next.startsWith("/") ? URL.parse(next, localOrigin) : null;
+  const safeNext = target?.origin === localOrigin && !target.pathname.startsWith("//")
+    ? target.pathname + target.search + target.hash : "";
   return (
     <div className="app">
       <main className="auth" style={{ width: "100%" }}>

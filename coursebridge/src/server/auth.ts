@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers.js";
 import { asService, one } from "./db.ts";
-import { hashPassword, randomToken, sha256, verifyPassword } from "./crypto.ts";
+import { randomToken, sha256, verifyPassword } from "./crypto.ts";
 import { publicUrl } from "./config.ts";
 
 export const SESSION_COOKIE = "cb_session";
@@ -62,17 +62,4 @@ export async function currentPerson(): Promise<Person | null> {
     ),
   );
   return row ? toPerson(row) : null;
-}
-
-export async function createPerson(input: { email: string; password: string; role: Person["role"]; displayName: string }) {
-  const hash = await hashPassword(input.password);
-  return asService((tx) =>
-    one<{ id: string }>(
-      tx,
-      `insert into cb_people (email, password_hash, role, display_name) values ($1, $2, $3, $4)
-       on conflict (email) do update set password_hash = excluded.password_hash, role = excluded.role, display_name = excluded.display_name
-       returning id`,
-      [input.email.toLowerCase(), hash, input.role, input.displayName],
-    ),
-  );
 }

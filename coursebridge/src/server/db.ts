@@ -26,11 +26,15 @@ function state(): DbState {
 export async function asUser<T>(uid: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const { db, ready } = state();
   await ready;
-  return db.transaction(async (tx) => {
-    await tx.query("set local role cb_app");
-    await tx.query("select set_config('cb.uid', $1, true)", [uid]);
-    return fn(tx);
-  });
+  return db.transaction((tx) => asUserInTransaction(tx, uid, fn));
+}
+
+export async function asUserInTransaction<T>(tx: Tx, uid: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  await tx.query("set local role cb_app");
+  await tx.query("select set_config('cb.uid', $1, true)", [uid]);
+  const result = await fn(tx);
+  await tx.query("reset role");
+  return result;
 }
 
 /** Service connection for auth, OAuth and idempotency tables only. Never use it for user content reads. */

@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   logging: {
     incomingRequests: {
-      ignore: [/^\/auth\/(?:callback|confirm)(?:\?|$)/, /^\/api\/connections\/google\/callback(?:\?|$)/],
+      ignore: [/^\/auth\/(?:callback|confirm)(?:\?|$)/, /^\/api\/connections\/(?:google|simulated-lms)\/callback(?:\?|$)/],
     },
   },
   turbopack: {

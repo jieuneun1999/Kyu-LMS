@@ -20,11 +20,13 @@ function seedPassword(text) {
 }
 
 async function login(email, password) {
-  const res = await fetch(`${CB}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  const res = await fetch(`${CB}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: CB }, body: JSON.stringify({ email, password }) });
   assert.equal(res.status, 200, `login ${email}`);
   const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0];
   assert.match(cookie, /^cb_session=/);
-  return (path, init = {}) => fetch(`${CB}${path}`, { ...init, redirect: 'manual', headers: { Cookie: cookie, ...(init.headers ?? {}) } });
+  return (path, init = {}) => fetch(`${CB}${path}`, { ...init, redirect: 'manual', headers: {
+    Cookie: cookie, ...(init.method && !['GET', 'HEAD'].includes(init.method) ? { Origin: CB } : {}), ...init.headers,
+  } });
 }
 const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -58,35 +60,35 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
     }); });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const port = server.address().port;
-  Object.assign(process.env, {
-    SIMULATED_LMS_ENABLED: 'true', SIMULATED_LMS_BASE_URL: CB, SIMULATED_LMS_CLIENT_ID: 'kyu-local',
-    SIMULATED_LMS_TOKEN_KEY: randomBytes(32).toString('base64'), NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3444',
-    SUPABASE_SECRET_KEY: SERVICE_KEY, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}`,
-  });
-  const { simulatedLmsConnection } = await import('../../src/server/integrations/simulated-lms/connection.ts');
-  const { syncSimulatedLms } = await import('../../src/server/integrations/simulated-lms/sync.ts');
-  const { submitToSimulatedLms, inspectSimulatedSubmission } = await import('../../src/server/integrations/simulated-lms/submission.ts');
-  const { taskSnapshot } = await import('../../src/features/personal-tasks/client.ts');
-  const { observationLabel } = await import('../../src/features/simulated-lms/contract.ts');
-  const snapshot = async () => {
-    await pg.exec('reset role');
-    await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [OWNER]);
-    await pg.exec('set role authenticated');
-    const raw = (await pg.query('select public.m3a_academic_snapshot() as v')).rows[0].v;
-    await pg.exec('reset role');
-    return { raw, parsed: taskSnapshot(raw) };
-  };
-  const root = async (sql, params = []) => { await pg.exec('reset role'); return (await pg.query(sql, params)).rows; };
-
-  const password = seedPassword(await readFile(new URL('../../coursebridge/.env.local', import.meta.url), 'utf8'));
-  const teacher = await login('teacher@coursebridge.test', password);
-  const alex = await login('alex.reyes@coursebridge.test', password);
-  const tag = randomBytes(3).toString('hex').toUpperCase();
-  const due = new Date(Date.now() + 3 * 86_400_000); due.setUTCHours(15, 59, 0, 0);
-  let course, assignment, material, connection, itemId, receipt;
-
   try {
+    const port = server.address().port;
+    Object.assign(process.env, {
+      SIMULATED_LMS_ENABLED: 'true', SIMULATED_LMS_BASE_URL: CB, SIMULATED_LMS_CLIENT_ID: 'kyu-local',
+      SIMULATED_LMS_TOKEN_KEY: randomBytes(32).toString('base64'), NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3444',
+      SUPABASE_SECRET_KEY: SERVICE_KEY, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}`,
+    });
+    const { simulatedLmsConnection } = await import('../../src/server/integrations/simulated-lms/connection.ts');
+    const { syncSimulatedLms } = await import('../../src/server/integrations/simulated-lms/sync.ts');
+    const { submitToSimulatedLms, inspectSimulatedSubmission } = await import('../../src/server/integrations/simulated-lms/submission.ts');
+    const { taskSnapshot } = await import('../../src/features/personal-tasks/client.ts');
+    const { observationLabel } = await import('../../src/features/simulated-lms/contract.ts');
+    const snapshot = async () => {
+      await pg.exec('reset role');
+      await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [OWNER]);
+      await pg.exec('set role authenticated');
+      const raw = (await pg.query('select public.m3a_academic_snapshot() as v')).rows[0].v;
+      await pg.exec('reset role');
+      return { raw, parsed: taskSnapshot(raw) };
+    };
+    const root = async (sql, params = []) => { await pg.exec('reset role'); return (await pg.query(sql, params)).rows; };
+
+    const password = seedPassword(await readFile(new URL('../../coursebridge/.env.local', import.meta.url), 'utf8'));
+    const teacher = await login('teacher@coursebridge.test', password);
+    const alex = await login('alex.reyes@coursebridge.test', password);
+    const tag = randomBytes(3).toString('hex').toUpperCase();
+    const due = new Date(Date.now() + 3 * 86_400_000); due.setUTCHours(15, 59, 0, 0);
+    let course, assignment, material, connection, itemId, receipt;
+
     await t.test('1. teacher creates a class, publishes an assignment, posts a material and an announcement', async () => {
       let res = await teacher('/api/v1/teacher/courses', json({ title: `E2E Systems ${tag}`, code: `E2E-${tag}`, section: 'BSIT 3B', description: 'M3B end-to-end class' }));
       assert.equal(res.status, 201); course = (await res.json()).course;

@@ -1,7 +1,7 @@
 import "server-only";
 import { ApiError } from "./api.ts";
 import { ACCEPTED_MIME, MAX_UPLOAD_BYTES } from "./config.ts";
-import { asService, asUser, many, one, type Tx } from "./db.ts";
+import { asService, asUser, asUserInTransaction, many, one, type Tx } from "./db.ts";
 import { sha256 } from "./crypto.ts";
 import { isFileProblem, putPrivate, readPrivate, removePrivate, validateUpload } from "./files.ts";
 import {
@@ -98,15 +98,13 @@ export async function getSubmission(sid: string, submissionId: string) {
 }
 
 /** Distinguishes not-enrolled from not-visible without leaking drafts or other classes' work. */
-async function explainInvisible(sid: string, assignmentId: string): Promise<never> {
-  const info = await asService((tx) =>
-    one<{ state: string; enrolled: boolean }>(
-      tx,
-      `select a.state, exists (select 1 from cb_enrollments e join cb_classes k on k.id = e.class_id
-                               where e.class_id = a.class_id and e.student_id = $2 and e.status = 'active' and k.status = 'active') as enrolled
-         from cb_assignments a where a.id = $1`,
-      [assignmentId, sid],
-    ),
+async function explainInvisible(tx: Tx, sid: string, assignmentId: string): Promise<never> {
+  const info = await one<{ state: string; enrolled: boolean }>(
+    tx,
+    `select a.state, exists (select 1 from cb_enrollments e join cb_classes k on k.id = e.class_id
+                             where e.class_id = a.class_id and e.student_id = $2 and e.status = 'active' and k.status = 'active') as enrolled
+       from cb_assignments a where a.id = $1`,
+    [assignmentId, sid],
   );
   if (info?.state === "published" && !info.enrolled) throw new ApiError("NOT_ENROLLED", "You are not enrolled in this class.");
   if (info?.enrolled) throw new ApiError("NOT_PUBLISHED", "This assignment is not available.");
@@ -133,67 +131,65 @@ export async function createSubmission(sid: string, idempotencyKey: string | nul
   if (isFileProblem(file)) throw new ApiError(file.code, file.message);
   const requestHash = sha256(`${assignmentId}:${file.sha256}:${file.sizeBytes}:${file.fileName}`);
 
-  const prior = await asService((tx) =>
-    one<{ request_hash: string; status: number | null; response: SubmissionResult["body"] | null }>(
-      tx, "select request_hash, status, response from cb_idempotency where student_id = $1 and key = $2", [sid, idempotencyKey],
-    ),
-  );
-  if (prior) {
-    if (prior.request_hash !== requestHash) throw new ApiError("IDEMPOTENCY_CONFLICT", "This Idempotency-Key was used for a different request.");
-    if (prior.response && prior.status) return { status: prior.status, body: prior.response };
-  }
-
-  const visible = await asUser(sid, (tx) => one(tx, "select 1 from cb_assignments where id = $1", [assignmentId]));
-  if (!visible) await explainInvisible(sid, assignmentId);
-
-  const storagePath = await putPrivate("submissions", file.bytes);
-  let result: SubmissionResult & { stored: boolean };
+  let storagePath: string | undefined;
   try {
-    result = await asUser(sid, async (tx) => {
-      const existing = await one<{ id: string; status: string }>(
-        tx, "select id, status from cb_submissions where assignment_id = $1 and student_id = $2", [assignmentId, sid],
+    // Keep the retry receipt in the same transaction while leaving its table service-only.
+    return await asService(async (tx) => {
+      const prior = await one<{ request_hash: string; status: number | null; response: SubmissionResult["body"] | null }>(
+        tx, "select request_hash, status, response from cb_idempotency where student_id = $1 and key = $2", [sid, idempotencyKey],
       );
-      if (existing?.status === "turned_in") {
-        // A replay whose first attempt committed but whose response was lost: recover the stored outcome.
-        const same = await one(tx, "select 1 from cb_submission_files where submission_id = $1 and sha256 = $2", [existing.id, file.sha256]);
-        if (same && prior) {
-          const row = await one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1`, [existing.id]);
-          return { status: 201, body: { submission: toSubmission(row!) }, stored: false };
-        }
-        throw new ApiError("ALREADY_TURNED_IN", "This assignment is already turned in. Undo the turn-in first.");
+      if (prior) {
+        if (prior.request_hash !== requestHash) throw new ApiError("IDEMPOTENCY_CONFLICT", "This Idempotency-Key was used for a different request.");
+        if (prior.response && prior.status) return { status: prior.status, body: prior.response };
       }
-      if (existing?.status === "returned") throw new ApiError("ALREADY_RETURNED", "This work was returned by the teacher.");
-      const sub = existing
-        ? await one<{ id: string }>(
-            tx, "update cb_submissions set status = 'turned_in', submitted_at = now(), returned_at = null, version = version + 1, updated_at = now() where id = $1 returning id", [existing.id])
-        : await one<{ id: string }>(
-            tx, "insert into cb_submissions (assignment_id, student_id, status, submitted_at) values ($1, $2, 'turned_in', now()) returning id", [assignmentId, sid]);
-      await tx.query("delete from cb_submission_files where submission_id = $1", [sub!.id]);
+
+      const result = await asUserInTransaction(tx, sid, async (tx) => {
+        if (!await one(tx, "select 1 from cb_assignments where id = $1", [assignmentId])) return null;
+        const existing = await one<{ id: string; status: string }>(
+          tx, "select id, status from cb_submissions where assignment_id = $1 and student_id = $2", [assignmentId, sid],
+        );
+        if (existing?.status === "turned_in") {
+          // A replay whose first attempt committed but whose response was lost: recover the stored outcome.
+          const same = await one(tx, "select 1 from cb_submission_files where submission_id = $1 and sha256 = $2", [existing.id, file.sha256]);
+          if (same && prior) {
+            const row = await one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1`, [existing.id]);
+            return { status: 201, body: { submission: toSubmission(row!) } };
+          }
+          throw new ApiError("ALREADY_TURNED_IN", "This assignment is already turned in. Undo the turn-in first.");
+        }
+        if (existing?.status === "returned") throw new ApiError("ALREADY_RETURNED", "This work was returned by the teacher.");
+        storagePath = await putPrivate("submissions", file.bytes);
+        const sub = existing
+          ? await one<{ id: string }>(
+              tx, "update cb_submissions set status = 'turned_in', submitted_at = now(), returned_at = null, version = version + 1, updated_at = now() where id = $1 returning id", [existing.id])
+          : await one<{ id: string }>(
+              tx, "insert into cb_submissions (assignment_id, student_id, status, submitted_at) values ($1, $2, 'turned_in', now()) returning id", [assignmentId, sid]);
+        await tx.query("delete from cb_submission_files where submission_id = $1", [sub!.id]);
+        await tx.query(
+          "insert into cb_submission_files (submission_id, file_name, mime_type, size_bytes, sha256, storage_path) values ($1, $2, $3, $4, $5, $6)",
+          [sub!.id, file.fileName, file.mimeType, file.sizeBytes, file.sha256, storagePath],
+        );
+        await tx.query(
+          `insert into cb_activity (class_id, actor_id, kind, text)
+           select a.class_id, $2, 'turned_in', p.display_name || ' turned in ' || a.title from cb_assignments a, cb_people p where a.id = $1 and p.id = $2`,
+          [assignmentId, sid],
+        );
+        const row = await one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1`, [sub!.id]);
+        return { status: 201, body: { submission: toSubmission(row!) } };
+      });
+      if (!result) return explainInvisible(tx, sid, assignmentId);
+
       await tx.query(
-        "insert into cb_submission_files (submission_id, file_name, mime_type, size_bytes, sha256, storage_path) values ($1, $2, $3, $4, $5, $6)",
-        [sub!.id, file.fileName, file.mimeType, file.sizeBytes, file.sha256, storagePath],
+        `insert into cb_idempotency (key, student_id, request_hash, status, response) values ($1, $2, $3, $4, $5)
+         on conflict (student_id, key) do update set status = excluded.status, response = excluded.response`,
+        [idempotencyKey, sid, requestHash, result.status, JSON.stringify(result.body)],
       );
-      await tx.query(
-        `insert into cb_activity (class_id, actor_id, kind, text)
-         select a.class_id, $2, 'turned_in', p.display_name || ' turned in ' || a.title from cb_assignments a, cb_people p where a.id = $1 and p.id = $2`,
-        [assignmentId, sid],
-      );
-      const row = await one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1`, [sub!.id]);
-      return { status: 201, body: { submission: toSubmission(row!) }, stored: true };
+      return result;
     });
   } catch (err) {
-    await removePrivate(storagePath);
+    if (storagePath) await removePrivate(storagePath);
     throw err;
   }
-  if (!result.stored) await removePrivate(storagePath);
-  await asService((tx) =>
-    tx.query(
-      `insert into cb_idempotency (key, student_id, request_hash, status, response) values ($1, $2, $3, $4, $5)
-       on conflict (student_id, key) do update set status = excluded.status, response = excluded.response`,
-      [idempotencyKey, sid, requestHash, result.status, JSON.stringify(result.body)],
-    ),
-  );
-  return { status: result.status, body: result.body };
 }
 
 export async function unsubmit(sid: string, submissionId: string) {

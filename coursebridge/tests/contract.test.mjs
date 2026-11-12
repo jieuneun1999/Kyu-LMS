@@ -32,10 +32,14 @@ test("turn-in stores the file privately with a verified SHA-256 and reads back a
   await assert.rejects(student.getSubmission(w.bea, s.id), (e) => e.code === "NOT_FOUND");
 });
 
-test("idempotent replay returns the original response and creates nothing new", async () => {
+test("concurrent requests and later replays return the original submission once", async () => {
   const k = key();
   const file = () => new File([pdf("Topology", ["star"])], "report.pdf", { type: "application/pdf" });
-  const bea = await student.createSubmission(w.bea, k, form(w.published, file()));
+  const [bea, overlapping] = await Promise.all([
+    student.createSubmission(w.bea, k, form(w.published, file())),
+    student.createSubmission(w.bea, k, form(w.published, file())),
+  ]);
+  assert.deepEqual(overlapping, bea);
   const again = await student.createSubmission(w.bea, k, form(w.published, file()));
   assert.deepEqual(again, bea);
   const counts = await db.asService((tx) => db.one(tx, "select (select count(*)::int from cb_submissions where student_id = $1) s, (select count(*)::int from cb_submission_files f join cb_submissions s on s.id = f.submission_id where s.student_id = $1) f", [w.bea]));
