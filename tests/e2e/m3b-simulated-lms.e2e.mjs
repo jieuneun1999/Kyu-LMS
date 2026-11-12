@@ -84,7 +84,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
   const alex = await login('alex.reyes@coursebridge.test', password);
   const tag = randomBytes(3).toString('hex').toUpperCase();
   const due = new Date(Date.now() + 3 * 86_400_000); due.setUTCHours(15, 59, 0, 0);
-  let course, assignment, material, announcement, connection, itemId, receipt;
+  let course, assignment, material, connection, itemId, receipt;
 
   try {
     await t.test('1. teacher creates a class, publishes an assignment, posts a material and an announcement', async () => {
@@ -98,7 +98,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       res = await teacher('/api/v1/teacher/materials', { method: 'POST', body: form });
       assert.equal(res.status, 201); material = (await res.json()).material;
       res = await teacher('/api/v1/teacher/announcements', json({ courseId: course.id, title: `Welcome ${tag}`, body: 'Proposal template is posted.' }));
-      assert.equal(res.status, 201); announcement = (await res.json()).announcement;
+      assert.equal(res.status, 201);
     });
 
     await t.test('2. student joins with the code and connects Kyu through CourseBridge consent (PKCE)', async () => {

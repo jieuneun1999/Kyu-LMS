@@ -157,3 +157,11 @@ test("OAuth-lite: PKCE, single-use codes, scoped tokens, refresh rotation and re
   }
   await assert.rejects(api.resolveToken(bearer("garbage"), "coursework.read"), (e) => e.code === "INVALID_TOKEN");
 });
+
+test("UI writes from the browser's own host pass the same-origin check; other origins do not", () => {
+  // Next dev reports req.url as localhost even when the browser used 127.0.0.1.
+  const req = new Request("http://localhost:3555/api/v1/teacher/assignments/x", { headers: { host: "127.0.0.1:3555" } });
+  assert.equal(api.sameHost("http://127.0.0.1:3555", req), true);
+  assert.equal(api.sameHost("http://evil.test", req), false);
+  assert.equal(api.sameHost("not a url", req), false);
+});

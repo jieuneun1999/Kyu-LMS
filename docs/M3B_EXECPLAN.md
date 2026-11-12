@@ -16,23 +16,23 @@
 | B5 Simulated submission | **DONE (local E2E)** — upload through Kyu → independent GET → **Simulation confirmed** | `evidence/m3b/e2e-run.log` steps 4–5 |
 | B6 Return + deadline edit | **DONE (local E2E)** — feedback shown; same item, no duplicate | `evidence/m3b/e2e-run.log` steps 6–7 |
 | B7 Regression + negative paths | **DONE (local)** — both apps typecheck/lint/test/build; Kyu test:db 29/29 | `evidence/m3b/README.md` |
-| Hosted acceptance | **BLOCKED — `SENSITIVE_ACTION_REQUIRED`** — hosted migration needs owner approval of exact SQL + hash; Kyu authenticated UI not rendered | — |
+| Hosted acceptance | **DONE (2026-11-12)** — owner applied the migration to hosted Kyu; connect, sync, turn-in, return/feedback and deadline edit walked in the browser against hosted, with database readbacks | `evidence/m3b/README.md` (Hosted acceptance), `evidence/m3b/screens/` |
 
 ### Readiness matrix
 
 | Capability | Local proof | Hosted / visual proof |
 | --- | --- | --- |
 | Teacher creates class, publishes assignment, posts material/announcement | E2E step 1 (real HTTP) | n/a (CourseBridge local by D3) |
-| Student connects Kyu (PKCE, sealed tokens, state replay rejected) | E2E step 2 | NOT_PROVEN (hosted RPC missing) |
-| Sync → Home / My Work / Courses / Calendar / detail data | E2E step 3 + contract test | NOT_PROVEN (Kyu UI not rendered) |
-| Turn in through Kyu, independent readback, "Simulation confirmed", `official_state='unknown'` | E2E steps 4–5 + DB honesty constraint | NOT_PROVEN |
-| Teacher feedback shown in Kyu | E2E step 6 | NOT_PROVEN |
-| Deadline edit updates same Kyu item | E2E step 7 | NOT_PROVEN |
-| Disconnect revokes upstream; data retained | E2E negative | NOT_PROVEN |
+| Student connects Kyu (PKCE, sealed tokens, state replay rejected) | E2E step 2 | Hosted: consent → "Connected — synchronized", `v1.` sealed token |
+| Sync → Home / My Work / Courses / Calendar / detail data | E2E step 3 + contract test | Hosted: 5 courses, 7 assignments, 8 resources, 5 announcements; My Work, course page and detail rendered |
+| Turn in through Kyu, independent readback, "Simulation confirmed", `official_state='unknown'` | E2E steps 4–5 + DB honesty constraint | Hosted: two turn-ins through Mae's SubmissionPanel; `official_state` stays `unknown` |
+| Teacher feedback shown in Kyu | E2E step 6 | Hosted: "Returned · Simulation confirmed" + feedback text, 1440 and 390, light and dark |
+| Deadline edit updates same Kyu item | E2E step 7 | Hosted: same item id, new `due_at`, one row per external id |
+| Disconnect revokes upstream; data retained | E2E negative | Not repeated on hosted |
 | Google / M2 unaffected | test:db 29/29; Google sync re-run with M3B 8/8; contracts 57/57 | Google live path unchanged (no Google code edited) |
-| No Microsoft naming for simulated data | E2E snapshot scan; label helper test | NOT_PROVEN visually |
+| No Microsoft naming for simulated data | E2E snapshot scan; label helper test | Rendered: simulated items say "Teams-style Simulated LMS"; Microsoft appears only in the disclaimer and in Mae's existing real-Teams copy |
 
-Result state: **DEMO_READY_WITH_MOCKS** for the local integration — the only stand-in is the Supabase RPC host (PGlite runs the real migrations). Not DEMO_READY for Kyu's hosted runtime.
+Result state: **DEMO_READY** against hosted Kyu Supabase with a local CourseBridge (D3). Remaining limits: CourseBridge has no hosted project (by design), Mae's visual sign-off is pending, and disconnect was not repeated on hosted.
 
 ## Baseline (verified 2026-11-12)
 
@@ -79,7 +79,7 @@ Follows handoff §6. Each gate ends with bounded evidence in `evidence/m3b/` and
 
 ## Protected actions (not taken)
 
-Hosted Kyu migration, creating the CourseBridge Supabase project, deployment, commit/push/PR. Each needs explicit owner approval.
+Creating the CourseBridge Supabase project, deployment and PR/merge each need explicit owner approval. The hosted Kyu migration was applied by the owner on 2026-11-12. Commit and push to the M3B branch were authorized by the owner.
 
 ## Blockers
 
@@ -100,3 +100,6 @@ Hosted Kyu migration, creating the CourseBridge Supabase project, deployment, co
   - Full root `eslint` previously ran out of memory on a git-ignored 14 MB vendored bundle in `docs/evidence/local/`; that folder is now in `globalIgnores`.
   - Kyu `node_modules` is now a Windows install (win32 lightningcss/oxide), so Kyu builds and runs with Windows Node. CourseBridge keeps its WSL install.
   - Migration SHA-256 `da64bfbc12f9484a22e01ad5c09032a4a485673e6acdd0d57907ba4eec6e8e82`.
+- Hosted acceptance (2026-11-12):
+  - The owner reported that the simulated turn-in panel was not Mae's. It is now her `SubmissionPanel`, driven by `useSimulatedSubmission`, with provider wording in `panel-copy.ts`. The Google wording is unchanged.
+  - The CourseBridge same-origin check compared the browser `Origin` with `req.url`, which Next dev rewrites to `localhost`. Every UI write from `127.0.0.1` was rejected. It now compares against the request `Host`, with a regression test.

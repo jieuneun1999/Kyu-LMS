@@ -91,6 +91,11 @@ export function studentRoute<P>(scope: Scope, handler: (req: Request, ctx: Token
   };
 }
 
+/** The dev server rewrites req.url to its own hostname, so compare the browser Origin with the Host it actually used. */
+export function sameHost(origin: string, req: Request) {
+  try { return new URL(origin).host === (req.headers.get("host") ?? new URL(req.url).host); } catch { return false; }
+}
+
 /** Same-origin cookie-session routes used by the CourseBridge UI. Rejects cross-site writes. */
 export function sessionRoute<P>(role: Person["role"], handler: (req: Request, person: Person, params: P) => Promise<Response>) {
   return async (req: Request, { params }: { params: Promise<P> }) => {
@@ -98,7 +103,7 @@ export function sessionRoute<P>(role: Person["role"], handler: (req: Request, pe
       if (req.method !== "GET" && req.method !== "HEAD") {
         const site = req.headers.get("sec-fetch-site");
         const origin = req.headers.get("origin");
-        if ((site && site !== "same-origin" && site !== "none") || (origin && origin !== new URL(req.url).origin)) {
+        if ((site && site !== "same-origin" && site !== "none") || (origin && !sameHost(origin, req))) {
           throw new ApiError("VALIDATION_FAILED", "Cross-site request rejected.", undefined, 403);
         }
       }

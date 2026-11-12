@@ -16,19 +16,27 @@ Branch `feat/m3b-coursebridge-simulated-lms` now holds the implementation:
 - `coursebridge/`: the separate Teams-style simulated LMS on port 3555 (PGlite + RLS, OAuth-lite PKCE).
 - The Kyu `simulated_lms` provider: migration, adapter, routes, Settings card, materials rail, Updates and the submission panel.
 
-**Status: DEMO_READY_WITH_MOCKS (local).**
-- Both apps pass typecheck, lint, tests and build.
-- Kyu `test:db` passes 29/29.
-- The real-HTTP E2E (`pnpm test:e2e:m3b`) passes all 14 workflow steps plus negative paths.
-- The only stand-in is the Supabase RPC host; PGlite runs the real migrations.
+**Status: DEMO_READY against hosted Kyu Supabase**, with CourseBridge running locally (decision D3).
+- On 2026-11-12 the owner applied migration `20261112120000_m3b_simulated_lms_provider.sql` (SHA-256 `da64bfbc…6e8e82`) to the `Kyu` project. It is recorded under that version.
+- Walked in the browser against hosted, with database readbacks:
+  - Connect as the CourseBridge demo student.
+  - Sync: 5 classes, 7 assignments, 8 materials, 5 announcements.
+  - Two turn-ins through Mae's submission panel, each ending in "Simulation confirmed" with `official_state='unknown'`.
+  - Teacher return with feedback, and a deadline edit that updated the same item with no duplicate.
+- Fixed during the walk-through:
+  - Simulated items now use Mae's `SubmissionPanel`, not a replacement panel.
+  - CourseBridge UI writes no longer fail the same-origin check at `127.0.0.1`.
+- Kyu checks: typecheck, lint, 57/57 contracts and 29/29 `test:db`. The real-HTTP E2E passed 8/8 before these fixes.
 
-Evidence: [evidence/m3b/README.md](evidence/m3b/README.md), [ExecPlan](docs/M3B_EXECPLAN.md), [checkpoint](checkpoints/checkpoint-M3B.md).
+Evidence: [evidence/m3b/README.md](evidence/m3b/README.md) (hosted acceptance and screenshots), [ExecPlan](docs/M3B_EXECPLAN.md), [checkpoint](checkpoints/checkpoint-M3B.md).
 
-**Protected gate open:** hosted migration `20261112120000_m3b_simulated_lms_provider.sql` (SHA-256 `da64bfbc…6e8e82`) is **not applied**. After the owner approves the exact SQL, hash and target project, the remaining work is:
-- Hosted Kyu connect/sync/turn-in.
-- Rendered Kyu screens at 1440×900 and 390×844, in light and dark.
+Still open:
+- Mae's visual sign-off.
+- The disconnect flow on hosted. It is covered locally by the E2E.
+- A hosted CourseBridge project, which needs owner approval.
+- A PR or merge to `main`, which needs owner approval.
 
-Next action: owner reviews the migration and decides on hosted application.
+Next action: Mae reviews the simulated submission panel and screens in `evidence/m3b/screens/`. Then the owner decides on a PR.
 
 ## GitHub save instruction
 

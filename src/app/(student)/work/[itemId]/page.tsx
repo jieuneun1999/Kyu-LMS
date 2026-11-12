@@ -10,7 +10,8 @@ import { PageContainer } from "@/components/layouts/page-container";
 import { ItemDetailHeader, ItemPersonalProgress } from "@/components/organisms/item-detail-header";
 import { PersonalTaskActions } from "@/components/organisms/personal-task-actions";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
-import { SimulatedSubmissionPanel } from "@/components/organisms/simulated-submission-panel";
+import { useSimulatedSubmission } from "@/hooks/use-simulated-submission";
+import { SIMULATED_COPY } from "@/features/submissions/panel-copy";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
@@ -79,6 +80,9 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
   const submission = useGoogleSubmission(isLiveClassroom ? item.id : null);
   const capability = m1Capability(DEMO_CAPABILITIES[item.id]);
   const isSimulated = item.source === "simulated_lms";
+  const simulated = useSimulatedSubmission(isSimulated ? item.id : null);
+  const live = isLiveClassroom ? submission : isSimulated ? simulated : undefined;
+  const panelCopy = isSimulated ? SIMULATED_COPY : undefined;
   const sourceUrl = isLiveClassroom ? item.sourceUrl : isSimulated ? item.providerLink : capability.originalLmsUrl;
 
   const providerLabel = sourceLabel(item.source, "Personal Workspace");
@@ -303,7 +307,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
         {/* RIGHT COLUMN: Submission Engine (Desktop: lg:col-span-4, Mobile: in Bottom Sheet) */}
         <div className="hidden lg:block lg:col-span-4">
           <div className="sticky top-6">
-            {isSimulated ? <SimulatedSubmissionPanel key={item.id} item={item} /> : <SubmissionPanel key={item.id} item={item} capability={capability} live={isLiveClassroom ? submission : undefined} />}
+            <SubmissionPanel key={item.id} item={item} capability={capability} live={live} copy={panelCopy} />
           </div>
         </div>
       </div>
@@ -337,7 +341,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             </div>
 
             {/* Submission State Machine UI inside Sheet */}
-            {isSimulated ? <SimulatedSubmissionPanel key={`mobile-${item.id}`} item={item} /> : <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} live={isLiveClassroom ? submission : undefined} />}
+            <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} live={live} copy={panelCopy} />
           </div>
       </dialog>
     </PageContainer>
