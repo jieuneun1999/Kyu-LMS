@@ -10,9 +10,11 @@ Live Classroom work uses Mae’s assignment detail, right-side submission panel,
 
 See the [integration record](docs/M3A_EXECPLAN.md), [live evidence checkpoint](docs/checkpoints/M3A_G3_G6_2026-11-11_CLOUD_ACCESS.md), and [pilot runbook](docs/integrations/M3A_GOOGLE_SUBMISSION_PILOT.md). The write pilot stays limited to the approved development account and class. The former linked checkout is archived outside the active Projects folder.
 
+On November 13, a second student connected with read-only Google Classroom access after joining the private pilot class and being added to Kyu Dev's OAuth test users. Manual sync imported eight coursework items, and the dates for Labs 1–3 matched Classroom. The [read-sync checkpoint](checkpoints/checkpoint-M3A-SECOND-STUDENT-READ-SYNC.md) records the exact Lab 1 deadline and the repeatable test path.
+
 ## M3B CourseBridge simulated LMS — November 12
 
-Branch `feat/m3b-coursebridge-simulated-lms` now holds the implementation:
+PR #1 merged the implementation into `main` at `4bc2e53`:
 - `coursebridge/`: the separate Teams-style simulated LMS on port 3555 (PGlite + RLS, OAuth-lite PKCE).
 - The Kyu `simulated_lms` provider: migration, adapter, routes, Settings card, materials rail, Updates and the submission panel.
 
