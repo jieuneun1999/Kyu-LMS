@@ -2,11 +2,13 @@
 
 ## Active milestone
 
-**M-AI is paused at `VERIFYING`.** This checkpoint saves the CourseBridge PostgreSQL/Storage adapter, seven synthetic subject fixtures, material discovery, indexing and retrieval, and the wiring for Plan, Learn and Practice in Mae’s existing drawer. Hosted data and Google grants were left in place; the index is disabled by default.
+**M-AI is at `VERIFYING`.** The November 14 steering amendment adds the seven supplied synthetic PDFs, document-aware chunking, and NVIDIA-backed retrieval against Supabase pgvector. It preserves the prior CourseBridge, Google Classroom, and Mae UI work. The hosted provider and index features remain off by default.
 
-**Integration decision:** Use n8n to orchestrate NVIDIA models for both assistant responses (Learn and Practice) and embeddings. Plan continues to read saved deadlines directly. Ollama was used for local verification. The n8n workflow, NVIDIA model IDs, authentication, vector dimensions, and data handling still need verification before the integration is enabled.
+The review checkpoint is on `codex/mai-nvidia-rag`. The controlled CourseBridge and Kyu assistant test passed. The saved n8n NVIDIA credential returned a live embedding. Live chat, the authenticated Kyu webhook, browser acceptance, and hosted Supabase validation remain open.
 
-The [M-AI execution plan](docs/M_AI_EXECPLAN.md) and [checkpoint](checkpoints/checkpoint-M-AI.md) record proof and remaining gates. Use the [owner acceptance guide](docs/checkpoints/M_AI_OWNER_ACCEPTANCE.md) for the local and hosted sequences.
+Kyu calls NVIDIA directly for 2,048-dimensional passage and query embeddings with `nvidia/nemotron-3-embed-1b`. Supabase stores the vectors. For Learn and Practice, Kyu sends excerpts from authorized sources to the n8n answer workflow and validates resulting citations. The initial NVIDIA Build chat model is Nemotron 3 Ultra. A later DeepSeek evaluation can change the answer workflow without rebuilding the index. Plan continues to read saved deadlines directly.
+
+The [M-AI execution plan](docs/M_AI_EXECPLAN.md) and [NVIDIA checkpoint](checkpoints/checkpoint-M-AI-NVIDIA.md) record proof and remaining gates. Use the [owner acceptance guide](docs/checkpoints/M_AI_OWNER_ACCEPTANCE.md) for the local and hosted sequences.
 
 ## Accepted M3A baseline
 

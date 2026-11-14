@@ -32,6 +32,8 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     await db.exec('set role service_role');
     await call('discover', discover);
     await call('discover', discover);
+    assert.equal(await call('claim', { ownerIds: [other], hashes: ['a'.repeat(64)] }), null);
+    assert.equal(await call('claim', { ownerIds: [owner], hashes: ['b'.repeat(64)] }), null);
     const lease = await call('claim');
     assert.equal(lease.itemId, item);
     assert.equal(await call('claim'), null);
@@ -48,6 +50,28 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     assert.equal((await call('retrieve', query)).length, 1);
     const candidate = await call('claim');
     assert.notEqual(candidate.jobId, lease.jobId);
+    assert.equal(candidate.operation, 'reembed');
+    const reusable = await call('reuse_chunks', { jobId: candidate.jobId, leaseId: candidate.leaseId, itemId: item });
+    assert.equal(reusable.chunks[0].text, finish.chunks[0].text);
+    const wide = [1, ...Array(2047).fill(0)];
+    assert.deepEqual(await call('finish', { ...finish, jobId: candidate.jobId, leaseId: candidate.leaseId,
+      model: 'nvidia:test:2048', dimensions: 2048, chunks: [{ ...finish.chunks[0], vector: wide }] }), { accepted: true });
+    assert.equal((await call('retrieve', { ...query, model: 'nvidia:test:2048', dimensions: 2048, vector: wide })).length, 1);
+    assert.equal((await call('retrieve', query)).length, 1, 'another embedding space remains available until cutover');
+    assert.deepEqual(await call('retrieve', { ...query, model: 'nvidia:test:2048' }), []);
+    await db.exec('reset role');
+    await db.query("update public.academic_items set provider_metadata = provider_metadata || $2::jsonb where id=$1",
+      [item, { version: 2, sha256: 'b'.repeat(64) }]);
+    await db.exec('set role service_role');
+    await call('discover', discover);
+    assert.deepEqual(await call('retrieve', query), [], 'the prior document revision stops serving immediately');
+    const replacement = await call('claim', { ownerIds: [owner], hashes: ['b'.repeat(64)] });
+    assert.equal(replacement.hash, 'b'.repeat(64));
+    await db.exec('reset role');
+    await db.query('update public.courses set stale=true where id=$1', [course]);
+    await db.exec('set role service_role');
+    assert.deepEqual(await call('finish', { ...finish, jobId: replacement.jobId, leaseId: replacement.leaseId }), { accepted: false });
+    assert.equal(await call('citation', { itemId: item }), null);
     await call('delete', { sourceId });
     await call('discover', discover);
     assert.equal(await call('claim'), null);

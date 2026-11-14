@@ -16,7 +16,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ite
         typeof source.mimeType !== "string" || typeof source.title !== "string") throw new Error();
     const file = await fetchCourseBridgeDocument(student.id, source.accountId, source.materialId, source.hash, source.mimeType);
     const name = source.title.replace(/[^a-zA-Z0-9 ._-]/g, "_").slice(0, 160) || "course-material";
-    return new Response(new Uint8Array(file), { headers: { ...headers, "Content-Type": source.mimeType, "Content-Disposition": `attachment; filename="${name}"` } });
+    const disposition = source.mimeType === "application/pdf" && file.subarray(0, 5).toString() === "%PDF-" ? "inline" : "attachment";
+    return new Response(new Uint8Array(file), { headers: { ...headers, "Content-Type": source.mimeType, "Content-Disposition": `${disposition}; filename="${name}"` } });
   } catch {
     return new Response("Source unavailable.", { status: 404, headers });
   }

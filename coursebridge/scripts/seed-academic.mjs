@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { subjects, defaultEnrollment } from './academic-catalogue.mjs';
-import { docx, pdf, pptx } from './fixtures.mjs';
+import { pdf } from './fixtures.mjs';
 import { hashPassword, sha256 } from '../src/server/crypto.ts';
 import { putPrivate, removePrivate } from '../src/server/files.ts';
 
@@ -20,12 +21,17 @@ if (!process.env.COURSEBRIDGE_FIXTURE_DATABASE_URL || !process.env.COURSEBRIDGE_
 }
 
 const connection = new pg.Client({ connectionString: target.href });
-const mime = {
-  pdf: 'application/pdf',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-};
-const formats = { docx, pdf, pptx };
+const mime = 'application/pdf';
+const corpusRoot = new URL('../../tests/fixtures/mai-lessons/', import.meta.url);
+const manifest = JSON.parse(await readFile(new URL('rag_evaluation_manifest.json', corpusRoot), 'utf8'));
+const lessons = new Map();
+for (const entry of manifest.courses) {
+  if (!/^[A-Za-z0-9_]+\.pdf$/.test(entry.pdf)) throw new Error('Unexpected lesson filename.');
+  const bytes = await readFile(new URL(entry.pdf, corpusRoot));
+  if (sha256(bytes) !== entry.sha256 || entry.synthetic !== true) throw new Error('Lesson fixture does not match the manifest.');
+  lessons.set(entry.code, { fileName: entry.pdf, bytes });
+}
+if (lessons.size !== subjects.length || subjects.some(subject => !lessons.has(subject.code))) throw new Error('The lesson catalogue is incomplete.');
 const privateFiles = [];
 const password = process.env.COURSEBRIDGE_SEED_PASSWORD;
 if (!password) throw new Error('Supply the synthetic account password in the environment.');
@@ -57,17 +63,18 @@ try {
     for (const id of subject.code === 'TECH' ? [student] : [student, restricted]) {
       await connection.query('insert into cb_enrollments (class_id,student_id) values ($1,$2) on conflict do nothing', [course.id, id]);
     }
-    const fileName = `${subject.reference}.${subject.format}`;
+    const { fileName, bytes: lesson } = lessons.get(subject.code);
     if (!(await connection.query('select id from cb_materials where slug=$1', [slug])).rowCount) {
       const currentVersion = subject.revision ? 2 : 1;
       const { rows: [document] } = await connection.query(`insert into cb_materials (slug,class_id,title,category,current_version)
-        values ($1,$2,$3,$4,$5) returning id`, [slug, course.id, fileName, subject.format, currentVersion]);
+        values ($1,$2,$3,'pdf',$4) returning id`, [slug, course.id, fileName, currentVersion]);
       for (let version = 1; version <= currentVersion; version++) {
-        const bytes = formats[subject.format](subject.reference, version === 1 ? subject.text : [...subject.text, ...subject.revision]);
+        const previous = currentVersion > 1 && version === 1;
+        const bytes = previous ? pdf(subject.reference, subject.text) : lesson;
         const path = await putPrivate('materials', bytes);
         privateFiles.push(path);
         await connection.query(`insert into cb_material_versions (material_id,version,mime_type,file_name,size_bytes,sha256,storage_path,source_reference)
-          values ($1,$2,$3,$4,$5,$6,$7,$8)`, [document.id, version, mime[subject.format], fileName, bytes.length, sha256(bytes), path, `cb://materials/${document.id}/v${version}`]);
+          values ($1,$2,$3,$4,$5,$6,$7,$8)`, [document.id, version, mime, previous ? 'Routing fundamentals.pdf' : fileName, bytes.length, sha256(bytes), path, `cb://materials/${document.id}/v${version}`]);
       }
     }
     if (subject.code === 'NET' || subject.code === 'PM') {
@@ -83,7 +90,7 @@ try {
           const path = await putPrivate('submissions', bytes);
           privateFiles.push(path);
           await connection.query(`insert into cb_submission_files (submission_id,file_name,mime_type,size_bytes,sha256,storage_path)
-            values ($1,'Networking review.pdf',$2,$3,$4,$5)`, [submission.id, mime.pdf, bytes.length, sha256(bytes), path]);
+            values ($1,'Networking review.pdf',$2,$3,$4,$5)`, [submission.id, mime, bytes.length, sha256(bytes), path]);
         }
       }
     }

@@ -116,7 +116,8 @@ export function AIDrawer() {
         throw new Error("Kyu couldn’t read that response. Try again.");
       }
       const actions: ActionButton[] = response.actions.flatMap((link: unknown) => isObject(link) &&
-        typeof link.label === "string" && typeof link.href === "string" && /^\/(work|api\/ai\/citations)\/[0-9a-f-]+$/.test(link.href)
+        typeof link.label === "string" && typeof link.href === "string" &&
+        (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href))
         ? [{ label: link.label, href: link.href }] : []);
       const content = response.content;
       setMessages(old => [...old.slice(-11), { id: crypto.randomUUID(), role: "assistant", content, actions, timestamp: new Date() }]);

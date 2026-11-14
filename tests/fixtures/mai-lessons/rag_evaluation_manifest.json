@@ -1,0 +1,382 @@
+{
+  "name": "Kyu RAG synthetic seven-subject lesson corpus",
+  "version": "2026-11-14-v1",
+  "source_type": "original synthetic instructional material",
+  "source_usage": "For local/demo ingestion and evaluation; not real professor-authored LMS material",
+  "expected_pdf_pages_per_file": 4,
+  "courses": [
+    {
+      "code": "DSA",
+      "title": "Data Structures and Algorithms",
+      "pdf": "DSA_Lesson_01_Algorithm_Analysis_and_Priority_Queues.pdf",
+      "pages": 4,
+      "sha256": "1ccd205ce70c447b60bc3d685af2a3a73a275a6b6d5f58e4fde67ae028b072c6",
+      "expected_chapters": {
+        "overview": 1,
+        "concepts_and_table": 2,
+        "worked_example": 3,
+        "knowledge_check": 4
+      },
+      "synthetic": true
+    },
+    {
+      "code": "OOP",
+      "title": "Object-Oriented Programming",
+      "pdf": "OOP_Lesson_01_Encapsulation_Polymorphism_and_Invariants.pdf",
+      "pages": 4,
+      "sha256": "5570c8a08d5bf7e3dc1b42d182f770894e78121af3325269ecba9c452e0dd5fd",
+      "expected_chapters": {
+        "overview": 1,
+        "concepts_and_table": 2,
+        "worked_example": 3,
+        "knowledge_check": 4
+      },
+      "synthetic": true
+    },
+    {
+      "code": "NET",
+      "title": "Networking",
+      "pdf": "NET_Lesson_01_IPv4_Subnetting_VLANs_and_Static_Routing.pdf",
+      "pages": 4,
+      "sha256": "d0e5aefd1b514923c6febf8b5d44ab528d1b2267b0b3d7ec7ef0c501f8396c6d",
+      "expected_chapters": {
+        "overview": 1,
+        "concepts_and_table": 2,
+        "worked_example": 3,
+        "knowledge_check": 4
+      },
+      "synthetic": true
+    },
+    {
+      "code": "DM",
+      "title": "Discrete Mathematics",
+      "pdf": "DM_Lesson_01_Propositions_Relations_and_Graph_Reasoning.pdf",
+      "pages": 4,
+      "sha256": "a808d2159a7baa2e4bb0a9f9fcc8f09ece52ccfbc3f200db6f21b73af30d3b36",
+      "expected_chapters": {
+        "overview": 1,
+        "concepts_and_table": 2,
+        "worked_example": 3,
+        "knowledge_check": 4
+      },
+      "synthetic": true
+    },
+    {
+      "code": "IM",
+      "title": "Information Management",
+      "pdf": "IM_Lesson_01_Functional_Dependencies_and_Third_Normal_Form.pdf",
+      "pages": 4,
+      "sha256": "cb0cdda8a73a423c42eb3f4dd1c91ae5b593a477fcfce105b4e856c37be7c6ca",
+      "expected_chapters": {
+        "overview": 1,
+        "concepts_and_table": 2,
+        "worked_example": 3,
+        "knowledge_check": 4
+      },
+      "synthetic": true
+    },
+    {
+      "code": "PM",
+      "title": "Project Management",
+      "pdf": "PM_Lesson_01_Agile_Delivery_Dependencies_and_Risk_Tracking.pdf",
+      "pages": 4,
+      "sha256": "388e7d6f476b32431d2ff9d00e854130747bd8253937b01fb2a4671f24193961",
+      "expected_chapters": {
+        "overview": 1,
+        "concepts_and_table": 2,
+        "worked_example": 3,
+        "knowledge_check": 4
+      },
+      "synthetic": true
+    },
+    {
+      "code": "TECH",
+      "title": "Technopreneurship",
+      "pdf": "TECH_Lesson_01_Value_Propositions_Unit_Economics_and_MVP_Validation.pdf",
+      "pages": 4,
+      "sha256": "f6275c6bffc67e2e9d78a08cfc806972b9a8f9a850a1890e7f71fd737d732c49",
+      "expected_chapters": {
+        "overview": 1,
+        "concepts_and_table": 2,
+        "worked_example": 3,
+        "knowledge_check": 4
+      },
+      "synthetic": true
+    }
+  ],
+  "eval_cases": [
+    {
+      "course_code": "DSA",
+      "file": "DSA_Lesson_01_Algorithm_Analysis_and_Priority_Queues.pdf",
+      "question": "Why is binary search inappropriate for an unsorted request array?",
+      "expected_answer_contains": "Its halving decision assumes sorted order; without it the comparison cannot eliminate half the candidates.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "DSA",
+      "file": "DSA_Lesson_01_Algorithm_Analysis_and_Priority_Queues.pdf",
+      "question": "What is the min-heap after removing priority 1 from [1,2,5,4]?",
+      "expected_answer_contains": "[2,4,5], after moving the last element to the root and sifting down.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "DSA",
+      "file": "DSA_Lesson_01_Algorithm_Analysis_and_Priority_Queues.pdf",
+      "question": "Does a heap always preserve arrival order for equal priorities?",
+      "expected_answer_contains": "No. Add a secondary monotonically increasing sequence key to achieve stable ordering.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "OOP",
+      "file": "OOP_Lesson_01_Encapsulation_Polymorphism_and_Invariants.pdf",
+      "question": "What invariant does LabReservation enforce?",
+      "expected_answer_contains": "Its start timestamp must be strictly earlier than its end timestamp.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "OOP",
+      "file": "OOP_Lesson_01_Encapsulation_Polymorphism_and_Invariants.pdf",
+      "question": "Why does cancel() check the current status?",
+      "expected_answer_contains": "Because only Confirmed reservations are valid candidates for transition to Cancelled.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "OOP",
+      "file": "OOP_Lesson_01_Encapsulation_Polymorphism_and_Invariants.pdf",
+      "question": "Why should NotificationChannel be an interface?",
+      "expected_answer_contains": "Scheduling logic can work with interchangeable senders, including a test fake, without transport-specific branching.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "NET",
+      "file": "NET_Lesson_01_IPv4_Subnetting_VLANs_and_Static_Routing.pdf",
+      "question": "How many usable hosts are in 10.42.30.0/27?",
+      "expected_answer_contains": "30 usable hosts in a conventional /27 subnet.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "NET",
+      "file": "NET_Lesson_01_IPv4_Subnetting_VLANs_and_Static_Routing.pdf",
+      "question": "What is the workstation default gateway in the scenario?",
+      "expected_answer_contains": "10.42.20.1.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "NET",
+      "file": "NET_Lesson_01_IPv4_Subnetting_VLANs_and_Static_Routing.pdf",
+      "question": "Can an ACL block traffic even when a correct route exists?",
+      "expected_answer_contains": "Yes; routing determines the path while access policy determines what traffic is permitted.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "DM",
+      "file": "DM_Lesson_01_Propositions_Relations_and_Graph_Reasoning.pdf",
+      "question": "When is p -> q false?",
+      "expected_answer_contains": "Exactly when p is true and q is false.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "DM",
+      "file": "DM_Lesson_01_Propositions_Relations_and_Graph_Reasoning.pdf",
+      "question": "Which courses transitively precede PM in the worked graph?",
+      "expected_answer_contains": "OOP, DSA and DM.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "DM",
+      "file": "DM_Lesson_01_Propositions_Relations_and_Graph_Reasoning.pdf",
+      "question": "Why is PM -> DM rejected?",
+      "expected_answer_contains": "It would complete a directed cycle DM -> DSA -> PM -> DM.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "IM",
+      "file": "IM_Lesson_01_Functional_Dependencies_and_Third_Normal_Form.pdf",
+      "question": "What is the key of Enrollment in this example?",
+      "expected_answer_contains": "The composite (StudentID, CourseID).",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "IM",
+      "file": "IM_Lesson_01_Functional_Dependencies_and_Third_Normal_Form.pdf",
+      "question": "Which table stores Instructor after normalization?",
+      "expected_answer_contains": "Course(CourseID, CourseTitle, Instructor).",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "IM",
+      "file": "IM_Lesson_01_Functional_Dependencies_and_Third_Normal_Form.pdf",
+      "question": "Why does the initial sheet have an update anomaly?",
+      "expected_answer_contains": "The same course title and instructor are repeated for every enrolled student, requiring multiple synchronized edits.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "PM",
+      "file": "PM_Lesson_01_Agile_Delivery_Dependencies_and_Risk_Tracking.pdf",
+      "question": "How many story points were selected for the sprint?",
+      "expected_answer_contains": "11 points: task API 5, course sync 3 and mobile regression 3.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "PM",
+      "file": "PM_Lesson_01_Agile_Delivery_Dependencies_and_Risk_Tracking.pdf",
+      "question": "How many points were accepted at sprint review?",
+      "expected_answer_contains": "8 points because only the first two items met their Definition of Done.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "PM",
+      "file": "PM_Lesson_01_Agile_Delivery_Dependencies_and_Risk_Tracking.pdf",
+      "question": "Why was RAG PDF ingestion excluded?",
+      "expected_answer_contains": "The material-access prerequisite had not been verified and the 8-point item exceeded remaining estimated capacity.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "TECH",
+      "file": "TECH_Lesson_01_Value_Propositions_Unit_Economics_and_MVP_Validation.pdf",
+      "question": "What is the contribution margin per order?",
+      "expected_answer_contains": "PHP 15, given PHP 30 price and PHP 15 total variable cost.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "TECH",
+      "file": "TECH_Lesson_01_Value_Propositions_Unit_Economics_and_MVP_Validation.pdf",
+      "question": "How many weekly orders are needed to break even under the assumptions?",
+      "expected_answer_contains": "80 orders, because PHP 1,200 / PHP 15 = 80.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    },
+    {
+      "course_code": "TECH",
+      "file": "TECH_Lesson_01_Value_Propositions_Unit_Economics_and_MVP_Validation.pdf",
+      "question": "Does the projected PHP 600 prove real profitability?",
+      "expected_answer_contains": "No; the inputs are synthetic and omit taxes and other possible expenses.",
+      "expected_support_pages": [
+        2,
+        3,
+        4
+      ],
+      "question_page": 4,
+      "requires_course_scope": true
+    }
+  ]
+}

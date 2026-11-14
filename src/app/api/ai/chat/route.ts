@@ -7,6 +7,7 @@ import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(75_000)]);
   return academicRequest(request, true, async (ownerId, client) => {
     const reader = request.body?.getReader();
     let json = "", size = 0;
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
       if (!course.data) throw new AcademicError("NOT_FOUND", "That course is unavailable.", 404);
     }
     if (knowledgeEnabled()) {
-      const limit = await knowledge("rate", ownerId);
+      const limit = await knowledge("rate", ownerId, {}, signal);
       if (!isObject(limit) || !limit.allowed) throw new AcademicError("RATE_LIMITED", "You’ve reached the question limit. Try again in a few minutes.", 429);
     }
     if (body.mode === "plan") {
@@ -39,6 +40,6 @@ export async function POST(request: Request) {
       return planning(taskSnapshot(result.data), body.courseId, new Date());
     }
     if (!body.courseId) throw new AcademicError("COURSE_REQUIRED", "Choose a course to use its materials.", 400);
-    return grounded(ownerId, body.mode, body.courseId, body.question.trim());
+    return grounded(ownerId, body.mode, body.courseId, body.question.trim(), signal);
   });
 }

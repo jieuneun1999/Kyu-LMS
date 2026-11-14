@@ -26,7 +26,27 @@ Raw local results belong in ignored `docs/evidence/local/m-ai/`. The owner hando
 
 ## Current evidence and gate limits
 
-The owner paused implementation on November 14 and selected n8n with NVIDIA for both assistant generation and embeddings. Plan continues to use saved coursework directly. Ollama is local test evidence. Resume by verifying the n8n workflows, NVIDIA chat and embedding models, authentication, data boundary and vector dimensions with synthetic inputs before wiring the adapters or rebuilding the index.
+### Assistant workflow amendment
+
+The owner approved testing Learn and Practice via n8n before publishing this branch. Kyu keeps access checks, citation validation, Plan and Supabase retrieval. The n8n workflow generates answers only, using the existing NVIDIA credential and a configurable workflow model. Test the highest-capacity suitable NVIDIA free endpoint with synthetic material, validate the workflow contract and re-run the CourseBridge regression. Local draft import and synthetic inference are in scope. Publishing the workflow or pushing the Git branch remains a separate action.
+
+The installed n8n runtime read back the inactive primary draft and correct graph. Expression and Kyu protocol tests passed. Both free-endpoint synthetic trials timed out at the model node. The older 503 startup result was resolved, with n8n readiness at HTTP 200. The visible Kyu test requires the dedicated webhook credential and Kyu's embedding credential. Current runtime and verification details are in the [checkpoint](../checkpoints/checkpoint-M-AI-NVIDIA.md).
+
+The owner authorized commit and push of this checkpoint to `origin/codex/mai-nvidia-rag`, preserving `main`. The saved NVIDIA credential returned a live 2,048-dimensional embedding in an inactive n8n probe. The controlled assistant integration ran through a real CourseBridge upload, pgvector indexing and retrieval, Learn and Practice input, numbered PDF references, and access denial. Kyu and remote NVIDIA have separate credential and runtime evidence. Hosted migrations, production workflow activation, and processing of real student data require separate release.
+
+### November 14 steering amendment
+
+Baseline: local main `2ab59b6`. Branch `codex/mai-nvidia-rag`; scope stays GUARDED. Owner-selected route: Kyu calls NVIDIA directly for embeddings; n8n supplies configuration evidence and may exercise its existing credential without extraction. Kyu stores vectors in Supabase. Ollama embedding work is retired. No hosted migration, credential export, change to existing workflows, external transfer of real academic content, Git publication or activation is released.
+
+Sequence and proof: (1) match the existing n8n model and endpoint from allowlisted workflow metadata; (2) pair passage/query calls and validate the adapter against the contract and a hosted synthetic probe where the credential is available; (3) extract the checked-in synthetic corpus and verify its hashes and page ranges; (4) exercise additive pgvector migration, candidate activation and authorization in disposable PostgreSQL WASM; (5) expose a rerunnable real NVIDIA corpus evaluation, record separate lexical-only proof if the credential gate stays closed; (6) regressions, Terra visual checks where a representative local runtime is reachable, and checkpoint. One implementation writer.
+
+Observed: n8n workflow metadata has credential-bound HTTP nodes using `nvidia/nemotron-3-embed-1b` at NVIDIA’s hosted embedding endpoint with separate passage/query modes and no truncation. The connector is absent from the current tool catalog. The local n8n process started listening after a delay, but health showed database timeouts/503. The saved credential remains opaque. The direct Kyu synthetic probe stops before sending a request because its server credential is unset.
+
+Corpus: seven SHA-256-verified PDFs, 28 text-extractable pages, 15 chunks per file, 105 total under each profile. The lexical control (inert vectors) ran all 21 questions against the real retrieval function in disposable pgvector. Both profiles found at least one expected support page in the top five for all 21 questions, with mean reciprocal rank 0.929. The checks validate page ranges and course scope; this is not semantic retrieval, answer accuracy, or measured NVIDIA token usage. Keep the simpler 400/60 default while the profiles tie. The index revision records parser, chunker, model and dimension per job and tracks active rows per embedding space.
+
+Craft applied: Pstack `poteto-mode` with Session pickup and `figure-it-out`; prior checkpoint anchored the run, the provider and vector compatibility tests each reproduced the gap before implementation, and the manifest now drives a rerunnable A/B control. The n8n credential and PDF skills informed metadata-only discovery and structured extraction. Terra 6.1 Medium attempted read-only browser verification; the computer-use transport returned no browser surfaces. Independent guarded review and visual acceptance are still pending.
+
+Before the amendments above, the November 14 pause recorded Ollama as local test evidence. Those results remain historical. Plan continues to use saved coursework directly.
 
 - R0/M3B: the eight-check HTTP regression passed on a disposable CourseBridge install and local Kyu PostgreSQL WASM database. The suite exercised real CourseBridge routes and the real Kyu adapter; its Supabase RPC transport was a test stand-in. No current live Google regression or visual acceptance.
 - R1: native PostgreSQL and restricted-role tests passed using a Storage HTTP double. Supabase Storage, a hosted restart, migration from existing data, and an independent migration/authorization review remain open.

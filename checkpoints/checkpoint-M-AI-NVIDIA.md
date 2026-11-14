@@ -1,0 +1,17 @@
+# Checkpoint — M-AI NVIDIA steering
+
+Baseline `2ab59b6`; checkpoint branch `codex/mai-nvidia-rag`. Status `VERIFYING`. Owner authorized saving and pushing this branch. Hosted migrations and production workflow activation remain separately gated.
+
+Kyu calls NVIDIA directly for embeddings. The matched model is `nvidia/nemotron-3-embed-1b` at `https://integrate.api.nvidia.com/v1/embeddings`, with documented native output of 2,048 dimensions. Learn and Practice call the authenticated n8n answer workflow with numbered excerpts from authorized sources. Kyu verifies references before showing the answer. Plan stays deterministic.
+
+The Supabase migration adds independently versioned model spaces to the existing private index. Disposable database tests covered candidate activation, model/dimension isolation, re-embedding from saved chunks, changed revisions, revocation during processing, and cross-user denial. The seven original synthetic PDFs and 21-case evaluator are in the repository. Both chunk profiles produced 105 chunks and the same lexical-control supporting-page results. Page-range evidence and per-case rankings are in `docs/evidence/local/m-ai/20261114-corpus-lexical.jsonl`. No hosted vector storage size, NVIDIA token usage or semantic ranking has been measured.
+
+n8n returns HTTP 200 on readiness. The MCP can discover the draft but the draft's MCP access is disabled. The installed CLI imported the inactive QA draft `42e4a11561ea421c` with the existing NVIDIA credential reference, and the stored connections matched the repo template. n8n's expression engine verified validation, Learn and Practice prompt mapping, and answer extraction. The template sets Nemotron 3 Ultra, listed on NVIDIA Build as a free endpoint.
+
+The inactive n8n probe `534f96a4b2344aaf` used the existing credential and returned a real 2,048-dimensional vector from `nvidia/nemotron-3-embed-1b`. The credential remains in n8n. Earlier Ultra and Lightning trials reached the authenticated NVIDIA request node and ended with `ETIMEDOUT`. A fresh Ultra CLI retry exceeded the 180-second command deadline without a result. The public catalog answered HTTP 200 and an unauthenticated chat request answered HTTP 401. Live chat and account-level chat model availability remain open.
+
+The controlled assistant integration passed all nine HTTP checks. It exercised a real CourseBridge PDF upload and authentication, Kyu retrieval in disposable pgvector, Learn and Practice requests, page-anchored citations, and cross-user denial. NVIDIA and n8n answers in that test were controlled responses. The [test record](../docs/checkpoints/M_AI_ASSISTANT_TEST_2026-11-14.md) lists the commands and evidence.
+
+Independent review found the authorization boundaries appropriate for a `VERIFYING` checkpoint. Its timeout finding led to one request deadline shared across Kyu embedding, retrieval, source checks, and the n8n call. A regression test confirmed that the deadline aborts the webhook request.
+
+Bind a dedicated Header Auth credential to the n8n Webhook node. Configure the matching local Kyu webhook secret and the existing NVIDIA key for Kyu’s direct embeddings. Follow the [owner acceptance guide](../docs/checkpoints/M_AI_OWNER_ACCEPTANCE.md) to run the synthetic embedding probe, then the teacher-upload regression with a Learn answer, citation and Practice prompt. A hosted Supabase migration and Git publication retain their existing gates. Google material discovery remains metadata-only pending authorized Drive access.

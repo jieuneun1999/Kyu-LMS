@@ -24,11 +24,11 @@ export function simulatedLmsConnection() {
     if (typeof ciphertext !== "string") throw new SimulatedLmsError("UNAVAILABLE");
     try { return JSON.parse(unseal(ciphertext, config.key, context(userId, purpose))); } catch { throw new SimulatedLmsError("UNAVAILABLE"); }
   };
-  const storage = (userId: string, action: string, args: Record<string, unknown> = {}) =>
-    kyuRpc(config, "kyu_simulated_lms_connection", { p_action: action, p_user_id: userId, p_args: args });
+  const storage = (userId: string, action: string, args: Record<string, unknown> = {}, signal?: AbortSignal) =>
+    kyuRpc(config, "kyu_simulated_lms_connection", { p_action: action, p_user_id: userId, p_args: args }, signal);
 
-  async function read(userId: string) {
-    const current = await storage(userId, "read");
+  async function read(userId: string, signal?: AbortSignal) {
+    const current = await storage(userId, "read", {}, signal);
     if (!current || typeof current.student_id !== "string" || typeof current.account_id !== "string" ||
       typeof current.version !== "string" || current.status !== "connected") throw new SimulatedLmsError("RECONNECT_REQUIRED");
     return { ciphertext: current.ciphertext, student_id: current.student_id, account_id: current.account_id, version: current.version };
@@ -73,11 +73,12 @@ export function simulatedLmsConnection() {
       return { accountId: saved.account_id, displayName: me.displayName, scopes: tokens.scopes };
     },
     /** Returns a usable access token, rotating the refresh token when the access token is near expiry. */
-    async accessGrant(userId: string) {
-      const current = await read(userId);
+    async accessGrant(userId: string, signal?: AbortSignal) {
+      const current = await read(userId, signal);
       const tokens = parseTokens(decrypt(userId, current.student_id, current.ciphertext));
       const grant = { studentId: current.student_id, accountId: current.account_id, version: current.version };
       if (tokens.expiresAt > Date.now() + 120_000) return { ...grant, accessToken: tokens.accessToken };
+      signal?.throwIfAborted();
       let refreshed: Tokens;
       try {
         refreshed = await tokenRequest(config.baseUrl, { grant_type: "refresh_token", refresh_token: tokens.refreshToken, client_id: config.clientId });

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
@@ -17,7 +17,11 @@ const CB = process.env.COURSEBRIDGE_URL ?? 'http://127.0.0.1:3555';
 const SERVICE_KEY = 'sb_secret_e2e_' + randomBytes(8).toString('hex');
 const OWNER = randomUUID();
 const run = promisify(execFile);
-const testIndex = process.env.KYU_TEST_REAL_EMBEDDINGS === '1';
+const testIndex = process.env.KYU_TEST_NVIDIA_EMBEDDINGS === '1';
+const testAssistantControl = process.env.KYU_TEST_ASSISTANT_CONTROL === '1';
+const testKnowledge = testIndex || testAssistantControl;
+if (testIndex && testAssistantControl) throw new Error('Run the live provider and assistant control separately.');
+const lessonName = 'PM_Lesson_01_Agile_Delivery_Dependencies_and_Risk_Tracking.pdf';
 
 function seedPassword(text) {
   for (const line of text.split(/\r?\n/)) { const m = /^COURSEBRIDGE_SEED_PASSWORD=(.+)$/.exec(line.trim()); if (m) return m[1]; }
@@ -49,7 +53,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
     req.on('data', (c) => { raw += c; });
     req.on('end', () => { queue = queue.then(async () => {
       const m = /^\/rest\/v1\/rpc\/(kyu_simulated_lms_(?:connection|sync|submission)|kyu_ai_knowledge)$/.exec(req.url ?? '');
-      if (req.method !== 'POST' || !m || (m[1] === 'kyu_ai_knowledge' && !testIndex) || req.headers.apikey !== SERVICE_KEY) { res.writeHead(404).end('{}'); return; }
+      if (req.method !== 'POST' || !m || (m[1] === 'kyu_ai_knowledge' && !testKnowledge) || req.headers.apikey !== SERVICE_KEY) { res.writeHead(404).end('{}'); return; }
       const body = JSON.parse(raw);
       const names = Object.keys(body);
       rpcCalls.push(`${m[1]}:${body.p_action}`);
@@ -71,7 +75,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       SIMULATED_LMS_ENABLED: 'true', SIMULATED_LMS_BASE_URL: CB, SIMULATED_LMS_CLIENT_ID: 'kyu-local',
       SIMULATED_LMS_TOKEN_KEY: randomBytes(32).toString('base64'), NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3444',
       SUPABASE_SECRET_KEY: SERVICE_KEY, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}`,
-      KYU_AI_KNOWLEDGE_ENABLED: testIndex ? 'true' : 'false',
+      KYU_AI_KNOWLEDGE_ENABLED: testKnowledge ? 'true' : 'false',
     });
     const { simulatedLmsConnection } = await import('../../src/server/integrations/simulated-lms/connection.ts');
     const { syncSimulatedLms } = await import('../../src/server/integrations/simulated-lms/sync.ts');
@@ -101,8 +105,17 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       res = await teacher('/api/v1/teacher/assignments', json({ courseId: course.id, title: `Capstone Proposal ${tag}`, description: 'Two pages.', dueAt: due.toISOString(), maxPoints: 100, publish: true }));
       assert.equal(res.status, 201); assignment = (await res.json()).assignment; assert.equal(assignment.state, 'published');
       const form = new FormData();
-      form.set('courseId', course.id); form.set('title', `Proposal Template ${tag}.docx`); form.set('category', 'docx'); form.set('assignmentId', assignment.id);
-      form.set('file', new File([docx('Proposal Template', ['Problem', 'Objectives'])], 'Proposal Template.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+      form.set('courseId', course.id); form.set('assignmentId', assignment.id);
+      if (testKnowledge) {
+        const bytes = await readFile(new URL(`../fixtures/mai-lessons/${lessonName}`, import.meta.url));
+        process.env.KYU_AI_SYNTHETIC_OWNER_IDS = OWNER;
+        process.env.KYU_AI_SYNTHETIC_FILE_HASHES = createHash('sha256').update(bytes).digest('hex');
+        form.set('title', lessonName); form.set('category', 'pdf');
+        form.set('file', new File([bytes], lessonName, { type: 'application/pdf' }));
+      } else {
+        form.set('title', `Proposal Template ${tag}.docx`); form.set('category', 'docx');
+        form.set('file', new File([docx('Proposal Template', ['Problem', 'Objectives'])], 'Proposal Template.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+      }
       res = await teacher('/api/v1/teacher/materials', { method: 'POST', body: form });
       assert.equal(res.status, 201); material = (await res.json()).material;
       res = await teacher('/api/v1/teacher/announcements', json({ courseId: course.id, title: `Welcome ${tag}`, body: 'Proposal template is posted.' }));
@@ -144,26 +157,110 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.ok(!JSON.stringify(parsed).includes('Microsoft'), 'no Microsoft naming anywhere in the snapshot');
     });
 
-    if (testIndex) await t.test('the worker reads real CourseBridge files and activates pgvector rows using local embeddings', async () => {
+    if (testAssistantControl) await t.test('Learn and Practice receive only authorized PDF excerpts and return anchored citations (provider doubles)', async () => {
+      const { indexDocument } = await import('../../src/server/ai/index-document.ts');
+      const { nvidiaEmbedder } = await import('../../src/server/ai/embeddings.ts');
+      const { grounded } = await import('../../src/server/ai/assistant.ts');
+      const { knowledge, fetchCourseBridgeDocument } = await import('../../src/server/ai/knowledge.ts');
+      const account = (await connection.accessGrant(OWNER)).accountId;
+      const hash = process.env.KYU_AI_SYNTHETIC_FILE_HASHES;
+      const [{ id: courseId }] = await root('select id from public.courses where external_course_id=$1', [course.id]);
+      const secret = randomBytes(32).toString('hex');
+      const requests = [];
+      const webhook = createServer(async (req, res) => {
+        try {
+          assert.equal(req.method, 'POST');
+          assert.equal(req.url, '/webhook-test/kyu-study-answer');
+          assert.equal(req.headers['x-kyu-assistant-token'], secret);
+          let raw = '';
+          for await (const chunk of req) raw += chunk;
+          const body = JSON.parse(raw);
+          assert.deepEqual(Object.keys(body).sort(), ['mode', 'passages', 'query']);
+          assert.ok(body.passages.length && body.passages.every(p => Number.isInteger(p.source) && p.text.length > 0));
+          assert.ok(body.passages.some(p => /dependenc|critical path/i.test(p.text)));
+          requests.push(body.mode);
+          const content = body.mode === 'learn' ? 'A delayed dependency may move its successor [1].' : 'Which activity should move if its prerequisite slips? [1]';
+          res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ content }));
+        } catch {
+          res.writeHead(400).end();
+        }
+      });
+      await new Promise(resolve => webhook.listen(0, '127.0.0.1', resolve));
+      Object.assign(process.env, {
+        NVIDIA_EMBEDDING_ENABLED: 'true', NVIDIA_API_KEY: 'synthetic-control', NVIDIA_EMBEDDING_DIMENSIONS: '2048',
+        KYU_AI_N8N_WEBHOOK_URL: `http://127.0.0.1:${webhook.address().port}/webhook-test/kyu-study-answer`,
+        KYU_AI_N8N_WEBHOOK_SECRET: secret,
+      });
+      const actualFetch = globalThis.fetch;
+      const embedModes = [];
+      globalThis.fetch = (url, init) => {
+        if (String(url) !== 'https://integrate.api.nvidia.com/v1/embeddings') return actualFetch(url, init);
+        const { model, input, input_type } = JSON.parse(init.body);
+        embedModes.push(input_type);
+        return Promise.resolve(Response.json({ model, data: input.map((_, index) => ({ index, embedding: [1, ...Array(2047).fill(0)] })) }));
+      };
+      try {
+        const job = await knowledge('claim', null, { ownerIds: [OWNER], hashes: [hash] });
+        assert.equal(job.materialId, material.id);
+        assert.equal(job.accountId, account);
+        const bytes = await fetchCourseBridgeDocument(OWNER, account, job.materialId, job.hash, job.mimeType);
+        const indexed = await indexDocument(bytes, job.mimeType, nvidiaEmbedder());
+        assert.deepEqual(await knowledge('finish', null, { ...indexed, jobId: job.jobId, leaseId: job.leaseId, itemId: job.itemId }), { accepted: true });
+        const learn = await grounded(OWNER, 'learn', courseId, 'How does a critical path dependency affect the schedule?');
+        const practice = await grounded(OWNER, 'practice', courseId, 'Give me a practice question about project dependencies.');
+        for (const answer of [learn, practice]) {
+          assert.match(answer.content, /\[1\]/);
+          assert.equal(answer.actions.length, 1);
+          assert.equal(answer.actions[0].href.split('#')[0], `/api/ai/citations/${job.itemId}`);
+          assert.match(answer.actions[0].href, /#page=[1-4]$/);
+        }
+        await assert.rejects(grounded(randomUUID(), 'learn', courseId, 'What is a dependency?'), { code: 'KNOWLEDGE_UNAVAILABLE' });
+        assert.deepEqual(requests, ['learn', 'practice']);
+        assert.ok(embedModes.includes('passage'));
+        assert.deepEqual(embedModes.slice(-2), ['query', 'query']);
+      } finally {
+        globalThis.fetch = actualFetch;
+        await new Promise(resolve => webhook.close(resolve));
+      }
+    });
+
+    if (testIndex) await t.test('the worker embeds an uploaded CourseBridge lesson with NVIDIA and activates pgvector rows', async () => {
       const startWorker = () => run(process.execPath, [
         '--experimental-strip-types', '--import', './tests/helpers/register-paths.mjs', 'scripts/ai-ingest.mjs', '--once',
       ], { env: process.env, timeout: 75_000 });
-      const jobs = await root("select count(*)::int as n from kyu_private.ai_ingestion_jobs where status = 'queued'");
-      assert.ok(jobs[0].n > 0);
-      for (let i = 0; i < jobs[0].n; i++) await startWorker();
+      await startWorker();
       const { parsed } = await snapshot();
       const assignmentCourse = parsed.courses.find(c => c.externalId === course.id) ?? parsed.courses.find(c => c.name === `E2E Systems ${tag}`);
       assert.ok(assignmentCourse);
-      const { embed, embeddingModel } = await import('../../src/server/ai/embeddings.ts');
+      const { nvidiaEmbedder } = await import('../../src/server/ai/embeddings.ts');
       const { knowledge, fetchCourseBridgeDocument } = await import('../../src/server/ai/knowledge.ts');
-      const [embedding] = await embed(['capstone']);
-      const matches = await knowledge('retrieve', OWNER, { courseId: assignmentCourse.id, query: 'capstone', vector: embedding, model: embeddingModel() });
+      const adapter = nvidiaEmbedder();
+      assert.ok(adapter);
+      const query = 'What happens when a dependency on the critical path slips?';
+      const { vectors: [embedding] } = await adapter.embed([query], 'query');
+      const args = { courseId: assignmentCourse.id, query, vector: embedding, model: adapter.identity, dimensions: adapter.dimensions };
+      const matches = await knowledge('retrieve', OWNER, args);
       const match = matches.find(p => p.materialId === material.id);
       assert.ok(match?.snippet, 'the posted file has a retrievable live chunk');
+      assert.ok(match.location.page >= 1 && match.location.page <= 4);
       const bytes = await fetchCourseBridgeDocument(OWNER, match.accountId, match.materialId, match.hash, match.mimeType);
       assert.ok(bytes.length > 0);
-      const unrelated = await knowledge('retrieve', randomUUID(), { courseId: assignmentCourse.id, query: 'capstone', vector: embedding, model: embeddingModel() });
+      const unrelated = await knowledge('retrieve', randomUUID(), args);
       assert.deepEqual(unrelated, []);
+      if (process.env.KYU_AI_N8N_WEBHOOK_URL && process.env.KYU_AI_N8N_WEBHOOK_SECRET) {
+        const { grounded } = await import('../../src/server/ai/assistant.ts');
+        const learned = await grounded(OWNER, 'learn', assignmentCourse.id, query);
+        assert.match(learned.content, /\[\d+\]/);
+        assert.ok(learned.actions.length > 0 && learned.actions.every(action =>
+          action.href.startsWith(`/api/ai/citations/${match.itemId}#page=`) && /#page=[1-4]$/.test(action.href)));
+        const practiced = await grounded(OWNER, 'practice', assignmentCourse.id, 'Give me a new practice question about project dependencies.');
+        assert.match(practiced.content, /\[\d+\]/);
+        assert.ok(practiced.actions.length > 0);
+      }
+      await syncSimulatedLms(OWNER);
+      const [{ n }] = await root(`select count(*)::int as n from kyu_private.ai_ingestion_jobs j
+        join kyu_private.ai_material_sources s on s.id=j.source_id where s.external_material=$1`, [material.id]);
+      assert.equal(n, 1, 'unchanged material does not queue another embedding job');
     });
 
     await t.test('4-5. student uploads a real PDF through Kyu; Kyu independently re-reads it and records "Simulation confirmed"', async () => {
@@ -221,7 +318,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       await assert.rejects(syncSimulatedLms(OWNER), { code: 'RECONNECT_REQUIRED' });
       const [kept] = await root('select count(*)::int as n from public.academic_items where user_id=$1 and provider=$2', [OWNER, 'simulated_lms']);
       assert.ok(kept.n > 0, 'synced records retained after disconnect');
-      assert.ok(rpcCalls.every(c => c.startsWith('kyu_simulated_lms_') || (testIndex && c.startsWith('kyu_ai_knowledge:'))));
+      assert.ok(rpcCalls.every(c => c.startsWith('kyu_simulated_lms_') || (testKnowledge && c.startsWith('kyu_ai_knowledge:'))));
     });
   } finally {
     server.close();

@@ -6,7 +6,8 @@ import { isObject, isUuid } from "@/features/personal-tasks/contract";
 
 const operations = { retry: "Retry", reprocess: "Reprocess", rechunk: "Re-chunk", reembed: "Re-embed", suppress: "Stop indexing", delete: "Delete index" };
 type Operation = keyof typeof operations;
-type Source = { id: string; title: string; provider: string; course: string; revision: string; status: string; failure?: string; chunks: number };
+type Source = { id: string; title: string; provider: string; course: string; revision: string; status: string; failure?: string; chunks: number;
+  indexVersion?: string; model?: string; dimensions?: number; processedAt?: string };
 
 export function KnowledgePanel({ owner }: { owner: string }) {
   const [sources, setSources] = useState<Source[]>([]);
@@ -20,7 +21,11 @@ export function KnowledgePanel({ owner }: { owner: string }) {
     return rows.flatMap((item: unknown) => isObject(item) && isUuid(item.id) && typeof item.title === "string" &&
       typeof item.provider === "string" && typeof item.course === "string" && typeof item.revision === "string" && typeof item.status === "string"
       ? [{ id: item.id, title: item.title, provider: item.provider, course: item.course, revision: item.revision, status: item.status,
-          failure: typeof item.failure === "string" ? item.failure : undefined, chunks: Number(item.chunks) || 0 }] : []);
+          failure: typeof item.failure === "string" ? item.failure : undefined, chunks: Number(item.chunks) || 0,
+          indexVersion: isUuid(item.indexVersion) ? item.indexVersion : undefined,
+          model: typeof item.model === "string" ? item.model : undefined,
+          dimensions: typeof item.dimensions === "number" ? item.dimensions : undefined,
+          processedAt: typeof item.processedAt === "string" && Number.isFinite(Date.parse(item.processedAt)) ? item.processedAt : undefined }] : []);
   }, [owner]);
   useEffect(() => {
     let active = true;
@@ -66,6 +71,11 @@ export function KnowledgePanel({ owner }: { owner: string }) {
           <h2 className="break-words text-sm font-semibold">{source.title}</h2>
           <p className="break-words text-xs text-textSecondary">{source.provider} · {source.course} · {source.status} · {source.chunks} chunks</p>
           <p className="break-all text-xs text-textSecondary">{source.revision}{source.failure ? ` · ${source.failure}` : ""}</p>
+          {source.indexVersion && <p className="break-words text-xs text-textSecondary">
+            Index {source.indexVersion.slice(0, 8)}{source.model ? ` · ${source.model}` : ""}
+            {source.dimensions ? ` · ${source.dimensions} dimensions` : ""}
+            {source.processedAt ? ` · ${new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(source.processedAt))}` : ""}
+          </p>}
           <div className="flex flex-wrap gap-2">
             {(Object.keys(operations) as Operation[]).map(action => <button type="button" key={action} disabled={busy}
               onClick={() => setSelected({ source, action })} className="rounded-md border border-border px-2 py-1.5 text-xs">{operations[action]}</button>)}

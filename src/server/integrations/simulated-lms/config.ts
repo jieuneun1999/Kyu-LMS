@@ -52,14 +52,15 @@ export function simulatedLmsConfig() {
 export type SimulatedLmsConfig = ReturnType<typeof simulatedLmsConfig>;
 
 /** Service-role RPC to the Kyu database. A null result means the database refused the transition. */
-export async function kyuRpc(config: SimulatedLmsConfig, fn: string, body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+export async function kyuRpc(config: SimulatedLmsConfig, fn: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown> | null> {
   let response: Response;
   try {
     response = await fetch(new URL(`/rest/v1/rpc/${fn}`, config.supabaseUrl), {
       method: "POST",
       headers: { apikey: config.serviceKey, "Content-Type": "application/json",
         ...(config.serviceKey.startsWith("eyJ") ? { Authorization: `Bearer ${config.serviceKey}` } : {}) },
-      body: JSON.stringify(body), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify(body), cache: "no-store", redirect: "error",
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
     });
   } catch {
     throw new SimulatedLmsError("UNAVAILABLE", "Kyu storage is unavailable. Saved records have been retained.");
