@@ -30,6 +30,15 @@ export function dataDir(): string {
   return isAbsolute(raw) ? raw : join(process.cwd(), raw);
 }
 
+export function backend(): "pglite" | "supabase" {
+  const selected = process.env.COURSEBRIDGE_BACKEND ?? "pglite";
+  if (selected !== "pglite" && selected !== "supabase") throw new Error("Invalid CourseBridge backend");
+  if (selected === "pglite" && process.env.NODE_ENV === "production") {
+    throw new Error("CourseBridge production requires the Supabase backend");
+  }
+  return selected;
+}
+
 export function faultsEnabled(): boolean {
   return process.env.COURSEBRIDGE_FAULTS === "1" && process.env.NODE_ENV !== "production";
 }

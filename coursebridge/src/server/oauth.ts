@@ -1,5 +1,5 @@
 import "server-only";
-import { asService, one } from "./db.ts";
+import { asService, one, type Tx } from "./db.ts";
 import { pkceChallenge, randomToken, safeEqual, sha256 } from "./crypto.ts";
 import { SCOPES } from "./config.ts";
 
@@ -56,19 +56,17 @@ export async function issueCode(req: AuthorizeRequest, studentId: string): Promi
 type TokenSet = { access_token: string; refresh_token: string; token_type: "Bearer"; expires_in: number; scope: string };
 export type TokenError = { error: "invalid_request" | "invalid_grant" | "invalid_client" | "unsupported_grant_type"; error_description: string };
 
-async function mint(clientId: string, studentId: string, scope: string): Promise<TokenSet> {
+async function mint(tx: Tx, clientId: string, studentId: string, scope: string): Promise<TokenSet> {
   const access = randomToken();
   const refresh = randomToken();
-  await asService(async (tx) => {
-    await tx.query(
-      "insert into cb_access_tokens (token_hash, kind, client_id, student_id, scope, expires_at) values ($1, 'access', $2, $3, $4, now() + make_interval(secs => $5))",
-      [sha256(access), clientId, studentId, scope, ACCESS_TTL_S],
-    );
-    await tx.query(
-      "insert into cb_access_tokens (token_hash, kind, client_id, student_id, scope, expires_at) values ($1, 'refresh', $2, $3, $4, now() + make_interval(secs => $5))",
-      [sha256(refresh), clientId, studentId, scope, REFRESH_TTL_S],
-    );
-  });
+  await tx.query(
+    "insert into cb_access_tokens (token_hash, kind, client_id, student_id, scope, expires_at) values ($1, 'access', $2, $3, $4, now() + make_interval(secs => $5))",
+    [sha256(access), clientId, studentId, scope, ACCESS_TTL_S],
+  );
+  await tx.query(
+    "insert into cb_access_tokens (token_hash, kind, client_id, student_id, scope, expires_at) values ($1, 'refresh', $2, $3, $4, now() + make_interval(secs => $5))",
+    [sha256(refresh), clientId, studentId, scope, REFRESH_TTL_S],
+  );
   return { access_token: access, refresh_token: refresh, token_type: "Bearer", expires_in: ACCESS_TTL_S, scope };
 }
 
@@ -82,35 +80,33 @@ export async function exchangeToken(form: URLSearchParams): Promise<TokenSet | T
     const code = form.get("code") ?? "";
     const verifier = form.get("code_verifier") ?? "";
     if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return { error: "invalid_request", error_description: "Invalid code_verifier." };
-    const row = await asService((tx) =>
-      one<{ client_id: string; student_id: string; redirect_uri: string; code_challenge: string; scope: string; expired: boolean; used_at: string | null }>(
+    return asService(async (tx) => {
+      const row = await one<{ client_id: string; student_id: string; redirect_uri: string; code_challenge: string; scope: string }>(
         tx,
-        // Mark used atomically; a replayed code finds used_at already set.
-        `update cb_oauth_codes set used_at = coalesce(used_at, now()) where code_hash = $1
-         returning client_id, student_id, redirect_uri, code_challenge, scope, expires_at < now() as expired,
-                   (select used_at from cb_oauth_codes c where c.code_hash = $1) as used_at`,
+        `update cb_oauth_codes set used_at = now() where code_hash = $1 and used_at is null and expires_at > now()
+         returning client_id, student_id, redirect_uri, code_challenge, scope`,
         [sha256(code)],
-      ),
-    );
-    if (!row || row.used_at !== null || row.expired) return { error: "invalid_grant", error_description: "The code is invalid, expired or already used." };
-    if (row.client_id !== clientId || row.redirect_uri !== (form.get("redirect_uri") ?? "")) {
-      return { error: "invalid_grant", error_description: "The code was issued to a different client or redirect." };
-    }
-    if (!safeEqual(pkceChallenge(verifier), row.code_challenge)) return { error: "invalid_grant", error_description: "PKCE verification failed." };
-    return mint(clientId, row.student_id, row.scope);
+      );
+      if (!row) return { error: "invalid_grant", error_description: "The code is invalid, expired or already used." };
+      if (row.client_id !== clientId || row.redirect_uri !== (form.get("redirect_uri") ?? "")) {
+        return { error: "invalid_grant", error_description: "The code was issued to a different client or redirect." };
+      }
+      if (!safeEqual(pkceChallenge(verifier), row.code_challenge)) return { error: "invalid_grant", error_description: "PKCE verification failed." };
+      return mint(tx, clientId, row.student_id, row.scope);
+    });
   }
   if (grant === "refresh_token") {
     const refresh = form.get("refresh_token") ?? "";
-    const row = await asService((tx) =>
-      one<{ student_id: string; scope: string }>(
+    return asService(async (tx) => {
+      const row = await one<{ student_id: string; scope: string }>(
         tx,
         `update cb_access_tokens set revoked_at = now() where token_hash = $1 and kind = 'refresh' and client_id = $2
             and revoked_at is null and expires_at > now() returning student_id, scope`,
         [sha256(refresh), clientId],
-      ),
-    );
-    if (!row) return { error: "invalid_grant", error_description: "The refresh token is invalid, expired or revoked." };
-    return mint(clientId, row.student_id, row.scope);
+      );
+      if (!row) return { error: "invalid_grant", error_description: "The refresh token is invalid, expired or revoked." };
+      return mint(tx, clientId, row.student_id, row.scope);
+    });
   }
   return { error: "unsupported_grant_type", error_description: "Use authorization_code or refresh_token." };
 }

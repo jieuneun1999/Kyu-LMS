@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "coursebridge"]
+  "exclude": ["node_modules", "coursebridge", "docs/evidence/local"]
 }

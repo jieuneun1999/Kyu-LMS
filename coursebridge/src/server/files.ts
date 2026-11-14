@@ -2,7 +2,7 @@ import "server-only";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { dirname, join, resolve, sep } from "node:path";
-import { ACCEPTED_MIME, MAX_UPLOAD_BYTES, dataDir } from "./config.ts";
+import { ACCEPTED_MIME, MAX_UPLOAD_BYTES, backend, dataDir } from "./config.ts";
 import { sha256 } from "./crypto.ts";
 
 export type FileKind = keyof typeof ACCEPTED_MIME;
@@ -53,18 +53,63 @@ function safePath(storagePath: string): string {
   return full;
 }
 
-export async function putPrivate(bucket: "submissions" | "materials", bytes: Uint8Array): Promise<string> {
+type Bucket = "submissions" | "materials";
+
+function objectPath(storagePath: string) {
+  if (!/^(submissions|materials)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(storagePath)) {
+    throw new Error("Invalid CourseBridge storage object path");
+  }
+  return storagePath;
+}
+
+async function storageRequest(method: "GET" | "POST" | "DELETE", path: string, bytes?: Uint8Array) {
+  const raw = process.env.COURSEBRIDGE_SUPABASE_URL;
+  const key = process.env.COURSEBRIDGE_SUPABASE_STORAGE_KEY;
+  if (!raw || !key) throw new Error("CourseBridge private Storage configuration is missing");
+  const origin = new URL(raw);
+  const local = ["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname) && process.env.NODE_ENV !== "production";
+  if (origin.origin !== raw || (origin.protocol !== "https:" && !(local && origin.protocol === "http:"))) {
+    throw new Error("CourseBridge Storage requires an HTTPS origin");
+  }
+  const object = objectPath(path);
+  const endpoint = method === "GET" ? "/storage/v1/object/authenticated/" : "/storage/v1/object/";
+  const response = await fetch(new URL(endpoint + "coursebridge-" + object, origin), {
+    method,
+    headers: { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+      ...(bytes ? { "Content-Type": "application/octet-stream", "x-upsert": "false" } : {}) },
+    body: bytes ? new Uint8Array(bytes) : undefined,
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok && !(method === "DELETE" && response.status === 404)) throw new Error(`CourseBridge private Storage ${method} failed (${response.status})`);
+  return response;
+}
+
+export async function putPrivate(bucket: Bucket, bytes: Uint8Array): Promise<string> {
   const storagePath = `${bucket}/${randomUUID()}`;
+  if (backend() === "supabase") {
+    await storageRequest("POST", storagePath, bytes);
+    return storagePath;
+  }
   const full = safePath(storagePath);
   await mkdir(dirname(full), { recursive: true });
   await writeFile(full, bytes, { flag: "wx" });
   return storagePath;
 }
 
-export async function readPrivate(storagePath: string): Promise<Uint8Array> {
-  return new Uint8Array(await readFile(safePath(storagePath)));
+export async function readPrivate(storagePath: string, expectedHash: string | null): Promise<Uint8Array> {
+  const bytes = backend() === "supabase"
+    ? new Uint8Array(await (await storageRequest("GET", storagePath)).arrayBuffer())
+    : new Uint8Array(await readFile(safePath(storagePath)));
+  if (expectedHash && sha256(bytes) !== expectedHash) throw new Error("CourseBridge file integrity check failed");
+  return bytes;
 }
 
 export async function removePrivate(storagePath: string): Promise<void> {
+  if (backend() === "supabase") {
+    await storageRequest("DELETE", storagePath);
+    return;
+  }
   await rm(safePath(storagePath), { force: true });
 }

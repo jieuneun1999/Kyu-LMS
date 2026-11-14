@@ -176,6 +176,14 @@ create table if not exists cb_idempotency (
 );
 
 -- Visibility helpers (security definer so policies can consult other tables without recursion).
+create or replace function cb_assignment_access(p_assignment uuid, p_student uuid)
+returns table(state text, enrolled boolean) language sql stable as $$
+  select a.state, exists (
+    select 1 from cb_enrollments e join cb_classes k on k.id = e.class_id
+    where e.class_id = a.class_id and e.student_id = p_student and e.status = 'active' and k.status = 'active'
+  ) from cb_assignments a where a.id = p_assignment
+$$;
+revoke execute on function cb_assignment_access(uuid, uuid) from public;
 create or replace function cb_owns_class(c uuid) returns boolean language sql stable security definer as
 $$ select exists (select 1 from cb_classes where id = c and owner_id = cb_uid()) $$;
 create or replace function cb_enrolled(c uuid) returns boolean language sql stable security definer as
@@ -230,6 +238,7 @@ grant select, insert on cb_material_versions, cb_activity to cb_app;
 grant select, insert, update on cb_submissions to cb_app;
 grant select, insert, delete on cb_submission_files to cb_app;
 grant execute on all functions in schema public to cb_app;
+revoke execute on function cb_assignment_access(uuid, uuid) from cb_app;
 -- cb_sessions, cb_api_clients, cb_oauth_codes, cb_access_tokens, cb_idempotency: no cb_app grants.
 
 do $$ declare r record; begin

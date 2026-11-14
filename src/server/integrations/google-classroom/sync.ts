@@ -4,6 +4,8 @@ import { GoogleClassroomReader, GoogleReadError } from "./read";
 import { GoogleCredentialStorage } from "./storage";
 import { object } from "./oauth";
 import { AcademicError } from "./request";
+import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
+import type { GoogleDiscovery } from "./material-discovery";
 
 export async function syncGoogleClassroom(ownerId: string) {
   const connection = googleConnection();
@@ -25,8 +27,14 @@ export async function syncGoogleClassroom(ownerId: string) {
   if (lease.busy === true) throw new AcademicError("SYNC_BUSY", "A sync is already running. Wait for it to finish before syncing again.", 409);
   if (typeof lease.runId !== "string") throw new AcademicError("UNAVAILABLE", "Sync could not be started.");
   try {
-    const snapshot = await new GoogleClassroomReader(grant.accessToken).snapshot();
-    return await command("finish", { ...snapshot, runId: lease.runId });
+    const discovery: GoogleDiscovery = { materials: [], scopes: grant.scopes, completed: [] };
+    const discover = knowledgeEnabled();
+    const snapshot = await new GoogleClassroomReader(grant.accessToken).snapshot(discover ? discovery : undefined);
+    const result = await command("finish", { ...snapshot, runId: lease.runId });
+    if (discover && discovery.materials.length <= 1000) await knowledge("discover_google", ownerId, {
+      accountId: grant.accountId, materials: discovery.materials, completed: discovery.completed,
+    }).catch(() => console.error("Kyu Google material discovery failed after sync"));
+    return result;
   } catch (error) {
     try { await command("fail", { runId: lease.runId }); } catch {}
     if (error instanceof GoogleReadError && error.code === "RECONNECT_REQUIRED") {

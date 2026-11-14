@@ -7,12 +7,17 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
+import { vector } from '@electric-sql/pglite-pgvector';
 import { docx, pdf } from '../../coursebridge/scripts/fixtures.mjs';
 
 const CB = process.env.COURSEBRIDGE_URL ?? 'http://127.0.0.1:3555';
 const SERVICE_KEY = 'sb_secret_e2e_' + randomBytes(8).toString('hex');
 const OWNER = randomUUID();
+const run = promisify(execFile);
+const testIndex = process.env.KYU_TEST_REAL_EMBEDDINGS === '1';
 
 function seedPassword(text) {
   for (const line of text.split(/\r?\n/)) { const m = /^COURSEBRIDGE_SEED_PASSWORD=(.+)$/.exec(line.trim()); if (m) return m[1]; }
@@ -32,7 +37,7 @@ const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'applicatio
 
 test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in through Kyu, teacher returns and edits the deadline', async (t) => {
   // --- Kyu database (all migrations) and a minimal Supabase RPC stand-in ---------------------------------------------
-  const pg = new PGlite();
+  const pg = new PGlite({ extensions: { vector } });
   await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
   const dir = new URL('../../supabase/migrations/', import.meta.url);
   for (const f of (await readdir(dir)).filter((n) => n.endsWith('.sql')).sort()) await pg.exec(await readFile(new URL(f, dir), 'utf8'));
@@ -43,8 +48,8 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
     let raw = '';
     req.on('data', (c) => { raw += c; });
     req.on('end', () => { queue = queue.then(async () => {
-      const m = /^\/rest\/v1\/rpc\/(kyu_simulated_lms_(?:connection|sync|submission))$/.exec(req.url ?? '');
-      if (req.method !== 'POST' || !m || req.headers.apikey !== SERVICE_KEY) { res.writeHead(404).end('{}'); return; }
+      const m = /^\/rest\/v1\/rpc\/(kyu_simulated_lms_(?:connection|sync|submission)|kyu_ai_knowledge)$/.exec(req.url ?? '');
+      if (req.method !== 'POST' || !m || (m[1] === 'kyu_ai_knowledge' && !testIndex) || req.headers.apikey !== SERVICE_KEY) { res.writeHead(404).end('{}'); return; }
       const body = JSON.parse(raw);
       const names = Object.keys(body);
       rpcCalls.push(`${m[1]}:${body.p_action}`);
@@ -66,6 +71,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       SIMULATED_LMS_ENABLED: 'true', SIMULATED_LMS_BASE_URL: CB, SIMULATED_LMS_CLIENT_ID: 'kyu-local',
       SIMULATED_LMS_TOKEN_KEY: randomBytes(32).toString('base64'), NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3444',
       SUPABASE_SECRET_KEY: SERVICE_KEY, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${port}`,
+      KYU_AI_KNOWLEDGE_ENABLED: testIndex ? 'true' : 'false',
     });
     const { simulatedLmsConnection } = await import('../../src/server/integrations/simulated-lms/connection.ts');
     const { syncSimulatedLms } = await import('../../src/server/integrations/simulated-lms/sync.ts');
@@ -138,6 +144,28 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.ok(!JSON.stringify(parsed).includes('Microsoft'), 'no Microsoft naming anywhere in the snapshot');
     });
 
+    if (testIndex) await t.test('the worker reads real CourseBridge files and activates pgvector rows using local embeddings', async () => {
+      const startWorker = () => run(process.execPath, [
+        '--experimental-strip-types', '--import', './tests/helpers/register-paths.mjs', 'scripts/ai-ingest.mjs', '--once',
+      ], { env: process.env, timeout: 75_000 });
+      const jobs = await root("select count(*)::int as n from kyu_private.ai_ingestion_jobs where status = 'queued'");
+      assert.ok(jobs[0].n > 0);
+      for (let i = 0; i < jobs[0].n; i++) await startWorker();
+      const { parsed } = await snapshot();
+      const assignmentCourse = parsed.courses.find(c => c.externalId === course.id) ?? parsed.courses.find(c => c.name === `E2E Systems ${tag}`);
+      assert.ok(assignmentCourse);
+      const { embed, embeddingModel } = await import('../../src/server/ai/embeddings.ts');
+      const { knowledge, fetchCourseBridgeDocument } = await import('../../src/server/ai/knowledge.ts');
+      const [embedding] = await embed(['capstone']);
+      const matches = await knowledge('retrieve', OWNER, { courseId: assignmentCourse.id, query: 'capstone', vector: embedding, model: embeddingModel() });
+      const match = matches.find(p => p.materialId === material.id);
+      assert.ok(match?.snippet, 'the posted file has a retrievable live chunk');
+      const bytes = await fetchCourseBridgeDocument(OWNER, match.accountId, match.materialId, match.hash, match.mimeType);
+      assert.ok(bytes.length > 0);
+      const unrelated = await knowledge('retrieve', randomUUID(), { courseId: assignmentCourse.id, query: 'capstone', vector: embedding, model: embeddingModel() });
+      assert.deepEqual(unrelated, []);
+    });
+
     await t.test('4-5. student uploads a real PDF through Kyu; Kyu independently re-reads it and records "Simulation confirmed"', async () => {
       const bytes = pdf('Capstone Proposal', ['Problem statement', 'Objectives']);
       const request = () => { const f = new FormData(); f.set('file', new File([bytes], 'proposal.pdf', { type: 'application/pdf' })); return new Request('http://127.0.0.1:3444/x', { method: 'PUT', body: f }); };
@@ -193,7 +221,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       await assert.rejects(syncSimulatedLms(OWNER), { code: 'RECONNECT_REQUIRED' });
       const [kept] = await root('select count(*)::int as n from public.academic_items where user_id=$1 and provider=$2', [OWNER, 'simulated_lms']);
       assert.ok(kept.n > 0, 'synced records retained after disconnect');
-      assert.ok(rpcCalls.every((c) => c.startsWith('kyu_simulated_lms_')), 'only the M3B RPCs were used');
+      assert.ok(rpcCalls.every(c => c.startsWith('kyu_simulated_lms_') || (testIndex && c.startsWith('kyu_ai_knowledge:'))));
     });
   } finally {
     server.close();

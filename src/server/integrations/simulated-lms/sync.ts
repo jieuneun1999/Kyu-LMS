@@ -2,6 +2,7 @@ import "server-only";
 import { kyuRpc, SimulatedLmsError } from "./config";
 import { CourseBridgeClient } from "./client";
 import { simulatedLmsConnection } from "./connection";
+import { discoverSimulatedMaterials } from "@/server/ai/knowledge";
 
 const httpsOrNull = (url: string) => (url.startsWith("https://") ? url : null);
 const IDENTITY = { mode: "simulation", style: "teams_style" } as const;
@@ -49,7 +50,10 @@ export async function syncSimulatedLms(ownerId: string) {
   if (typeof lease.runId !== "string") throw new SimulatedLmsError("UNAVAILABLE");
   try {
     const snapshot = await readSimulatedSnapshot(new CourseBridgeClient(connection.config.baseUrl, grant.accessToken));
-    return await command("finish", { ...snapshot, runId: lease.runId });
+    const result = await command("finish", { ...snapshot, runId: lease.runId });
+    await discoverSimulatedMaterials(ownerId, grant.accountId, connection.config.baseUrl)
+      .catch(() => console.error("Kyu course material discovery failed after sync"));
+    return result;
   } catch (error) {
     const code = error instanceof SimulatedLmsError ? error.code : "UNAVAILABLE";
     try { await command("fail", { runId: lease.runId, code: code === "UNAVAILABLE" ? "PROVIDER_UNAVAILABLE" : code }); } catch {}

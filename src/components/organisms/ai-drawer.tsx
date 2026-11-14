@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
+import { useStudent } from "@/components/auth/student-provider";
+import { workspaceApi } from "@/features/personal-tasks/client";
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import {
   SoftSparkleIcon,
   SoftCloseIcon,
@@ -29,39 +32,32 @@ interface ChatMessage {
   timestamp: Date;
 }
 
-const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: "m-welcome",
-    role: "assistant",
-    content: "Hello! This is a demo study assistant using sample coursework. No live AI or provider synchronization is connected.",
-    actions: [
-      {
-        label: "Open NET101 Lab 4",
-        href: "/work/demo-net-101",
-        icon: "document",
-      },
-      {
-        label: "Open SQL Normalization",
-        href: "/work/demo-im-201",
-        icon: "document",
-      },
-    ],
-    timestamp: new Date("2026-10-24T14:00:00+08:00"),
-  },
-];
+type Mode = "plan" | "learn" | "practice";
+const MODES = ["plan", "learn", "practice"] as const;
+const SUGGESTED_QUERIES: Record<Mode, string[]> = {
+  plan: ["What’s due in the next seven days?"],
+  learn: ["Explain the main ideas from the course materials."],
+  practice: ["Give me a practice question on this course."],
+};
 
-const SUGGESTED_QUERIES = [
-  "What's due this week?",
-  "Summarize NET101 updates",
-  "Explain rubric for Lab 4",
-  "Review 3NF normalization rules",
-  "Check pending assignments",
-  "Midterm room assignments",
-];
+const INITIAL_MESSAGES: ChatMessage[] = [{
+  id: "m-welcome",
+  role: "assistant",
+  content: "Check deadlines, learn from course materials, or practice a concept.",
+  timestamp: new Date(),
+}];
 
 export function AIDrawer() {
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
-  const { courses } = useAcademicStore();
+  const student = useStudent();
+  const { courses, items } = useAcademicStore();
+  const [mode, setMode] = useState<Mode>("plan");
+  const [courseId, setCourseId] = useState("");
+  const [failure, setFailure] = useState("");
+  const inFlight = useRef(false);
+  const pinned = aiContext?.itemId ? items.find(item => item.id === aiContext.itemId)?.courseId : undefined;
+  const activeCourse = courseId || (pinned && isUuid(pinned) ? pinned : "");
+
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
@@ -100,123 +96,37 @@ export function AIDrawer() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [aiDrawerOpen, setAIDrawerOpen]);
 
-  const handleSendMessage = (textToSend: string) => {
-    const query = textToSend.trim();
-    if (!query) return;
-
-    const userMessage: ChatMessage = {
-      id: `usr-${messages.length + 1}`,
-      role: "user",
-      content: query,
-      contextTag: aiContext ? aiContext.title : undefined,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
+  const handleSendMessage = async (textToSend: string) => {
+    const question = textToSend.trim();
+    if (!question || inFlight.current) return;
+    if (mode !== "plan" && !activeCourse) {
+      setFailure("Choose a course to use its materials.");
+      return;
+    }
+    inFlight.current = true;
+    setFailure("");
     setInput("");
     setIsTyping(true);
-
-    // Simulate realistic AI generation with context awareness
-    setTimeout(() => {
-      const qLower = query.toLowerCase();
-      let replyContent = "";
-      let replyActions: ActionButton[] | undefined = undefined;
-
-      // Check context or specific query patterns
-      if (
-        aiContext?.title.toLowerCase().includes("routing") ||
-        aiContext?.title.toLowerCase().includes("net101") ||
-        qLower.includes("net101") ||
-        qLower.includes("routing") ||
-        qLower.includes("lab 4")
-      ) {
-        replyContent =
-          "Regarding **NET101: Lab Exercise 4 (OSPF Dynamic Routing Configuration)**:\n\n" +
-          "• **Core Objective:** Establish single-area OSPF routing across 3 subnet branches in Cisco Packet Tracer.\n" +
-          "• **Key Deliverable:** Export the configured `.pkt` workspace along with a PDF report showing output tables for `show ip route` and full ICMP ping verification.\n" +
-          "• **Deadline Note:** Professor Santos announced an extension to **Wednesday, Oct 28 at 11:59 PM** via Microsoft Teams.\n\n" +
-          "Remember to submit via the Official LMS Submission card once your packet test logs are complete.";
-        replyActions = [
-          {
-            label: "Open item >",
-            href: "/work/demo-net-101",
-            icon: "document",
-          },
-          {
-            label: "View NET101 Course",
-            href: "/courses/course-net101",
-            icon: "course",
-          },
-        ];
-      } else if (
-        aiContext?.title.toLowerCase().includes("sql") ||
-        aiContext?.title.toLowerCase().includes("normalization") ||
-        qLower.includes("sql") ||
-        qLower.includes("normalization") ||
-        qLower.includes("im201")
-      ) {
-        replyContent =
-          "For **IM201: Relational Schema & Normalization Exercise**:\n\n" +
-          "1. **1NF:** Remove repeated group fields and establish atomic attributes for patient and physician columns.\n" +
-          "2. **2NF:** Separate partial dependencies on composite keys (`AppointmentID`, `PatientID`).\n" +
-          "3. **3NF:** Eliminate transitive dependencies such as `DepartmentCode → DepartmentName` into lookup tables.\n\n" +
-          "The updated hospital practice CSV dataset is available in your course workspace.";
-        replyActions = [
-          {
-            label: "Open item >",
-            href: "/work/demo-im-201",
-            icon: "document",
-          },
-          {
-            label: "View IM201 Course",
-            href: "/courses/course-im201",
-            icon: "course",
-          },
-        ];
-      } else if (
-        qLower.includes("due") ||
-        qLower.includes("deadline") ||
-        qLower.includes("week")
-      ) {
-        replyContent =
-          "Here is your upcoming schedule for **This Week**:\n\n" +
-          "• **Mon, Oct 26 · 5:00 PM:** Midterm Review Checklist (CS202 · Google Classroom)\n" +
-          "• **Wed, Oct 28 · 11:59 PM:** Lab Exercise 4: OSPF Routing (NET101 · Microsoft Teams)\n" +
-          "• **Fri, Oct 30 · 11:59 PM:** Relational Normalization 3 (IM201 · Google Classroom)\n\n" +
-          "Your current Personal Progress reflects 3 tasks To Do.";
-        replyActions = [
-          {
-            label: "Open My Work >",
-            href: "/work",
-            icon: "document",
-          },
-        ];
-      } else {
-        replyContent =
-          `I analyzed your question regarding "${query}" across your enrolled courses (${courses
-            .map((c) => c.code)
-            .join(", ")}).\n\n` +
-          "According to your synchronized course materials and syllabus, all assignments follow standard QCU academic rubrics. Check the attached references in your course workspace for complete grading criteria.";
-        replyActions = [
-          {
-            label: "Open Courses Directory >",
-            href: "/courses",
-            icon: "course",
-          },
-        ];
+    setMessages(old => [...old.slice(-11), {
+      id: crypto.randomUUID(), role: "user", content: question, timestamp: new Date(),
+    }]);
+    try {
+      const response = await workspaceApi(student.id, "/api/ai/chat", "POST", { mode, question, courseId: activeCourse || null }, 85000);
+      if (!isObject(response) || typeof response.content !== "string" || !Array.isArray(response.actions)) {
+        throw new Error("Kyu couldn’t read that response. Try again.");
       }
-
-      const aiResponse: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        role: "assistant",
-        content: replyContent,
-        actions: replyActions,
-        timestamp: new Date(),
-      };
-
-      setMessages((prev) => [...prev, aiResponse]);
+      const actions: ActionButton[] = response.actions.flatMap((link: unknown) => isObject(link) &&
+        typeof link.label === "string" && typeof link.href === "string" && /^\/(work|api\/ai\/citations)\/[0-9a-f-]+$/.test(link.href)
+        ? [{ label: link.label, href: link.href }] : []);
+      const content = response.content;
+      setMessages(old => [...old.slice(-11), { id: crypto.randomUUID(), role: "assistant", content, actions, timestamp: new Date() }]);
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : "Kyu couldn’t answer. Try again.");
+      setInput(question);
+    } finally {
+      inFlight.current = false;
       setIsTyping(false);
-    }, 750);
+    }
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -245,7 +155,7 @@ export function AIDrawer() {
               </span>
             </h2>
             <p className="text-[10px] text-textSecondary leading-tight">
-              Synthesizing Hub records · Read-only
+              Read-only study help
             </p>
           </div>
         </div>
@@ -258,6 +168,26 @@ export function AIDrawer() {
         >
           <SoftCloseIcon className="h-4 w-4" />
         </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2">
+        <div className="flex items-center gap-1" aria-label="Study mode" role="group">
+          {MODES.map(option => (
+            <button key={option} type="button" aria-pressed={mode === option} disabled={isTyping}
+              className={cn("rounded-md px-2 py-1.5 text-xs font-medium capitalize", mode === option ? "bg-today-band text-link" : "text-textSecondary")}
+              onClick={() => { setMode(option); setMessages(INITIAL_MESSAGES); setFailure(""); }}>
+              {option}
+            </button>
+          ))}
+        </div>
+        <select aria-label="Course context" value={activeCourse} disabled={isTyping}
+          className="min-w-0 flex-1 rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-textPrimary"
+          onChange={event => { setCourseId(event.target.value); setAIContext(null); setMessages(INITIAL_MESSAGES); setFailure(""); }}>
+          <option value="">{mode === "plan" ? "All courses" : "Choose a course"}</option>
+          {courses.filter(course => !course.isDemo && isUuid(course.id)).map(course => (
+            <option key={course.id} value={course.id}>{course.name}</option>
+          ))}
+        </select>
       </div>
 
       {/* Pinned Context Badge */}
@@ -305,7 +235,7 @@ export function AIDrawer() {
                     : "bg-surface border border-border text-textPrimary rounded-bl-xs space-y-2 shadow-2xs"
                 )}
               >
-                <div className="whitespace-pre-line leading-relaxed">{m.content}</div>
+                <div className="whitespace-pre-line break-words leading-relaxed">{m.content}</div>
 
                 {!isUser && m.actions && m.actions.length > 0 && (
                   <div className="mt-2.5 pt-2 border-t border-border/70 flex flex-wrap gap-1.5">
@@ -331,7 +261,7 @@ export function AIDrawer() {
                       Suggested questions
                     </p>
                     <div className="flex flex-wrap gap-2 mt-2">
-                      {SUGGESTED_QUERIES.map((queryText, qIdx) => (
+                      {SUGGESTED_QUERIES[mode].map((queryText, qIdx) => (
                         <button
                           key={qIdx}
                           type="button"
@@ -375,11 +305,14 @@ export function AIDrawer() {
 
       {/* Input Form */}
       <div className="border-t border-border bg-surface p-3.5 space-y-2 shrink-0">
+        {failure && <p role="alert" className="text-xs text-textPrimary">{failure}</p>}
         <form onSubmit={handleFormSubmit} className="relative">
           <div className="flex items-center gap-2 rounded-xl border border-border bg-canvas/60 px-3 py-1.5 transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             <input
               ref={inputRef}
               type="text"
+              aria-label="Ask Kyu"
+              maxLength={1500}
               placeholder="Ask Kyu about coursework, rubrics..."
               value={input}
               onChange={(e) => setInput(e.target.value)}

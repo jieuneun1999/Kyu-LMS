@@ -1,10 +1,14 @@
 import "server-only";
-import { PGlite, type Transaction } from "@electric-sql/pglite";
+import { PGlite } from "@electric-sql/pglite";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { dataDir } from "./config.ts";
+import { backend, dataDir } from "./config.ts";
 
-export type Tx = Transaction;
+export type Tx = { query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }> };
+
+export class CommitOutcomeUnknown extends Error {
+  constructor(cause: unknown) { super("CourseBridge could not confirm the database commit", { cause }); }
+}
 
 type DbState = { db: PGlite; ready: Promise<void> };
 const globalKey = Symbol.for("coursebridge.db");
@@ -24,24 +28,38 @@ function state(): DbState {
 
 /** Runs fn as the non-superuser cb_app role with cb.uid set: row-level security applies to every query. */
 export async function asUser<T>(uid: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  const { db, ready } = state();
-  await ready;
-  return db.transaction((tx) => asUserInTransaction(tx, uid, fn));
+  return transaction((tx) => asUserInTransaction(tx, uid, fn));
 }
 
 export async function asUserInTransaction<T>(tx: Tx, uid: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   await tx.query("set local role cb_app");
   await tx.query("select set_config('cb.uid', $1, true)", [uid]);
   const result = await fn(tx);
-  await tx.query("reset role");
+  await tx.query("select set_config('cb.uid', '', true)");
+  await tx.query(backend() === "supabase" ? "set local role cb_runtime" : "reset role");
   return result;
 }
 
 /** Service connection for auth, OAuth and idempotency tables only. Never use it for user content reads. */
 export async function asService<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return transaction(fn);
+}
+
+async function transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  if (backend() === "supabase") {
+    const { postgresTransaction } = await import("./postgres.ts");
+    return postgresTransaction(fn);
+  }
   const { db, ready } = state();
   await ready;
   return db.transaction(fn);
+}
+
+/** Hosted PostgreSQL can run concurrent transactions. PGlite already serializes them. */
+export async function lockSubmissionWrite(tx: Tx, studentId: string, assignmentId: string, key?: string) {
+  if (backend() !== "supabase") return;
+  if (key) await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`receipt:${studentId}:${key}`]);
+  await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`submission:${studentId}:${assignmentId}`]);
 }
 
 export async function one<T>(tx: Tx, sql: string, params: unknown[] = []): Promise<T | null> {

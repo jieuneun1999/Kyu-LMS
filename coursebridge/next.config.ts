@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.COURSEBRIDGE_LOCAL_TEST_BUILD === "1" ? ".next-mai-test" : ".next",
   agentRules: false,
   logging: {
     incomingRequests: {

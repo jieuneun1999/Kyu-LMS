@@ -1,6 +1,6 @@
 import "server-only";
 import { ApiError } from "./api.ts";
-import { asUser, many, one, type Tx } from "./db.ts";
+import { asUser, CommitOutcomeUnknown, many, one, type Tx } from "./db.ts";
 import { joinCode } from "./crypto.ts";
 import { isFileProblem, putPrivate, readPrivate, removePrivate, validateUpload } from "./files.ts";
 import {
@@ -142,8 +142,8 @@ export const listAssignments = (tid: string, filter: { courseId?: string; state?
     return (await many<AssignmentRow>(tx, `${ASSIGNMENT_SELECT} ${where.length ? "where " + where.join(" and ") : ""} order by a.due_at`, params)).map(toTeacherAssignment);
   });
 
-async function ownedAssignment(tx: Tx, id: string): Promise<AssignmentRow> {
-  const row = await one<AssignmentRow>(tx, `${ASSIGNMENT_SELECT} where a.id = $1`, [id]);
+async function ownedAssignment(tx: Tx, id: string, lock = false): Promise<AssignmentRow> {
+  const row = await one<AssignmentRow>(tx, `${ASSIGNMENT_SELECT} where a.id = $1${lock ? " for update of a" : ""}`, [id]);
   if (!row) throw new ApiError("NOT_FOUND", "Assignment not found.");
   return row;
 }
@@ -187,7 +187,7 @@ export async function patchAssignment(tid: string, id: string, ifMatch: string |
   const expected = Number((ifMatch ?? "").replace(/"/g, ""));
   if (!Number.isInteger(expected) || expected < 1) throw new ApiError("VALIDATION_FAILED", "Send If-Match with the version you edited.", undefined, 428);
   return asUser(tid, async (tx) => {
-    const current = await ownedAssignment(tx, id);
+    const current = await ownedAssignment(tx, id, true);
     if (current.version !== expected) throw new ApiError("VERSION_CONFLICT", `This assignment changed (now version ${current.version}). Reload and try again.`);
     const input = assignmentInput({
       title: current.title, description: current.description, dueAt: current.due_at, maxPoints: current.max_points,
@@ -211,7 +211,7 @@ export async function transitionAssignment(tid: string, id: string, transition: 
   const target = { publish: "published", archive: "archived", restore: "draft" }[transition];
   if (!target) throw new ApiError("NOT_FOUND", "Unknown transition.");
   return asUser(tid, async (tx) => {
-    const current = await ownedAssignment(tx, id);
+    const current = await ownedAssignment(tx, id, true);
     if (current.state === target) throw new ApiError("VALIDATION_FAILED", `Already ${target}.`, undefined, 409);
     if (target === "published" && new Date(current.due_at) <= new Date()) {
       throw new ApiError("VALIDATION_FAILED", "Publishing needs a future due date.", { dueAt: "Past" }, 422);
@@ -242,7 +242,7 @@ export async function returnSubmission(tid: string, submissionId: string, body: 
   const feedback = str(body.feedback, "feedback", { max: 4000 });
   return asUser(tid, async (tx) => {
     const sub = await one<SubmissionRow & { title: string; class_id: string }>(
-      tx, `${SUBMISSION_SELECT.replace("select s.*, a.due_at", "select s.*, a.due_at, a.title, a.class_id")} where s.id = $1`, [submissionId],
+      tx, `${SUBMISSION_SELECT.replace("select s.*, a.due_at", "select s.*, a.due_at, a.title, a.class_id")} where s.id = $1 for update of s`, [submissionId],
     );
     if (!sub) throw new ApiError("NOT_FOUND", "Submission not found.");
     if (sub.status === "returned") throw new ApiError("ALREADY_RETURNED", "Already returned.");
@@ -263,7 +263,7 @@ export const submissionFile = (tid: string, submissionId: string) =>
       tx, "select storage_path, file_name, mime_type, sha256 from cb_submission_files where submission_id = $1 order by created_at desc limit 1", [submissionId],
     );
     if (!f) throw new ApiError("NOT_FOUND", "No file.");
-    return { bytes: await readPrivate(f.storage_path), fileName: f.file_name, mimeType: f.mime_type, sha256: f.sha256 };
+    return { bytes: await readPrivate(f.storage_path, f.sha256), fileName: f.file_name, mimeType: f.mime_type, sha256: f.sha256 };
   });
 
 // ── Materials ───────────────────────────────────────────────────────────────
@@ -331,7 +331,7 @@ export async function createMaterial(tid: string, req: Request) {
       return toMaterial((await one<MaterialRow>(tx, `${MATERIAL_SELECT} where m.id = $1`, [m!.id]))!);
     });
   } catch (err) {
-    if (stored) await removePrivate(stored.storagePath);
+    if (stored && !(err instanceof CommitOutcomeUnknown)) await removePrivate(stored.storagePath).catch(() => console.error("CourseBridge material object cleanup failed"));
     throw err;
   }
 }
@@ -348,7 +348,7 @@ export async function patchMaterial(tid: string, materialId: string, req: Reques
   }
   try {
     return await asUser(tid, async (tx) => {
-      const cur = await one<MaterialRow>(tx, `${MATERIAL_SELECT} where m.id = $1 and m.deleted_at is null`, [materialId]);
+      const cur = await one<MaterialRow>(tx, `${MATERIAL_SELECT} where m.id = $1 and m.deleted_at is null for update of m`, [materialId]);
       if (!cur) throw new ApiError("NOT_FOUND", "Material not found.");
       const title = body.title === undefined ? cur.title : str(body.title, "title");
       const description = body.description === undefined ? cur.description : str(body.description, "description", { max: 2000, optional: true, min: 0 });
@@ -360,7 +360,7 @@ export async function patchMaterial(tid: string, materialId: string, req: Reques
       return toMaterial((await one<MaterialRow>(tx, `${MATERIAL_SELECT} where m.id = $1`, [materialId]))!);
     });
   } catch (err) {
-    if (stored) await removePrivate(stored.storagePath);
+    if (stored && !(err instanceof CommitOutcomeUnknown)) await removePrivate(stored.storagePath).catch(() => console.error("CourseBridge material object cleanup failed"));
     throw err;
   }
 }
@@ -382,7 +382,7 @@ export const materialFile = (tid: string, materialId: string) =>
     );
     if (!v) throw new ApiError("NOT_FOUND", "Material not found.");
     if (v.link_url) return { kind: "link" as const, url: v.link_url };
-    return { kind: "file" as const, bytes: await readPrivate(v.storage_path!), fileName: v.file_name ?? "material", mimeType: v.mime_type, sha256: v.sha256 };
+    return { kind: "file" as const, bytes: await readPrivate(v.storage_path!, v.sha256), fileName: v.file_name ?? "material", mimeType: v.mime_type, sha256: v.sha256 };
   });
 
 // ── Announcements & activity ────────────────────────────────────────────────

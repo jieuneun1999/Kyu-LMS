@@ -595,6 +595,10 @@ function SettingsContent() {
 
                 <SimulatedLmsConnectionCard key={`simulated-${student.id}`} />
 
+                  <p className="text-xs text-textSecondary">
+                    Kyu AI can use indexed course materials you have access to. A provider connection does not grant access to every file.
+                  </p>
+
                 {/* Microsoft Teams Card */}
                 <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
                   <div>

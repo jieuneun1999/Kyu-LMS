@@ -1,3 +1,5 @@
+import { googleAttachments, type GoogleDiscovery } from "./material-discovery";
+
 export type GoogleCourse = {
   externalId: string; name: string; section: string; state: string;
   sourceUrl: string | null; createdAt: string | null; updatedAt: string | null;
@@ -176,15 +178,16 @@ export class GoogleClassroomReader {
     return values;
   }
 
-  async snapshot(): Promise<GoogleSnapshot> {
+  async snapshot(discovery?: GoogleDiscovery): Promise<GoogleSnapshot> {
     const courses = (await this.pages("courses", "courses", { studentId: "me" })).map(parseGoogleCourse);
     if (new Set(courses.map(c => c.externalId)).size !== courses.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
     const result: GoogleSnapshot = { courses, items: [], completedCourseIds: [], issues: [] };
     for (const course of courses) {
       if (course.state !== "ACTIVE") continue;
       try {
-        const items = (await this.pages(`courses/${encodeURIComponent(course.externalId)}/courseWork`, "courseWork", { courseWorkStates: "PUBLISHED" }))
-          .map(value => parseGoogleWork(value, course.externalId)).filter((value): value is GoogleWork => value !== null);
+        const path = `courses/${encodeURIComponent(course.externalId)}`;
+        const records = await this.pages(`${path}/courseWork`, "courseWork", { courseWorkStates: "PUBLISHED" });
+        const items = records.map(value => parseGoogleWork(value, course.externalId)).filter((value): value is GoogleWork => value !== null);
         if (new Set(items.map(i => i.externalId)).size !== items.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
         try {
           const submissions = (await this.pages(`courses/${encodeURIComponent(course.externalId)}/courseWork/-/studentSubmissions`, "studentSubmissions", { userId: "me" })).map(value => parseSubmission(value, course.externalId));
@@ -198,6 +201,20 @@ export class GoogleClassroomReader {
         if (result.items.length + items.length > 10000) throw new GoogleReadError("LIMIT_EXCEEDED");
         result.items.push(...items);
         result.completedCourseIds.push(course.externalId);
+        if (discovery) {
+          discovery.materials.push(...records.flatMap(value => googleAttachments(value, course.externalId, "assignment")));
+          discovery.completed.push({ courseId: course.externalId, kind: "assignment" });
+          for (const [requiredScope, endpoint, field, stateParam, kind] of [
+            ["classroom.courseworkmaterials.readonly", "courseWorkMaterials", "courseWorkMaterial", "courseWorkMaterialStates", "material"],
+            ["classroom.announcements.readonly", "announcements", "announcements", "announcementStates", "announcement"],
+          ] as const) {
+            if (!discovery.scopes.includes(`https://www.googleapis.com/auth/${requiredScope}`)) continue;
+            const posted = await this.pages(`${path}/${endpoint}`, field, { [stateParam]: "PUBLISHED" }).catch(() => null);
+            if (!posted) continue;
+            discovery.materials.push(...posted.flatMap(value => googleAttachments(value, course.externalId, kind)));
+            discovery.completed.push({ courseId: course.externalId, kind });
+          }
+        }
       } catch (error) {
         if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
         result.issues.push({ courseId: course.externalId, code: error.code });

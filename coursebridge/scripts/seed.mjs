@@ -1,12 +1,13 @@
 // Repeatable synthetic seed for local CourseBridge. Run with the dev server STOPPED (PGlite is single-process):
-//   node --conditions=react-server scripts/seed.mjs [--reset]
-// --reset deletes only the local data directory inside coursebridge/. Dates are relative to now.
-import { existsSync, readFileSync, rmSync, appendFileSync } from "node:fs";
+//   node --conditions=react-server scripts/seed.mjs
+// To start clean, seed a new disposable COURSEBRIDGE_DATA_DIR. Dates are relative to now.
+import { existsSync, readFileSync, appendFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { join, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { docx, pdf, pptx } from "./fixtures.mjs";
 
 if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
+if (process.argv.includes("--reset")) throw new Error("Use a new disposable COURSEBRIDGE_DATA_DIR instead of deleting data.");
 
 const root = resolve(process.cwd());
 if (!existsSync(join(root, "src", "server", "schema.sql"))) throw new Error("Run from the coursebridge/ directory.");
@@ -25,13 +26,8 @@ if (!process.env.COURSEBRIDGE_SEED_PASSWORD) {
   console.log("Generated a demo password into .env.local (not printed).");
 }
 
-const { dataDir, publicUrl } = await import("../src/server/config.ts");
-const data = resolve(dataDir());
-if (process.argv.includes("--reset")) {
-  if (!data.startsWith(root + sep) || !data.endsWith(`${sep}.data`)) throw new Error(`Refusing to reset ${data}: not coursebridge/.data`);
-  rmSync(data, { recursive: true, force: true });
-  console.log("Reset local data directory.");
-}
+const { backend, publicUrl } = await import("../src/server/config.ts");
+if (backend() !== "pglite") throw new Error("Legacy fixtures require the local PGlite backend.");
 
 const { asService, one } = await import("../src/server/db.ts");
 const { hashPassword } = await import("../src/server/crypto.ts");

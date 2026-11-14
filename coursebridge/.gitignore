@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.next-mai-test/
 .data/
 .env*.local
 next-env.d.ts

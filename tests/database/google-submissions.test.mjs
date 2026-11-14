@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
+import { vector } from '@electric-sql/pglite-pgvector';
 
 test('submission migration contains privileged writes and recovers the same attempt without changing personal progress', async t => {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { vector } });
   const owner = randomUUID(), other = randomUUID(), account = randomUUID(), item = randomUUID(), course = randomUUID();
   const version = randomUUID(), sub = '123456';
   const args = { version, sub };

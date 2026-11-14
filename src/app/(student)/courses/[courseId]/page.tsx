@@ -1,6 +1,8 @@
 "use client";
 
-import { use, Suspense, useState } from "react";
+import { use, Suspense, useEffect, useState } from "react";
+import { workspaceApi } from "@/features/personal-tasks/client";
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import Link from "next/link";
 import { academicDate } from "@/features/academic-items/schedule";
 import { useSearchParams } from "next/navigation";
@@ -148,9 +150,33 @@ const FALLBACK_MATERIALS: MaterialItem[] = [
   },
 ];
 
-function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem[]; sourceUrl?: string }) {
+const knowledgeLabels: Record<string, string> = {
+  discovered: "Not indexed", queued: "Queued", processing: "Processing", indexed: "Indexed", failed: "Indexing failed",
+  permission_required: "Access required", unsupported: "Unsupported", removed: "Removed from index",
+};
+
+function CourseMaterialsCard({ materials, sourceUrl, courseId }: { materials: MaterialItem[]; sourceUrl?: string; courseId: string }) {
   const [downloading, setDownloading] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const ownerId = useAcademicStore(state => state.ownerId);
+  const [knowledge, setKnowledge] = useState<{ courseId: string; ownerId: string; rows: Record<string, string>;
+    google: { id: string; title: string; url?: string; label: string }[] }>();
+  useEffect(() => {
+    if (!ownerId || !isUuid(courseId)) return;
+    let active = true;
+    void workspaceApi(ownerId, `/api/ai/knowledge?courseId=${courseId}`).then(value => {
+      if (!active || !Array.isArray(value)) return;
+      setKnowledge({ courseId, ownerId, rows: Object.fromEntries(value.flatMap((row: unknown) =>
+        isObject(row) && isUuid(row.itemId) && typeof row.status === "string" && Object.hasOwn(knowledgeLabels, row.status)
+          ? [[row.itemId, knowledgeLabels[row.status]]] : [])), google: value.flatMap((row: unknown) => {
+        if (!isObject(row) || row.provider !== "google_classroom" || typeof row.sourceId !== "string" || typeof row.title !== "string" ||
+            typeof row.status !== "string" || !Object.hasOwn(knowledgeLabels, row.status)) return [];
+        const url = typeof row.url === "string" && /^https:\/\/(drive|docs|classroom)\.google\.com\//.test(row.url) ? row.url : undefined;
+        return [{ id: row.sourceId, title: row.title, url, label: knowledgeLabels[row.status] }];
+      }) });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [courseId, ownerId, materials.length]);
   async function download(mat: MaterialItem) {
     const ownerId = useAcademicStore.getState().ownerId;
     if (!mat.itemId || !ownerId || downloading) return;
@@ -168,6 +194,8 @@ function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem
   );
 
   const totalPages = Math.ceil(materials.length / ITEMS_PER_PAGE);
+  const currentKnowledge = knowledge?.courseId === courseId && knowledge.ownerId === ownerId ? knowledge : undefined;
+  const google = currentKnowledge?.google ?? [];
 
   return (
     <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-4 text-xs shadow-2xs">
@@ -182,7 +210,7 @@ function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem
           </p>
         </div>
         <span className="rounded-full bg-button-secondary border border-border/60 px-2 py-0.5 text-[10px] font-bold text-textSecondary shrink-0">
-          {materials.length} {materials.length === 1 ? "file" : "files"}
+          {materials.length + google.length} {materials.length + google.length === 1 ? "file" : "files"}
         </span>
       </div>
 
@@ -193,10 +221,17 @@ function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem
           materials.length > ITEMS_PER_PAGE ? "min-h-[345px]" : "min-h-0"
         )}
       >
-        {!materials.length && <p className="p-3.5 text-muted">
+        {!materials.length && !google.length && <p className="p-3.5 text-muted">
           {sourceUrl ? <a className="font-semibold text-link hover:underline" href={sourceUrl} target="_blank" rel="noopener noreferrer">View materials in Google Classroom</a>
             : "No materials are saved for this course."}
         </p>}
+        {google.map(file => (
+          <div key={file.id} className="p-3.5">
+            {file.url ? <a className="font-semibold text-link hover:underline" href={file.url} target="_blank" rel="noreferrer">{file.title}</a>
+              : <p className="font-semibold text-textPrimary">{file.title}</p>}
+            <p className="text-[10px] text-textSecondary">{file.label}</p>
+          </div>
+        ))}
         {paginatedMaterials.map((mat) => (
           <div
             key={mat.id}
@@ -223,6 +258,9 @@ function CourseMaterialsCard({ materials, sourceUrl }: { materials: MaterialItem
                 <p className="text-[10px] text-muted truncate">
                   {mat.description}
                 </p>
+                {mat.itemId && <p className="text-[10px] text-textSecondary">
+                  {currentKnowledge?.rows[mat.itemId] ?? "Not indexed"}
+                </p>}
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -612,7 +650,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
         {/* Right Column: Permanently Docked Course Materials Dashboard */}
         <div className="space-y-6 lg:col-span-4">
-          <CourseMaterialsCard materials={courseMaterials} sourceUrl={course.isDemo ? undefined : course.sourceUrl} />
+          <CourseMaterialsCard materials={courseMaterials} sourceUrl={course.isDemo ? undefined : course.sourceUrl} courseId={course.id} />
         </div>
       </div>
     </PageContainer>

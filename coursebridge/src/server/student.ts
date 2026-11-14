@@ -1,7 +1,7 @@
 import "server-only";
 import { ApiError } from "./api.ts";
 import { ACCEPTED_MIME, MAX_UPLOAD_BYTES } from "./config.ts";
-import { asService, asUser, asUserInTransaction, many, one, type Tx } from "./db.ts";
+import { asService, asUser, asUserInTransaction, CommitOutcomeUnknown, lockSubmissionWrite, many, one, type Tx } from "./db.ts";
 import { sha256 } from "./crypto.ts";
 import { isFileProblem, putPrivate, readPrivate, removePrivate, validateUpload } from "./files.ts";
 import {
@@ -73,7 +73,7 @@ export async function materialContent(sid: string, materialId: string) {
   if (!row) throw new ApiError("NOT_FOUND", "Material not found.");
   if (row.link_url) return { kind: "link" as const, url: row.link_url };
   if (!row.storage_path) throw new ApiError("NOT_FOUND", "This material has no file.");
-  return { kind: "file" as const, bytes: await readPrivate(row.storage_path), mimeType: row.mime_type, fileName: row.file_name ?? "material", sha256: row.sha256, version: row.version };
+  return { kind: "file" as const, bytes: await readPrivate(row.storage_path, row.sha256), mimeType: row.mime_type, fileName: row.file_name ?? "material", sha256: row.sha256, version: row.version };
 }
 
 export const listAnnouncements = (sid: string, courseId: string) =>
@@ -101,9 +101,7 @@ export async function getSubmission(sid: string, submissionId: string) {
 async function explainInvisible(tx: Tx, sid: string, assignmentId: string): Promise<never> {
   const info = await one<{ state: string; enrolled: boolean }>(
     tx,
-    `select a.state, exists (select 1 from cb_enrollments e join cb_classes k on k.id = e.class_id
-                             where e.class_id = a.class_id and e.student_id = $2 and e.status = 'active' and k.status = 'active') as enrolled
-       from cb_assignments a where a.id = $1`,
+    "select * from cb_assignment_access($1, $2)",
     [assignmentId, sid],
   );
   if (info?.state === "published" && !info.enrolled) throw new ApiError("NOT_ENROLLED", "You are not enrolled in this class.");
@@ -117,7 +115,7 @@ export type SubmissionResult = { status: number; body: { submission: ReturnType<
 
 /**
  * Idempotent simulated turn-in. Same key + same request replays the stored response; same key + different
- * request is rejected. A failure after the file is stored removes the file, so no orphaned upload remains.
+ * request is rejected. Remove the upload on rollback; keep it if the commit outcome is unknown.
  */
 export async function createSubmission(sid: string, idempotencyKey: string | null, form: FormData | null): Promise<SubmissionResult> {
   if (!idempotencyKey || !IDEMPOTENCY_KEY.test(idempotencyKey)) {
@@ -135,6 +133,7 @@ export async function createSubmission(sid: string, idempotencyKey: string | nul
   try {
     // Keep the retry receipt in the same transaction while leaving its table service-only.
     return await asService(async (tx) => {
+      await lockSubmissionWrite(tx, sid, assignmentId, idempotencyKey);
       const prior = await one<{ request_hash: string; status: number | null; response: SubmissionResult["body"] | null }>(
         tx, "select request_hash, status, response from cb_idempotency where student_id = $1 and key = $2", [sid, idempotencyKey],
       );
@@ -146,7 +145,7 @@ export async function createSubmission(sid: string, idempotencyKey: string | nul
       const result = await asUserInTransaction(tx, sid, async (tx) => {
         if (!await one(tx, "select 1 from cb_assignments where id = $1", [assignmentId])) return null;
         const existing = await one<{ id: string; status: string }>(
-          tx, "select id, status from cb_submissions where assignment_id = $1 and student_id = $2", [assignmentId, sid],
+          tx, "select id, status from cb_submissions where assignment_id = $1 and student_id = $2 for update", [assignmentId, sid],
         );
         if (existing?.status === "turned_in") {
           // A replay whose first attempt committed but whose response was lost: recover the stored outcome.
@@ -187,14 +186,14 @@ export async function createSubmission(sid: string, idempotencyKey: string | nul
       return result;
     });
   } catch (err) {
-    if (storagePath) await removePrivate(storagePath);
+    if (storagePath && !(err instanceof CommitOutcomeUnknown)) await removePrivate(storagePath).catch(() => console.error("CourseBridge submission object cleanup failed"));
     throw err;
   }
 }
 
 export async function unsubmit(sid: string, submissionId: string) {
   const paths = await asUser(sid, async (tx) => {
-    const sub = await one<{ status: string }>(tx, "select status from cb_submissions where id = $1 and student_id = $2", [submissionId, sid]);
+    const sub = await one<{ status: string }>(tx, "select status from cb_submissions where id = $1 and student_id = $2 for update", [submissionId, sid]);
     if (!sub) throw new ApiError("NOT_FOUND", "Submission not found.");
     if (sub.status === "returned") throw new ApiError("ALREADY_RETURNED", "Returned work cannot be undone.");
     if (sub.status !== "turned_in") throw new ApiError("VALIDATION_FAILED", "Only turned-in work can be undone.", undefined, 409);

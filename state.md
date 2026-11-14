@@ -2,6 +2,14 @@
 
 ## Active milestone
 
+**M-AI is paused at `VERIFYING`.** This checkpoint saves the CourseBridge PostgreSQL/Storage adapter, seven synthetic subject fixtures, material discovery, indexing and retrieval, and the wiring for Plan, Learn and Practice in Mae’s existing drawer. Hosted data and Google grants were left in place; the index is disabled by default.
+
+**Integration decision:** Use n8n to orchestrate NVIDIA models for both assistant responses (Learn and Practice) and embeddings. Plan continues to read saved deadlines directly. Ollama was used for local verification. The n8n workflow, NVIDIA model IDs, authentication, vector dimensions, and data handling still need verification before the integration is enabled.
+
+The [M-AI execution plan](docs/M_AI_EXECPLAN.md) and [checkpoint](checkpoints/checkpoint-M-AI.md) record proof and remaining gates. Use the [owner acceptance guide](docs/checkpoints/M_AI_OWNER_ACCEPTANCE.md) for the local and hosted sequences.
+
+## Accepted M3A baseline
+
 **M3A G3–G6 is `DEMO_READY` for private Google Classroom DOCX and PDF submissions.** The canonical checkout is `LMS`. The integration for `main` combines the latest `UI-UX-Version-1` visual pass with verified student authentication, personal tasks, Google Classroom sync, and eligible submission.
 
 The My Work follow-up was verified on five newly published, dated labs in the existing private class. All five have a Google-verified turn-in and matching attachment. Personal To do and Done persisted independently. The owner chose to keep the existing tasks visible. See the [publication checkpoint](docs/checkpoints/M3A_MY_WORK_2026-11-11.md) for the follow-up source, evidence, and recovery steps.
