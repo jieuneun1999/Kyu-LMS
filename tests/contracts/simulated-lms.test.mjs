@@ -24,6 +24,7 @@ test('simulated snapshot: work, materials and announcements are separated; statu
   assert.equal(snap.materials[0].material.fileName, 'Routing.pdf'); assert.equal(snap.materials[0].material.version, 2);
   assert.equal(snap.events[0].id, N); assert.equal(snap.events[0].source, 'simulated_lms'); assert.equal(snap.events[0].isDemo, false);
   assert.equal(snap.courses[0].sourceUrl, undefined, 'simulated course metadata never becomes an outbound source link');
+  assert.equal(snap.courses[0].providerLink, `/api/courses/${course.id}/provider`, 'simulated course uses an owner-authorized server redirect rather than a Microsoft fallback');
   assert.equal(snap.courses[0].itemCount, 1);
 });
 

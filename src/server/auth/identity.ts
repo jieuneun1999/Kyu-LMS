@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 export const authenticatedStudent = cache(async () => {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return null;
+  if (error || !user || user.app_metadata.coursebridge_storage === true) return null;
   const { data: profile } = await supabase.from("profiles").select("full_name, timezone, onboarding_completed").eq("user_id", user.id).maybeSingle();
   const fullName = profile?.full_name.trim() || user.email?.split("@")[0] || "Student";
   return {

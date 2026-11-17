@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
@@ -54,7 +54,8 @@ export function AIDrawer() {
 }
 
 function StudentAIDrawer({ studentId }: { studentId: string }) {
-  const { aiContext } = useUIStore();
+  const { aiContext, aiDrawerOpen, setAIDrawerOpen } = useUIStore();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const { items } = useAcademicStore();
   const [mode, setMode] = useState<Mode>("plan");
   const [courseId, setCourseId] = useState("");
@@ -62,12 +63,30 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const courseContext = aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)$/i)?.[1];
   const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
     (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
+
+  useEffect(() => {
+    if (!aiDrawerOpen) return;
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement : triggerRef.current;
+    // A course or mode switch can remount the conversation and its floating button.
+    const returnFocus = () => (opener?.isConnected ? opener : triggerRef.current)?.focus({ preventScroll: true });
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAIDrawerOpen(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => {
+      window.removeEventListener("keydown", dismiss);
+      returnFocus();
+    };
+  }, [aiDrawerOpen, setAIDrawerOpen]);
+
   return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.itemId ?? ""}`}
-    studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} />;
+    studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} triggerRef={triggerRef} />;
 }
 
-function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId }: {
+function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId, triggerRef }: {
   studentId: string; mode: Mode; activeCourse: string; setMode: (mode: Mode) => void; setCourseId: (id: string) => void;
+  triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
   const { courses } = useAcademicStore();
@@ -81,6 +100,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mobileEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mobileInputRef = useRef<HTMLInputElement>(null);
 
   // Helper function to handle scrolling physics
   const scrollToBottom = () => {
@@ -98,19 +118,15 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
     }
   }, [messages, isTyping, aiDrawerOpen]);
 
-  // Focus input and ESC listener
+  // Both responsive panels are mounted. Focus only the visible input.
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && aiDrawerOpen) {
-        setAIDrawerOpen(false);
-      }
-    };
-    if (aiDrawerOpen) {
-      window.addEventListener("keydown", handleKeyDown);
-      setTimeout(() => inputRef.current?.focus(), 150);
-    }
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [aiDrawerOpen, setAIDrawerOpen]);
+    if (!aiDrawerOpen) return;
+    const frame = requestAnimationFrame(() => {
+      const field = [inputRef.current, mobileInputRef.current].find(input => input?.getClientRects().length);
+      field?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [aiDrawerOpen]);
 
   const handleSendMessage = async (textToSend: string) => {
     const question = textToSend.trim();
@@ -332,7 +348,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         <form onSubmit={handleFormSubmit} className="relative">
           <div className="flex items-center gap-2 rounded-xl border border-border bg-canvas/60 px-3 py-1.5 transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             <input
-              ref={inputRef}
+              ref={isMobileView ? mobileInputRef : inputRef}
               type="text"
               aria-label="Ask Kyu"
               maxLength={1500}
@@ -364,11 +380,13 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       {/* 1. Global Floating Action Button (FAB) for All Devices (Static footprint with tactile hover physics) */}
       <div className="fixed bottom-28 right-4 md:bottom-8 md:right-8 z-[60]">
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
           className="group relative flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-300 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden"
           title={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
           aria-label={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
+          aria-expanded={aiDrawerOpen}
         >
           {aiDrawerOpen ? (
             <SoftCloseIcon className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ease-out group-hover:rotate-90" />
@@ -392,6 +410,20 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
           aria-modal="true"
           aria-label="Kyu AI Assistant"
           className="md:hidden fixed inset-0 z-[59] flex flex-col justify-end bg-black/60 backdrop-blur-xs transition-opacity duration-300"
+          onKeyDown={event => {
+            if (event.key !== "Tab") return;
+            const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]")]
+              .filter(control => control.getClientRects().length > 0);
+            const first = controls[0];
+            const last = controls.at(-1);
+            if (event.shiftKey && event.target === first && last) {
+              event.preventDefault();
+              last.focus();
+            } else if (!event.shiftKey && event.target === last && first) {
+              event.preventDefault();
+              first.focus();
+            }
+          }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setAIDrawerOpen(false);
           }}

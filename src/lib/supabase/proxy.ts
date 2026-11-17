@@ -2,12 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database-client";
 import { isStudentPath } from "@/lib/auth/redirect";
-import { supabaseConfig } from "./config";
+import { supabaseConfig, supabaseCookieOptions } from "./config";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabaseConfig();
   const supabase = createServerClient<Database>(url, key, {
+    cookieOptions: supabaseCookieOptions(),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(values, headers) {

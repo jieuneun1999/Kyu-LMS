@@ -8,6 +8,7 @@ const env = Object.fromEntries((await readFile('.env.local', 'utf8')).split(/\r?
 assert.equal(new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname, project + '.supabase.co');
 const origin = 'http://127.0.0.1:3444'; assert.equal(env.NEXT_PUBLIC_SITE_URL, origin);
 const submissionCheck = process.argv.includes('--submission');
+const productionHttp = process.argv.includes('--production-http');
 const fixture = JSON.parse(await readFile('docs/evidence/local/m2/auth-fixture.json', 'utf8'));
 assert.equal(fixture.project, project); assert.equal(fixture.users.length, 2);
 const evidence = { at: new Date().toISOString(), project, origin, boundary: 'Real existing Supabase QA sessions and local HTTP; no Google consent, Classroom fixture or hosted G2 schema application', checks: [] };
@@ -17,7 +18,7 @@ async function login(user) {
   const client = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { cookies: { getAll: () => [...jar].map(([name, value]) => ({ name, value })), setAll: values => values.forEach(({ name, value }) => value ? jar.set(name, value) : jar.delete(name)) } });
   const result = await client.auth.signInWithPassword({ email: user.email, password: user.password });
   assert.ifError(result.error); assert.equal(result.data.user.id, user.id);
-  return { id: user.id, headers: () => ({ Cookie: [...jar].map(([name, value]) => name + '=' + value).join('; '), 'X-Kyu-Student': user.id, Origin: origin, 'Sec-Fetch-Site': 'same-origin', Accept: 'application/json' }) };
+  return { id: user.id, client, headers: () => ({ Cookie: [...jar].map(([name, value]) => name + '=' + value).join('; '), 'X-Kyu-Student': user.id, Origin: origin, 'Sec-Fetch-Site': 'same-origin', Accept: 'application/json' }) };
 }
 async function request(session, path, method = 'GET', headers = {}) {
   const response = await fetch(origin + path, { method, redirect: 'manual', headers: { ...(session?.headers() ?? {}), ...headers }, signal: AbortSignal.timeout(60000) });
@@ -32,14 +33,21 @@ if (submissionCheck) routes.push([missingSubmission, 'GET'], [missingSubmission,
 for (const [path, method] of routes) assert.equal((await request(null, path, method)).response.status, 401);
 pass('all checked Google and academic endpoints deny anonymous requests');
 const [a,b] = await Promise.all(fixture.users.map(login));
+try {
 for (const [path, method] of routes) {
   assert.equal((await request(b, path, method, { 'X-Kyu-Student': a.id })).response.status, 401);
   assert.equal((await request(a, path, method, { 'X-Kyu-Student': '' })).response.status, 401);
 }
 pass('wrong or missing workspace owner is denied before reads or mutations');
 for (const [path, method] of routes.filter(([,method]) => method !== 'GET')) {
-  assert.equal((await request(a, path, method, { Origin: 'https://example.invalid' })).response.status, 400);
-  assert.equal((await request(a, path, method, { 'Sec-Fetch-Site': 'cross-site' })).response.status, 400);
+  // The authorize route rejects the production HTTP origin while resolving Google config.
+  const expected = productionHttp && path === '/api/connections/google/authorize' ? 503 : 400;
+  assert.equal((await request(a, path, method, { Origin: 'https://example.invalid' })).response.status, expected, path);
+  assert.equal((await request(a, path, method, { 'Sec-Fetch-Site': 'cross-site' })).response.status, expected, path);
+}
+if (productionHttp) {
+  assert.equal((await request(a, '/api/connections/google/authorize', 'POST')).response.status, 503);
+  pass('production Google OAuth requires a configured HTTPS origin');
 }
 pass('cross-origin and cross-site mutations fail before provider access');
 for (const session of [a,b]) {
@@ -67,6 +75,12 @@ if (submissionCheck) {
 const callback = await request(a, '/api/connections/google/callback?state=synthetic-invalid&code=synthetic-invalid', 'GET', { Accept: 'text/html' });
 assert.equal(callback.response.status, 303); const destination = new URL(callback.response.headers.get('location')); assert.equal(destination.origin, origin); assert.equal(destination.pathname, '/settings'); assert.equal(destination.searchParams.get('google'), 'invalid_input'); assert.equal(destination.searchParams.has('code'), false); assert.equal(destination.searchParams.has('state'), false); assert.equal(callback.response.headers.get('referrer-policy'), 'no-referrer'); assert.match(callback.response.headers.get('set-cookie'), /Max-Age=0/);
 pass('browser callback redirects to fixed safe result and clears one-use state cookie');
-const evidenceDir = submissionCheck ? 'docs/evidence/local/g3-g6' : 'docs/evidence/local/g2';
+const evidenceDir = productionHttp ? 'docs/evidence/local/final-core/google' : submissionCheck ? 'docs/evidence/local/g3-g6' : 'docs/evidence/local/g2';
 await mkdir(evidenceDir, { recursive: true }); await writeFile(evidenceDir + '/live-http-results.json', JSON.stringify(evidence, null, 2) + '\n');
 console.log('No hosted migration, Google grant mutation or Classroom write was performed.');
+} finally {
+  for (const session of [a,b]) {
+    const { error } = await session.client.auth.signOut({ scope: 'local' });
+    assert.ifError(error);
+  }
+}

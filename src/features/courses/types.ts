@@ -12,4 +12,6 @@ export interface Course {
   isDemo: boolean;
   stale?: boolean;
   sourceUrl?: string;
+  /** Owner-checked backend redirect; simulated provider metadata is never trusted as an outbound link. */
+  providerLink?: string;
 }

@@ -1,5 +1,8 @@
 node_modules/
 .next/
+.open-next/
+.wrangler/
+.dev.vars*
 .next-mai-test/
 .next-mai-gemini/
 .data/

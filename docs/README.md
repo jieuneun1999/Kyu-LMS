@@ -5,6 +5,8 @@
 **Core application:** Supabase/Auth + Next.js student workspace with **Home, My Work, Courses, Updates**.
 **Current provider development:** real Google Classroom API pilot on personal Google test accounts and a clearly labeled independent simulated Teams-style LMS service. Neither live Google success nor actual Microsoft access is presumed.
 
+**Current execution:** [FINAL-CORE Run Packet](FINAL_CORE_RUN_PACKET.md), [ExecPlan](FINAL_CORE_EXECPLAN.md), [shared Supabase migration and recovery](FINAL_CORE_COURSEBRIDGE_MIGRATION.md), [ADR-009](decisions/ADR-009_SHARED_SUPABASE_COURSEBRIDGE.md), and [current checkpoint](checkpoints/FINAL_CORE_SHARED_SUPABASE.md). These record the November 17 integration work without replacing the preserved milestone evidence below.
+
 > Student personal progress uses **To do / Done**. Official Classroom status comes from provider readback. See [current state](../state.md) for the verified milestone.
 
 ## Read these first — binding documents

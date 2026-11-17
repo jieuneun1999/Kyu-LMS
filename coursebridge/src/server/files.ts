@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { dirname, join, resolve, sep } from "node:path";
 import { ACCEPTED_MIME, MAX_UPLOAD_BYTES, backend, dataDir } from "./config.ts";
 import { sha256 } from "./crypto.ts";
+import { storageToken } from "./storage-auth.ts";
 
 export type FileKind = keyof typeof ACCEPTED_MIME;
 export type ValidatedFile = { kind: FileKind; fileName: string; mimeType: string; bytes: Uint8Array; sizeBytes: number; sha256: string };
@@ -64,7 +65,7 @@ function objectPath(storagePath: string) {
 
 async function storageRequest(method: "GET" | "POST" | "DELETE", path: string, bytes?: Uint8Array) {
   const raw = process.env.COURSEBRIDGE_SUPABASE_URL;
-  const key = process.env.COURSEBRIDGE_SUPABASE_STORAGE_KEY;
+  const key = process.env.COURSEBRIDGE_SUPABASE_PUBLISHABLE_KEY;
   if (!raw || !key) throw new Error("CourseBridge private Storage configuration is missing");
   const origin = new URL(raw);
   const local = ["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname) && process.env.NODE_ENV !== "production";
@@ -72,10 +73,11 @@ async function storageRequest(method: "GET" | "POST" | "DELETE", path: string, b
     throw new Error("CourseBridge Storage requires an HTTPS origin");
   }
   const object = objectPath(path);
+  const token = await storageToken();
   const endpoint = method === "GET" ? "/storage/v1/object/authenticated/" : "/storage/v1/object/";
   const response = await fetch(new URL(endpoint + "coursebridge-" + object, origin), {
     method,
-    headers: { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+    headers: { apikey: key, Authorization: `Bearer ${token}`,
       ...(bytes ? { "Content-Type": "application/octet-stream", "x-upsert": "false" } : {}) },
     body: bytes ? new Uint8Array(bytes) : undefined,
     cache: "no-store",

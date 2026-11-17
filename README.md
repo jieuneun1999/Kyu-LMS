@@ -4,6 +4,8 @@
 
 **Active development plan:** [Kyu Master Implementation Plan v1.2](docs/product/Kyu_Master_Implementation_Plan_v1.2.md), approved November 8, 2026. **Presentation target:** November 26, 2026.
 
+**Current integration:** [FINAL-CORE packet](docs/FINAL_CORE_RUN_PACKET.md), [verified state](state.md) and [checkpoint](docs/checkpoints/FINAL_CORE_SHARED_SUPABASE.md). CourseBridge now persists in the existing project Supabase with separate roles, schema and private buckets; production hosting and final release acceptance are still in progress.
+
 ## November integration scope
 
 - **Actual Google Classroom API pilot:** personal Google test teacher and student, independently authorized with Google OAuth. Teacher creates an assignment through Kyu's Google Cloud developer project; a student may submit through Kyu only for eligible developer-associated coursework, with a real Google Classroom TURNED_IN read-back required for an official receipt. **Not** a Google Workspace for Education Add-on test, and not universal Classroom submission.

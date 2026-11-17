@@ -47,6 +47,7 @@ async function login(user){
  return {user,client,headers:()=>({Cookie:[...jar].map(([name,value])=>name+'='+value).join('; '),'X-Kyu-Student':user.id,Origin:origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json'})};
 }
 const a=await login(fixture.users.find(u=>u.letter==='a')),b=await login(fixture.users.find(u=>u.letter==='b'));
+try {
 pass('two real authenticated identities accept valid passwords and reject invalid ones');
 async function request(session,path,method='GET',body,headers={}){
  const response=await fetch(origin+path,{method,redirect:'manual',headers:{...(session?.headers()??{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
@@ -65,6 +66,13 @@ for(const session of [a,b]){const result=await request(session,'/api/me');assert
 assert.equal((await request(b,'/api/personal-tasks','POST',{requestId:randomUUID(),draft:{}},{'X-Kyu-Student':a.user.id})).response.status,401);
 assert.equal((await request(a,'/api/personal-tasks','GET',undefined,{'X-Kyu-Student':''})).response.status,401);
 pass('stale or missing workspace-owner binding is rejected before writes');
+const providerTables=['submission_attempts','submission_resources','provider_submissions'];
+async function providerIds(table){
+ const result=await admin.from(table).select('id').in('user_id',fixture.users.map(u=>u.id)).order('id');
+ assert.ifError(result.error);
+ return result.data.map(row=>row.id);
+}
+const providersBefore=await Promise.all(providerTables.map(providerIds));
 const now=new Date();const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 const draft={title:'M2 HTTP QA '+fixture.run,description:'Run-owned hosted persistence proof',dueDate:day,courseId:null,priority:'normal',progress:'todo'};
 const requestId=randomUUID();let task=await ok(a,'/api/personal-tasks','POST',{requestId,draft});
@@ -97,7 +105,9 @@ await ok(a,'/api/personal-tasks/'+task.id,'DELETE',{expectedVersion:task.version
 for(const table of ['academic_items','personal_task_states','personal_task_courses']){const column=table==='academic_items'?'id':'item_id';const result=await admin.from(table).select(column,{count:'exact',head:true}).eq(column,task.id);assert.ifError(result.error);assert.equal(result.count,0);}
 delete fixture.httpTaskId;await writeFile(fixturePath,JSON.stringify(fixture,null,2)+'\n',{mode:0o600});
 pass('delete removes the actual saved row and cascading state/course links');
-for(const table of ['submission_attempts','submission_resources','provider_submissions']){const result=await admin.from(table).select('id',{count:'exact',head:true}).in('user_id',fixture.users.map(u=>u.id));assert.ifError(result.error);assert.equal(result.count,0);}
+assert.deepEqual(await Promise.all(providerTables.map(providerIds)),providersBefore);
 pass('personal completion produces no provider submission attempts/resources/receipts');
-for(const session of [a,b]){const result=await session.client.auth.signOut({scope:'local'});assert.ifError(result.error);}
 evidence.finishedAt=new Date().toISOString();await writeFile(directory+'/live-http-results.json',JSON.stringify(evidence,null,2)+'\n');console.log('PASS: '+evidence.checks.length+' hosted HTTP/Auth/RLS checks. Browser and delivered-email acceptance are separate.');
+} finally {
+ for(const session of [a,b]){const result=await session.client.auth.signOut({scope:'local'});assert.ifError(result.error);}
+}

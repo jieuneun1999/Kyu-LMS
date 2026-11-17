@@ -16,7 +16,8 @@ if (storage.hostname !== '127.0.0.1' || storage.origin !== storage.href.slice(0,
 console.log(JSON.stringify({ target: target.host + target.pathname, storage: storage.origin, catalogue: defaultEnrollment, reset: false }, null, 2));
 if (!process.argv.includes('--apply')) process.exit(0);
 if (!process.env.COURSEBRIDGE_FIXTURE_DATABASE_URL || !process.env.COURSEBRIDGE_SUPABASE_URL ||
-    process.env.COURSEBRIDGE_BACKEND !== 'supabase' || !process.env.COURSEBRIDGE_SUPABASE_STORAGE_KEY) {
+    process.env.COURSEBRIDGE_BACKEND !== 'supabase' || !process.env.COURSEBRIDGE_SUPABASE_PUBLISHABLE_KEY ||
+    !process.env.COURSEBRIDGE_STORAGE_USER_ID || !process.env.COURSEBRIDGE_STORAGE_EMAIL || !process.env.COURSEBRIDGE_STORAGE_PASSWORD) {
   throw new Error('Configure disposable Supabase storage before applying fixtures.');
 }
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { isAbsolute, join } from "node:path";
+import { existsSync } from "node:fs";
 
 export const PROVIDER = {
   id: "coursebridge",
@@ -33,6 +34,9 @@ export function dataDir(): string {
 export function backend(): "pglite" | "supabase" {
   const selected = process.env.COURSEBRIDGE_BACKEND ?? "pglite";
   if (selected !== "pglite" && selected !== "supabase") throw new Error("Invalid CourseBridge backend");
+  if (selected === "pglite" && existsSync(join(dataDir(), "migration-to-shared-supabase.lock"))) {
+    throw new Error("CourseBridge local data is paused for its verified Supabase migration");
+  }
   if (selected === "pglite" && process.env.NODE_ENV === "production") {
     throw new Error("CourseBridge production requires the Supabase backend");
   }

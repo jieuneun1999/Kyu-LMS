@@ -1,0 +1,38 @@
+# CourseBridge shared Supabase migration packet
+
+Target: existing Kyu project `cfabhdbbbwutzgjuplps`, PostgreSQL 17.11. Owner explicitly authorized this migration and its necessary restricted credentials on November 17. Root is the single writer. Terra independently reviews before hosted execution. This packet does not authorize public deployment, billing or Git publication.
+
+## Effects and invariants
+
+Add isolated `coursebridge` schema, the three existing/reviewed CourseBridge SQL migrations, private `coursebridge-materials` and `coursebridge-submissions` buckets, NOLOGIN/NOINHERIT `cb_app` and `cb_runtime` groups, and one restricted NOINHERIT `cb_backend_login`. Keep separate schema, provisioning and import ledgers; leave the nine existing Kyu migration versions unchanged.
+
+Create one email-confirmed technical Supabase Auth identity without sending email. Bind its exact UUID and admin-only metadata in the private Storage-principal registry. The existing Kyu Auth trigger intentionally creates one technical profile. Kyu's application authentication rejects that identity; ordinary users cannot use its Storage permissions. It receives no CourseBridge academic identity and does not replace CourseBridge's teacher/student sessions or PKCE consent.
+
+Import all 15 local academic/auth/provider tables with the same primary keys, password hashes, session/token hashes, enrollment relationships, material versions, idempotency receipts and submission dates. Export manifests stay private because they contain account/session hashes. Preserve all local source files; do not seed over existing data. The frozen export contains 4 people, 6 classes, 8 assignments, 15 material versions, 5 submissions and 20 files totaling 368,577 bytes. SHA-256 row fingerprint: `335ecf6b9b7064af1dada72355ca12cc43f30fd843ba9de93b42024c7ca3cd68`.
+
+The backend gets only its restricted PostgreSQL login, a publishable Supabase key and the dedicated Storage identity. Never copy Kyu's privileged key into CourseBridge. All normal content queries still use the provider API and per-user RLS. Technical Storage access is constrained by restrictive policies even if another permissive policy is added later. No object overwrites are allowed.
+
+## Preparation and verification
+
+The executable entrypoint is `coursebridge/scripts/migrate-shared-project.mjs`, run with `node --conditions=react-server`. Its steps are explicit; no all-in-one automatic apply. Artifacts reside under ignored `docs/evidence/local/final-core/transfer/`, protected with an owner/SYSTEM ACL before credential creation. Password-bearing SQL is temporary and removed in `finally`; provider errors are not echoed with credentials. Existing artifacts and conflicting target data are retained, never overwritten to force a success.
+
+1. Inventory target roles, policies, buckets, counts and the Kyu migration ledger using `coursebridge/supabase/preflight-shared-project.sql`. Capture Kyu public/private table counts and row fingerprints using `verify-kyu-preservation.sql`.
+2. Verify ownership of the local port 3555 process, stop only that CourseBridge process tree, and run `export`. The run-owned source lock causes the PGlite application adapter to fail closed while migration is in progress. The script checks the port is stopped, exports rows, copies all private objects and checks every referenced byte/hash. Identical interrupted copies can be reused; conflicting staged bytes stop the run.
+3. Run `prepare`, then `node scripts/verify-coursebridge-transfer.mjs`. It applies the exact migration and snapshot SQL to disposable native PostgreSQL 17.11, retries schema/import, rejects changed snapshots/checksums, and compares every row under UTC. This is native database proof with a controlled Storage schema, not hosted Storage proof.
+4. Reconcile independent review. Then run `schema`, `provision`, `upload`, `import`, `verify`, in that order. Provisioning may resume only the same durable run-owned login and exact technical identity. It never resets a pre-existing unrelated login's password. SQL import requires an empty target or the identical already-recorded snapshot; conflicting data fails closed. Private objects are read back and SHA-256 checked before academic rows are imported.
+5. Before `cutover`, compare the fresh stopped/locked source again against the frozen row and object manifests. Compare hosted rows and unchanged Kyu data. Only then update ignored CourseBridge server configuration, retaining its original environment backup, origins, identities and source database. Start the owned server, then exercise teacher/student login, materials, existing receipts, PKCE continuity and Kyu sync through REST.
+6. Prove actual hosted restrictions with the restricted database login, technical Storage session, ordinary-user denial, no Kyu cross-schema privileges and no technical-account Kyu application session. Read back bucket privacy, role flags, all ledger checksums and the original nine Kyu migration versions. Record hosted proof separately from local fixtures.
+
+## Recovery
+
+Before cutover, leave the frozen local database and source objects intact. If execution fails, inspect the durable run-owned ledgers and receipts before retrying. An uncertain SQL commit is resolved by readback, not by destructive cleanup or a second fresh identity. Never delete conflicting data or remove bucket policies to make the transfer pass.
+
+The local pre-cutover environment is `transfer/local-env.before`; the restricted hosted runtime credentials are `transfer/runtime-secret.json`. Neither belongs in Git or chat output. If local rollback is necessary **before accepting new hosted writes**, stop only CourseBridge, restore that exact environment backup, verify the run-owned source-lock marker against `source-lock.json`, and remove only that marker. Restart the local source and verify receipt readback. Do not roll back to stale local data after accepting hosted writes; instead pause writes and reconcile a new reverse snapshot first.
+
+Hosted rollback defaults to retaining the isolated schema, imported records and private objects for investigation, with the technical principal disabled and runtime login NOLOGIN if containment is needed under applicable authorization. Do not drop the schema, delete the Auth identity, delete buckets or reset Kyu. Retain registered technical UUIDs so old JWTs cannot fall through to permissive Kyu bucket policies.
+
+## Current proof
+
+Native import rehearsal passed with the exact existing dataset, schema/import retry, conflicting snapshot rejection and checksum drift rejection. The initial fingerprint mismatch came from native PostgreSQL's Windows local timezone; export/readback now set UTC explicitly. Native driver tests also pass concurrency, idempotency, restart persistence and four privilege-drift rejection cases. Hosted migration and final runtime acceptance are tracked in the ExecPlan; preparation alone is not acceptance.
+
+The hosted transfer and cutover are complete. All imported row fingerprints and 20 file hashes matched. The 24 pre-existing Kyu public/private table fingerprints matched before the new acceptance writes. The restricted login passed verified TLS and cross-schema denial, and hosted Storage checks passed for both ordinary users and the technical identity. CourseBridge reports `supabase` on port 3555. The acceptance assignment, PDF receipt, teacher feedback and updated deadline persisted across the switch to the standalone server. See the [final-core checkpoint](checkpoints/FINAL_CORE_SHARED_SUPABASE.md) and ignored `transfer/cutover-flow.json`.

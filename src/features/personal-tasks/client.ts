@@ -31,7 +31,9 @@ export function taskSnapshot(input: unknown) {
     if (!isObject(course) || !isUuid(course.id) || typeof course.name !== "string" || !(course.code===null || typeof course.code==="string") || (course.provider!=="google_classroom" && course.provider!=="microsoft_teams" && course.provider!=="simulated_lms")) throw new Error("Your saved courses could not be loaded.");
     const sourceUrl=course.provider!=="simulated_lms" && isObject(course.provider_metadata) && typeof course.provider_metadata.sourceUrl==="string" ? course.provider_metadata.sourceUrl : undefined;
     if(sourceUrl && new URL(sourceUrl).origin!=="https://classroom.google.com") throw new Error("Invalid course source link.");
-    return {id:course.id,name:course.name,code:course.code ?? "COURSE",source:course.provider,provider:course.provider,itemCount:0,upcomingCount:0,isDemo:false,stale:course.stale===true,sourceUrl,lastSyncedAt:typeof course.synced_at==="string" && Number.isFinite(Date.parse(course.synced_at)) ? new Date(course.synced_at) : undefined};
+    return {id:course.id,name:course.name,code:course.code ?? "COURSE",source:course.provider,provider:course.provider,itemCount:0,upcomingCount:0,isDemo:false,stale:course.stale===true,sourceUrl,
+      providerLink:course.provider==="simulated_lms" ? `/api/courses/${course.id}/provider` : undefined,
+      lastSyncedAt:typeof course.synced_at==="string" && Number.isFinite(Date.parse(course.synced_at)) ? new Date(course.synced_at) : undefined};
   });
   const provider=providerItems(input.providerItems ?? [],courses,input.submissionReceipts);
   // Simulated materials and announcements are course content, not work: they feed the materials rail and Updates.

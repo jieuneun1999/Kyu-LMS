@@ -1,3 +1,9 @@
+packages:
+  - .
+
+# Preserve this independent app's existing store layout across the managed Windows pnpm runtime.
+virtualStoreDirMaxLength: 120
+
 allowBuilds:
   sharp: false
   unrs-resolver: false

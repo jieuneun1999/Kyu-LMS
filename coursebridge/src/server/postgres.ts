@@ -2,6 +2,7 @@ import "server-only";
 import { Pool, type QueryResultRow } from "pg";
 import { readFileSync } from "node:fs";
 import { CommitOutcomeUnknown, type Tx } from "./db.ts";
+import { verifyDatabaseIdentity } from "./database-identity.ts";
 
 const globalPools = globalThis as typeof globalThis & { courseBridgePool?: Pool };
 
@@ -30,15 +31,18 @@ export async function postgresTransaction<T>(fn: (tx: Tx) => Promise<T>): Promis
   const client = await pool().connect();
   let releaseError: Error | undefined;
   try {
-    await client.query("begin");
-    await client.query("set local search_path = coursebridge, pg_catalog, pg_temp");
-    await client.query("set local role cb_runtime");
-    const result = await fn({
+    const tx: Tx = {
       async query<Row>(sql: string, params: unknown[] = []) {
         const response = await client.query<QueryResultRow>(sql, params);
         return { rows: response.rows as Row[] };
       },
-    });
+    };
+    try { await verifyDatabaseIdentity(tx); }
+    catch { releaseError = new Error("CourseBridge database identity is not isolated"); throw releaseError; }
+    await client.query("begin");
+    await client.query("set local search_path = coursebridge, pg_catalog, pg_temp");
+    await client.query("set local role cb_runtime");
+    const result = await fn(tx);
     try { await client.query("commit"); }
     catch (error) {
       releaseError = new CommitOutcomeUnknown(error);

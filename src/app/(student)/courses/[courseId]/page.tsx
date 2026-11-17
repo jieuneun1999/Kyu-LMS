@@ -440,7 +440,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
             <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/10">
               <a
                 href={
-                  course.sourceUrl ?? (course.provider === "google_classroom"
+                  course.providerLink ?? course.sourceUrl ?? (course.provider === "google_classroom"
                     ? "https://classroom.google.com"
                     : "https://teams.microsoft.com")
                 }

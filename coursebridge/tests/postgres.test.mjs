@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { pdf } from '../scripts/fixtures.mjs';
+import { storageAuth, storageEnvironment, storageKey } from './storage-fixture.mjs';
 
 const databaseUrl = process.env.COURSEBRIDGE_TEST_DATABASE_URL;
 
@@ -11,8 +12,9 @@ test('native PostgreSQL preserves concurrent submission receipts and authorized 
   assert.notEqual(target.pathname, '/postgres');
   const objects = new Map();
   const storage = createServer(async (req, res) => {
+    if (await storageAuth(req,res)) return;
     const path = req.url.replace('/authenticated/', '/');
-    if (req.headers.apikey !== 'fixture-storage-key') { res.writeHead(401).end(); return; }
+    if (req.headers.apikey !== storageKey || !req.headers.authorization?.startsWith('Bearer ')) { res.writeHead(401).end(); return; }
     if (req.method === 'POST') {
       const body = [];
       for await (const chunk of req) body.push(chunk);
@@ -29,8 +31,7 @@ test('native PostgreSQL preserves concurrent submission receipts and authorized 
   await new Promise(resolve => storage.listen(0, '127.0.0.1', resolve));
   process.env.COURSEBRIDGE_BACKEND = 'supabase';
   process.env.COURSEBRIDGE_DATABASE_URL = databaseUrl;
-  process.env.COURSEBRIDGE_SUPABASE_URL = `http://127.0.0.1:${storage.address().port}`;
-  process.env.COURSEBRIDGE_SUPABASE_STORAGE_KEY = 'fixture-storage-key';
+  Object.assign(process.env, storageEnvironment(`http://127.0.0.1:${storage.address().port}`));
   try {
     const { createSubmission } = await import('../src/server/student.ts');
     const { submissionFile } = await import('../src/server/teacher.ts');

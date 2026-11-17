@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import pg from 'pg';
+import { storageAuth, storageEnvironment, storageKey } from './storage-fixture.mjs';
 
 const target = process.env.COURSEBRIDGE_SEED_TEST_DATABASE_URL;
 const run = promisify(execFile);
@@ -14,7 +15,8 @@ test('seven-subject seed is repeatable and keeps the restricted class and privat
   assert.match(url.pathname, /^\/coursebridge_fixture_[a-z0-9_]+$/);
   const objects = new Map();
   const storage = createServer(async (req, res) => {
-    if (req.method !== 'POST' || req.headers.apikey !== 'academic-fixture-only') { res.writeHead(401).end(); return; }
+    if (await storageAuth(req,res)) return;
+    if (req.method !== 'POST' || req.headers.apikey !== storageKey || !req.headers.authorization?.startsWith('Bearer ')) { res.writeHead(401).end(); return; }
     const body = [];
     for await (const bytes of req) body.push(bytes);
     objects.set(req.url, Buffer.concat(body));
@@ -28,8 +30,7 @@ test('seven-subject seed is repeatable and keeps the restricted class and privat
     assert.equal(await count('cb_classes'), 0, 'seed test must start on a fresh disposable schema');
     const env = { ...process.env,
       COURSEBRIDGE_BACKEND: 'supabase', COURSEBRIDGE_FIXTURE_DATABASE_URL: target,
-      COURSEBRIDGE_SUPABASE_URL: `http://127.0.0.1:${storage.address().port}`,
-      COURSEBRIDGE_SUPABASE_STORAGE_KEY: 'academic-fixture-only', COURSEBRIDGE_SEED_PASSWORD: 'academic-fixture-test-password',
+      ...storageEnvironment(`http://127.0.0.1:${storage.address().port}`), COURSEBRIDGE_SEED_PASSWORD: 'academic-fixture-test-password',
     };
     const args = ['--conditions=react-server', 'scripts/seed-academic.mjs'];
     await run(process.execPath, args, { env, timeout: 60_000 });

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
+  outputFileTracingIncludes: { "/*": ["./supabase/certs/prod-ca-2021.crt"] },
   distDir: process.env.COURSEBRIDGE_LOCAL_TEST_BUILD === "gemini" ? ".next-mai-gemini" :
     process.env.COURSEBRIDGE_LOCAL_TEST_BUILD === "1" ? ".next-mai-test" : ".next",
   agentRules: false,

@@ -1,0 +1,59 @@
+{
+  "observedAt": "2026-11-17T08:59:11.120Z",
+  "id": "MAnq0u2Xp08IrrXr",
+  "name": "Kyu | AI Assistant",
+  "active": true,
+  "activeVersionId": "b1c14b41-3dff-4dd2-bf4d-cddb460ae2cb",
+  "nodeCount": 15,
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 35,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "availableInMCP": true
+  },
+  "webhooks": [
+    {
+      "name": "Receive authenticated Kyu question",
+      "authentication": "headerAuth",
+      "ipWhitelist": "127.0.0.1,::1,::ffff:127.0.0.1"
+    },
+    {
+      "name": "Receive Kyu embedding input",
+      "authentication": "headerAuth",
+      "ipWhitelist": "127.0.0.1,::1,::ffff:127.0.0.1"
+    }
+  ],
+  "upstreamNodes": [
+    {
+      "name": "Generate with Gemini",
+      "authentication": "predefinedCredentialType",
+      "credentialType": "googlePalmApi",
+      "onError": "continueErrorOutput",
+      "errorConnections": [
+        "Check gemini-3.5-flash-lite response"
+      ]
+    },
+    {
+      "name": "Generate with Gemma",
+      "authentication": "predefinedCredentialType",
+      "credentialType": "googlePalmApi",
+      "onError": "continueErrorOutput",
+      "errorConnections": [
+        "Check gemma-4-26b-a4b-it response"
+      ]
+    },
+    {
+      "name": "Call NVIDIA embeddings",
+      "authentication": "predefinedCredentialType",
+      "credentialType": "nvidiaApi",
+      "onError": "continueErrorOutput",
+      "errorConnections": [
+        "Return NVIDIA vector"
+      ]
+    }
+  ],
+  "modified": false
+}
