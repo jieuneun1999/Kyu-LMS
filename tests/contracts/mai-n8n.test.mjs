@@ -19,9 +19,24 @@ test('n8n receives only study input and returns citations checked by Kyu', async
 test('n8n cannot invent references or fall through to an insecure endpoint', async () => {
   const answer = createN8nAnswerClient(settings, async () => Response.json({ content: 'Invented [2].' }));
   await assert.rejects(answer(input), { code: 'MODEL_CITATION_INVALID' });
+  const grouped = createN8nAnswerClient(settings, async () => Response.json({ content: 'Unresolved grouped reference [1, 9] plus [1].' }));
+  await assert.rejects(grouped(input), { code: 'MODEL_CITATION_INVALID' });
+  const invalid = createN8nAnswerClient(settings, async () => Response.json({ error: 'MODEL_CITATION_INVALID' }, { status: 422 }));
+  await assert.rejects(invalid(input), { code: 'MODEL_CITATION_INVALID' });
   const unavailable = createN8nAnswerClient(settings, async () => new Response(null, { status: 429 }));
   await assert.rejects(unavailable(input), { code: 'MODEL_UNAVAILABLE' });
   assert.throws(() => createN8nAnswerClient({ ...settings, url: 'http://n8n.example.test/webhook/kyu-study-answer' }), { code: 'MODEL_UNAVAILABLE' });
+});
+
+test('n8n can decline for insufficient evidence without supplying a citation or arbitrary display text', async () => {
+  const answer = createN8nAnswerClient(settings, async (_url, options) => {
+    assert.equal(JSON.parse(options.body).budgetMs, 34000);
+    return Response.json({ outcome: 'insufficient', content: 'Fake claim [1].' });
+  });
+  const result = await answer({ ...input, budgetMs: 39000 });
+  assert.match(result.content, /enough information/);
+  assert.deepEqual(result.citations, []);
+  await assert.rejects(answer({ ...input, budgetMs: 100 }), { code: 'MODEL_UNAVAILABLE' });
 });
 
 test('the assistant deadline aborts an in-flight n8n request', async () => {
@@ -32,4 +47,15 @@ test('the assistant deadline aborts an in-flight n8n request', async () => {
   const result = answer(input, controller.signal);
   controller.abort();
   await assert.rejects(result, { code: 'MODEL_UNAVAILABLE' });
+});
+
+test('out-of-scope responses use Kyu guidance without trusting arbitrary provider text', async () => {
+  const answer = createN8nAnswerClient(settings, async () => Response.json({
+    outcome: 'out_of_scope', content: 'I changed your grade [1].',
+  }));
+  const result = await answer(input);
+  assert.match(result.content, /course materials/);
+  assert.match(result.content, /can’t/);
+  assert.doesNotMatch(result.content, /changed your grade/);
+  assert.deepEqual(result.citations, []);
 });

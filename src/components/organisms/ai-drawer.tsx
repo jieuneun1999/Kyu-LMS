@@ -7,6 +7,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { STUDY_DEADLINE_MS } from "@/features/personal-tasks/study-chat";
 import {
   SoftSparkleIcon,
   SoftCloseIcon,
@@ -48,16 +49,31 @@ const INITIAL_MESSAGES: ChatMessage[] = [{
 }];
 
 export function AIDrawer() {
-  const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
   const student = useStudent();
-  const { courses, items } = useAcademicStore();
+  return <StudentAIDrawer key={student.id} studentId={student.id} />;
+}
+
+function StudentAIDrawer({ studentId }: { studentId: string }) {
+  const { aiContext } = useUIStore();
+  const { items } = useAcademicStore();
   const [mode, setMode] = useState<Mode>("plan");
   const [courseId, setCourseId] = useState("");
+  const pinned = aiContext?.itemId ? items.find(item => item.id === aiContext.itemId)?.courseId : undefined;
+  const courseContext = aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)$/i)?.[1];
+  const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
+    (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
+  return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.itemId ?? ""}`}
+    studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} />;
+}
+
+function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId }: {
+  studentId: string; mode: Mode; activeCourse: string; setMode: (mode: Mode) => void; setCourseId: (id: string) => void;
+}) {
+  const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
+  const { courses } = useAcademicStore();
   const [failure, setFailure] = useState("");
   const inFlight = useRef(false);
-  const pinned = aiContext?.itemId ? items.find(item => item.id === aiContext.itemId)?.courseId : undefined;
-  const activeCourse = courseId || (pinned && isUuid(pinned) ? pinned : "");
-
+  const contextToken = useRef<string | undefined>(undefined);
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
@@ -107,11 +123,14 @@ export function AIDrawer() {
     setFailure("");
     setInput("");
     setIsTyping(true);
+    const messageId = crypto.randomUUID();
     setMessages(old => [...old.slice(-11), {
-      id: crypto.randomUUID(), role: "user", content: question, timestamp: new Date(),
+      id: messageId, role: "user", content: question, timestamp: new Date(),
     }]);
     try {
-      const response = await workspaceApi(student.id, "/api/ai/chat", "POST", { mode, question, courseId: activeCourse || null }, 85000);
+      const response = await workspaceApi(studentId, "/api/ai/chat", "POST", {
+        mode, question, courseId: activeCourse || null, contextToken: mode === "plan" ? undefined : contextToken.current,
+      }, STUDY_DEADLINE_MS + 2000);
       if (!isObject(response) || typeof response.content !== "string" || !Array.isArray(response.actions)) {
         throw new Error("Kyu couldn’t read that response. Try again.");
       }
@@ -120,9 +139,11 @@ export function AIDrawer() {
         (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href))
         ? [{ label: link.label, href: link.href }] : []);
       const content = response.content;
+      contextToken.current = typeof response.contextToken === "string" ? response.contextToken : undefined;
       setMessages(old => [...old.slice(-11), { id: crypto.randomUUID(), role: "assistant", content, actions, timestamp: new Date() }]);
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : "Kyu couldn’t answer. Try again.");
+      setMessages(old => old.filter(message => message.id !== messageId));
+      setFailure(error instanceof Error && error.name === "Error" ? error.message : "Kyu couldn’t answer. Try again.");
       setInput(question);
     } finally {
       inFlight.current = false;
@@ -176,14 +197,14 @@ export function AIDrawer() {
           {MODES.map(option => (
             <button key={option} type="button" aria-pressed={mode === option} disabled={isTyping}
               className={cn("rounded-md px-2 py-1.5 text-xs font-medium capitalize", mode === option ? "bg-today-band text-link" : "text-textSecondary")}
-              onClick={() => { setMode(option); setMessages(INITIAL_MESSAGES); setFailure(""); }}>
+              onClick={() => setMode(option)}>
               {option}
             </button>
           ))}
         </div>
         <select aria-label="Course context" value={activeCourse} disabled={isTyping}
           className="min-w-0 flex-1 rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-textPrimary"
-          onChange={event => { setCourseId(event.target.value); setAIContext(null); setMessages(INITIAL_MESSAGES); setFailure(""); }}>
+          onChange={event => { setCourseId(event.target.value); setAIContext(null); }}>
           <option value="">{mode === "plan" ? "All courses" : "Choose a course"}</option>
           {courses.filter(course => !course.isDemo && isUuid(course.id)).map(course => (
             <option key={course.id} value={course.id}>{course.name}</option>
@@ -204,6 +225,7 @@ export function AIDrawer() {
           <button
             type="button"
             onClick={handleClearContext}
+            disabled={isTyping}
             title="Clear active context"
             className="ml-2 rounded p-1 text-link hover:bg-primary/10 transition-colors cursor-pointer"
           >
@@ -331,7 +353,7 @@ export function AIDrawer() {
         </form>
 
         <p className="text-center text-[10px] text-faint leading-tight">
-          Sample responses only. No live AI service connected.
+          {mode === "plan" ? "Plan uses your saved coursework and personal tasks." : "Study with the sample lessons. Keep personal information out of your questions."}
         </p>
       </div>
     </>

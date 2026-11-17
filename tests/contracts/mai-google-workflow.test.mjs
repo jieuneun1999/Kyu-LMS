@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { GEMINI, GEMMA, modelResult, studyRequest } from '../../n8n/kyu-study-google.mjs';
+import { readStudyContext, signStudyContext, syntheticStudyQuestion } from '../../src/server/ai/study-context.ts';
+
+const question = 'How does VLAN separation affect communication?';
+const input = { mode: 'practice', query: question, passages: [{source: 1, text: 'Inter-VLAN traffic requires routing.' }] };
+
+test('the single final workflow embeds the reviewed study and response contracts', async () => {
+  const workflow = JSON.parse(await readFile(new URL('../../n8n/kyu-ai-assistant.json', import.meta.url), 'utf8'));
+  assert.equal(workflow.nodes.length, 15);
+  assert.equal(workflow.active, false);
+  const prepare = workflow.nodes.find(node => node.name === 'Validate study request');
+  assert.ok(prepare.parameters.jsonOutput.includes(studyRequest.toString()));
+  for (const model of [GEMINI, GEMMA]) {
+    assert.ok(workflow.nodes.find(node => node.name === `Check ${model} response`).parameters.jsonOutput.includes(modelResult.toString()));
+  }
+  const webhooks = workflow.nodes.filter(node => node.type === 'n8n-nodes-base.webhook');
+  assert.equal(webhooks.length, 2);
+  assert.ok(webhooks.every(node => node.parameters.authentication === 'headerAuth' && node.parameters.options.ipWhitelist === '127.0.0.1,::1,::ffff:127.0.0.1'));
+  assert.ok(workflow.nodes.every(node => !node.credentials));
+});
+
+test('only bounded numbered passages and the approved request fields become provider input', () => {
+  const request = studyRequest({ ...input, owner: 'do-not-send', budgetMs: 7000 }, 10_000);
+  assert.equal(request.deadline, 17_000);
+  assert.equal(request.geminiBody.generationConfig.thinkingConfig.thinkingLevel, 'minimal');
+  assert.match(request.gemmaBody.systemInstruction.parts[0].text, /original assessment question/);
+  assert.deepEqual(JSON.parse(request.geminiBody.contents[0].parts[0].text), { query: question, passages: input.passages });
+  for (const invalid of [{ ...input, mode: 'plan' }, { ...input, passages: [] }, { ...input, passages: [null] },
+    { ...input, budgetMs: 100 }, { ...input, passages: [{ source: 2, text: 'wrong number' }] }]) {
+    assert.deepEqual(studyRequest(invalid), { valid: false });
+  }
+});
+
+test('only transient primary errors can use Gemma; malformed, safety and quota responses fail closed', () => {
+  const status = (code, attempt = 'primary') => modelResult({ statusCode: code }, GEMINI, 1, 10, attempt,
+    [500, 502, 503, 504], ['ETIMEDOUT']);
+  assert.equal(status(503).retryable, true);
+  assert.equal(status(503, 'fallback').retryable, false);
+  assert.equal(modelResult({ error: { code: 'ETIMEDOUT' } }, GEMINI, 1, 10, 'primary', [], ['ETIMEDOUT']).retryable, true);
+  assert.equal(modelResult({ error: { name: 'NodeApiError', message: 'The connection was aborted, perhaps the server is offline' } },
+    GEMINI, 1, 18000, 'primary', [], []).retryable, true);
+  for (const code of [400, 401, 403, 404, 429]) assert.equal(status(code).retryable, false);
+  const result = (text, finishReason = 'STOP') => modelResult({ statusCode: 200, body: {
+    candidates: [{ finishReason, content: { parts: [{ text: 'private thought', thought: true }, { text }] } }],
+    usageMetadata: { promptTokenCount: 37, candidatesTokenCount: 9 },
+  } }, GEMMA, 1, 10, 'fallback', [], []);
+  assert.equal(result('What enables inter-VLAN traffic? [1]').payload.content, 'What enables inter-VLAN traffic? [1]');
+  assert.equal(result('KYU_INSUFFICIENT').payload.outcome, 'insufficient');
+  assert.equal(result('KYU_OUT_OF_SCOPE').payload.outcome, 'out_of_scope');
+  assert.equal(result('Invented reference [2]').payload.error, 'MODEL_CITATION_INVALID');
+  assert.equal(result('Rejected [1]', 'SAFETY').status, 503);
+  const grouped = modelResult({ statusCode: 200, body: { candidates: [{ finishReason: 'STOP', content: {
+    parts: [{ text: 'A route does not override an access policy [1, 3].' }],
+  } }] } }, GEMINI, 3, 1, 'primary', [], []);
+  assert.equal(grouped.payload.content, 'A route does not override an access policy [1] [3].');
+  assert.equal(result('Invalid grouped reference [1, 7]').payload.error, 'MODEL_CITATION_INVALID');
+  assert.equal(result('Unresolved range [1-3], plus [1]').payload.error, 'MODEL_CITATION_INVALID');
+});
+
+test('a prior study turn cannot be forged or used with another account, course or mode', () => {
+  const saved = Object.fromEntries(['KYU_AI_N8N_WEBHOOK_SECRET', 'KYU_AI_SYNTHETIC_QUESTIONS_JSON'].map(key => [key, process.env[key]]));
+  Object.assign(process.env, { KYU_AI_N8N_WEBHOOK_SECRET: 'test-only-signing-secret-at-least-32', KYU_AI_SYNTHETIC_QUESTIONS_JSON: JSON.stringify([question]) });
+  try {
+    const scope = { ownerId: 'student-a', courseId: 'net', mode: 'practice' };
+    const sources = ['11111111-1111-4111-8111-111111111111:' + 'a'.repeat(64)];
+    const token = signStudyContext(scope, question, 'What enables the two VLANs to communicate? [1]', sources);
+    assert.equal(syntheticStudyQuestion(question), true);
+    assert.equal(syntheticStudyQuestion(question + ' A real student ID'), false);
+    assert.equal(readStudyContext(token, scope).question, question);
+    assert.deepEqual(readStudyContext(token, scope).sources, sources);
+    for (const other of [{ ownerId: 'student-b' }, { courseId: 'oop' }, { mode: 'learn' }]) {
+      assert.equal(readStudyContext(token, { ...scope, ...other }), null);
+    }
+    assert.equal(readStudyContext('A' + token, scope), null);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test('the owner can opt into typing study questions for the synthetic demo', () => {
+  const previous = process.env.KYU_AI_DEMO_FREEFORM;
+  try {
+    process.env.KYU_AI_DEMO_FREEFORM = 'true';
+    assert.equal(syntheticStudyQuestion('Explain the difference between a queue and a heap.'), true);
+    assert.equal(syntheticStudyQuestion('  '), false);
+    assert.equal(syntheticStudyQuestion('a'.repeat(1501)), false);
+  } finally {
+    if (previous === undefined) delete process.env.KYU_AI_DEMO_FREEFORM;
+    else process.env.KYU_AI_DEMO_FREEFORM = previous;
+  }
+});

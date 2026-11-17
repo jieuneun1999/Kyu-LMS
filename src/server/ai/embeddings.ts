@@ -9,12 +9,16 @@ export const EMBEDDING_BATCH = 16;
 export const MAX_EMBED_INPUT_BYTES = 4_000;
 type InputType = "query" | "passage";
 type Config = { baseUrl: string; model: string; dimensions: number; apiKey: string };
+type Relay = { url: URL; secret: string };
 
-export function createNvidiaEmbedder(config: Config, transport = fetch) {
+export function createNvidiaEmbedder(config: Config, transport = fetch, relay?: Relay) {
   const { baseUrl, model, dimensions, apiKey } = config;
-  if (baseUrl.replace(/\/$/, "") !== BASE || !apiKey.trim() || !Number.isInteger(dimensions) ||
+  if (baseUrl.replace(/\/$/, "") !== BASE || (!apiKey.trim() && !relay) || !Number.isInteger(dimensions) ||
       (model === MODEL ? dimensions !== 2048 : model !== PREVIEW || dimensions < 1 || dimensions > 2048)) throw new Error("EMBEDDING_CONFIG");
   const identity = `nvidia:${model}:${dimensions}`;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (relay) headers["X-Kyu-Assistant-Token"] = relay.secret;
+  else headers.Authorization = `Bearer ${apiKey}`;
   return { identity, dimensions, async embed(texts: string[], mode: InputType, signal?: AbortSignal) {
     if ((mode !== "query" && mode !== "passage") || !texts.length || texts.length > EMBEDDING_BATCH ||
         texts.some(text => !text.trim() || Buffer.byteLength(text, "utf8") > MAX_EMBED_INPUT_BYTES)) throw new Error("EMBEDDING_INPUT_LIMIT");
@@ -23,8 +27,8 @@ export function createNvidiaEmbedder(config: Config, transport = fetch) {
     for (let attempt = 0; attempt < 3; attempt++) {
       signal?.throwIfAborted();
       const timeout = AbortSignal.timeout(12_000);
-      const response = await transport(new URL(BASE + "/embeddings"), {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      const response = await transport(relay?.url ?? new URL(BASE + "/embeddings"), {
+        method: "POST", headers,
         redirect: "error", cache: "no-store", body, signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       }).catch(() => null);
       if (response?.ok) {
@@ -55,7 +59,19 @@ export function createNvidiaEmbedder(config: Config, transport = fetch) {
 }
 
 export function nvidiaEmbedder() {
-  if (process.env.NVIDIA_EMBEDDING_ENABLED !== "true" || !process.env.NVIDIA_API_KEY) return null;
+  if (process.env.NVIDIA_EMBEDDING_ENABLED !== "true") return null;
+  const apiKey = process.env.NVIDIA_API_KEY ?? "";
+  const relayUrl = process.env.KYU_AI_N8N_EMBEDDING_URL;
+  const secret = process.env.KYU_AI_N8N_WEBHOOK_SECRET;
+  let relay: Relay | undefined;
+  if (!apiKey && relayUrl && secret && secret.trim().length >= 32) {
+    try {
+      const url = new URL(relayUrl);
+      if (url.origin === "http://127.0.0.1:5678" && /^\/webhook(?:-test)?\/kyu-[a-z0-9-]+$/.test(url.pathname) &&
+          !url.username && !url.password && !url.search && !url.hash) relay = { url, secret };
+    } catch { return null; }
+  }
+  if (!apiKey && !relay) return null;
   return createNvidiaEmbedder({ baseUrl: process.env.NVIDIA_EMBEDDING_BASE_URL ?? BASE,
-    model: process.env.NVIDIA_EMBEDDING_MODEL ?? MODEL, dimensions: Number(process.env.NVIDIA_EMBEDDING_DIMENSIONS), apiKey: process.env.NVIDIA_API_KEY });
+    model: process.env.NVIDIA_EMBEDDING_MODEL ?? MODEL, dimensions: Number(process.env.NVIDIA_EMBEDDING_DIMENSIONS), apiKey }, fetch, relay);
 }

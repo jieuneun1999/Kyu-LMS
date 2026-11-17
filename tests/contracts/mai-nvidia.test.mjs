@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createNvidiaEmbedder } from '../../src/server/ai/embeddings.ts';
+import { createNvidiaEmbedder, nvidiaEmbedder } from '../../src/server/ai/embeddings.ts';
 
 test('NVIDIA uses the approved host and distinct passage/query modes in the same vector space', async () => {
   const requests = [];
@@ -38,4 +38,41 @@ test('rate limits do not trigger unbounded retries and auth failures are not ret
   assert.equal(calls, 2);
   await assert.rejects(limited.embed(['x'.repeat(4001)], 'passage'), /EMBEDDING_INPUT_LIMIT/);
   assert.equal(calls, 2);
+});
+
+test('the local n8n relay preserves the NVIDIA model space and rejects external relay URLs', async () => {
+  const original = Object.fromEntries(['NVIDIA_EMBEDDING_ENABLED', 'NVIDIA_API_KEY', 'KYU_AI_N8N_EMBEDDING_URL',
+    'KYU_AI_N8N_WEBHOOK_SECRET', 'NVIDIA_EMBEDDING_DIMENSIONS'].map(key => [key, process.env[key]]));
+  const priorFetch = globalThis.fetch;
+  Object.assign(process.env, {
+    NVIDIA_EMBEDDING_ENABLED: 'true', NVIDIA_API_KEY: '', NVIDIA_EMBEDDING_DIMENSIONS: '2048',
+    KYU_AI_N8N_WEBHOOK_SECRET: 'local-test-header-secret-over-32-characters',
+    KYU_AI_N8N_EMBEDDING_URL: 'http://127.0.0.1:5678/webhook/kyu-nvidia-local',
+  });
+  try {
+    let count = 0;
+    globalThis.fetch = async (url, init) => {
+      count++;
+      assert.equal(String(url), process.env.KYU_AI_N8N_EMBEDDING_URL);
+      assert.equal(init.headers.Authorization, undefined);
+      assert.equal(init.headers['X-Kyu-Assistant-Token'], process.env.KYU_AI_N8N_WEBHOOK_SECRET);
+      assert.equal(JSON.parse(init.body).input_type, 'query');
+      return Response.json({ model: 'nvidia/nemotron-3-embed-1b',
+        data: [{ index: 0, embedding: [1, ...Array(2047).fill(0)] }], usage: { prompt_tokens: 8 } });
+    };
+    const adapter = nvidiaEmbedder();
+    assert.equal(adapter.identity, 'nvidia:nvidia/nemotron-3-embed-1b:2048');
+    assert.equal((await adapter.embed(['synthetic networking question'], 'query')).vectors[0].length, 2048);
+    for (const url of ['https://example.test/webhook/kyu-nvidia-local', 'http://127.0.0.1:5678/rest/credentials',
+      'http://127.0.0.1:5678/webhook/kyu-nvidia-local?token=unsafe']) {
+      process.env.KYU_AI_N8N_EMBEDDING_URL = url;
+      assert.equal(nvidiaEmbedder(), null);
+    }
+    assert.equal(count, 1);
+  } finally {
+    globalThis.fetch = priorFetch;
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
 });

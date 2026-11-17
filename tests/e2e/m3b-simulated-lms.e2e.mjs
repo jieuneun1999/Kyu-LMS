@@ -175,7 +175,8 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
           let raw = '';
           for await (const chunk of req) raw += chunk;
           const body = JSON.parse(raw);
-          assert.deepEqual(Object.keys(body).sort(), ['mode', 'passages', 'query']);
+          assert.deepEqual(Object.keys(body).sort(), ['budgetMs', 'mode', 'passages', 'query']);
+          assert.ok(body.budgetMs >= 2000 && body.budgetMs <= 34000);
           assert.ok(body.passages.length && body.passages.every(p => Number.isInteger(p.source) && p.text.length > 0));
           assert.ok(body.passages.some(p => /dependenc|critical path/i.test(p.text)));
           requests.push(body.mode);
@@ -190,6 +191,10 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
         NVIDIA_EMBEDDING_ENABLED: 'true', NVIDIA_API_KEY: 'synthetic-control', NVIDIA_EMBEDDING_DIMENSIONS: '2048',
         KYU_AI_N8N_WEBHOOK_URL: `http://127.0.0.1:${webhook.address().port}/webhook-test/kyu-study-answer`,
         KYU_AI_N8N_WEBHOOK_SECRET: secret,
+        KYU_AI_SYNTHETIC_QUESTIONS_JSON: JSON.stringify([
+          'How does a critical path dependency affect the schedule?',
+          'Give me a practice question about project dependencies.',
+        ]),
       });
       const actualFetch = globalThis.fetch;
       const embedModes = [];
@@ -248,6 +253,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       const unrelated = await knowledge('retrieve', randomUUID(), args);
       assert.deepEqual(unrelated, []);
       if (process.env.KYU_AI_N8N_WEBHOOK_URL && process.env.KYU_AI_N8N_WEBHOOK_SECRET) {
+        process.env.KYU_AI_SYNTHETIC_QUESTIONS_JSON = JSON.stringify([query, 'Give me a new practice question about project dependencies.']);
         const { grounded } = await import('../../src/server/ai/assistant.ts');
         const learned = await grounded(OWNER, 'learn', assignmentCourse.id, query);
         assert.match(learned.content, /\[\d+\]/);

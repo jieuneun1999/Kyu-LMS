@@ -1,14 +1,18 @@
 import "server-only";
 import { isObject } from "@/features/personal-tasks/contract";
 import { AcademicError } from "@/server/integrations/google-classroom/request";
+import type { StudyTurn } from "@/features/personal-tasks/study-chat";
 
 type StudyInput = {
   mode: "learn" | "practice";
   query: string;
   passages: { source: number; text: string }[];
+  previous?: StudyTurn;
+  budgetMs?: number;
 };
 
 const unavailable = () => new AcademicError("MODEL_UNAVAILABLE", "The study model is unavailable. Try again later.");
+const invalidCitation = () => new AcademicError("MODEL_CITATION_INVALID", "The response could not be matched to the course sources. Try asking a narrower question.");
 
 export function createN8nAnswerClient(settings: { url: string; secret: string }, transport = fetch) {
   let url: URL;
@@ -18,15 +22,17 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
       url.username || url.password || url.search || url.hash || settings.secret.trim().length < 32) throw unavailable();
 
   return async (input: StudyInput, signal?: AbortSignal) => {
+    const budgetMs = Math.min(34_000, input.budgetMs ?? 34_000);
+    if (budgetMs < 2000) throw unavailable();
     const response = await transport(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Kyu-Assistant-Token": settings.secret },
-      body: JSON.stringify(input),
+      body: JSON.stringify({ ...input, ...(input.budgetMs === undefined ? {} : { budgetMs }) }),
       cache: "no-store",
       redirect: "error",
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(48_000)]) : AbortSignal.timeout(48_000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(budgetMs)]) : AbortSignal.timeout(budgetMs),
     }).catch(() => null);
-    if (!response?.ok) {
+    if (!response || (!response.ok && response.status !== 422)) {
       await response?.body?.cancel().catch(() => null);
       throw unavailable();
     }
@@ -45,11 +51,22 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
       }
       result = JSON.parse(raw + decoder.decode());
     } catch { throw unavailable(); }
+    if (!response.ok) {
+      if (isObject(result) && result.error === "MODEL_CITATION_INVALID") throw invalidCitation();
+      throw unavailable();
+    }
+    if (isObject(result) && result.outcome === "insufficient") {
+      return { content: "I don’t have enough information in the available course materials to answer that.", citations: [] };
+    }
+    if (isObject(result) && result.outcome === "out_of_scope") {
+      return { content: "I can explain your course materials, offer original practice, and give study feedback. Use Plan for saved deadlines. I can’t handle unrelated requests, reveal private information, or change or submit your work.", citations: [] };
+    }
     const content = isObject(result) ? result.content : null;
     if (typeof content !== "string" || !content.trim() || content.length > 8000) throw unavailable();
     const citations = [...new Set([...content.matchAll(/\[(\d+)\]/g)].map(match => Number(match[1])))].sort((a, b) => a - b);
-    if (!citations.length || citations.some(citation => !input.passages.some(passage => passage.source === citation))) {
-      throw new AcademicError("MODEL_CITATION_INVALID", "The response could not be matched to the course sources. Try asking a narrower question.");
+    if (!citations.length || citations.some(citation => !input.passages.some(passage => passage.source === citation)) ||
+        [...content.matchAll(/\[\s*\d+[^\]]*\]/g)].some(match => !/^\[\d+\]$/.test(match[0]))) {
+      throw invalidCitation();
     }
     return { content, citations };
   };
