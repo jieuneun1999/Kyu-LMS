@@ -251,7 +251,9 @@ export function Sidebar() {
                         ? "graphite"
                         : "campus-blue";
                     const colorKey = courseColors[course.id] || defaultColorKey;
-                    const isActive = pathname === `/courses/${course.id}`;
+                    const isActive =
+                      pathname === `/courses/${course.id}` ||
+                      pathname.startsWith(`/courses/${course.id}/`);
                     const label = getCourseSidebarLabel(course);
                     const isLast = idx === courses.length - 1;
                     const customColors = customCourseColors[course.id] || customCourseColors[course.code];

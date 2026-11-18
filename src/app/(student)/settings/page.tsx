@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { GoogleConnectionCard } from "@/components/molecules/google-connection-card";
+import { GoogleMeetConnectionCard } from "@/components/molecules/google-meet-connection-card";
 import { SimulatedLmsConnectionCard } from "@/components/molecules/simulated-lms-connection-card";
 import { PageContainer } from "@/components/layouts/page-container";
 import {
@@ -592,6 +593,8 @@ function SettingsContent() {
                 </div>
 
                 <GoogleConnectionCard key={student.id} />
+
+                <GoogleMeetConnectionCard key={`meet-${student.id}`} />
 
                 <SimulatedLmsConnectionCard key={`simulated-${student.id}`} />
 

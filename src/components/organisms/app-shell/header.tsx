@@ -49,6 +49,25 @@ export function Header() {
       );
     }
     if (pathname.startsWith("/courses/")) {
+      const lectureMatch = pathname.match(/^\/courses\/([^/]+)\/lectures\/[^/]+$/);
+      if (lectureMatch) {
+        return (
+          <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+            <Link href="/courses" className="hover:text-textPrimary">
+              &lt; Courses
+            </Link>
+            <span className="text-textTertiary">/</span>
+            <Link
+              href={`/courses/${lectureMatch[1]}?tab=lectures`}
+              className="hover:text-textPrimary"
+            >
+              Course Workspace
+            </Link>
+            <span className="text-textTertiary">/</span>
+            <span className="text-textPrimary font-medium">Lecture</span>
+          </div>
+        );
+      }
       return (
         <div className="flex items-center gap-1.5 text-xs text-textSecondary">
           <Link href="/courses" className="hover:text-textPrimary">

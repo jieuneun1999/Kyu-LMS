@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lecture Companion — Codex handoff</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F5FA}
+a{color:#3A50AD}a:hover{color:#374B9F}
+.h{--canvas:#F2F5FA;--surface:#FFFFFF;--border:#DFE5EF;--t1:#141B2E;--t2:#465069;--t3:#57617A;--primary:#3F55B5;--link:#3A50AD;--band:#F2F3FA;--ok:#1E7A46;--ok-bg:#E9F2ED;--warn:#9A5B00;--warn-bg:#F5EFE6;--warn-bd:#E3D1B8;--info:#2F5FC4;--info-bg:#EAEFF9;--info-bd:#C5D2EE;--c1-bg:#C8DDF8;--c1-text:#3B4D65;
+background:var(--canvas);color:var(--t1);font-family:Geist,system-ui,sans-serif;font-size:14px;line-height:1.6;padding:56px 24px 80px;box-sizing:border-box}
+.h *{box-sizing:border-box}
+.h h1,.h h2,.h h3,.h p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--t2)}
+.h h1{font-size:36px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
+.lead{font-size:15px;color:var(--t2);max-width:820px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:var(--surface);border:1px solid var(--border);color:var(--t2)}
+.pill.c{background:var(--c1-bg);color:var(--c1-text);border-color:transparent;font-weight:700}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px 28px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.card h2{font-size:18px;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
+.card .sub{font-size:13px;color:var(--t2);margin-bottom:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lst{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.lst li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.lst li:last-child{border-bottom:0}
+.lst li span:last-child{color:var(--t3);font-family:"Geist Mono",monospace;font-size:11px;text-align:right}
+.tag{font-size:10px;font-weight:700;letter-spacing:.06em;border-radius:6px;padding:2px 8px;display:inline-block;margin-bottom:10px}
+.tag.re{background:var(--band);color:var(--link)}
+.tag.nw{background:var(--ok-bg);color:var(--ok)}
+.warnbox{border:1px solid var(--warn-bd);background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:14px 16px;font-size:13px}
+.warnbox b{display:block;margin-bottom:4px}
+.warnbox ul{margin:6px 0 0;padding-left:18px}
+.flow{display:flex;flex-direction:column;gap:12px}
+.fr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.node{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600}
+.node.k{background:var(--band);border-color:var(--info-bd);color:var(--link)}
+.node.x{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn)}
+.arr{color:var(--t3);font-size:12px;font-weight:600}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--t2);min-width:150px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--t2);padding:8px 10px;border-bottom:1px solid var(--border);background:#FAFBFD}
+.tbl td{padding:10px;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl code,.h code{font-family:"Geist Mono",monospace;font-size:11.5px;background:var(--band);color:var(--link);border-radius:5px;padding:1px 5px}
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+.kv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 16px;font-size:13px}
+.kv dt{font-weight:700}
+.kv dd{margin:0;color:var(--t2)}
+.chk{display:flex;flex-direction:column;gap:10px}
+.chk div{display:flex;gap:10px;font-size:13px}
+.chk b{min-width:180px}
+pre{margin:0;font-family:"Geist Mono",monospace;font-size:12px;line-height:1.6;background:#141B2E;color:#E7EBF5;border-radius:12px;padding:16px 18px;overflow-x:auto}
+@media (max-width:900px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:minmax(0,1fr)}.h h1{font-size:28px}.lbl{min-width:0;width:100%}}
+</style>
+</helmet>
+
+<div class="h">
+  <div class="wrap">
+    <header style="display: flex; flex-direction: column; gap: 12px">
+      <span class="eyebrow">CODEX HANDOFF · DESIGN REFERENCE ONLY</span>
+      <h1>Kyu Lecture Companion — implementation notes</h1>
+      <p class="lead">Extends the existing Course Workspace with a third <b>Lectures</b> tab and adds a Lecture Companion route plus a Google Meet card in Settings. Built from <code>main @ 98a40b4</code>. No backend, schema, API or response field is defined or implied here — every data value on the canvas is a labelled fixture.</p>
+      <div class="meta"><span class="pill c">NET101 · Networking Fundamentals</span><span class="pill">Blueberry Sorbet light + dark</span><span class="pill">Desktop 1440 × 900 · Mobile 390 × 844</span><span class="pill">Fixture date: Wed, Nov 18, 2026</span></div>
+    </header>
+
+    <div class="warnbox">
+      <b>Where the canvas follows the code instead of the brief</b>
+      <ul>
+        <li>The brief lists mobile tabs as Home · My Work · Courses · Updates. <code>mobile-nav-bar.tsx</code> ships Home · My Work · Courses · <b>Settings</b>, and the desktop sidebar has no Updates entry. The frames match the code; nothing new was added.</li>
+        <li>The shell still reads “QCU Academic Hub” (sidebar, mobile header). Frames keep that string; rename it globally if the Kyu brand should show.</li>
+        <li>No Google Meet logo is drawn. The connection card uses a neutral camera icon in the existing white logo tile — swap in an approved brand asset next to <code>GoogleClassroomLogo</code> in <code>brand-icons.tsx</code>.</li>
+        <li>Every lecture row opens the one IPv4 fixture companion; the row passes only its session/transcript state.</li>
+      </ul>
+    </div>
+
+    <section class="card">
+      <h2>Component inventory</h2>
+      <p class="sub">Reuse first. New pieces are small and use existing tokens and recipes.</p>
+      <div class="g2">
+        <div><span class="tag re">REUSED</span>
+          <ul class="lst">
+            <li><span>App shell, rail, floating nav panel, header</span><span>organisms/app-shell/*</span></li>
+            <li><span>Mobile floating bottom nav (4 tabs)</span><span>mobile-nav-bar.tsx</span></li>
+            <li><span>Course folder hero (tab + pocket)</span><span>courses/[courseId]/page.tsx</span></li>
+            <li><span>Pill segmented control + count badge</span><span>same page · Settings tabs</span></li>
+            <li><span>Course Materials card (docked col-4)</span><span>CourseMaterialsCard</span></li>
+            <li><span>Buttons: surface / primary, rounded-xl</span><span>hero action recipe</span></li>
+            <li><span>Connection card pattern</span><span>google-connection-card.tsx</span></li>
+            <li><span>Kyu AI drawer, context pin, modes</span><span>ai-drawer.tsx · openAIWithContext</span></li>
+            <li><span>Info/warning notice recipes</span><span>Settings + To-dos note</span></li>
+          </ul>
+        </div>
+        <div><span class="tag nw">NEW</span>
+          <ul class="lst">
+            <li><span>LecturesTab (Upcoming / Previous)</span><span>molecules/lecture-row.tsx</span></li>
+            <li><span>LectureDateTile (44 px)</span><span>atoms/lecture-date-tile.tsx</span></li>
+            <li><span>JoinMeetButton (external link)</span><span>atoms/join-meet-button.tsx</span></li>
+            <li><span>LectureHeader</span><span>organisms/lecture-header.tsx</span></li>
+            <li><span>LectureNotesEditor + save status</span><span>organisms/lecture-notes-editor.tsx</span></li>
+            <li><span>TranscriptEntry + TranscriptState</span><span>molecules/transcript-*.tsx</span></li>
+            <li><span>LectureSummary sections</span><span>organisms/lecture-summary.tsx</span></li>
+            <li><span>BookmarkToggle + KeyPoints card</span><span>molecules/lecture-bookmarks.tsx</span></li>
+            <li><span>StudyWithKyu card (eligibility list)</span><span>molecules/study-with-kyu.tsx</span></li>
+            <li><span>GoogleMeetConnectionCard</span><span>molecules/google-meet-connection-card.tsx</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Interaction map</h2>
+      <p class="sub">Routes and state changes. Blue = Kyu screen, amber = leaves Kyu.</p>
+      <div class="flow">
+        <div class="fr"><span class="lbl">NAVIGATION</span><span class="node k">/courses</span><span class="arr">→</span><span class="node k">/courses/[id]?tab=lectures</span><span class="arr">→ Open companion →</span><span class="node k">/courses/[id]/lectures/[lectureId]</span><span class="arr">← breadcrumb / back</span></div>
+        <div class="fr"><span class="lbl">JOIN</span><span class="node">Join lecture · Join Google Meet</span><span class="arr">→ new tab →</span><span class="node x">Official Meet URL</span><span class="arr">Kyu tab keeps notes open</span></div>
+        <div class="fr"><span class="lbl">COMPANION VIEWS</span><span class="node">Notes (default)</span><span class="arr">⇄</span><span class="node">Transcript</span><span class="arr">⇄</span><span class="node">Summary</span><span class="arr">view state only · notes persist</span></div>
+        <div class="fr"><span class="lbl">TRANSCRIPT STATES</span><span class="node">before lecture</span><span class="node">processing</span><span class="node">available</span><span class="node">unavailable</span><span class="node">permission required</span><span class="arr">→ Settings ·</span><span class="node">simulated (pilot)</span></div>
+        <div class="fr"><span class="lbl">NOTES</span><span class="node">edit</span><span class="arr">→ 1.5 s idle / Ctrl S →</span><span class="node">saving</span><span class="arr">→</span><span class="node">saved hh:mm</span><span class="arr">· bookmark line → Key points</span></div>
+        <div class="fr"><span class="lbl">AI</span><span class="node">Ask Kyu about this lecture</span><span class="arr">→</span><span class="node k">existing AI drawer, context pinned</span><span class="arr">· shows which sources are eligible</span></div>
+        <div class="fr"><span class="lbl">SETTINGS CARD</span><span class="node">not connected</span><span class="arr">→ connect →</span><span class="node">checking</span><span class="arr">→</span><span class="node">connected</span><span class="arr">· also: permissions, reconnect, transcripts unavailable, disconnect confirm</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Layout and responsive rules</h2>
+      <p class="sub">Spacing and sizes are the existing Tailwind recipes — copy classes from the referenced files.</p>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Surface</th><th>Desktop (≥ lg)</th><th>Mobile (390)</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Course Workspace tabs</td><td><code>Updates · To-dos · Lectures</code> in the existing pill; grid stays <code>lg:grid-cols-12</code>, left <code>col-span-8</code>, Materials <code>col-span-4</code></td><td>Pill stretches full width; Materials stacks under the tab content as today</td><td>Add <code>"lectures"</code> to the tab union and <code>?tab=lectures</code> query support</td></tr>
+          <tr><td>Lecture row</td><td>Date tile · title (text-sm bold) · meta (text-xs muted) · source line · status pills · actions right-aligned</td><td>Actions move under the pills as a full-width row, <code>min-h-[44px]</code></td><td>One primary per row: Join only when a valid link exists</td></tr>
+          <tr><td>Lecture header</td><td>Surface card <code>rounded-2xl p-5/6</code>; back crumb, h1 text-2xl font-black, meta row, actions right</td><td>h1 text-[22px]; Join + Ask Kyu share a row, Join wider</td><td>Not a second folder hero — keep the hero for the course page</td></tr>
+          <tr><td>Companion body</td><td><code>grid-cols-[minmax(0,1fr)_320px]</code> gap-6: main view + side stack</td><td>Single column: view, then Key points, Study with Kyu, Overview</td><td>Notes text 14 px / 1.8 (15 px on mobile) for sustained reading</td></tr>
+          <tr><td>Notes editor</td><td>Header (title + “Demo content” only in prototype), 3-tool toolbar, textarea ≥ 390 px, footer with Save</td><td>Toolbar scrolls horizontally; textarea ≥ 320 px; padding-bottom keeps it clear of the bottom nav (pb-28)</td><td>No ribbon; plain text with “• ” bullets</td></tr>
+          <tr><td>Transcript entry</td><td>Grid 76 px timestamp · text · bookmark/copy icons</td><td>Timestamp inline above text; icons 40 px targets</td><td>Speaker shown only when the source supplies it</td></tr>
+          <tr><td>Meet settings card</td><td>Right column of Account &amp; Connections, directly after Google Classroom</td><td>Same order in the single column</td><td>Same radius, tile, chip, divider and 44 px buttons as the Classroom card</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <div class="g2">
+      <section class="card">
+        <h2>UI state (client only)</h2>
+        <p class="sub">Names for component state — not API fields.</p>
+<pre>type CompanionView = "notes" | "transcript" | "summary";
+type SessionPhase = "scheduled" | "ended";
+type TranscriptUiState =
+  | "not_yet" | "processing" | "available"
+  | "unavailable" | "permission_required"
+  | "simulated";              // pilot only, gated
+type SaveState = "saved" | "dirty" | "saving" | "error";
+type MeetCardState =
+  | "checking" | "not_connected" | "connected"
+  | "permissions_required" | "reconnect_required"
+  | "transcripts_unavailable";
+// + confirmDisconnect: boolean, bookmarks: id[]</pre>
+      </section>
+      <section class="card">
+        <h2>Keyboard and accessibility</h2>
+        <p class="sub">Same standards as the current app.</p>
+        <div class="chk">
+          <div><b>Segmented controls</b><span>role=tablist, aria-selected; Tab reaches each pill, Enter/Space selects</span></div>
+          <div><b>Join</b><span>real <code>&lt;a target="_blank" rel="noopener noreferrer"&gt;</code>; label says it opens a new tab</span></div>
+          <div><b>Notes</b><span>Ctrl/Cmd + S saves; save status is role=status</span></div>
+          <div><b>Bookmark</b><span>button with aria-pressed; never hover-only</span></div>
+          <div><b>AI drawer</b><span>Esc closes; mobile sheet traps focus (existing code)</span></div>
+          <div><b>Status</b><span>every pill carries text, not colour alone</span></div>
+          <div><b>Motion</b><span>fades ≤ 200 ms; respect reduced motion</span></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Provenance labels — use verbatim</h2>
+      <p class="sub">Official data, personal notes, generated and simulated content must never look alike.</p>
+      <div class="g3">
+        <dl class="kv" style="grid-template-columns: minmax(0,1fr)"><dt>Official transcript</dt><dd>Info pill “Google Meet transcript” + source line naming who shared it and when Kyu checked</dd><dt>Design fixture</dt><dd>“Example authorized transcript · design fixture, not a Google artifact” (prototype only)</dd></dl>
+        <dl class="kv" style="grid-template-columns: minmax(0,1fr)"><dt>Personal notes</dt><dd>“My lecture notes · private to you”</dd><dt>AI summary</dt><dd>Info pill “AI study summary” + its sources; “Summary from your notes only” banner when no transcript was used</dd></dl>
+        <dl class="kv" style="grid-template-columns: minmax(0,1fr)"><dt>Simulated live</dt><dd>Amber banner “Simulated live transcript — No Google Meet audio is being captured.” visible without a tooltip</dd><dt>Prepared summary</dt><dd>“Prepared demo summary · Not generated by AI”</dd></dl>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Tokens</h2>
+      <p class="sub">Semantic tokens only; the other six themes inherit through <code>kyu-themes.css</code>.</p>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Use</th><th>Token / class</th><th>Blueberry light</th><th>Blueberry dark</th></tr></thead>
+        <tbody>
+          <tr><td>Join, Ask Kyu, active save</td><td><code>bg-primary text-primary-text</code></td><td>#3F55B5 / #FFFFFF</td><td>#9EB0F7 / #0E1430</td></tr>
+          <tr><td>Page and cards</td><td><code>bg-canvas</code> · <code>bg-surface</code> · <code>border-border</code></td><td>#F2F5FA · #FFFFFF · #DFE5EF</td><td>#0E121D · #161B29 · #262D40</td></tr>
+          <tr><td>Segmented pill</td><td><code>bg-segment</code> · <code>bg-segment-on</code></td><td>#E7EAF0 · #FFFFFF</td><td>#1D212C · #2B303D</td></tr>
+          <tr><td>Scheduled / transcript source</td><td><code>bg-info-bg text-info border-info-border</code></td><td>#EAEFF9 · #2F5FC4</td><td>#2A334A · #93B4F5</td></tr>
+          <tr><td>Notes available / approved</td><td><code>bg-success-bg text-success</code></td><td>#E9F2ED · #1E7A46</td><td>#24383B · #6FD39A</td></tr>
+          <tr><td>No link / permission / simulated</td><td><code>bg-warning-bg text-warning</code></td><td>#F5EFE6 · #9A5B00</td><td>#393636 · #F2C27A</td></tr>
+          <tr><td>Timestamp chip, AI context strip</td><td><code>bg-today-band text-link</code></td><td>#F2F3FA · #3A50AD</td><td>#282E44 · #A9B9F8</td></tr>
+          <tr><td>Course chip, active tab count</td><td><code>pastel.badgeBg / badgeText</code> (course slot)</td><td>course-1 #C8DDF8 / #3B4D65</td><td>#8DB8F2 / #181F28</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2>Visual consistency report</h2>
+      <p class="sub">Checked against the files listed in the brief at 98a40b4.</p>
+      <div class="chk">
+        <div><b>Navigation</b><span>Rail, floating nav panel, header search, content card and 4-tab mobile nav are copied unchanged. Lectures lives inside Courses → Course Workspace; no global tab.</span></div>
+        <div><b>Course folder</b><span>Hero tab, pocket, breadcrumb, provider badges and action buttons unchanged; only the meta line gains “2 upcoming lectures”.</span></div>
+        <div><b>Quiet Academic</b><span>Hairline borders, rounded-2xl cards, 12 px body scale, compact titles, no gradients or illustrations; the companion adds only a reading-width editor.</span></div>
+        <div><b>Blueberry Sorbet</b><span>All colour comes from theme tokens and course slot variables; Google styling appears only as the word “Google Meet”.</span></div>
+        <div><b>Light / dark</b><span>Every frame has a Dark tweak (desktop rail moon button toggles it live) using Blueberry Sorbet dark tokens.</span></div>
+        <div><b>AI assistant</b><span>Same drawer, header, Plan/Learn/Practice modes and context pin; the only addition is one line stating which lecture sources are eligible.</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

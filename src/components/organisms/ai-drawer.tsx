@@ -60,7 +60,8 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const [mode, setMode] = useState<Mode>("plan");
   const [courseId, setCourseId] = useState("");
   const pinned = aiContext?.itemId ? items.find(item => item.id === aiContext.itemId)?.courseId : undefined;
-  const courseContext = aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)$/i)?.[1];
+  const courseContext = (aiContext?.courseId && isUuid(aiContext.courseId) ? aiContext.courseId : undefined) ??
+    aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)(?:\/lectures\/[^/]+)?$/i)?.[1];
   const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
     (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
 
@@ -230,23 +231,31 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
       {/* Pinned Context Badge */}
       {aiContext && (
-        <div className="flex items-center justify-between border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <SoftPinIcon className="h-3 w-3 text-link shrink-0" />
-            <span className="font-semibold text-link text-[11px] shrink-0">Context:</span>
-            <span className="font-medium text-textPrimary text-[11px] truncate">
-              {aiContext.title}
-            </span>
+        <div className="border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <SoftPinIcon className="h-3 w-3 text-link shrink-0" />
+              <span className="font-semibold text-link text-[11px] shrink-0">Context:</span>
+              <span className="font-medium text-textPrimary text-[11px] truncate">
+                {aiContext.title}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearContext}
+              disabled={isTyping}
+              title="Clear active context"
+              aria-label="Clear active context"
+              className="ml-2 rounded p-1 text-link hover:bg-primary/10 transition-colors cursor-pointer"
+            >
+              <SoftCloseIcon className="h-3 w-3" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleClearContext}
-            disabled={isTyping}
-            title="Clear active context"
-            className="ml-2 rounded p-1 text-link hover:bg-primary/10 transition-colors cursor-pointer"
-          >
-            <SoftCloseIcon className="h-3 w-3" />
-          </button>
+          {aiContext.sourceNote && (
+            <p className="mt-1 text-[10px] text-textSecondary leading-snug">
+              {aiContext.sourceNote}
+            </p>
+          )}
         </div>
       )}
 
