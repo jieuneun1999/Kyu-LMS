@@ -27,7 +27,7 @@ export default function HomePage() {
       {/* ============================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Container: Hero Banner ("Good evening, Alex") on the theme Today hero */}
-        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-hero-text p-6 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
+        <div className="@container lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-hero-text p-6 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
           {/* Subtle Dotted Background Pattern */}
           <div
             className="absolute inset-0 pointer-events-none bg-hero-dot transition-colors duration-300"
@@ -49,7 +49,7 @@ export default function HomePage() {
           </div>
 
           {/* Prominent Greeting & Context Copy */}
-          <div className="relative z-10 mt-6 max-w-xl">
+          <div className="relative z-10 mt-6 max-w-xl @max-[32rem]:pr-[clamp(5.5rem,27cqw,10rem)]">
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-hero-text">
               {greeting}, {student.firstName}.
             </h1>
@@ -62,7 +62,7 @@ export default function HomePage() {
           {/* Giant Cropped "24" Watermark on the Right Edge */}
           <div
             aria-hidden="true"
-            className="absolute -right-4 -bottom-14 sm:-right-6 sm:-bottom-18 select-none pointer-events-none text-[15rem] sm:text-[18rem] font-black text-hero-numeral leading-none z-0 overflow-hidden"
+            className="absolute -right-6 -bottom-18 select-none pointer-events-none text-[18rem] font-black text-hero-numeral leading-none z-0 overflow-hidden @max-[32rem]:-right-1 @max-[32rem]:-bottom-3 @max-[32rem]:text-[clamp(4.5rem,25cqw,8rem)]"
           >
             {academicDate(now,{day:"numeric"})}
           </div>

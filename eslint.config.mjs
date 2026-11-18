@@ -9,7 +9,9 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-cf/**",
     ".next-catalogue/**",
+    ".next-stage1/**",
     ".open-next/**",
     ".wrangler/**",
     "out/**",

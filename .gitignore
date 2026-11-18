@@ -24,6 +24,7 @@
 /build
 /.next-cf/
 /.next-catalogue/
+/.next-stage1/
 
 # misc
 .DS_Store

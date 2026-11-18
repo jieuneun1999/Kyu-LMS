@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { planning } from '../../src/server/ai/assistant.ts';
 import { googleAttachments } from '../../src/server/integrations/google-classroom/material-discovery.ts';
+import { studyActionHref } from '../../src/features/personal-tasks/study-chat.ts';
+
+test('mobile PDF citations open the fit-width reader on the cited page', () => {
+  const citation = '/api/ai/citations/00000000-0000-4000-8000-000000000001#page=3';
+  const assignment = '/work/00000000-0000-4000-8000-000000000002';
+  assert.equal(studyActionHref(citation, true), '/sources/00000000-0000-4000-8000-000000000001?page=3');
+  assert.equal(studyActionHref(citation, false), citation);
+  assert.equal(studyActionHref(assignment, true), assignment);
+});
 
 test('Plan uses Manila deadlines and excludes stale and completed work', () => {
   const item = (id, day, fields = {}) => ({ id, title: id, courseId: 'net', courseName: 'Networking',

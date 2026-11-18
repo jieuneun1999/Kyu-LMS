@@ -9,7 +9,9 @@ import { createServerClient } from '@supabase/ssr';
 process.loadEnvFile('.env.local');
 const configuredSite = 'http://127.0.0.1:3444';
 const cataloguePreview = process.argv.includes('--catalogue-preview');
-const site = cataloguePreview ? 'http://127.0.0.1:3450' : configuredSite;
+const stage1 = process.argv.includes('--stage1');
+assert.ok(!(stage1 && cataloguePreview));
+const site = stage1 ? 'http://127.0.0.1:3460' : cataloguePreview ? 'http://127.0.0.1:3450' : configuredSite;
 assert.equal(process.env.NEXT_PUBLIC_SITE_URL, configuredSite);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 assert.equal(url, 'https://cfabhdbbbwutzgjuplps.supabase.co');
@@ -144,7 +146,7 @@ try {
   }
   report.finishedAt = new Date().toISOString();
   const check = planOnly ? 'assistant-plan' : abstentionOnly ? 'assistant-abstention' : 'assistant';
-  const runtime = cataloguePreview ? 'catalogue-preview' : 'production';
+  const runtime = stage1 ? 'stage1' : cataloguePreview ? 'catalogue-preview' : 'production';
   await writeFile(`docs/evidence/local/final-core/${check}-${runtime}.json`, JSON.stringify(report, null, 2));
 }
 assert.equal(report.scopedLogout, true);

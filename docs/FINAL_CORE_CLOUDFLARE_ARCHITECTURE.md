@@ -2,6 +2,8 @@
 
 Choose **A**, with the existing Kyu server handling pages, authentication, Server Actions, API calls, OAuth and private PDFs from the application origin. Cloudflare Pages serves the matching build's public JS, CSS and fonts. CourseBridge remains an independent Node application with hosted Supabase persistence.
 
+The [Stage 1 handoff](FINAL_STAGE1_CLOUDFLARE_AZURE_HANDOFF.md) records the current package. Architecture B and C are `DEFERRED_NOT_REQUIRED_FOR_STAGE1`.
+
 | Candidate | Executable evidence | Decision |
 | --- | --- | --- |
 | A. Standalone Node with separate asset origin | The production candidate loaded JS/CSS/fonts across the separate origin with no asset failures or hydration errors in the checkpoint browser run. The HTTP harness verifies exact bytes, immutable headers, denial of private paths and no-store application responses. | Selected. Preserves the App Router, authentication and Mae's UI with a small configuration and packaging change. |

@@ -7,11 +7,13 @@ import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve, relative, sep, dirname } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const source = resolve(root, '.next-cf/static');
+const dist = process.argv.includes('--stage1') ? '.next-stage1' : '.next-cf';
+const source = resolve(root, dist, 'static');
 const pages = resolve(root, 'build/cloudflare/kyu/pages');
-const buildId = (await readFile(resolve(root, '.next-cf/BUILD_ID'), 'utf8')).trim();
+const buildId = (await readFile(resolve(root, dist, 'BUILD_ID'), 'utf8')).trim();
 assert.match(buildId, /^[A-Za-z0-9_-]+$/);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+assert.ok((await lstat(resolve(root, dist, 'standalone/server.js'))).isFile(), 'Finish the standalone build before packaging assets');
 async function realDirectories(path) {
   let parent=root;
   for(const part of relative(root,path).split(sep)) {
@@ -77,7 +79,9 @@ for (const file of current) {
 for (const file of current) {
   const target = resolve(pages,file.path);
   await mkdir(dirname(target),{recursive:true});
-  try { await writeFile(target, await readFile(resolve(source,file.path.slice('_next/static/'.length))),{flag:'wx'}); }
+  const bytes = await readFile(resolve(source,file.path.slice('_next/static/'.length)));
+  assert.equal(hash(bytes),file.sha256,'Source assets changed while packaging');
+  try { await writeFile(target, bytes,{flag:'wx'}); }
   catch(error) {if(error.code!=='EEXIST') throw error;}
 }
 await writeFile(resolve(pages,'_headers'), '/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n  Cross-Origin-Resource-Policy: cross-origin\n  X-Content-Type-Options: nosniff\n');

@@ -14,8 +14,10 @@ await mkdir(directory,{recursive:true});
 const fixturePath=directory+'/auth-fixture.json';
 const env=Object.fromEntries((await readFile('.env.local','utf8')).split(/\r?\n/).filter(line=>/^[A-Z][A-Z0-9_]*=/.test(line)).map(line=>{const i=line.indexOf('=');return [line.slice(0,i),line.slice(i+1).replace(/^['"]|['"]$/g,'')];}));
 assert.equal(new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname,project+'.supabase.co');
-const origin=new URL(env.NEXT_PUBLIC_SITE_URL).origin;
-assert.equal(origin,'http://127.0.0.1:3444','Only the configured local verification app is permitted');
+assert.equal(new URL(env.NEXT_PUBLIC_SITE_URL).origin,'http://127.0.0.1:3444','Only the configured local verification app is permitted');
+const stage1=process.argv.includes('--stage1');
+assert.ok(!stage1||action==='http','Stage 1 uses the existing QA identities');
+const origin=stage1?'http://127.0.0.1:3460':'http://127.0.0.1:3444';
 const options={auth:{persistSession:false,autoRefreshToken:false}};
 const admin=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SECRET_KEY,options);
 let fixture;
@@ -109,7 +111,7 @@ delete fixture.httpTaskId;await writeFile(fixturePath,JSON.stringify(fixture,nul
 pass('delete removes the actual saved row and cascading state/course links');
 assert.deepEqual(await Promise.all(providerTables.map(providerIds)),providersBefore);
 pass('personal completion produces no provider submission attempts/resources/receipts');
-evidence.finishedAt=new Date().toISOString();await writeFile(directory+'/live-http-results.json',JSON.stringify(evidence,null,2)+'\n');console.log('PASS: '+evidence.checks.length+' hosted HTTP/Auth/RLS checks. Browser and delivered-email acceptance are separate.');
+evidence.finishedAt=new Date().toISOString();await writeFile(directory+(stage1?'/stage1-http-results.json':'/live-http-results.json'),JSON.stringify(evidence,null,2)+'\n');console.log('PASS: '+evidence.checks.length+' hosted HTTP/Auth/RLS checks. Browser and delivered-email acceptance are separate.');
 } finally {
  for(const session of [a,b]){const result=await session.client.auth.signOut({scope:'local'});assert.ifError(result.error);}
 }

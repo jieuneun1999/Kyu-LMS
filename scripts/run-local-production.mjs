@@ -15,11 +15,15 @@ assert.ok(['kyu','coursebridge'].includes(name),'Choose kyu or coursebridge');
 const root=new URL('../',import.meta.url);
 const app=name==='kyu'?root:new URL('coursebridge/',root);
 const catalogue=name==='kyu'&&process.argv.includes('--catalogue-local');
-const dist=catalogue?'.next-catalogue':process.argv.includes('--cf-local')&&name==='kyu'?'.next-cf':'.next';
-const standalone=new URL(dist+'/standalone/',app);
+const stage1=process.argv.includes('--stage1');
+const dist=stage1?(name==='kyu'?'.next-stage1':'.next-mai-test'):
+  catalogue?'.next-catalogue':process.argv.includes('--cf-local')&&name==='kyu'?'.next-cf':'.next';
+const generated=new URL(dist+'/standalone/',app);
+const bundledServer=await stat(new URL('server.js',generated)).catch(()=>null);
+const standalone=bundledServer?.isFile()?generated:new URL(name+'/',generated);
 const port=name==='kyu'
-  ? catalogue ? 3449 : process.argv.includes('--preview') ? 3447 : process.argv.includes('--behind-local-proxy') ? 3445 : 3444
-  : 3555;
+  ? stage1 ? 3462 : catalogue ? 3449 : process.argv.includes('--preview') ? 3447 : process.argv.includes('--behind-local-proxy') ? 3445 : 3444
+  : stage1 ? 3560 : 3555;
 assert.ok((await stat(new URL('server.js',standalone))).isFile(),'Build the standalone application first');
 const listening=await new Promise(resolve=>{
   const socket=connect({host:'127.0.0.1',port});
@@ -34,13 +38,14 @@ for(const path of ['public/',dist+'/static/']) {
 process.loadEnvFile(fileURLToPath(new URL('.env.local',app)));
 const evidence=new URL('docs/evidence/local/final-core/',root);
 await mkdir(evidence,{recursive:true});
-const stdout=openSync(new URL(name+'-production.stdout.log',evidence),'a');
-const stderr=openSync(new URL(name+'-production.stderr.log',evidence),'a');
+const runName=name+(stage1?'-stage1':'-production');
+const stdout=openSync(new URL(runName+'.stdout.log',evidence),'a');
+const stderr=openSync(new URL(runName+'.stderr.log',evidence),'a');
 const worker=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(standalone),
   env:{...process.env,NODE_ENV:'production',PORT:String(port),HOSTNAME:'127.0.0.1',NEXT_TELEMETRY_DISABLED:'1'},
   detached:true,windowsHide:true,stdio:['ignore',stdout,stderr]});
 worker.unref();
-const receipt=new URL(name+(catalogue?'-catalogue':port===3447?'-preview':'-production')+'.json',evidence);
+const receipt=new URL(name+(stage1?'-stage1':catalogue?'-catalogue':port===3447?'-preview':'-production')+'.json',evidence);
 const result={at:new Date().toISOString(),app:name,pid:worker.pid,port,runtime:'Next.js standalone production',
   buildId:(await readFile(new URL(dist+'/BUILD_ID',app),'utf8')).trim(),dist,ready:false,
   environment:'original ignored server environment; no credential file copied into build',publicDeployment:false};

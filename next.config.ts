@@ -9,7 +9,8 @@ if (publicKey && (!isSupabasePublicKey(publicKey) || publicKey === serverKey)) {
 }
 
 const nextConfig: NextConfig = {
-  distDir: process.env.KYU_BUILD_TARGET === "catalogue-local" ? ".next-catalogue"
+  distDir: process.env.KYU_BUILD_TARGET === "stage1-local" ? ".next-stage1"
+    : process.env.KYU_BUILD_TARGET === "catalogue-local" ? ".next-catalogue"
     : process.env.KYU_BUILD_TARGET === "cf-local" ? ".next-cf" : ".next",
   assetPrefix: parseAssetOrigin(process.env.KYU_ASSET_ORIGIN),
   crossOrigin: "anonymous",
@@ -36,6 +37,11 @@ const nextConfig: NextConfig = {
         enforce: "pre",
         use: [{ loader: "@tailwindcss/turbopack", options: { base: process.cwd() } }],
       }],
+    });
+    config.module.rules.push({
+      resourceQuery: /kyu-pdf-worker/,
+      type: "asset/resource",
+      generator: { filename: "static/media/pdf-worker.[contenthash].js" },
     });
     return config;
   },

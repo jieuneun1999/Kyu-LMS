@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
-const buildId=(await readFile('.next-cf/BUILD_ID','utf8')).trim();
+const stage1=process.argv.includes('--stage1');
+const buildId=(await readFile(stage1?'.next-stage1/BUILD_ID':'.next-cf/BUILD_ID','utf8')).trim();
 const manifest=JSON.parse(await readFile('build/cloudflare/kyu/manifest-'+buildId+'.json','utf8'));
-const assetOrigin='http://127.0.0.1:3446';
-const publicOrigin='http://127.0.0.1:3444';
+const assetOrigin=stage1?'http://127.0.0.1:3461':'http://127.0.0.1:3446';
+const publicOrigin=stage1?'http://127.0.0.1:3460':'http://127.0.0.1:3444';
 const directCandidate=process.argv.includes('--direct-candidate');
+assert.ok(!(stage1&&directCandidate),'Stage 1 uses its own app origin');
 const app=directCandidate?'http://127.0.0.1:3445':publicOrigin;
 let verified=0;
 console.log('VERIFY_STATIC_INTEGRITY');
@@ -51,4 +53,4 @@ assert.ok(scripts.length>3&&scripts.every(url=>url.startsWith(assetOrigin+'/_nex
 const result={at:new Date().toISOString(),buildId,assetsVerified:verified,fileCount:manifest.fileCount,totalBytes:manifest.totalBytes,
   largestBytes:manifest.largestBytes,immutableHashMatch:true,conditional304:true,privatePathsDenied:true,
   noCredentialedCors:true,exactHost:true,privateAppCache:true,htmlScriptOrigin:true,directCandidate,publicDeployment:false};
-await writeFile('docs/evidence/local/final-core/cf-assets-http.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+await writeFile('docs/evidence/local/final-core/'+(stage1?'stage1-assets-http.json':'cf-assets-http.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));

@@ -7,6 +7,11 @@ export const STUDY_CONTEXT_TOKEN_LIMIT = 25_000;
 
 export type StudyTurn = { question: string; answer: string };
 
+export function studyActionHref(href: string, fitWidth: boolean): string {
+  const citation = fitWidth && /^\/api\/ai\/citations\/([a-f0-9-]+)#page=([1-9]\d{0,2})$/.exec(href);
+  return citation ? `/sources/${citation[1]}?page=${citation[2]}` : href;
+}
+
 export function parseStudyTurn(value: unknown): StudyTurn | null {
   if (!isObject(value) || typeof value.question !== "string" || typeof value.answer !== "string" ||
     !value.question.trim() || !value.answer.trim() ||

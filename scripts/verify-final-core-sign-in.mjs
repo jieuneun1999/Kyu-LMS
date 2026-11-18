@@ -6,9 +6,10 @@ import { installSafeDiagnostics } from './lib/safe-diagnostics.mjs';
 
 installSafeDiagnostics();
 process.loadEnvFile('.env.local');
-const origin = 'http://127.0.0.1:3444';
+const stage1 = process.argv.includes('--stage1');
+const origin = stage1 ? 'http://127.0.0.1:3460' : 'http://127.0.0.1:3444';
 const project = 'cfabhdbbbwutzgjuplps';
-assert.equal(process.env.NEXT_PUBLIC_SITE_URL, origin);
+assert.equal(process.env.NEXT_PUBLIC_SITE_URL, 'http://127.0.0.1:3444');
 assert.equal(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname, project + '.supabase.co');
 const fixture = JSON.parse(await readFile('docs/evidence/local/m2/auth-fixture.json', 'utf8'));
 assert.equal(fixture.project, project);
@@ -81,5 +82,5 @@ for (const user of fixture.users) {
   assert.equal((await safeFetch('/api/me')).status,401);
 }
 const receipt={invalidPasswordDenied:true,serverActionSignIns:2,sessionRefreshes:2,scopedSignOuts:2,accountSwitch:true,privateResponse:true};
-await writeFile('docs/evidence/local/final-core/cf-server-action-auth.json',JSON.stringify(receipt,null,2));
+await writeFile(`docs/evidence/local/final-core/${stage1 ? 'stage1' : 'cf'}-server-action-auth.json`,JSON.stringify({origin,...receipt},null,2));
 console.log(JSON.stringify(receipt));

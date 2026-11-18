@@ -4,7 +4,7 @@
 
 **Active development plan:** [Kyu Master Implementation Plan v1.2](docs/product/Kyu_Master_Implementation_Plan_v1.2.md), approved November 8, 2026. **Presentation target:** November 26, 2026.
 
-**Current integration:** [FINAL-CORE packet](docs/FINAL_CORE_RUN_PACKET.md), [verified state](state.md) and [checkpoint](docs/checkpoints/FINAL_CORE_SHARED_SUPABASE.md). CourseBridge now persists in the existing project Supabase with separate roles, schema and private buckets; production hosting and final release acceptance are still in progress.
+**Current integration:** [Stage 1 acceptance](docs/FINAL_STAGE1_ACCEPTANCE.md), [verified state](state.md) and [shared Supabase checkpoint](docs/checkpoints/FINAL_CORE_SHARED_SUPABASE.md). CourseBridge persists in the existing project Supabase with separate roles, schema and private buckets.
 
 ## November integration scope
 
@@ -20,13 +20,11 @@
 - Shared provider adapter contracts; per-item submission capability and fail-closed behavior. **Personal task Done is never equivalent to official LMS Submitted.**
 - Preserved **Linear-first Quiet Academic** UI and Mae's approved frontend refinements. No unrelated redesign.
 
-## Working branch status — November 8, 2026
+## Source baseline
 
-- **main:** current documentation and active v1.2 provider execution plan. It does not contain the Next.js application.
-- **UI-UX-Version-1:** Mae's frontend; November 7 refinements are newer than the M1 starting point.
-- **feat/m1-supabase-foundation:** Supabase email/password Auth, protected Next.js routes, eleven-table SQL/RLS foundation, basic contracts and demo submission safety. Prior implementation tests passed, but **real signup/recovery email delivery remains unverified**, so M1 is not fully accepted.
-
-This documentation update is **not a merge or deployment** of the application code.
+- **main** contains Kyu and CourseBridge, the seven-course catalogue, and the assistant integration as of `98a40b4`.
+- **codex/final-stage1-closeout** holds the local release-candidate work. The [Stage 1 matrix](docs/FINAL_STAGE1_ACCEPTANCE.md) records its verification and the future public origin gates.
+- **UI-UX-Version-1** retains Mae's approved visual baseline. The [design references](docs/design/QCU_Academic_Hub_Frozen_Visual_Reference_Baseline_v1.0.md) remain authoritative for approved screen design.
 
 ## Milestone responsibilities
 

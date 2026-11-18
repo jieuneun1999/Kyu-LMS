@@ -9,7 +9,8 @@ import { resolve, sep } from 'node:path';
 
 const root=resolve(import.meta.dirname,'..');
 const pages=resolve(root,'build/cloudflare/kyu/pages');
-const buildId=(await readFile(resolve(root,'.next-cf/BUILD_ID'),'utf8')).trim();
+const stage1=process.argv.includes('--stage1');
+const buildId=(await readFile(resolve(root,stage1?'.next-stage1':'.next-cf','BUILD_ID'),'utf8')).trim();
 const manifest=JSON.parse(await readFile(resolve(pages,'../manifest-'+buildId+'.json'),'utf8'));
 assert.equal(manifest.buildId,buildId);
 const assets=new Map();
@@ -24,7 +25,7 @@ for(const file of manifest.files) {
   assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);
   assets.set('/'+file.path,{bytes,etag:'"'+file.sha256+'"',type:mime[file.path.split('.').at(-1)]});
 }
-const port=3446;
+const port=stage1?3461:3446;
 const server=createServer((req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   if(req.headers.host!==`127.0.0.1:${port}`) {res.writeHead(421,{'Cache-Control':'no-store'});res.end();return;}

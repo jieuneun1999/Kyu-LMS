@@ -8,9 +8,12 @@ const project = 'cfabhdbbbwutzgjuplps';
 assert.equal(process.argv[2], project, 'Confirm the existing Kyu development project');
 const env = Object.fromEntries((await readFile('.env.local', 'utf8')).split(/\r?\n/).filter(line => /^[A-Z][A-Z0-9_]*=/.test(line)).map(line => { const at = line.indexOf('='); return [line.slice(0, at), line.slice(at + 1).replace(/^['"]|['"]$/g, '')]; }));
 assert.equal(new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname, project + '.supabase.co');
-const origin = 'http://127.0.0.1:3444'; assert.equal(env.NEXT_PUBLIC_SITE_URL, origin);
+assert.equal(env.NEXT_PUBLIC_SITE_URL, 'http://127.0.0.1:3444');
+const stage1 = process.argv.includes('--stage1');
+const origin = stage1 ? 'http://127.0.0.1:3460' : 'http://127.0.0.1:3444';
 const submissionCheck = process.argv.includes('--submission');
 const productionHttp = process.argv.includes('--production-http');
+assert.ok(!stage1 || productionHttp, 'Stage 1 uses the standalone HTTP candidate');
 const fixture = JSON.parse(await readFile('docs/evidence/local/m2/auth-fixture.json', 'utf8'));
 assert.equal(fixture.project, project); assert.equal(fixture.users.length, 2);
 const evidence = { at: new Date().toISOString(), project, origin, boundary: 'Real existing Supabase QA sessions and local HTTP; no Google consent, Classroom fixture or hosted G2 schema application', checks: [] };
@@ -78,7 +81,7 @@ const callback = await request(a, '/api/connections/google/callback?state=synthe
 assert.equal(callback.response.status, 303); const destination = new URL(callback.response.headers.get('location')); assert.equal(destination.origin, origin); assert.equal(destination.pathname, '/settings'); assert.equal(destination.searchParams.get('google'), 'invalid_input'); assert.equal(destination.searchParams.has('code'), false); assert.equal(destination.searchParams.has('state'), false); assert.equal(callback.response.headers.get('referrer-policy'), 'no-referrer'); assert.match(callback.response.headers.get('set-cookie'), /Max-Age=0/);
 pass('browser callback redirects to fixed safe result and clears one-use state cookie');
 const evidenceDir = productionHttp ? 'docs/evidence/local/final-core/google' : submissionCheck ? 'docs/evidence/local/g3-g6' : 'docs/evidence/local/g2';
-await mkdir(evidenceDir, { recursive: true }); await writeFile(evidenceDir + '/live-http-results.json', JSON.stringify(evidence, null, 2) + '\n');
+await mkdir(evidenceDir, { recursive: true }); await writeFile(evidenceDir + (stage1 ? '/stage1-http-results.json' : '/live-http-results.json'), JSON.stringify(evidence, null, 2) + '\n');
 console.log('No hosted migration, Google grant mutation or Classroom write was performed.');
 } finally {
   for (const session of [a,b]) {

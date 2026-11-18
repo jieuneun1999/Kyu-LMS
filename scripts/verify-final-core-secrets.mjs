@@ -33,7 +33,7 @@ async function browserFiles(directory) {
 const source = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\0').filter(path => path && !path.startsWith('.claude/') && path !== 'AGENTS.md');
 const build = [];
-for (const directory of ['.next/static', '.next-cf/static', '.next-catalogue/static', 'coursebridge/.next/static', 'coursebridge/.next-mai-test/static', 'build/cloudflare/kyu/pages', 'build/static-split-proof']) {
+for (const directory of ['.next/static', '.next-cf/static', '.next-catalogue/static', '.next-stage1/static', 'coursebridge/.next/static', 'coursebridge/.next-mai-test/static', 'build/cloudflare/kyu/pages', 'build/static-split-proof']) {
   if ((await stat(directory).catch(() => null))?.isDirectory()) build.push(...await browserFiles(directory));
 }
 const sourceHash = createHash('sha256');

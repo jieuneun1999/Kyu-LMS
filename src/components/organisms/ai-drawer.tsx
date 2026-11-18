@@ -7,7 +7,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
-import { STUDY_DEADLINE_MS } from "@/features/personal-tasks/study-chat";
+import { STUDY_DEADLINE_MS, studyActionHref } from "@/features/personal-tasks/study-chat";
 import {
   SoftSparkleIcon,
   SoftCloseIcon,
@@ -281,7 +281,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                     {m.actions.map((act, actIdx) => (
                       <Link
                         key={actIdx}
-                        href={act.href}
+                        href={studyActionHref(act.href, isMobileView)}
                         onClick={() => setAIDrawerOpen(false)}
                         className="inline-flex items-center gap-1 rounded-lg border border-border bg-canvas px-2.5 py-1 text-[10px] font-semibold text-textPrimary transition-colors hover:border-primary hover:text-link shadow-2xs group"
                       >

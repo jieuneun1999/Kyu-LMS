@@ -4,6 +4,9 @@ if (-not (Test-Path -LiteralPath $cli)) { throw 'The existing local n8n installa
 $existing = Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
     Where-Object { $_.CommandLine -and $_.CommandLine.Replace('\', '/').Contains($cli.Replace('\', '/')) }
 $listener = Get-NetTCPConnection -State Listen -LocalPort 5678 -ErrorAction SilentlyContinue
+if ($listener | Where-Object { $_.LocalAddress -notin @('127.0.0.1', '::1') }) {
+    throw 'Port 5678 is listening outside loopback. Verify the existing n8n process and restart it safely before local acceptance.'
+}
 if ($existing -or $listener) {
     Write-Output 'n8n is already running or starting. Check http://127.0.0.1:5678/healthz/readiness before retrying.'
     exit 0

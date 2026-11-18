@@ -9,17 +9,19 @@ await mkdir(build, { recursive: true });
 const buildInfo = await lstat(build);
 if (!buildInfo.isDirectory() || buildInfo.isSymbolicLink()) throw new Error('Expected local build directory');
 const staging = await mkdtemp(join(build, 'final-core-node-'));
+const stage1 = process.argv.includes('--stage1');
 const apps = [
-  { name: 'kyu', source: root, dist: '.next-cf' },
-  { name: 'coursebridge', source: join(root, 'coursebridge'), dist: '.next' },
+  { name: 'kyu', source: root, dist: stage1 ? '.next-stage1' : '.next-cf' },
+  { name: 'coursebridge', source: join(root, 'coursebridge'), dist: stage1 ? '.next-mai-test' : '.next' },
 ];
 
 const receipt = [];
 for (const { name, source, dist } of apps) {
   const output = join(staging, name);
   const generated = join(source, dist);
-  const standalone = join(generated, 'standalone');
+  const traceRoot = join(generated, 'standalone');
   const hasFile = async (path) => (await lstat(path).catch(() => null))?.isFile() === true;
+  const standalone = await hasFile(join(traceRoot, 'server.js')) ? traceRoot : join(traceRoot, name);
   if (!await hasFile(join(standalone, 'server.js'))) throw new Error('Build both standalone apps before staging');
   await cp(standalone, output, {
     recursive: true,

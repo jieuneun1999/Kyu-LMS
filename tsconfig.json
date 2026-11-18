@@ -32,7 +32,9 @@
     ".next-cf/types/**/*.ts",
     ".next-cf/dev/types/**/*.ts",
     ".next-catalogue/types/**/*.ts",
-    ".next-catalogue/dev/types/**/*.ts"
+    ".next-catalogue/dev/types/**/*.ts",
+    ".next-stage1/types/**/*.ts",
+    ".next-stage1/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "coursebridge", "docs/evidence/local"]
+  "exclude": ["node_modules", "coursebridge", "docs/evidence/local", "build"]
 }
