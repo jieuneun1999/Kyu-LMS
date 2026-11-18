@@ -1,0 +1,21 @@
+[Unit]
+Description=Kyu internal n8n
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kyu-n8n
+Group=kyu-n8n
+StateDirectory=kyu-n8n
+WorkingDirectory=/var/lib/kyu-n8n
+EnvironmentFile=/etc/kyu/n8n.env
+ExecStart=/usr/bin/env N8N_HOST=127.0.0.1 N8N_LISTEN_ADDRESS=127.0.0.1 N8N_PORT=5678 N8N_USER_FOLDER=/var/lib/kyu-n8n /usr/bin/node /srv/kyu/n8n/node_modules/n8n/bin/n8n start
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=75
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

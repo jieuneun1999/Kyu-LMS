@@ -27,10 +27,9 @@ export function AcademicDataBoundary({userId,children}:{userId:string;children:R
 export function TaskStatusBanner() {
   const error=useAcademicStore(s=>s.taskError);
   const pending=useAcademicStore(s=>s.pendingIds.length>0);
-  const sampleMode=useAcademicStore(s=>s.sampleMode);
   const providerReady=useAcademicStore(s=>s.providerReady);
   return <div className="px-6 pt-3 md:px-10 text-xs text-muted">
-    <div className="flex flex-wrap items-center justify-between gap-2"><p>{sampleMode ? "Sample mode is on. Items labeled Sample or Demo are simulated." : "Live workspace · saved personal tasks and synchronized coursework."}</p><button type="button" disabled={pending} aria-pressed={sampleMode} className="min-h-9 text-link underline disabled:opacity-50" onClick={()=>useAcademicStore.getState().setSampleMode(!sampleMode)}>{sampleMode?"Hide samples":"Explore labeled samples"}</button></div>
+    <p className="min-h-9 flex items-center">Live workspace · saved personal tasks and synchronized coursework.</p>
     {!providerReady && <p>Google course sync setup is pending. Your personal tasks remain available. <Link href="/settings?tab=account-connections" className="text-link underline">View connection</Link></p>}
     {error && <div role="alert" className="mt-2 rounded-xl border border-border bg-surface p-3 text-ink">{error} <button type="button" disabled={pending} className="font-semibold text-link underline disabled:opacity-50" onClick={()=>void useAcademicStore.getState().loadTasks()}>Reload tasks</button> · <Link href="/sign-in" className="text-link underline">Sign in</Link></div>}
   </div>;

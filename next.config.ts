@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { isSupabasePublicKey } from "./src/lib/supabase/public-key";
+import { parseAssetOrigin } from "./src/lib/asset-origin";
 
 const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const serverKey = process.env.SUPABASE_SECRET_KEY;
@@ -8,6 +9,10 @@ if (publicKey && (!isSupabasePublicKey(publicKey) || publicKey === serverKey)) {
 }
 
 const nextConfig: NextConfig = {
+  distDir: process.env.KYU_BUILD_TARGET === "catalogue-local" ? ".next-catalogue"
+    : process.env.KYU_BUILD_TARGET === "cf-local" ? ".next-cf" : ".next",
+  assetPrefix: parseAssetOrigin(process.env.KYU_ASSET_ORIGIN),
+  crossOrigin: "anonymous",
   output: "standalone",
   poweredByHeader: false,
   agentRules: false,

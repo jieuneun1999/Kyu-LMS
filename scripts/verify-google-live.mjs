@@ -1,3 +1,5 @@
+import { installSafeDiagnostics } from './lib/safe-diagnostics.mjs';
+installSafeDiagnostics();
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createServerClient } from '@supabase/ssr';

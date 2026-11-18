@@ -171,7 +171,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
             </div>
           </div>
 
-          <p className="text-[11px] text-muted">Deadlines use 11:59:59 PM Asia/Manila. Sample courses cannot be linked to saved tasks.</p>
+          <p className="text-[11px] text-muted">Deadlines use 11:59:59 PM Asia/Manila.</p>
           <div className="space-y-1.5">
             <label htmlFor="task-priority" className="block font-semibold text-ink text-xs">Priority</label>
             <select id="task-priority" value={priority} onChange={e=>{const value=e.target.value;if(value==="low" || value==="normal" || value==="high")setPriority(value);}} className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink">

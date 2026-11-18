@@ -39,13 +39,7 @@ export function AcademicItemRow({
           <CourseCode code={item.courseCode} />
           <span className="text-hairline">·</span>
           <ProviderBadge provider={item.source} />
-          {item.stale && !item.isDemo && <span className="text-warning">Saved · may be stale</span>}
-          {item.isDemo && (
-            <>
-              <span className="text-hairline">·</span>
-              <span className="text-faint">Demo source</span>
-            </>
-          )}
+          {item.stale && <span className="text-warning">Saved · may be stale</span>}
         </div>
       </div>
 

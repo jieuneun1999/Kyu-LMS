@@ -73,49 +73,11 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
   const pastel = getPastelScheme(colorKey);
 
   const isTeams = course.provider === "microsoft_teams";
-  const sourceLabel = (course.provider === "simulated_lms" ? SIMULATED_LABEL : isTeams ? "Microsoft Teams" : "Google Classroom") + (course.isDemo ? " · Sample" : course.stale ? " · Stale" : " · Synced");
+  const sourceLabel = (course.provider === "simulated_lms" ? SIMULATED_LABEL : isTeams ? "Microsoft Teams" : "Google Classroom") + (course.stale ? " · Stale" : " · Synced");
 
-  const resolvedStats = stats || (!course.isDemo ? {dueText: `${course.upcomingCount} to do`,updatesText: `${course.itemCount} saved`} : (() => {
-    switch (course.code) {
-      case "NET101":
-        return { dueText: "1 open · Due Mon, Oct 26", updatesText: "1 new" };
-      case "IM201":
-        return { dueText: "1 open · Due Wed, Oct 28", updatesText: "1 new" };
-      case "DSA301":
-      case "DSA":
-        return { dueText: "1 open · Due Fri, Oct 30", updatesText: "1 new" };
-      case "PM101":
-        return { dueText: "1 open · Due Thu, Oct 29", updatesText: "1 new" };
-      case "OOP201":
-        return { dueText: "1 open · Due Sat, Oct 31", updatesText: "1 new" };
-      default:
-        return { dueText: `${course.upcomingCount || 1} open requirement`, updatesText: "1 new" };
-    }
-  })());
-
-  const primaryTitle = !course.isDemo ? course.name : isNet
-    ? "NET101"
-    : isIM
-    ? "Information Management"
-    : isDSA
-    ? "DSA"
-    : isPM
-    ? "Project Management"
-    : isOOP
-    ? "OOP"
-    : course.code;
-
-  const secondaryTitle = !course.isDemo ? course.code : isNet
-    ? "Networking Fundamentals"
-    : isIM
-    ? "Databases"
-    : isDSA
-    ? "Data Structures and Algorithms"
-    : isPM
-    ? "Software PM"
-    : isOOP
-    ? "Object Oriented Programming"
-    : course.name;
+  const resolvedStats = stats ?? { dueText: `${course.upcomingCount} to do`, updatesText: `${course.itemCount} saved` };
+  const primaryTitle = course.name;
+  const secondaryTitle = course.code;
 
   return (
     <Link

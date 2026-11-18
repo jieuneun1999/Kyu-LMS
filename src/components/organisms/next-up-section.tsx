@@ -19,7 +19,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
   const courseColors = useThemeStore((s) => s.courseColors);
 
   const displayItems = [...items]
-    .sort((a,b)=>Number(a.isDemo)-Number(b.isDemo) || (a.dueAt?.getTime() ?? Infinity)-(b.dueAt?.getTime() ?? Infinity)).slice(0,3);
+    .sort((a,b)=>(a.dueAt?.getTime() ?? Infinity)-(b.dueAt?.getTime() ?? Infinity)).slice(0,3);
 
   const handleToggle = (itemId: string, current: PersonalProgress) => {
     const next: PersonalProgress = current === "done" ? "todo" : "done";
@@ -60,11 +60,11 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
 
           const platformSubtitle =
             item.source === "google_classroom"
-              ? `${item.courseName} · Google Classroom${item.isDemo ? " · Sample" : item.stale ? " · Stale" : ""}`
+              ? `${item.courseName} · Google Classroom${item.stale ? " · Stale" : ""}`
               : item.source === "simulated_lms"
               ? `${item.courseName} · Teams-style Simulated LMS${item.stale ? " · Stale" : ""}`
               : item.source === "microsoft_teams"
-              ? `${item.courseName} · Microsoft Teams · Sample`
+              ? `${item.courseName} · Microsoft Teams`
               : `${item.courseName} · Personal task · Saved in Kyu`;
 
           return (

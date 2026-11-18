@@ -22,6 +22,8 @@
 
 # production
 /build
+/.next-cf/
+/.next-catalogue/
 
 # misc
 .DS_Store

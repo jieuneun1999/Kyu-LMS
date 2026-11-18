@@ -1,0 +1,37 @@
+{
+	admin off
+}
+
+https://{$KYU_HOST} {
+	request_body {
+		max_size 11MiB
+	}
+	header Cache-Control "private, no-store"
+	reverse_proxy 127.0.0.1:3445 {
+		header_up -Forwarded
+		header_up -X-Real-IP
+		header_up -CF-Connecting-IP
+		header_up X-Forwarded-Host {$KYU_HOST}
+		header_up X-Forwarded-Proto https
+		transport http {
+			response_header_timeout 65s
+		}
+	}
+}
+
+https://{$COURSEBRIDGE_HOST} {
+	request_body {
+		max_size 11MiB
+	}
+	header Cache-Control "private, no-store"
+	reverse_proxy 127.0.0.1:3555 {
+		header_up -Forwarded
+		header_up -X-Real-IP
+		header_up -CF-Connecting-IP
+		header_up X-Forwarded-Host {$COURSEBRIDGE_HOST}
+		header_up X-Forwarded-Proto https
+		transport http {
+			response_header_timeout 65s
+		}
+	}
+}

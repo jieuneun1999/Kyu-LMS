@@ -28,7 +28,11 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    ".next-cf/types/**/*.ts",
+    ".next-cf/dev/types/**/*.ts",
+    ".next-catalogue/types/**/*.ts",
+    ".next-catalogue/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules", "coursebridge", "docs/evidence/local"]
 }

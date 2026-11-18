@@ -9,7 +9,7 @@ import { SoftPlusIcon, SoftBookIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 
 export default function CoursesPage() {
-  const { courses, items, sampleMode } = useAcademicStore();
+  const { courses, items } = useAcademicStore();
 
   const [selectedFilter, setSelectedFilter] = useState<"all" | "teams" | "classroom">("all");
 
@@ -24,31 +24,6 @@ export default function CoursesPage() {
     return true;
   });
 
-  const getCourseStats = (code: string) => {
-    switch (code) {
-      case "NET101":
-        return {
-          dueText: "1 open · Due Mon, Oct 26",
-          updatesText: "1 new",
-        };
-      case "IM201":
-        return {
-          dueText: "1 open · Due Wed, Oct 28",
-          updatesText: "1 new",
-        };
-      case "DSA301":
-        return {
-          dueText: "1 open · Due Fri, Oct 30",
-          updatesText: "1 new",
-        };
-      default:
-        return {
-          dueText: "1 open requirement",
-          updatesText: "1 new",
-        };
-    }
-  };
-
   return (
     <PageContainer className="space-y-6">
       {/* 1. Header & Navigation: Balanced Layout (Title on Left, Filter Tabs on Right) */}
@@ -58,7 +33,7 @@ export default function CoursesPage() {
             Courses
           </h1>
           <p className="mt-1 text-xs text-muted font-medium">
-            {courses.length} saved courses{sampleMode ? " · Includes labeled samples" : " · Live workspace"}
+            {courses.length} saved courses · Live workspace
           </p>
         </div>
 
@@ -143,7 +118,7 @@ export default function CoursesPage() {
           <CourseCard
             key={course.id}
             course={course}
-            stats={course.isDemo ? getCourseStats(course.code) : {dueText: `${items.filter(i=>i.courseId===course.id && i.personalProgress==="todo").length} to do`,updatesText: `${items.filter(i=>i.courseId===course.id).length} saved`}}
+            stats={{dueText: `${items.filter(i=>i.courseId===course.id && i.personalProgress==="todo").length} to do`,updatesText: `${items.filter(i=>i.courseId===course.id).length} saved`}}
           />
         ))}
 

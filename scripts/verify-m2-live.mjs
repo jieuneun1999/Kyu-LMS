@@ -1,3 +1,5 @@
+import { installSafeDiagnostics } from './lib/safe-diagnostics.mjs';
+installSafeDiagnostics();
 import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {randomBytes,randomUUID} from 'node:crypto';

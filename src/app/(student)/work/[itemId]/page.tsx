@@ -16,17 +16,12 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
-import { m1Capability } from "@/features/submissions/safety";
-import { DEMO_CAPABILITIES } from "@/features/submissions/mock-data";
 import {
   Calendar,
-  FileText,
   ExternalLink,
-  ArrowUpRight,
   Sparkles,
   ChevronLeft,
 } from "lucide-react";
-import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 
@@ -58,7 +53,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     );
   }
 
-  if(item.source === "personal" && !item.isDemo) return <PageContainer className="space-y-6 pb-16">
+  if(item.source === "personal") return <PageContainer className="space-y-6 pb-16">
     <ItemDetailHeader item={item} />
     <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
       <h2 className="text-sm font-bold text-textPrimary">Notes</h2>
@@ -76,48 +71,23 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
   const mobileSheet = useRef<HTMLDialogElement>(null);
   const isDesktop = useIsDesktop();
   useEffect(() => { if (isDesktop) mobileSheet.current?.close(); }, [isDesktop]);
-  const isLiveClassroom = item.source === "google_classroom" && !item.isDemo;
+  const isLiveClassroom = item.source === "google_classroom";
   const submission = useGoogleSubmission(isLiveClassroom ? item.id : null);
-  const capability = m1Capability(DEMO_CAPABILITIES[item.id]);
   const isSimulated = item.source === "simulated_lms";
   const simulated = useSimulatedSubmission(isSimulated ? item.id : null);
   const live = isLiveClassroom ? submission : isSimulated ? simulated : undefined;
   const panelCopy = isSimulated ? SIMULATED_COPY : undefined;
-  const sourceUrl = isLiveClassroom ? item.sourceUrl : isSimulated ? item.providerLink : capability.originalLmsUrl;
+  const sourceUrl = item.sourceUrl ?? item.providerLink;
 
   const providerLabel = sourceLabel(item.source, "Personal Workspace");
-
-  const isIM =
-    item.courseCode === "IM201" ||
-    item.courseName.toLowerCase().includes("information management") ||
-    item.courseName.toLowerCase().includes("database");
-  const isPM =
-    item.courseCode === "PM101" ||
-    item.courseName.toLowerCase().includes("project management");
-  const isOOP =
-    item.courseCode === "OOP201" ||
-    item.courseName.toLowerCase().includes("object oriented");
 
   // Course tag and resource icon use the course slot (ADR-004 §4)
   const pastel = getPastelScheme(courseColors[item.courseId] ?? courseColors[item.courseCode]);
   const coursePillColor = cn(pastel.pillBg, pastel.pillText);
-  const resourceIconBg = cn(pastel.pillBg, pastel.pillText);
 
-  const resourceTitle = isIM
-    ? "SQL practice files"
-    : isPM
-    ? "Sprint_1_Backlog_Template.xlsx"
-    : isOOP
-    ? "OOP_Portfolio_Project_Guide.pdf"
-    : `${item.courseCode}_Topology_Diagram_Guide.pdf`;
-
-  const resourceSubtitle = isIM
-    ? "Posted Oct 23, 2026 · opens in Google Classroom"
-    : `Posted Oct 20, 2026 · opens in ${providerLabel}`;
-
-  const dueFormatted = isLiveClassroom || isSimulated
-    ? item.dueAt ? "Due " + academicDate(item.dueAt, { dateStyle: "full", timeStyle: "short" }) + " · Manila" : "No deadline provided"
-    : item.dueAt ? `Due ${format(item.dueAt, "EEE, MMM d, yyyy")} · in 4 days` : "Due soon";
+  const dueFormatted = item.dueAt
+    ? "Due " + academicDate(item.dueAt, { dateStyle: "full", timeStyle: "short" }) + " · Manila"
+    : "No deadline provided";
 
   return (
     <PageContainer className="space-y-6 pt-2 pb-16">
@@ -150,9 +120,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             <span>
               {isLiveClassroom ? "Google Classroom · connected"
                 : item.source === "simulated_lms" ? "Teams-style Simulated LMS · synthetic demo"
-                : item.source === "google_classroom"
-                ? "Google add-on test · not a live QCU class"
-                : "Microsoft Teams sync · sandbox preview"}
+                : providerLabel}
             </span>
           </div>
 
@@ -229,19 +197,14 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                 Instructions
               </h2>
               <span className="text-xs text-textTertiary font-normal">
-                {`From ${providerLabel}${item.isDemo ? " · Demo content" : ""}`}
+                From {providerLabel}
               </span>
             </div>
 
             <div className="text-sm text-textSecondary leading-relaxed space-y-3 font-normal">
               <p>
-                {item.description || (isLiveClassroom ? "No description provided in Google Classroom."
-                  : "Use the practice database from the course update to write queries for each task on the worksheet.")}
+                {item.description || (isLiveClassroom ? "No description provided in Google Classroom." : "No description provided.")}
               </p>
-              {item.isDemo && <p className="text-textSecondary">
-                Submit one PDF that shows each query and a screenshot of its result. Name
-                the file with your last name.
-              </p>}
             </div>
 
             {/* AI Rubric Explanation Helper */}
@@ -264,50 +227,12 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             </div>
           </div>
 
-          {/* Resources Section (Soft, Borderless Cards) */}
-          {!isLiveClassroom && !isSimulated && <div className="space-y-3">
-            <h3 className="text-sm font-bold text-textPrimary tracking-tight">
-              Resources
-            </h3>
-
-            <div className="space-y-2.5">
-              <a
-                href={capability?.originalLmsUrl || "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between rounded-xl bg-canvas p-4 transition-all hover:bg-button-secondary/80 cursor-pointer shadow-2xs"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div
-                    className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-2xs",
-                      resourceIconBg
-                    )}
-                  >
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-textPrimary group-hover:text-link transition-colors block">
-                      {resourceTitle}
-                    </span>
-                    <span className="text-xs text-textSecondary block mt-0.5">
-                      {resourceSubtitle}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-1 rounded-lg text-textTertiary group-hover:text-textSecondary transition-colors">
-                  <ArrowUpRight className="h-4 w-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </div>
-              </a>
-            </div>
-          </div>}
         </div>
 
         {/* RIGHT COLUMN: Submission Engine (Desktop: lg:col-span-4, Mobile: in Bottom Sheet) */}
         <div className="hidden lg:block lg:col-span-4">
           <div className="sticky top-6">
-            <SubmissionPanel key={item.id} item={item} capability={capability} live={live} copy={panelCopy} />
+            <SubmissionPanel key={item.id} item={item} live={live} copy={panelCopy} />
           </div>
         </div>
       </div>
@@ -341,7 +266,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             </div>
 
             {/* Submission State Machine UI inside Sheet */}
-            <SubmissionPanel key={`mobile-${item.id}`} item={item} capability={capability} live={live} copy={panelCopy} />
+            <SubmissionPanel key={`mobile-${item.id}`} item={item} live={live} copy={panelCopy} />
           </div>
       </dialog>
     </PageContainer>

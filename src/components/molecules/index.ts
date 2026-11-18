@@ -4,7 +4,6 @@ export { CourseCard } from "./course-card";
 export { WeekStrip } from "./week-strip";
 export { SearchTrigger } from "./search-trigger";
 export { AITrigger } from "./ai-trigger";
-export { ConnectionCard } from "./connection-card";
 export { SoftDropdown } from "./soft-dropdown";
 export type { DropdownOption } from "./soft-dropdown";
 export { CompactCalendar } from "./compact-calendar";

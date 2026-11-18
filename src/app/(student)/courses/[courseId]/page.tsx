@@ -49,107 +49,6 @@ function simulatedMaterial(item: AcademicItem): MaterialItem {
     size: "", type: category === "pptx" ? "lab" : category === "pdf" ? "syllabus" : "topology" };
 }
 
-const DEFAULT_MATERIALS_MAP: Record<string, MaterialItem[]> = {
-  "course-net101": [
-    {
-      id: "mat-net-1",
-      title: "Packet Tracer Lab Manual v3.pdf",
-      description: "Lab guide and network topologies",
-      size: "1.8 MB",
-      type: "lab",
-    },
-    {
-      id: "mat-net-2",
-      title: "Routing Tables & Topology Diagram.pdf",
-      description: "Reference schema for assignments 1 to 4",
-      size: "920 KB",
-      type: "topology",
-    },
-    {
-      id: "mat-net-3",
-      title: "Syllabus & Grading Criteria.pdf",
-      description: "Term grading breakdown and policies",
-      size: "450 KB",
-      type: "syllabus",
-    },
-    {
-      id: "mat-net-4",
-      title: "Subnetting Cheat Sheet & VLSM Guide.pdf",
-      description: "CIDR calculations and IP allocation tables",
-      size: "620 KB",
-      type: "lab",
-    },
-    {
-      id: "mat-net-5",
-      title: "OSPF Multi-Area Architecture Notes.pdf",
-      description: "Area 0 backbone and router configurations",
-      size: "1.2 MB",
-      type: "topology",
-    },
-    {
-      id: "mat-net-6",
-      title: "Wireshark Protocol Analysis Cheatsheet.pdf",
-      description: "Packet capture filters and frame analysis",
-      size: "2.4 MB",
-      type: "lab",
-    },
-    {
-      id: "mat-net-7",
-      title: "Midterm Exam Scope & Study Guide.pdf",
-      description: "Modules 1 through 5 review checklist",
-      size: "780 KB",
-      type: "syllabus",
-    },
-  ],
-  "course-im201": [
-    {
-      id: "mat-im-1",
-      title: "Relational Schema Normalization Guide.pdf",
-      description: "1NF, 2NF, 3NF and BCNF conversion rules",
-      size: "1.4 MB",
-      type: "lab",
-    },
-    {
-      id: "mat-im-2",
-      title: "PostgreSQL Advanced Queries Handbook.pdf",
-      description: "Window functions, CTEs and indexing reference",
-      size: "2.1 MB",
-      type: "topology",
-    },
-    {
-      id: "mat-im-3",
-      title: "Database Course Syllabus 2026.pdf",
-      description: "Term calendar, projects and grading scheme",
-      size: "520 KB",
-      type: "syllabus",
-    },
-  ],
-};
-
-const FALLBACK_MATERIALS: MaterialItem[] = [
-  {
-    id: "mat-fb-1",
-    title: "Course Syllabus & Grading Criteria.pdf",
-    description: "Course schedule, learning outcomes and policies",
-    size: "450 KB",
-    type: "syllabus",
-  },
-  {
-    id: "mat-fb-2",
-    title: "Lecture Notes & Reading Deck Week 1-4.pdf",
-    description: "Foundational concepts and reading references",
-    size: "3.2 MB",
-    type: "lab",
-  },
-  {
-    id: "mat-fb-3",
-    title: "Course Project Guidelines & Rubric.pdf",
-    description: "Milestone schedule and submission checklist",
-    size: "820 KB",
-    type: "topology",
-  },
-];
-
 const knowledgeLabels: Record<string, string> = {
   discovered: "Not indexed", queued: "Queued", processing: "Processing", indexed: "Indexed", failed: "Indexing failed",
   permission_required: "Access required", unsupported: "Unsupported", removed: "Removed from index",
@@ -343,10 +242,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
   const courseItems = items.filter((item) => item.courseId === course.id);
   const courseEvents = events.filter(
-    (e) => e.courseId === course.id || (course.isDemo && e.courseCode === course.code)
+    (e) => e.courseId === course.id
   );
-  const courseMaterials = course.isDemo ? DEFAULT_MATERIALS_MAP[course.id] || FALLBACK_MATERIALS
-    : materials.filter((m) => m.courseId === course.id).map(simulatedMaterial);
+  const courseMaterials = materials.filter((m) => m.courseId === course.id).map(simulatedMaterial);
   const openTasks = courseItems.filter((item) => item.personalProgress === "todo").length;
   const currentColor = courseColors[course.id] || "campus-blue";
   const pastel = getPastelScheme(currentColor);
@@ -418,7 +316,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                   {providerLabel}
                 </span>
                 <span className="rounded-md bg-paper/90 border border-black/10 px-2 py-0.5 text-[11px] font-medium text-[var(--f-copy)] shadow-2xs">
-                  {course.isDemo ? "Demo source" : course.stale ? "Saved source · sync needed" : "Connected source"}
+                  {course.stale ? "Saved source · sync needed" : "Connected source"}
                 </span>
               </div>
             </div>
@@ -542,7 +440,6 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               courseCode={course.code}
               courseName={course.name}
               provider={course.provider}
-              sampleCourse={course.isDemo}
             />
           )}
 
@@ -550,14 +447,14 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           {activeTab === "todos" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-[11px] font-bold text-textSecondary tracking-wider">
-                <span>{course.isDemo ? "OPEN TO-DOS" : "COURSEWORK AND TASKS"} · {courseItems.length}</span>
+                <span>COURSEWORK AND TASKS · {courseItems.length}</span>
               </div>
 
               {courseItems.length === 0 ? (
                 <div className="rounded-2xl border border-border/70 bg-surface p-8 text-center space-y-2 shadow-2xs">
                   <p className="text-xs font-semibold text-textPrimary">No open to-dos</p>
                   <p className="text-[11px] text-muted">
-                    {course.isDemo ? "All coursework in " + course.code + " is complete." : "No coursework has been saved for this course. Sync " + providerLabel + " to check for updates."}
+                    {"No coursework has been saved for this course. Sync " + providerLabel + " to check for updates."}
                   </p>
                 </div>
               ) : (
@@ -592,8 +489,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                             {item.title}
                           </Link>
                           <p className="mt-0.5 text-xs text-muted">
-                            {course.isDemo ? "Assignment · Due Mon, Oct 26 · in 2 days" :
-                              (item.source === "personal" ? "Personal task" : "Assignment") +
+                            {(item.source === "personal" ? "Personal task" : "Assignment") +
                               (item.dueAt ? " · Due " + academicDate(item.dueAt, { dateStyle: "medium" }) : "")}
                           </p>
                         </div>
@@ -603,45 +499,23 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                         <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
                           Personal · {item.personalProgress === "done" ? "Done" : "To do"}
                         </span>
-                        {!course.isDemo && item.source === "simulated_lms" ? (
+                        {item.source === "simulated_lms" ? (
                           <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", item.simulated?.confirmedAt ? "bg-success-bg text-success font-bold" : "bg-button-secondary text-textSecondary")}>{observationLabel(item.simulated ?? null)}</span>
-                        ) : !course.isDemo ? (item.source !== "personal" && (item.officialStatus === "submitted" && !item.stale ? (
+                         ) : (item.source !== "personal" && (item.officialStatus === "submitted" && !item.stale ? (
                           <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-bold text-success">Official · Turned in</span>
                         ) : (
                           <span className="rounded-full bg-button-secondary px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">Official · Check assignment</span>
-                        ))) : course.code === "IM201" || item.id === "demo-im-201" ? (
-                          <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-bold text-success">
-                            Official · Turned in
-                          </span>
-                        ) : course.code === "DSA301" || item.id === "demo-dsa-301" ? (
-                          <span className="rounded-full bg-warning-bg px-2.5 py-0.5 text-[11px] font-bold text-warning">
-                            Official · Needs attention
-                          </span>
-                        ) : course.code === "PM101" || item.id === "demo-pm-101" ? (
-                          <span className="rounded-full bg-warning-bg px-2.5 py-0.5 text-[11px] font-bold text-warning">
-                            Official · Not confirmed
-                          </span>
-                        ) : course.code === "OOP201" || item.id === "demo-oop-201" ? (
-                          <span className="rounded-full bg-pressed px-2.5 py-0.5 text-[11px] font-bold text-textPrimary">
-                            Official · Submit in Classroom
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-button-secondary px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
-                            Official · Not submitted
-                          </span>
-                        )}
+                        )))}
                       </div>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Demo Notice */}
               <div className="flex items-start gap-2.5 rounded-xl border border-border bg-canvas p-3.5 text-xs text-muted shadow-2xs">
                 <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
                 <p className="text-[11px] leading-relaxed">
-                  {course.isDemo ? "This is demo data. Connect " + providerLabel + " to bring in " + course.code + " coursework."
-                    : "Kyu’s To do and Done controls update your personal checklist. Open the assignment to check its official status."}
+                  Kyu’s To do and Done controls update your personal checklist. Open the assignment to check its official status.
                 </p>
               </div>
             </div>
@@ -650,7 +524,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
         {/* Right Column: Permanently Docked Course Materials Dashboard */}
         <div className="space-y-6 lg:col-span-4">
-          <CourseMaterialsCard materials={courseMaterials} sourceUrl={course.isDemo ? undefined : course.sourceUrl} courseId={course.id} />
+          <CourseMaterialsCard materials={courseMaterials} sourceUrl={course.sourceUrl} courseId={course.id} />
         </div>
       </div>
     </PageContainer>

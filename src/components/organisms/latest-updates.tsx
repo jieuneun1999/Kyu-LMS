@@ -147,25 +147,9 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
             ? "OOP"
             : event.courseCode;
 
-          const metaHeader = !event.isDemo
-            ? `${event.courseName} · ${sourceLabel(event.source)}`
-            : isNet
-            ? "Networking Fundamentals · Teams · Demo"
-            : isDSA
-            ? "Data Structures and Algorithms · Teams · Demo"
-            : isPM
-            ? "Project Management · Classroom · Demo"
-            : isOOP
-            ? "Object Oriented Programming · Classroom · Demo"
-            : "Information Management · Classroom · Demo";
+          const metaHeader = `${event.courseName} · ${sourceLabel(event.source)}`;
 
-          const postedDate = event.timestamp
-            ? format(event.timestamp, "MMM d")
-            : isNet
-            ? "Oct 24"
-            : isDSA
-            ? "Oct 25"
-            : "Oct 23";
+          const postedDate = event.timestamp ? format(event.timestamp, "MMM d") : "Date unavailable";
 
           const isExpanded = !!expandedIds[event.id];
 

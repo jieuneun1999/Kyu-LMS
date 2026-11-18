@@ -1,6 +1,7 @@
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { academicRequest, AcademicError } from "@/server/integrations/google-classroom/request";
 import { isKnowledgeAdmin, knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
+import { isHiddenCourse } from "@/server/workspace-catalogue";
 
 export async function GET(request: Request) {
   return academicRequest(request, false, async (owner, client) => {
@@ -10,6 +11,7 @@ export async function GET(request: Request) {
       return knowledge("admin_list", owner);
     }
     if (!isUuid(courseId)) throw new AcademicError("INVALID_INPUT", "Choose a saved course.", 400);
+    if (isHiddenCourse(owner, courseId)) throw new AcademicError("NOT_FOUND", "This course is unavailable.", 404);
     const course = await client.from("courses").select("id").eq("id", courseId).eq("user_id", owner).maybeSingle();
     if (course.error || !course.data) throw new AcademicError("NOT_FOUND", "This course is unavailable.", 404);
     return knowledgeEnabled() ? knowledge("lookup", owner, { courseId }) : [];

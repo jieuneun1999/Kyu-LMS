@@ -40,14 +40,13 @@ test('a verified receipt updates official status without changing due date or pe
   assert.equal(unavailable.personalProgress, 'done');
 });
 
-test('live store isolates optional samples, retains confirmed data on failure and persists imported progress', async () => {
+test('live store only shows saved items, retains confirmed data on failure and persists imported progress', async () => {
   const original = globalThis.fetch;
   try {
     store().startSession('A'); assert.deepEqual(store().items, []); assert.deepEqual(store().courses, []); assert.deepEqual(store().events, []);
     globalThis.fetch = async url => { assert.equal(url, '/api/academic-data'); return response(data()); };
     await store().loadTasks(); assert.equal(store().items.length, 1); assert.equal(store().items.some(i => i.isDemo), false);
-    store().setSampleMode(true); assert.ok(store().items.some(i => i.isDemo)); assert.ok(store().events.length);
-    store().setSampleMode(false); assert.equal(store().items.length, 1); assert.deepEqual(store().events, []);
+    assert.deepEqual(store().events, []);
     globalThis.fetch = async () => { throw new Error('offline'); }; await store().loadTasks(); assert.equal(store().items[0].id, item.id); assert.equal(store().items.some(i => i.isDemo), false);
     let finish; const pending = new Promise(resolve => { finish = resolve; }); let writes = 0;
     globalThis.fetch = async (url, options) => {
@@ -57,7 +56,7 @@ test('live store isolates optional samples, retains confirmed data on failure an
     };
     const write = store().updatePersonalProgress(item.id, 'done'); assert.equal(store().items[0].personalProgress, 'todo'); assert.equal(await store().updatePersonalProgress(item.id, 'done'), false);
     finish(response({ id: item.id, progress: 'done', version: 2 })); assert.equal(await write, true); assert.equal(writes, 1); assert.equal(store().items[0].personalProgress, 'done');
-    store().setSampleMode(true); store().startSession('B'); assert.deepEqual(store().items, []); assert.equal(store().sampleMode, false); assert.deepEqual(store().events, []);
+    store().startSession('B'); assert.deepEqual(store().items, []); assert.deepEqual(store().events, []);
   } finally { globalThis.fetch = original; store().resetSession(); }
 });
 

@@ -402,7 +402,7 @@ function SettingsContent() {
                             </div>
                             <p className="text-[11px] text-textSecondary truncate mt-0.5">
                               {sourceLabel(course.provider, "Google Classroom")}{" "}
-                              · {course.isDemo ? "Sample source" : "Saved course"}
+                              · Saved course
                             </p>
                           </div>
                         </div>
@@ -505,7 +505,7 @@ function SettingsContent() {
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-2 shadow-2xs">
                   <h3 className="font-bold text-textPrimary text-xs">Personal Data Retention</h3>
                   <p className="text-textSecondary leading-relaxed text-[11px]">
-                    Personal tasks are saved to your Kyu account and remain available across sessions. Appearance preferences stay on this browser. Google coursework is saved after a successful sync. Sample mode is optional and labeled.
+                    Personal tasks are saved to your Kyu account and remain available across sessions. Appearance preferences stay on this browser. Google coursework is saved after a successful sync.
                   </p>
                 </div>
 

@@ -46,7 +46,8 @@ export function errorResponse(err: unknown): NextResponse {
       { status: err.status, headers: NO_STORE },
     );
   }
-  console.error("[coursebridge] unhandled", err instanceof Error ? err.message : "unknown error");
+  // Driver/provider errors may contain credentials, request headers or connection URLs.
+  console.error("[coursebridge] request failed (UNAVAILABLE)");
   return NextResponse.json({ error: { code: "UNAVAILABLE", message: "CourseBridge could not complete the request." } }, { status: 503, headers: NO_STORE });
 }
 

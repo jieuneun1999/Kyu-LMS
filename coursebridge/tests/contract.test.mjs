@@ -16,6 +16,21 @@ const form = (assignmentId, file) => { const f = new FormData(); f.set("assignme
 const key = () => randomBytes(18).toString("base64url");
 const code = async (p) => { try { await p; } catch (e) { return e.code; } return "OK"; };
 
+test("unexpected provider errors do not expose credentials in diagnostics or HTTP responses", async () => {
+  const original = console.error;
+  const logged = [];
+  console.error = (...values) => logged.push(values);
+  try {
+    const response = api.errorResponse(new Error("Cookie: PRIVATE_COOKIE; Authorization: Bearer PRIVATE_TOKEN", {
+      cause: { session: { refresh_token: "PRIVATE_REFRESH" } },
+    }));
+    assert.equal(response.status, 503);
+    assert.deepEqual(logged, [["[coursebridge] request failed (UNAVAILABLE)"]]);
+    assert.deepEqual(await response.json(), { error: { code: "UNAVAILABLE", message: "CourseBridge could not complete the request." } });
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  } finally { console.error = original; }
+});
+
 test("turn-in stores the file privately with a verified SHA-256 and reads back as turned_in", async () => {
   const bytes = docx("Static routing", ["R1 -> R2 via 10.0.12.2"]);
   const r = await student.createSubmission(w.alex, key(), form(w.published, new File([bytes], "routing.docx", { type: DOCX })));

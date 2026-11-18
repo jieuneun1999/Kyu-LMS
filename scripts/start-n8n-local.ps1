@@ -11,11 +11,14 @@ if ($existing -or $listener) {
 $logs = Join-Path $PSScriptRoot '../docs/evidence/local/m-ai/gemini'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $previousPreference = $env:NODEJS_PREFER_IPV4
+$previousListenAddress = $env:N8N_LISTEN_ADDRESS
 try {
     # n8n disables address-family fallback; this host cannot reach NVIDIA over IPv6.
     $env:NODEJS_PREFER_IPV4 = 'true'
+    $env:N8N_LISTEN_ADDRESS = '127.0.0.1'
     $worker = Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList ('"{0}"' -f $cli),'start' -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logs 'n8n.stdout.log') -RedirectStandardError (Join-Path $logs 'n8n.stderr.log')
     Write-Output "Started n8n with IPv4 preference, PID $($worker.Id). Wait for readiness; startup can take several minutes."
 } finally {
     $env:NODEJS_PREFER_IPV4 = $previousPreference
+    $env:N8N_LISTEN_ADDRESS = $previousListenAddress
 }

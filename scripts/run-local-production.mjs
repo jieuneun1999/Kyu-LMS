@@ -6,13 +6,20 @@ import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as pause } from 'node:timers/promises';
+import { installSafeDiagnostics } from './lib/safe-diagnostics.mjs';
+
+installSafeDiagnostics();
 
 const name=process.argv[2];
 assert.ok(['kyu','coursebridge'].includes(name),'Choose kyu or coursebridge');
 const root=new URL('../',import.meta.url);
 const app=name==='kyu'?root:new URL('coursebridge/',root);
-const standalone=new URL('.next/standalone/',app);
-const port=name==='kyu'?3444:3555;
+const catalogue=name==='kyu'&&process.argv.includes('--catalogue-local');
+const dist=catalogue?'.next-catalogue':process.argv.includes('--cf-local')&&name==='kyu'?'.next-cf':'.next';
+const standalone=new URL(dist+'/standalone/',app);
+const port=name==='kyu'
+  ? catalogue ? 3449 : process.argv.includes('--preview') ? 3447 : process.argv.includes('--behind-local-proxy') ? 3445 : 3444
+  : 3555;
 assert.ok((await stat(new URL('server.js',standalone))).isFile(),'Build the standalone application first');
 const listening=await new Promise(resolve=>{
   const socket=connect({host:'127.0.0.1',port});
@@ -20,7 +27,7 @@ const listening=await new Promise(resolve=>{
   socket.once('connect',()=>{socket.destroy();resolve(true);});socket.once('error',()=>resolve(false));
 });
 assert.equal(listening,false,'An existing server owns this port; inspect it before launching another');
-for(const path of ['public/','.next/static/']) {
+for(const path of ['public/',dist+'/static/']) {
   const source=new URL(path,app),target=new URL(path,standalone);
   if(await stat(source).catch(()=>null)) await cp(source,target,{recursive:true,dereference:true});
 }
@@ -33,19 +40,20 @@ const worker=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(standalone)
   env:{...process.env,NODE_ENV:'production',PORT:String(port),HOSTNAME:'127.0.0.1',NEXT_TELEMETRY_DISABLED:'1'},
   detached:true,windowsHide:true,stdio:['ignore',stdout,stderr]});
 worker.unref();
+const receipt=new URL(name+(catalogue?'-catalogue':port===3447?'-preview':'-production')+'.json',evidence);
+const result={at:new Date().toISOString(),app:name,pid:worker.pid,port,runtime:'Next.js standalone production',
+  buildId:(await readFile(new URL(dist+'/BUILD_ID',app),'utf8')).trim(),dist,ready:false,
+  environment:'original ignored server environment; no credential file copied into build',publicDeployment:false};
+await writeFile(receipt,JSON.stringify(result,null,2));
 const started=Date.now();
-let ready=false;
-while(Date.now()-started<90_000) {
+while(Date.now()-started<180_000&&worker.exitCode===null) {
   try {
     const response=await fetch('http://127.0.0.1:'+port+'/api/health',{signal:AbortSignal.timeout(8_000)});
     const data=await response.json();
-    if(response.ok&&data.ok===true) {ready=true;break;}
+    if(response.ok&&data.ok===true) {result.ready=true;break;}
   } catch { /* Readiness is bounded and diagnostics never include runtime environment values. */ }
   await pause(500);
 }
-assert.ok(ready,'Standalone server did not become ready; inspect its private local logs');
-const result={at:new Date().toISOString(),app:name,pid:worker.pid,port,runtime:'Next.js standalone production',
-  buildId:(await readFile(new URL('.next/BUILD_ID',app),'utf8')).trim(),ready:true,
-  environment:'original ignored server environment; no credential file copied into build',publicDeployment:false};
-await writeFile(new URL(name+'-production.json',evidence),JSON.stringify(result,null,2));
+await writeFile(receipt,JSON.stringify(result,null,2));
 console.log(JSON.stringify(result));
+if(!result.ready)process.exitCode=1;

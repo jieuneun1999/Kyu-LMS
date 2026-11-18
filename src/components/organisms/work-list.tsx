@@ -39,12 +39,11 @@ function renderOfficialStatus(item: AcademicItem) {
       {item.stale ? "Saved · may be stale" : observationLabel(item.simulated ?? null)}</span>;
   }
 
-  if (!item.isDemo && (item.stale || !item.officialStatus || item.officialStatus === "unknown")) {
+  if (item.stale || !item.officialStatus || item.officialStatus === "unknown") {
     return <span className="text-[10px] text-textSecondary">{item.stale ? "Saved · may be stale" : "Open in Classroom"}</span>;
   }
 
-  // 1. IM201: State 05 (Verified submission / Turned in) -> Solid green pill
-  if (item.isDemo ? item.id === "demo-im-201" || item.courseCode === "IM201" : item.officialStatus === "submitted") {
+  if (item.officialStatus === "submitted") {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
         <span className="h-1.5 w-1.5 rounded-full bg-success" />
@@ -53,41 +52,10 @@ function renderOfficialStatus(item: AcademicItem) {
     );
   }
 
-  if (!item.isDemo && item.officialStatus === "returned") {
+  if (item.officialStatus === "returned") {
     return <span className="text-[10px] text-textSecondary">Returned</span>;
   }
 
-  // 2. DSA301: State 06 (Attached, not turned in) -> Solid amber pill (Needs attention)
-  if (item.isDemo && (item.id === "demo-dsa-301" || item.courseCode === "DSA301")) {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-[10px] font-bold text-warning shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
-        Needs attention
-      </span>
-    );
-  }
-
-  // 3. PM101: State 07 (Couldn't confirm) -> Solid clay/orange pill (Not confirmed)
-  if (item.isDemo && (item.id === "demo-pm-101" || item.courseCode === "PM101")) {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-[10px] font-bold text-warning shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
-        Not confirmed
-      </span>
-    );
-  }
-
-  // 4. OOP201: State 08 (Not eligible / Submit in Classroom) -> Solid graphite/slate pill
-  if (item.isDemo && (item.id === "demo-oop-201" || item.courseCode === "OOP201")) {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-pressed px-2.5 py-0.5 text-[10px] font-bold text-textPrimary shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
-        Submit in Classroom
-      </span>
-    );
-  }
-
-  // 5. NET101 (and default): Normal/Default state -> Soft gray/blue pill (Not submitted)
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
       <span className="h-1.5 w-1.5 rounded-full bg-track-off" />
@@ -360,7 +328,7 @@ export function WorkList() {
                             {item.source === "personal" ? "Personal Task" : sourceLabel(item.source)}
                           </p>
                           <p className="text-[10px] text-faint truncate hidden md:block">
-                            {item.isDemo ? "Sample source" : item.source === "personal" ? "Saved in Kyu" : item.stale ? "Saved · stale" : item.source === "simulated_lms" ? "Synced · simulation" : "Synced from Google"}
+                            {item.source === "personal" ? "Saved in Kyu" : item.stale ? "Saved · stale" : item.source === "simulated_lms" ? "Synced · simulation" : "Synced from Google"}
                           </p>
                         </div>
                       </div>

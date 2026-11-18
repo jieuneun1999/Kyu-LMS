@@ -21,7 +21,6 @@ interface CourseUpdatesFeedProps {
   courseCode: string;
   courseName: string;
   provider?: Provider;
-  sampleCourse?: boolean;
   className?: string;
 }
 
@@ -30,14 +29,13 @@ export function CourseUpdatesFeed({
   courseCode,
   courseName,
   provider = "google_classroom",
-  sampleCourse = true,
   className,
 }: CourseUpdatesFeedProps) {
   const { events, markEventRead, items } = useAcademicStore();
   const [filterMode, setFilterMode] = useState<"all" | "unread">("all");
 
   const courseEvents = events.filter(
-    (e) => e.courseId === courseId || (sampleCourse && e.courseCode === courseCode)
+    (e) => e.courseId === courseId
   );
 
   const unreadCount = courseEvents.filter((e) => !e.isRead).length;
@@ -151,7 +149,7 @@ export function CourseUpdatesFeed({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-button-secondary border border-border/60 px-3 py-0.5 text-[11px] font-bold text-textPrimary">
-                      {evt.author || (evt.isDemo && courseCode === "NET101" ? "Professor Roberto Santos" : "Course Instructor")}
+                      {evt.author || "Course Instructor"}
                     </span>
                     <ProviderBadge provider={evt.source || provider} />
                     <span className="text-[11px] text-faint">
@@ -216,7 +214,6 @@ export function CourseUpdatesFeed({
           <p className="text-[11px] text-muted max-w-sm mx-auto">
             {filterMode === "unread"
               ? "All synchronized broadcasts for this course have been marked as read."
-              : sampleCourse ? "When your instructor posts official updates in your LMS, they will synchronize and display here."
               : "Open the course in Classroom to read announcements."}
           </p>
         </div>

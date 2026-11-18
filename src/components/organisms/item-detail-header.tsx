@@ -36,7 +36,7 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
           <span className="text-textTertiary">·</span>
           <ProviderBadge provider={item.source} />
           <span className="text-textTertiary">·</span>
-          {item.source === "personal" ? <span className="text-muted">Saved personal task</span> : <SyncFreshness lastSyncedAt={item.lastSyncedAt} isDemo={item.isDemo} />}
+          {item.source === "personal" ? <span className="text-muted">Saved personal task</span> : <SyncFreshness lastSyncedAt={item.lastSyncedAt} />}
         </div>
 
         <h1 className="text-xl font-bold break-words tracking-tight text-textPrimary md:text-2xl">

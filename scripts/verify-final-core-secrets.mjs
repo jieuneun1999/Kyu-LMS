@@ -1,3 +1,5 @@
+import { installSafeDiagnostics } from './lib/safe-diagnostics.mjs';
+installSafeDiagnostics();
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -30,7 +32,10 @@ async function browserFiles(directory) {
 
 const source = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\0').filter(path => path && !path.startsWith('.claude/') && path !== 'AGENTS.md');
-const build = [...await browserFiles('.next/static'), ...await browserFiles('coursebridge/.next/static')];
+const build = [];
+for (const directory of ['.next/static', '.next-cf/static', '.next-catalogue/static', 'coursebridge/.next/static', 'coursebridge/.next-mai-test/static', 'build/cloudflare/kyu/pages', 'build/static-split-proof']) {
+  if ((await stat(directory).catch(() => null))?.isDirectory()) build.push(...await browserFiles(directory));
+}
 const sourceHash = createHash('sha256');
 const findings = [];
 for (const path of [...new Set(source)].sort()) {

@@ -1,0 +1,20 @@
+[Unit]
+Description=Kyu platform Node process (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kyu-%i
+Group=kyu-%i
+WorkingDirectory=/srv/kyu/%i/current
+EnvironmentFile=/etc/kyu/%i.env
+ExecStart=/usr/bin/env NODE_ENV=production HOSTNAME=127.0.0.1 NEXT_TELEMETRY_DISABLED=1 /usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=75
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

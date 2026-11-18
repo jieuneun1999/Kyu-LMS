@@ -1,7 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEMO_CAPABILITIES } from "../../src/features/submissions/mock-data.ts";
 import { m1Capability, unverifiedPresentation } from "../../src/features/submissions/safety.ts";
+
+const DEMO_CAPABILITIES = {
+  "demo-net-101": {
+    provider: "microsoft_teams",
+    canSubmit: false,
+    reason: "needs_admin_consent",
+    acceptedMimeTypes: ["application/pdf", "application/x-pkt"],
+    maxBytes: null,
+    originalLmsUrl: "https://teams.microsoft.com",
+  },
+  "demo-im-201": {
+    provider: "google_classroom",
+    canSubmit: false,
+    reason: "needs_addon_attachment",
+    acceptedMimeTypes: [],
+    maxBytes: null,
+    originalLmsUrl: "https://classroom.google.com",
+  },
+  "demo-dsa-301": {
+    provider: "microsoft_teams",
+    canSubmit: false,
+    reason: "needs_admin_consent",
+    acceptedMimeTypes: ["application/pdf"],
+    maxBytes: null,
+    originalLmsUrl: "https://teams.microsoft.com",
+  },
+};
 
 test("demo fixtures never authorize official submissions", () => {
   for (const capability of Object.values(DEMO_CAPABILITIES)) {
