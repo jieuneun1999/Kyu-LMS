@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Google Meet connection — Settings Mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.k{--canvas:#F2F5FA;--surface:#FFFFFF;--border:#DFE5EF;--t1:#141B2E;--t2:#465069;--t3:#57617A;--primary:#3F55B5;--ptext:#FFFFFF;--link:#3A50AD;--dash:#D7D8DB;--hover:#F1F1F2;--ok:#1E7A46;--warn:#9A5B00;--warn-bg:#F5EFE6;--warn-bd:#E3D1B8;--bad:#B42318;--bad-bg:#F8E9E8;--bad-bd:#EAC1BE;--info:#2F5FC4;--info-bg:#EAEFF9;--info-bd:#C5D2EE;--seg:#E7EAF0;--seg-on:#FFFFFF;--band:#F2F3FA;--logo:#FFFFFF;--logo-bd:rgba(226,232,240,.8);--sh2:0 1px 0 rgba(0,0,0,.05);--sh1:0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);
+position:relative;overflow:hidden;box-sizing:border-box;background:var(--canvas);color:var(--t1);font-family:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px;line-height:1.5;-webkit-font-smoothing:antialiased;color-scheme:light}
+.k.dark{--canvas:#0E121D;--surface:#161B29;--border:#262D40;--t1:#E7EBF5;--t2:#AEB6CB;--t3:#9098AF;--primary:#9EB0F7;--ptext:#0E1430;--link:#A9B9F8;--dash:#444956;--hover:#2B303D;--ok:#6FD39A;--warn:#F2C27A;--warn-bg:#393636;--warn-bd:#635545;--bad:#F49A90;--bad-bg:#3A2F39;--bad-bd:#64474D;--info:#93B4F5;--info-bg:#2A334A;--info-bd:#425170;--seg:#1D212C;--seg-on:#2B303D;--band:#282E44;color-scheme:dark}
+.k *{box-sizing:border-box}
+.k button,.k select{font:inherit;color:inherit}
+.k :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.k h1,.k h2,.k h3,.k p{margin:0}
+.ic{flex:none;display:block}
+.mscroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--canvas)}
+.mh{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--canvas) 95%,transparent);backdrop-filter:blur(12px)}
+.mlogo{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.mlogo span{width:28px;height:28px;border-radius:8px;background:var(--primary);color:var(--ptext);display:grid;place-items:center}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;border:0;background:transparent;color:var(--t2);cursor:pointer}
+.ib.ac{color:var(--primary)}
+.mpc{padding:24px 16px 140px;display:flex;flex-direction:column;gap:20px}
+.bnav{position:absolute;left:16px;right:16px;bottom:24px;height:64px;border-radius:999px;background:var(--surface);box-shadow:0 8px 32px rgba(0,0,0,.08);border:1px solid color-mix(in srgb,var(--border) 40%,transparent);display:flex;z-index:50}
+.bn{flex:1;display:grid;place-items:center;position:relative;color:var(--t3);text-decoration:none}
+.bub{position:absolute;top:-20px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;background:var(--primary);color:#FFFFFF;display:grid;place-items:center;box-shadow:0 10px 15px -3px color-mix(in srgb,var(--primary) 30%,transparent);border:4px solid var(--canvas)}
+.bnl{position:absolute;bottom:4px;font-size:11px;font-weight:700;color:var(--primary)}
+.fab{position:absolute;right:16px;bottom:112px;width:40px;height:40px;border-radius:50%;border:0;background:var(--primary);color:var(--ptext);display:grid;place-items:center;cursor:pointer;z-index:60;box-shadow:0 10px 15px -3px color-mix(in srgb,var(--primary) 25%,transparent)}
+.h1{font-size:24px;font-weight:900;letter-spacing:-.025em}
+.sub{margin-top:4px;font-size:12px;color:var(--t2);font-weight:500}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--seg);border:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+.seg button{flex:1;min-height:36px;border:0;background:transparent;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--seg-on);color:var(--t1);font-weight:700;box-shadow:var(--sh1)}
+.master{border-radius:16px;border:1px solid var(--border);background:var(--surface);padding:20px 16px;box-shadow:var(--sh1);display:flex;flex-direction:column;gap:20px}
+.sh h2{font-size:14px;font-weight:700}
+.sh p{font-size:12px;color:var(--t2)}
+.cc{border-radius:16px;border:1px solid var(--border);background:color-mix(in srgb,var(--canvas) 60%,transparent);padding:16px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--sh2)}
+.k.dark .cc{background:color-mix(in srgb,var(--surface) 50%,transparent)}
+.cc-top{display:flex;flex-direction:column;gap:10px}
+.cc-id{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--logo);border:1px solid var(--logo-bd);display:grid;place-items:center;flex:none;color:#3C4043}
+.cc-id h3{font-size:14px;font-weight:700}
+.cc-id p{font-size:12px;color:var(--t2)}
+.chip{display:inline-flex;align-items:center;align-self:flex-start;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--t2)}
+.cc-b{border-top:1px solid var(--border);padding-top:12px;font-size:12px;color:var(--t2);display:flex;flex-direction:column;gap:8px;line-height:1.55}
+.cc-b strong{color:var(--t1);font-weight:600;word-break:break-word}
+.perm{display:flex;flex-direction:column;gap:8px}
+.perm div{border-radius:10px;border:1px solid var(--border);background:var(--surface);padding:10px;font-size:11px}
+.perm b{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;margin-bottom:2px}
+.cc-f{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border);padding-top:12px}
+.cbtn{min-height:44px;border-radius:12px;border:1px solid var(--border);padding:10px 14px;font-size:12px;font-weight:700;background:var(--surface);color:var(--t1);cursor:pointer;flex:1}
+.cbtn.p{background:var(--primary);color:var(--ptext);flex-basis:100%}
+.cbtn.d{color:var(--bad)}
+.cbtn:disabled{opacity:.5;cursor:wait}
+.box{border-radius:12px;border:1px solid;padding:12px;font-size:11px;line-height:1.55;display:flex;flex-direction:column;gap:2px}
+.box b{font-size:12px}
+.box.warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn)}
+.box.bad{background:var(--bad-bg);border-color:var(--bad-bd);color:var(--bad)}
+.box.info{background:var(--info-bg);border-color:var(--info-bd);color:var(--info)}
+.confirm{border-radius:12px;border:1px solid var(--border);background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:12px;font-size:12px}
+.confirm div{display:flex;gap:8px}
+.new{display:inline-flex;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:700;background:var(--band);color:var(--link);margin-left:6px;vertical-align:middle}
+.prof{display:flex;align-items:center;gap:12px}
+.av{width:44px;height:44px;border-radius:12px;background:var(--primary);color:var(--ptext);display:grid;place-items:center;font-size:14px;font-weight:900}
+.proto{display:flex;flex-direction:column;gap:6px;border:1px dashed var(--dash);border-radius:12px;padding:8px 10px;font-size:11px;color:var(--t2)}
+.proto b{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--t1)}
+.proto select{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px 8px;font-size:12px;width:100%}
+.focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 35%,transparent),var(--sh2)}
+.toast{position:absolute;left:16px;right:16px;top:76px;z-index:90;display:flex;align-items:center;gap:8px;border-radius:12px;border:1px solid var(--info-bd);background:var(--info-bg);color:var(--info);padding:12px 14px;font-size:12px;font-weight:600;box-shadow:var(--sh1);animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--primary);animation:spin 1s linear infinite;display:inline-block;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.k *,.k{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="{{rootCls}}" style="width: 390px; height: 844px">
+  <div class="mscroll" ref="{{scRef}}">
+    <header class="mh">
+      <div class="mlogo"><span aria-hidden="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>QCU Academic Hub</div>
+      <div style="display: flex">
+        <button class="ib" aria-label="Search" onClick="{{existing}}"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+        <button class="ib ac" aria-label="Ask AI Assistant" onClick="{{existing}}"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></button>
+      </div>
+    </header>
+
+    <div class="mpc">
+      <div><h1 class="h1">Settings</h1><p class="sub">Connections, appearance, and your student academic workspace.</p></div>
+      <div class="seg" role="tablist" aria-label="Settings sections"><button role="tab" aria-selected="{{ false }}" onClick="{{existing}}">Appearance</button><button class="on" role="tab" aria-selected="{{ true }}">Account &amp; Connections</button></div>
+
+      <div class="master">
+        <div class="sh"><h2>Academic Identity</h2><p>Your signed-in Kyu profile and saved-task storage.</p></div>
+        <div class="cc" style="gap: 10px"><div class="prof"><span class="av">AR</span><div><h3 style="font-size: 14px; font-weight: 700">Alex Reyes</h3><p style="font-size: 12px; color: var(--t2)">alex.reyes@student.example.edu</p></div></div></div>
+        <button class="cbtn" onClick="{{existing}}">Sign out</button>
+
+        <div class="sh" style="padding-top: 4px"><h2>Connected Platforms</h2><p>Connect Google Classroom and manually refresh your courses and coursework.</p></div>
+
+        <section class="cc" aria-label="Google Classroom connection">
+          <div class="cc-top"><div class="cc-id"><span class="logo" aria-hidden="true"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="12" cy="11" r="2"></circle><path d="M8 17c.8-1.6 2.3-2.5 4-2.5s3.2.9 4 2.5"></path></svg></span><div><h3>Google Classroom</h3><p>Your enrolled classes and published coursework</p></div></div><span class="chip">Connected — synchronized</span></div>
+        </section>
+
+        <div class="proto" aria-label="Prototype controls, not part of the student interface">
+          <b>PROTOTYPE STATE · GOOGLE MEET CARD</b>
+          <select aria-label="Google Meet card state" value="{{meet}}" onChange="{{onMeet}}"><sc-for list="{{stateOpts}}" as="o" hint-placeholder-count="7"><option value="{{o.id}}">{{o.label}}</option></sc-for></select>
+        </div>
+
+        <section class="{{cardCls}}" aria-label="Google Meet connection" aria-busy="{{busy}}" ref="{{meetRef}}">
+          <div class="cc-top">
+            <div class="cc-id"><span class="logo" aria-hidden="true"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="12" height="12" rx="3"></rect><path d="M15 10.5l6-3.5v10l-6-3.5z"></path></svg></span><div><h3>Google Meet<span class="new">New</span></h3><p>Meeting records and available transcripts</p></div></div>
+            <span class="chip" role="status"><sc-if value="{{busy}}" hint-placeholder-val="{{ false }}"><span class="spin"></span></sc-if>{{label}}</span>
+          </div>
+          <div class="cc-b">
+            <sc-if value="{{showAccount}}" hint-placeholder-val="{{ false }}"><p>Google account: <strong>alex.reyes@student.example.edu</strong></p></sc-if>
+            <p>Connect your Google account to access supported meeting records and available transcripts.</p>
+            <div class="perm">
+              <div><b style="color: var(--ok)"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Kyu can</b>See meetings linked to your courses and open transcripts you already have access to.</div>
+              <div><b style="color: var(--t2)"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Kyu never</b>Records audio, captures live captions, or joins a meeting for you.</div>
+            </div>
+            <p style="font-size: 11px; color: var(--t3)">Connecting Google Classroom doesn’t connect Google Meet.</p>
+            <sc-if value="{{n.permissions}}" hint-placeholder-val="{{ false }}"><div class="box warn" role="status"><b>Transcript access not granted</b>You allowed meeting records but not transcripts.</div></sc-if>
+            <sc-if value="{{n.reconnect}}" hint-placeholder-val="{{ false }}"><div class="box bad" role="alert"><b>Reconnect required</b>Google sign-in expired or access was removed. Your notes are safe.</div></sc-if>
+            <sc-if value="{{n.noTranscripts}}" hint-placeholder-val="{{ false }}"><div class="box info" role="status"><b>Transcript access unavailable</b>Your school or the meeting organizer hasn’t made transcripts available to you. Notes still work.</div></sc-if>
+            <sc-if value="{{n.connected}}" hint-placeholder-val="{{ false }}"><p>Last checked: {{checkedAt}} · Manila</p></sc-if>
+          </div>
+          <div class="cc-f">
+            <sc-if value="{{a.connect}}" hint-placeholder-val="{{ true }}"><button class="cbtn p" onClick="{{connect}}" disabled="{{busy}}">Connect Google Meet</button></sc-if>
+            <sc-if value="{{a.grant}}" hint-placeholder-val="{{ false }}"><button class="cbtn p" onClick="{{connect}}" disabled="{{busy}}">Grant transcript access</button></sc-if>
+            <sc-if value="{{a.reconnect}}" hint-placeholder-val="{{ false }}"><button class="cbtn p" onClick="{{connect}}" disabled="{{busy}}">Reconnect Google Meet</button></sc-if>
+            <sc-if value="{{a.disconnect}}" hint-placeholder-val="{{ false }}"><button class="cbtn" onClick="{{askDisconnect}}" disabled="{{busy}}">Disconnect</button></sc-if>
+            <button class="cbtn" onClick="{{check}}" disabled="{{busy}}">Check status</button>
+          </div>
+          <sc-if value="{{confirming}}" hint-placeholder-val="{{ false }}">
+            <div class="confirm" role="alertdialog" aria-label="Confirm disconnect"><p>Disconnect Google Meet? Lecture notes and bookmarks stay in Kyu.</p><div><button class="cbtn d" onClick="{{disconnect}}">Confirm disconnect</button><button class="cbtn" onClick="{{cancel}}">Cancel</button></div></div>
+          </sc-if>
+        </section>
+
+        <section class="cc" aria-label="Teams-style Simulated LMS connection">
+          <div class="cc-top"><div class="cc-id"><span class="logo" aria-hidden="true"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16c3-6 15-6 18 0M7 12.5V19M12 11v8M17 12.5V19M3 19h18"></path></svg></span><div><h3>Teams-style Simulated LMS</h3><p>Synthetic demo provider. Not connected to Microsoft Teams.</p></div></div></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <button class="fab" aria-label="Ask Kyu AI Assistant" onClick="{{existing}}"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></button>
+
+  <nav class="bnav" aria-label="Mobile Bottom Navigation">
+    <span class="bn" aria-label="Home"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"></path></svg></span>
+    <span class="bn" aria-label="My Work"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg></span>
+    <a class="bn" href="Lectures-Mobile.dc.html" aria-label="Courses"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></a>
+    <span class="bn" aria-label="Settings" aria-current="page"><span class="bub"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></span><span class="bnl">Settings</span></span>
+  </nav>
+
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+    <div class="toast" role="status"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+var LABELS = { checking: 'Checking connection', not_connected: 'Not connected', connected: 'Connected', permissions: 'Additional permission required', reconnect: 'Reconnect required', no_transcripts: 'Connected — transcripts unavailable', confirm: 'Connected' };
+var OPTS = [['not_connected', 'Not connected'], ['connected', 'Connected'], ['permissions', 'Additional permissions required'], ['reconnect', 'Reconnect required'], ['no_transcripts', 'Transcript access unavailable'], ['checking', 'Checking connection'], ['confirm', 'Disconnect confirmation']];
+
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    this.state = { meet: 'not_connected', toast: '', checkedAt: '' };
+    this.sc = null; this.meetEl = null;
+  }
+  componentDidMount() {
+    var self = this;
+    this.mt = setTimeout(function () { if (self.sc && self.meetEl) self.sc.scrollTop = Math.max(0, self.meetEl.offsetTop - 150); }, 80);
+  }
+  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.bt); clearTimeout(this.mt); }
+  say(m) { var self = this; clearTimeout(this.tt); this.setState({ toast: m }); this.tt = setTimeout(function () { self.setState({ toast: '' }); }, 3400); }
+  stamp() { return new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  run(next, msg, ms) { var self = this; clearTimeout(this.bt); this.setState({ meet: 'checking' }); this.bt = setTimeout(function () { self.setState({ meet: next, checkedAt: self.stamp() }); if (msg) self.say(msg); }, ms || 900); }
+  renderVals() {
+    var self = this, s = this.state, m = s.meet, dark = !!this.props.dark;
+    var connectedLike = m === 'connected' || m === 'no_transcripts' || m === 'permissions' || m === 'confirm';
+    return {
+      rootCls: dark ? 'k dark' : 'k',
+      scRef: function (el) { self.sc = el; }, meetRef: function (el) { self.meetEl = el; },
+      meet: m, stateOpts: OPTS.map(function (o) { return { id: o[0], label: o[1] }; }),
+      onMeet: function (e) { clearTimeout(self.bt); self.setState({ meet: e.target.value, checkedAt: self.state.checkedAt || self.stamp() }); },
+      label: LABELS[m], busy: m === 'checking', cardCls: m === 'checking' ? 'cc' : 'cc focus',
+      showAccount: connectedLike || m === 'reconnect',
+      n: { permissions: m === 'permissions', reconnect: m === 'reconnect', noTranscripts: m === 'no_transcripts', connected: m === 'connected' || m === 'confirm' },
+      a: { connect: m === 'not_connected' || m === 'checking', grant: m === 'permissions', reconnect: m === 'reconnect', disconnect: connectedLike || m === 'reconnect' },
+      confirming: m === 'confirm', checkedAt: s.checkedAt || this.stamp(),
+      connect: function () { self.run('connected', 'Connected (prototype) — real flow opens Google consent first.'); },
+      check: function () { var back = self.state.meet === 'confirm' ? 'connected' : self.state.meet; self.run(back, 'Status checked', 700); },
+      askDisconnect: function () { self.setState({ meet: 'confirm' }); },
+      disconnect: function () { self.setState({ meet: 'not_connected' }); self.say('Google Meet disconnected. Notes are kept.'); },
+      cancel: function () { self.setState({ meet: 'connected' }); },
+      existing: function () { self.say('Existing control — unchanged by this design.'); },
+      toast: s.toast, toastOn: !!s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lecture Companion — Desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&amp;family=Geist+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:var(--link)}a:hover{color:var(--phover)}
+.k{--ground:#DCE2EC;--canvas:#F2F5FA;--surface:#FFFFFF;--border:#DFE5EF;--t1:#141B2E;--t2:#465069;--t3:#57617A;--primary:#3F55B5;--ptext:#FFFFFF;--phover:#374B9F;--link:#3A50AD;--dash:#D7D8DB;--hover:#F1F1F2;--pressed:#E8E8EA;--ok:#1E7A46;--ok-bg:#E9F2ED;--ok-bd:#C0DACB;--warn:#9A5B00;--warn-bg:#F5EFE6;--warn-bd:#E3D1B8;--bad:#B42318;--bad-bg:#F8E9E8;--bad-bd:#EAC1BE;--info:#2F5FC4;--info-bg:#EAEFF9;--info-bd:#C5D2EE;--paper:#FFFFFF;--btn2:#F3F4F5;--seg:#E7EAF0;--seg-on:#FFFFFF;--rail-bd:#D3D6DD;--band:#F2F3FA;--side:#121729;--nav-on:#3F55B5;--nav-on-t:#FFFFFF;--nav-warn:#F2C784;--c1-bg:#C8DDF8;--c1-tab:#B0CEF6;--c1-text:#3B4D65;--c1-dot:#7497C6;--c1-title:#141B2E;--c1-copy:#28344A;--c2:#AB85BE;--c3:#C3856E;--c4:#64A08A;--c5:#A3914D;--sh2:0 1px 0 rgba(0,0,0,.05);--sh1:0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--shx:0 1px 2px rgba(0,0,0,.05);
+position:relative;overflow:hidden;box-sizing:border-box;background:var(--ground);color:var(--t1);font-family:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12px;line-height:1.5;-webkit-font-smoothing:antialiased;color-scheme:light;transition:background-color .3s,color .3s}
+.k.dark{--ground:#070A14;--canvas:#0E121D;--surface:#161B29;--border:#262D40;--t1:#E7EBF5;--t2:#AEB6CB;--t3:#9098AF;--primary:#9EB0F7;--ptext:#0E1430;--phover:#ACBBF8;--link:#A9B9F8;--dash:#444956;--hover:#2B303D;--pressed:#373C4A;--ok:#6FD39A;--ok-bg:#24383B;--ok-bd:#355B51;--warn:#F2C27A;--warn-bg:#393636;--warn-bd:#635545;--bad:#F49A90;--bad-bg:#3A2F39;--bad-bd:#64474D;--info:#93B4F5;--info-bg:#2A334A;--info-bd:#425170;--paper:#E9ECF2;--btn2:#252A37;--seg:#1D212C;--seg-on:#2B303D;--rail-bd:#262D40;--band:#282E44;--side:#04060C;--nav-on:#9EB0F7;--nav-on-t:#0E1430;--c1-bg:#8DB8F2;--c1-tab:#799ED0;--c1-text:#181F28;--c1-dot:#8DB8F2;--c1-title:#04060C;--c1-copy:#0C1017;--c2:#C79BDD;--c3:#F4A68A;--c4:#84D2B6;--c5:#E9CF6E;color-scheme:dark}
+.k *{box-sizing:border-box}
+.k button,.k input,.k textarea,.k select{font:inherit;color:inherit}
+.k :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.k h1,.k h2,.k h3,.k p{margin:0}
+.ic{flex:none;display:block}
+.rail{position:absolute;left:0;top:0;bottom:0;width:56px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:14px 0;border-right:1px solid var(--rail-bd);background:var(--ground);z-index:30}
+.rail-g{display:flex;flex-direction:column;align-items:center;gap:12px}
+.rb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--rail-bd);color:var(--t2);box-shadow:var(--sh1);cursor:pointer;text-decoration:none;font-size:12px;font-weight:700;transition:background .2s,transform .15s}
+.rb:hover{background:var(--hover);transform:scale(1.04)}
+.rb.on{background:var(--primary);color:var(--ptext);border-color:transparent}
+.rb.sm{width:36px;height:36px}
+.nav{position:absolute;left:66px;top:12px;bottom:12px;width:224px;border-radius:16px;background:var(--side);color:#fff;box-shadow:0 20px 25px -5px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.05);display:flex;flex-direction:column;overflow:hidden;z-index:30}
+.nav-h{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.14)}
+.nav-h b{display:block;font-size:14px;letter-spacing:-.01em}
+.nav-h small{display:block;font-size:11px;color:rgba(255,255,255,.72);font-weight:500}
+.nl{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.ni{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:600;color:rgba(255,255,255,.72);text-decoration:none}
+.ni.open{color:#fff}
+.ni .n{margin-left:auto;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.55)}
+.tree{margin:4px 0 0 20px;padding-left:14px;display:flex;flex-direction:column;gap:2px;border-left:1px solid rgba(255,255,255,.14)}
+.ti{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);text-decoration:none;white-space:nowrap;overflow:hidden}
+.ti.on{background:var(--nav-on);color:var(--nav-on-t);font-weight:600}
+.nav-c{margin:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;gap:8px;font-size:11px}
+.nav-c .r{display:flex;justify-content:space-between;color:rgba(255,255,255,.72)}
+.nav-c .r span:last-child{font-size:10px;color:rgba(255,255,255,.55)}
+.nav-btn{display:block;text-align:center;border-radius:12px;padding:8px;background:var(--nav-on);color:var(--nav-on-t);font-size:12px;font-weight:600;text-decoration:none;margin-top:4px}
+.main{position:absolute;left:302px;right:12px;top:12px;bottom:12px;background:var(--canvas);border:1px solid var(--border);border-radius:16px;box-shadow:var(--sh1);overflow-y:auto;overflow-x:hidden}
+.hdr{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--canvas) 95%,transparent);backdrop-filter:blur(12px)}
+.crumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)}
+.crumb a{color:var(--t2);text-decoration:none}.crumb a:hover{color:var(--t1)}
+.crumb b{color:var(--t1);font-weight:500}
+.crumb .sl{color:var(--t3)}
+.srch{width:320px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:6px 14px;color:var(--t3);font-size:12px}
+.srch span{display:flex;align-items:center;gap:8px}
+.kbd{border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:10px;font-family:"Geist Mono",monospace;color:var(--t3);background:var(--surface)}
+.pc{padding:24px 40px 40px;display:flex;flex-direction:column;gap:20px}
+.fab{position:absolute;right:32px;bottom:32px;width:48px;height:48px;border-radius:50%;border:0;background:var(--primary);color:var(--ptext);display:grid;place-items:center;box-shadow:0 10px 15px -3px color-mix(in srgb,var(--primary) 25%,transparent);cursor:pointer;z-index:72;transition:transform .3s}
+.fab:hover{transform:translateY(-4px) scale(1.06)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:8px 16px;font-size:12px;font-weight:700;border:1px solid color-mix(in srgb,var(--border) 80%,transparent);background:var(--surface);color:var(--t1);box-shadow:var(--sh2);cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s,color .15s}
+.btn:hover{background:var(--canvas);border-color:var(--dash);color:var(--t1)}
+.btn:active{transform:scale(.98)}
+.btn.p{background:var(--primary);color:var(--ptext);border-color:transparent;box-shadow:var(--shx)}
+.btn.p:hover{background:var(--phover);color:var(--ptext)}
+.btn.q{color:var(--t2)}.btn.q:hover{color:var(--t1)}
+.btn.sm{padding:6px 12px;border-radius:10px}
+.btn.full{width:100%}
+.seg{display:inline-flex;align-items:center;padding:4px;border-radius:999px;background:var(--seg);border:1px solid color-mix(in srgb,var(--border) 60%,transparent);font-size:12px}
+.seg button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;transition:all .2s;white-space:nowrap}
+.seg button:hover{color:var(--t1)}
+.seg button.on{background:var(--seg-on);color:var(--t1);font-weight:700;box-shadow:var(--sh1)}
+.box{border-radius:16px;border:1px solid color-mix(in srgb,var(--border) 70%,transparent);background:var(--surface);box-shadow:var(--sh2)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600;background:var(--btn2);color:var(--t2);border:1px solid color-mix(in srgb,var(--border) 60%,transparent);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd);font-weight:700}
+.pill.info{background:var(--info-bg);color:var(--info);border-color:var(--info-bd)}
+.pill.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)}
+.pill.course{background:var(--c1-bg);color:var(--c1-text);border-color:transparent;font-weight:700}
+.t2{color:var(--t2)}.t3{color:var(--t3)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);top:88px;z-index:90;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);border-radius:12px;border:1px solid var(--info-bd);background:var(--info-bg);color:var(--info);padding:12px 14px;font-size:12px;font-weight:600;box-shadow:var(--sh1);animation:rise .2s ease-out}
+@keyframes rise{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+.fade{animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.proto{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;border:1px dashed var(--dash);border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--surface) 60%,transparent);font-size:11px;color:var(--t2)}
+.proto b{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--t1)}
+.proto label{display:flex;align-items:center;gap:6px}
+.proto select{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:3px 8px;font-size:11px;cursor:pointer}
+.proto .btn{padding:3px 10px;border-radius:8px;font-size:11px}
+.lback{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--t2);text-decoration:none}
+.lback:hover{color:var(--t1)}
+.lback b{color:var(--t1);font-weight:700}
+.lh{padding:20px 24px;display:flex;flex-direction:column;gap:12px}
+.lh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.lh h1{font-size:24px;font-weight:900;letter-spacing:-.022em;line-height:1.25;margin-top:6px}
+.lmeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--t2);margin-top:6px}
+.lact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ended{font-size:12px;color:var(--t2);font-weight:600}
+.prov{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t3);padding-top:12px;border-top:1px solid var(--border)}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.wcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.wtab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.edh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.edh h2{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.tbar{display:flex;gap:2px;align-items:center;flex-wrap:wrap}
+.tb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;border:0;background:transparent;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer}
+.tb:hover{background:var(--hover);color:var(--t1)}
+.sv{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--t3)}
+.sv.dirty{color:var(--warn)}
+.sv.ok{color:var(--ok)}
+textarea.doc{display:block;width:100%;min-height:390px;border:0;resize:vertical;background:transparent;font-size:14px;line-height:1.8;color:var(--t1);padding:18px 28px 24px;outline:none;font-family:inherit}
+textarea.doc:focus-visible{outline:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--primary) 40%,transparent)}
+.edf{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px 10px 20px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--canvas) 50%,var(--surface));border-radius:0 0 16px 16px;font-size:11px;color:var(--t3);flex-wrap:wrap}
+.src{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border);font-size:11px;color:var(--t2)}
+.src div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tre{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;padding:12px 12px 12px 20px;align-items:start;transition:background .15s;border-bottom:1px solid var(--border)}
+.tre:last-child{border-bottom:0}
+.tre:hover{background:color-mix(in srgb,var(--canvas) 60%,var(--surface))}
+.tre.bm{background:color-mix(in srgb,var(--band) 80%,var(--surface))}
+.ts{font-family:"Geist Mono",monospace;font-size:11px;font-weight:600;color:var(--link);background:var(--band);border-radius:6px;padding:2px 6px;justify-self:start;margin-top:2px}
+.sp{font-size:11px;font-weight:700;color:var(--t2);margin-bottom:2px}
+.tx{font-size:14px;line-height:1.65;color:var(--t1)}
+.tra{display:flex;gap:2px}
+.ibs{width:32px;height:32px;border-radius:8px;border:0;background:transparent;display:grid;place-items:center;color:var(--t3);cursor:pointer;transition:color .15s,background .15s}
+.ibs:hover{background:var(--hover);color:var(--t1)}
+.ibs.on{color:var(--primary)}
+.empty{padding:48px 32px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.eic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--btn2);border:1px solid var(--border);color:var(--t2);margin-bottom:4px}
+.eic.warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn)}
+.eic.info{background:var(--info-bg);border-color:var(--info-bd);color:var(--info)}
+.empty h3{font-size:15px;font-weight:700}
+.empty p{font-size:12px;color:var(--t2);max-width:400px;line-height:1.6}
+.empty .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--primary);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{height:10px;border-radius:6px;background:var(--btn2);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;font-size:12px;border-bottom:1px solid var(--warn-bd);background:var(--warn-bg);color:var(--warn);border-radius:16px 16px 0 0}
+.banner b{display:block;font-weight:700;font-size:13px}
+.banner.info{border-color:var(--info-bd);background:var(--info-bg);color:var(--info)}
+.banner .ic{margin-top:1px}
+.live{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.live i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.4s ease-in-out infinite}
+.sum{padding:24px 28px;display:flex;flex-direction:column;gap:22px}
+.sum h3{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--t2);margin-bottom:8px}
+.sum p,.sum li{font-size:14px;line-height:1.7;color:var(--t1)}
+.sum ul,.sum ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.refs{display:flex;flex-direction:column;gap:6px}
+.ref{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--t2)}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sc{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.sc-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sc h2{font-size:13px;font-weight:700}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--border)}
+.kv:last-child{border-bottom:0;padding-bottom:0}
+.kv span:first-child{color:var(--t2)}
+.kv span:last-child{font-weight:600;text-align:right}
+.bmk{display:flex;gap:8px;align-items:flex-start;padding:8px 6px 8px 10px;border-radius:10px;background:var(--canvas);border:1px solid var(--border)}
+.bmk div{flex:1;min-width:0}
+.bmk p{font-size:12px;line-height:1.5}
+.bmk small{display:block;font-size:10px;color:var(--t3);font-weight:700;letter-spacing:.03em}
+.bmk .ibs{width:26px;height:26px}
+.elig{display:flex;flex-direction:column;gap:6px;font-size:11px;padding:10px 12px;border-radius:10px;background:var(--canvas);border:1px solid var(--border)}
+.elig div{display:flex;justify-content:space-between;gap:8px}
+.elig span:first-child{color:var(--t2)}
+.yes{color:var(--ok);font-weight:700}.no{color:var(--t3);font-weight:600}
+.ai{position:absolute;right:32px;bottom:96px;width:384px;height:576px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:0 25px 50px -12px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden;z-index:70;animation:fade .2s ease-out}
+.aih{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--canvas) 60%,var(--surface))}
+.aim{display:flex;align-items:center;gap:10px}
+.aim .lg{width:32px;height:32px;border-radius:12px;background:var(--primary);color:var(--ptext);display:grid;place-items:center}
+.aim h2{font-size:14px;font-weight:700;display:flex;align-items:center}
+.aim p{font-size:10px;color:var(--t2)}
+.beta{border-radius:999px;background:var(--band);color:var(--link);font-size:9px;font-weight:700;padding:2px 8px;margin-left:6px}
+.aimode{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border)}
+.aimode button{border:0;background:transparent;border-radius:6px;padding:6px 8px;font-size:12px;font-weight:500;color:var(--t2);cursor:pointer;text-transform:capitalize}
+.aimode button.on{background:var(--band);color:var(--link)}
+.aisel{flex:1;min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--canvas);padding:6px 8px;font-size:12px}
+.aictx{display:flex;flex-direction:column;gap:4px;padding:8px 14px;border-bottom:1px solid color-mix(in srgb,var(--primary) 20%,transparent);background:color-mix(in srgb,var(--band) 60%,var(--surface));font-size:11px}
+.aictx .r{display:flex;align-items:center;gap:6px;min-width:0}
+.aictx .r b{color:var(--link)}
+.aictx .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aimsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:90%;border-radius:16px;padding:12px;font-size:12px;line-height:1.6;white-space:pre-line}
+.msg.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px;box-shadow:var(--sh2)}
+.msg.me{align-self:flex-end;background:var(--primary);color:var(--ptext);border-bottom-right-radius:4px;font-weight:500}
+.sugg{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.sugg small{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--t2)}
+.sugg div{display:flex;flex-wrap:wrap;gap:6px}
+.sugg button{border:1px solid color-mix(in srgb,var(--primary) 50%,transparent);color:var(--primary);background:color-mix(in srgb,var(--primary) 5%,transparent);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer;text-align:left;white-space:normal}
+.sugg button:hover{background:var(--primary);color:var(--ptext)}
+.typing{display:flex;gap:4px;align-self:flex-start;border:1px solid var(--border);border-radius:999px;padding:8px 10px;background:var(--canvas)}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--primary);animation:pulse 1s infinite}
+.aiin{border-top:1px solid var(--border);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.aiform{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--canvas) 60%,var(--surface));padding:6px 6px 6px 12px}
+.aiform:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent)}
+.aiform input{flex:1;border:0;background:transparent;font-size:12px;outline:none;min-width:0}
+.send{width:28px;height:28px;border-radius:8px;border:0;background:var(--primary);color:var(--ptext);display:grid;place-items:center;cursor:pointer}
+.send:disabled{opacity:.4;cursor:default}
+.aifoot{text-align:center;font-size:10px;color:var(--t3)}
+@media (prefers-reduced-motion:reduce){.k *,.k{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="{{rootCls}}" style="width: 1440px; height: 900px">
+
+  <aside class="rail" aria-label="App tray">
+    <div class="rail-g">
+      <span class="rb on" title="Navigation panel open"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>
+      <span class="rb" title="New personal task"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+    </div>
+    <div class="rail-g" style="gap: 10px">
+      <button class="rb sm" onClick="{{toggleDark}}" aria-label="{{themeLabel}}" title="{{themeLabel}}">
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="color: var(--warn)"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+        <sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"></path></svg></sc-if>
+      </button>
+      <a class="rb sm" href="Settings-Desktop.dc.html" title="Alex Reyes — Settings" aria-label="Settings">AR</a>
+    </div>
+  </aside>
+
+  <div class="nav" aria-label="Navigation panel">
+    <div class="nav-h"><div><b>QCU Academic Hub</b><small>Student workspace</small></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.72)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg></div>
+    <nav class="nl">
+      <span class="ni"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"></path></svg>Home</span>
+      <span class="ni"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg>My Work<span class="n">6</span></span>
+      <div>
+        <span class="ni open"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Courses<svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="margin-left: auto"><path d="M6 9l6 6 6-6"></path></svg></span>
+        <div class="tree">
+          <span class="ti"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--c3)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>DSA</span>
+          <span class="ti"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--c5)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Object-Oriented Programming</span>
+          <a class="ti on" href="Main.dc.html"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>NET101</a>
+          <span class="ti"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--c1-dot)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Discrete Mathematics</span>
+          <span class="ti"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--c2)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Information Management</span>
+          <span class="ti"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--c4)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Project Management</span>
+          <span class="ti"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--c1-dot)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Technopreneurship</span>
+        </div>
+      </div>
+    </nav>
+    <div class="nav-c">
+      <div class="r" style="color: #FFFFFF; font-weight: 600"><span>Academic workspace</span><span style="color: var(--nav-warn); font-weight: 500">● Manual sync</span></div>
+      <div class="r"><span>Microsoft Teams</span><span>Unavailable in pilot</span></div>
+      <div class="r"><span>Google Classroom</span><span>View connection</span></div>
+      <a class="nav-btn" href="Settings-Desktop.dc.html">Manage connections</a>
+    </div>
+  </div>
+
+  <div class="main">
+    <header class="hdr">
+      <div class="crumb"><a href="Main.dc.html">&lt; Courses</a><span class="sl">/</span><a href="Main.dc.html">Course Workspace</a><span class="sl">/</span><b>Lecture</b></div>
+      <div class="srch"><span><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Search courses, assignments, updates...</span><span class="kbd">Ctrl K</span></div>
+    </header>
+
+    <div class="pc">
+      <div class="proto" aria-label="Prototype controls, not part of the student interface">
+        <b>PROTOTYPE STATES</b>
+        <label>Session<select value="{{phase}}" onChange="{{onPhase}}"><option value="before">Before lecture · scheduled</option><option value="after">After lecture · ended</option></select></label>
+        <sc-if value="{{isAfter}}" hint-placeholder-val="{{ false }}">
+          <label>Transcript<select value="{{tstate}}" onChange="{{onTState}}"><option value="available">Official transcript available</option><option value="unavailable">Transcript unavailable</option><option value="permission">Permission required</option><option value="processing">Processing</option><option value="simulated">Simulated live transcript</option></select></label>
+        </sc-if>
+        <sc-if value="{{isSim}}" hint-placeholder-val="{{ false }}">
+          <span>Authorized demo publisher:</span><button class="btn" onClick="{{simToggle}}">{{simBtn}}</button><button class="btn" onClick="{{simReset}}">Reset</button>
+        </sc-if>
+        <span class="t3" style="margin-left: auto">Fixture lecture · every lecture row opens this example</span>
+      </div>
+
+      <div class="box lh">
+        <div class="lh-top">
+          <div style="min-width: 0; flex: 1 1 520px">
+            <a class="lback" href="Main.dc.html"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Courses<span class="t3">/</span>NET101<span class="t3">/</span><b>Lectures</b></a>
+            <h1>IPv4 Subnetting and VLAN Routing</h1>
+            <div class="lmeta"><span class="pill course">NET101</span><span>Fri, Nov 20, 2026</span><span class="t3">·</span><span>10:00–11:30 AM</span><span class="t3">·</span><span>Google Meet</span><span class="{{status.cls}}"><i></i>{{status.label}}</span></div>
+          </div>
+          <div class="lact">
+            <button class="btn" onClick="{{openAI}}"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="color: var(--link)"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>Ask Kyu about this lecture</button>
+            <sc-if value="{{isBefore}}" hint-placeholder-val="{{ true }}">
+              <button class="btn p" onClick="{{join}}" aria-label="Join Google Meet (opens in a new tab)"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"></rect><path d="M15 10.5l6-3.5v10l-6-3.5z"></path></svg>Join Google Meet<svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"></path></svg></button>
+            </sc-if>
+            <sc-if value="{{isAfter}}" hint-placeholder-val="{{ false }}"><span class="ended">Meeting ended 11:30 AM</span></sc-if>
+          </div>
+        </div>
+        <div class="prov"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>Meeting link from your instructor’s post in Google Classroom · Google Meet opens in a separate tab; Kyu stays here for notes.</div>
+      </div>
+
+      <div class="wk">
+        <div class="wcol">
+          <div class="wtab">
+            <div class="seg" role="tablist" aria-label="Lecture companion views">
+              <button class="{{viewCls.notes}}" role="tab" aria-selected="{{viewOn.notes}}" onClick="{{viewGo.notes}}">Notes</button>
+              <button class="{{viewCls.transcript}}" role="tab" aria-selected="{{viewOn.transcript}}" onClick="{{viewGo.transcript}}">Transcript</button>
+              <button class="{{viewCls.summary}}" role="tab" aria-selected="{{viewOn.summary}}" onClick="{{viewGo.summary}}">Summary</button>
+            </div>
+            <span class="{{saveCls}}" role="status"><sc-if value="{{saving}}" hint-placeholder-val="{{ false }}"><span class="spin" style="width: 12px; height: 12px"></span></sc-if>{{saveLabel}}</span>
+          </div>
+
+          <sc-if value="{{viewOn.notes}}" hint-placeholder-val="{{ true }}">
+            <div class="box fade">
+              <div class="edh">
+                <h2>My lecture notes<span class="pill" style="font-size: 10px">Demo content</span></h2>
+                <div class="tbar" role="toolbar" aria-label="Notes tools">
+                  <button class="tb" onClick="{{bullet}}" title="Toggle a bullet on the current line"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"></path></svg>Bullet</button>
+                  <button class="tb" onClick="{{stamp}}" title="Insert the current time"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Time</button>
+                  <button class="tb" onClick="{{bookmarkLine}}" title="Bookmark the line where your cursor is"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"></path></svg>Bookmark point</button>
+                </div>
+              </div>
+              <label class="sr" for="notes-ed" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">My lecture notes</label>
+              <textarea id="notes-ed" class="doc" value="{{notes}}" onChange="{{onNotes}}" onSelect="{{onCaret}}" onKeyUp="{{onCaret}}" onClick="{{onCaret}}" onKeyDown="{{onEdKey}}" spellCheck="{{ true }}"></textarea>
+              <div class="edf"><span>Private to you · start a line with “• ” for a bullet · Ctrl S saves</span><button class="btn sm" onClick="{{saveNow}}" disabled="{{saveDisabled}}">Save notes</button></div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{viewOn.transcript}}" hint-placeholder-val="{{ false }}">
+            <div class="box fade">
+              <sc-if value="{{tv.before}}" hint-placeholder-val="{{ false }}">
+                <div class="empty"><span class="eic info"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><h3>No transcript yet</h3><p>A transcript can only exist after the meeting ends, and only if one was turned on in Google Meet. Kyu checks after the lecture — nothing is recorded or captured from here.</p><div class="row"><button class="btn" onClick="{{viewGo.notes}}">Back to notes</button></div></div>
+              </sc-if>
+
+              <sc-if value="{{tv.available}}" hint-placeholder-val="{{ false }}">
+                <div class="src"><div><span class="pill info"><i></i>Google Meet transcript</span><span>Example authorized transcript · design fixture, not a Google artifact</span></div><div><span>00:00 – 01:28:40</span><span class="t3">·</span><span>8 passages</span></div></div>
+                <div>
+                  <sc-for list="{{transcript}}" as="e" hint-placeholder-count="5">
+                    <div class="{{e.cls}}">
+                      <span class="ts">{{e.ts}}</span>
+                      <div><p class="sp">{{e.sp}}</p><p class="tx">{{e.tx}}</p></div>
+                      <div class="tra"><button class="{{e.bcls}}" onClick="{{e.book}}" aria-pressed="{{e.on}}" aria-label="{{e.blabel}}" title="{{e.blabel}}"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="{{e.fill}}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"></path></svg></button><button class="ibs" onClick="{{e.copy}}" aria-label="Copy passage at {{e.ts}}" title="Copy passage"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h8"></path></svg></button></div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div class="edf"><span>Read-only. Speaker names appear only when Google Meet supplies them.</span><span>Source: Meet transcript shared by the organizer · checked Nov 20, 12:05 PM</span></div>
+              </sc-if>
+
+              <sc-if value="{{tv.unavailable}}" hint-placeholder-val="{{ false }}">
+                <div class="empty"><span class="eic"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg></span><h3>No transcript available</h3><p>This meeting does not have an accessible transcript. You can continue using your personal lecture notes.</p><div class="row"><button class="btn p" onClick="{{viewGo.notes}}">Return to notes</button></div></div>
+              </sc-if>
+
+              <sc-if value="{{tv.permission}}" hint-placeholder-val="{{ false }}">
+                <div class="empty"><span class="eic warn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span><h3>Google Meet access required</h3><p>Kyu needs your permission to check supported meeting records and transcripts. Connecting Google Classroom doesn’t include this — connect Google Meet in Settings.</p><div class="row"><a class="btn p" href="Settings-Desktop.dc.html">Open Account &amp; Connections</a><button class="btn" onClick="{{viewGo.notes}}">Back to notes</button></div></div>
+              </sc-if>
+
+              <sc-if value="{{tv.processing}}" hint-placeholder-val="{{ false }}">
+                <div class="empty" style="padding-bottom: 24px"><span class="eic info"><span class="spin"></span></span><h3>Checking for a transcript</h3><p>Google Meet can take a while to prepare a transcript after the meeting ends. Your notes stay available meanwhile.</p></div>
+                <div style="padding: 0 28px 32px; display: flex; flex-direction: column; gap: 12px" aria-hidden="true"><div class="skel" style="width: 92%"></div><div class="skel" style="width: 78%"></div><div class="skel" style="width: 85%"></div><div class="skel" style="width: 60%"></div></div>
+              </sc-if>
+
+              <sc-if value="{{tv.simulated}}" hint-placeholder-val="{{ false }}">
+                <div class="banner"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><div><b>Simulated live transcript</b>No Google Meet audio is being captured. Prewritten lecture segments from one authorized demo publisher.</div></div>
+                <div class="src"><div><span class="pill warn">Simulated · not official</span><span class="live" style="color: var(--warn)"><i></i>{{simStatus}}</span></div><div><span>Pilot delivery: Supabase Realtime · this prototype: scripted locally</span></div></div>
+                <div>
+                  <sc-for list="{{simList}}" as="e" hint-placeholder-count="2">
+                    <div class="{{e.cls}}">
+                      <span class="ts">{{e.ts}}</span>
+                      <div><p class="sp">Demo lecturer (fictional)</p><p class="tx">{{e.tx}}</p></div>
+                      <div class="tra"><button class="{{e.bcls}}" onClick="{{e.book}}" aria-pressed="{{e.on}}" aria-label="{{e.blabel}}" title="{{e.blabel}}"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="{{e.fill}}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"></path></svg></button></div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div class="edf"><span>Your bookmarks stay private to you.</span><span>{{simCount}}</span></div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{viewOn.summary}}" hint-placeholder-val="{{ false }}">
+            <div class="box fade">
+              <sc-if value="{{sv.none}}" hint-placeholder-val="{{ false }}">
+                <div class="empty"><span class="eic info"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span><h3>{{sv.emptyTitle}}</h3><p>{{sv.emptyText}}</p><div class="row"><button class="btn" onClick="{{askSummary}}">Ask Kyu to summarize my notes</button></div></div>
+              </sc-if>
+              <sc-if value="{{sv.loading}}" hint-placeholder-val="{{ false }}">
+                <div class="empty" style="padding-bottom: 24px"><span class="eic info"><span class="spin"></span></span><h3>Summary waits for the transcript</h3><p>Once the transcript is ready and approved for study use, a summary can include it. You can still ask Kyu about your notes.</p></div>
+                <div style="padding: 0 28px 32px; display: flex; flex-direction: column; gap: 12px" aria-hidden="true"><div class="skel" style="width: 40%; height: 14px"></div><div class="skel" style="width: 90%"></div><div class="skel" style="width: 82%"></div></div>
+              </sc-if>
+              <sc-if value="{{sv.show}}" hint-placeholder-val="{{ true }}">
+                <sc-if value="{{sv.notesOnly}}" hint-placeholder-val="{{ false }}"><div class="banner info"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><div><b>Summary from your notes only</b>No transcript was used for this lecture.</div></div></sc-if>
+                <sc-if value="{{sv.prepared}}" hint-placeholder-val="{{ false }}"><div class="banner"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><div><b>Prepared demo summary</b>Written in advance for the simulated lecture. Not generated by AI.</div></div></sc-if>
+                <div class="src"><div><span class="{{sv.pillCls}}"><i></i>{{sv.pill}}</span><span>Example content · design fixture</span></div><div><span>{{sv.sources}}</span></div></div>
+                <div class="sum">
+                  <section><h3>OVERVIEW</h3><p>Subnetting organizes IPv4 address space into smaller networks, while VLANs provide logical segmentation on a switch. Routing determines which of those networks are permitted to communicate.</p></section>
+                  <section><h3>KEY CONCEPTS</h3><ul><li>CIDR prefix length — the count of network bits, e.g. /27 = 255.255.255.224.</li><li>Usable hosts = 2<sup>host bits</sup> − 2 (network and broadcast addresses).</li><li>A VLAN is a separate broadcast domain, even on a shared switch.</li><li>Inter-VLAN routing uses a router-on-a-stick or a layer-3 switch.</li></ul></section>
+                  <section><h3>IMPORTANT TAKEAWAYS</h3><ul><li>Understand CIDR prefix length.</li><li>Calculate usable addresses in common subnets.</li><li>Distinguish VLAN segmentation from inter-VLAN routing.</li></ul></section>
+                  <section><h3>REVIEW QUESTIONS</h3><ol><li>What does a /27 subnet mask indicate?</li><li>Why is inter-VLAN routing necessary?</li><li>How does a subnet mask affect host capacity?</li></ol></section>
+                  <section><h3>SOURCE REFERENCES</h3><div class="refs"><sc-for list="{{sv.refs}}" as="r" hint-placeholder-count="3"><span class="ref"><span class="ts">{{r.tag}}</span>{{r.text}}</span></sc-for></div></section>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+
+        <aside class="side" aria-label="Lecture details">
+          <div class="box sc">
+            <h2>Lecture overview</h2>
+            <div>
+              <div class="kv"><span>Course</span><span>NET101 · Networking Fundamentals</span></div>
+              <div class="kv"><span>When</span><span>Fri, Nov 20 · 10:00–11:30 AM</span></div>
+              <div class="kv"><span>Where</span><span>Google Meet · new tab</span></div>
+              <div class="kv"><span>Transcript</span><span>{{tLabel}}</span></div>
+              <div class="kv"><span>Your notes</span><span>{{notesShort}}</span></div>
+            </div>
+          </div>
+
+          <div class="box sc">
+            <div class="sc-h"><h2>Key points</h2><span class="pill" style="font-size: 10px">{{bmCount}}</span></div>
+            <sc-for list="{{bookmarks}}" as="b" hint-placeholder-count="1">
+              <div class="bmk"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--primary); margin-top: 2px"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"></path></svg><div><small>{{b.src}}</small><p>{{b.text}}</p></div><button class="ibs" onClick="{{b.remove}}" aria-label="Remove bookmark"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+            </sc-for>
+            <sc-if value="{{noBookmarks}}" hint-placeholder-val="{{ false }}"><p class="t2">Bookmark a line in your notes or a transcript passage to collect it here.</p></sc-if>
+          </div>
+
+          <div class="box sc">
+            <div class="sc-h"><h2>Study with Kyu</h2><span class="{{sumSide.cls}}">{{sumSide.label}}</span></div>
+            <p class="t2">{{sumSide.text}}</p>
+            <div class="elig" aria-label="What Kyu can use">
+              <div><span>Your notes</span><span class="yes">Included</span></div>
+              <div><span>Meet transcript</span><span class="{{elig.cls}}">{{elig.label}}</span></div>
+              <div><span>NET101 materials</span><span class="yes">Indexed files only</span></div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button class="btn p" onClick="{{openAI}}" style="flex: 1"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>Ask Kyu</button>
+              <button class="btn" onClick="{{viewGo.summary}}" style="flex: 1">Open summary</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <sc-if value="{{aiOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="ai" role="dialog" aria-label="Kyu AI Assistant" onKeyDown="{{aiKey}}">
+      <div class="aih">
+        <div class="aim"><span class="lg"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span><div><h2>Kyu AI Assistant<span class="beta">Beta</span></h2><p>Read-only study help</p></div></div>
+        <button class="ibs" onClick="{{closeAI}}" aria-label="Close Kyu AI"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div class="aimode"><div style="display: flex; gap: 4px" role="group" aria-label="Study mode"><sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button class="{{m.cls}}" aria-pressed="{{m.on}}" onClick="{{m.pick}}">{{m.label}}</button></sc-for></div><select class="aisel" aria-label="Course context"><option>Networking Fundamentals</option><option>Information Management</option><option>Project Management</option></select></div>
+      <div class="aictx">
+        <div class="r"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="color: var(--link)"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6"></path></svg><b>Context:</b><span>IPv4 Subnetting and VLAN Routing · NET101 lecture</span></div>
+        <div class="r t2"><span>Uses your notes · Transcript: {{elig.label}}</span></div>
+      </div>
+      <div class="aimsgs">
+        <div class="msg bot">Hi Alex — I’m pinned to this lecture. I can quiz you, explain a step, or turn your notes into a study list.<div class="sugg"><small>SUGGESTED QUESTIONS</small><div><sc-for list="{{sugg}}" as="q" hint-placeholder-count="3"><button onClick="{{q.ask}}">{{q.text}}</button></sc-for></div></div></div>
+        <sc-for list="{{msgs}}" as="m" hint-placeholder-count="0"><div class="{{m.cls}}">{{m.text}}</div></sc-for>
+        <sc-if value="{{typing}}" hint-placeholder-val="{{ false }}"><div class="typing" aria-label="Kyu is typing"><i></i><i></i><i></i></div></sc-if>
+      </div>
+      <div class="aiin">
+        <div class="aiform"><input aria-label="Ask Kyu" placeholder="Ask Kyu about this lecture..." value="{{input}}" onChange="{{onInput}}" onKeyDown="{{inputKey}}"><button class="send" onClick="{{send}}" disabled="{{sendOff}}" aria-label="Send message"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"></path></svg></button></div>
+        <p class="aifoot">Prototype replies are fixed text. Keep personal information out of your questions.</p>
+      </div>
+    </div>
+  </sc-if>
+
+  <button class="fab" onClick="{{toggleAI}}" aria-label="{{fabLabel}}" aria-expanded="{{aiOpen}}">
+    <sc-if value="{{aiOpen}}" hint-placeholder-val="{{ false }}"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+    <sc-if value="{{aiClosed}}" hint-placeholder-val="{{ true }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></sc-if>
+  </button>
+
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+    <div class="toast" role="status"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+var PRESET_KEY = 'kyu.proto.lecture';
+var NOTES0 = 'IPv4 Subnetting and VLAN Routing\n\n• Subnet masks determine the network and host portions of an IPv4 address.\n• CIDR notation expresses the number of network bits — /24, /26, /27.\n• VLANs logically separate broadcast domains on the same switch.\n• Inter-VLAN routing allows permitted communication between VLANs.\n\nTo ask in class\n• How many usable hosts does a /27 leave after the network and broadcast addresses?';
+var TR = [
+  { id: 't1', ts: '00:02:14', sp: 'Instructor', tx: 'Today we connect two ideas: subnetting divides IPv4 address space, and VLANs divide a switched network into separate broadcast domains.' },
+  { id: 't2', ts: '00:04:12', sp: 'Instructor', tx: 'A subnet mask marks which bits belong to the network. In CIDR we just count them, so 255.255.255.224 is written as /27.' },
+  { id: 't3', ts: '00:06:40', sp: 'Instructor', tx: 'A /27 leaves five host bits. Two to the fifth is thirty-two addresses, and thirty of those are usable for hosts.' },
+  { id: 't4', ts: '00:09:05', sp: 'Instructor', tx: 'Why subtract two? The first address identifies the network and the last one is the broadcast address.' },
+  { id: 't5', ts: '00:15:22', sp: 'Instructor', tx: 'Now the switch side. Ports in VLAN 10 and VLAN 20 can sit on the same switch but never share broadcast traffic.' },
+  { id: 't6', ts: '00:18:47', sp: 'Instructor', tx: 'To let those VLANs talk, traffic has to be routed — with a router-on-a-stick or a layer-3 switch.' },
+  { id: 't7', ts: '00:24:30', sp: 'Instructor', tx: 'Inter-VLAN routing should be deliberate. Permit only the traffic each group actually needs.' },
+  { id: 't8', ts: '00:31:58', sp: 'Instructor', tx: 'For Friday’s lab, plan a /26 per department and map each one to its own VLAN.' }
+];
+var SIM = [
+  'Good morning. Today’s simulated session reviews subnetting before we move to VLANs.',
+  'Start from the prefix. A /26 keeps twenty-six network bits and leaves six for hosts.',
+  'Six host bits give sixty-four addresses, and sixty-two of them are usable.',
+  'Each department gets its own subnet, and each subnet maps to one VLAN on the switch.',
+  'Hosts in different VLANs need a router or a layer-3 switch to reach each other.',
+  'That’s the end of the simulated segment. The prepared demo summary is now available.'
+];
+var SUGG = ['Quiz me on /27 subnets', 'Explain inter-VLAN routing simply', 'Make a study list from my notes'];
+function fmtTime(d) { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+function fixtureSaved() { var d = new Date(); d.setHours(9, 41, 0, 0); return d; }
+
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    this.state = {
+      dark: null, view: 'notes', phase: 'before', tstate: 'available',
+      notes: NOTES0, dirty: false, saving: false, savedAt: fixtureSaved(),
+      bookmarks: [{ id: 'b0', src: 'NOTES', text: 'CIDR notation expresses the number of network bits — /24, /26, /27.' }],
+      aiOpen: false, mode: 'learn', msgs: [], input: '', typing: false,
+      simN: 2, simRun: false, toast: ''
+    };
+    this.caret = null;
+  }
+  componentDidMount() {
+    try {
+      var raw = window.localStorage.getItem(PRESET_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        window.localStorage.removeItem(PRESET_KEY);
+        this.setState({ phase: p.phase === 'after' ? 'after' : 'before', tstate: p.transcript || 'available', view: p.phase === 'after' && p.transcript === 'available' ? 'transcript' : 'notes' });
+      }
+    } catch (e) {}
+  }
+  componentWillUnmount() { clearTimeout(this.tt); clearTimeout(this.as); clearTimeout(this.st); clearTimeout(this.rt); clearInterval(this.iv); }
+  say(m) { var self = this; clearTimeout(this.tt); this.setState({ toast: m }); this.tt = setTimeout(function () { self.setState({ toast: '' }); }, 3200); }
+  save() {
+    var self = this;
+    if (!this.state.dirty) return;
+    clearTimeout(this.as);
+    this.setState({ saving: true });
+    this.st = setTimeout(function () { self.setState({ saving: false, dirty: false, savedAt: new Date() }); }, 500);
+  }
+  setNotes(v) {
+    var self = this;
+    this.setState({ notes: v, dirty: true });
+    clearTimeout(this.as);
+    this.as = setTimeout(function () { self.save(); }, 1500);
+  }
+  lineAt() {
+    var t = this.state.notes, c = this.caret;
+    if (c === null || c === undefined) return null;
+    var start = t.lastIndexOf('\n', c - 1) + 1, end = t.indexOf('\n', c);
+    if (end < 0) end = t.length;
+    return { start: start, end: end, text: t.slice(start, end) };
+  }
+  toggleBookmark(id, src, text) {
+    var list = this.state.bookmarks, has = list.some(function (b) { return b.id === id; });
+    this.setState({ bookmarks: has ? list.filter(function (b) { return b.id !== id; }) : list.concat([{ id: id, src: src, text: text }]) });
+    this.say(has ? 'Bookmark removed' : 'Bookmarked — added to Key points');
+  }
+  setT(v) {
+    clearInterval(this.iv);
+    this.setState({ tstate: v, simN: 2, simRun: v === 'simulated' });
+    if (v === 'simulated') this.startSim();
+  }
+  startSim() {
+    var self = this;
+    clearInterval(this.iv);
+    this.iv = setInterval(function () {
+      if (self.state.simN >= SIM.length) { clearInterval(self.iv); self.setState({ simRun: false }); return; }
+      self.setState({ simN: self.state.simN + 1 });
+    }, 3000);
+  }
+  ask(text) {
+    var self = this, s = this.state;
+    if (!text.trim() || s.typing) return;
+    var srcs = ['your notes'];
+    if (s.phase === 'after' && s.tstate === 'available') srcs.push('the authorized transcript');
+    srcs.push('indexed NET101 materials');
+    this.setState({ msgs: s.msgs.concat([{ cls: 'msg me', text: text.trim() }]), input: '', typing: true });
+    this.rt = setTimeout(function () {
+      self.setState({ typing: false, msgs: self.state.msgs.concat([{ cls: 'msg bot', text: 'Prototype reply — no model is connected in this design.\nIn Kyu, this answer would use only ' + srcs.join(', ') + '.' }]) });
+    }, 700);
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var dark = s.dark === null ? !!this.props.dark : s.dark;
+    var before = s.phase === 'before', after = !before, ts = s.tstate;
+    var views = ['notes', 'transcript', 'summary'], viewOn = {}, viewCls = {}, viewGo = {};
+    views.forEach(function (v) { viewOn[v] = s.view === v; viewCls[v] = s.view === v ? 'on' : ''; viewGo[v] = function () { self.setState({ view: v }); }; });
+    var has = function (id) { return s.bookmarks.some(function (b) { return b.id === id; }); };
+    var transcript = TR.map(function (e) {
+      var on = has(e.id);
+      return { ts: e.ts, sp: e.sp, tx: e.tx, on: on, cls: on ? 'tre bm' : 'tre', bcls: on ? 'ibs on' : 'ibs', fill: on ? 'currentColor' : 'none',
+        blabel: on ? 'Remove bookmark at ' + e.ts : 'Bookmark passage at ' + e.ts,
+        book: function () { self.toggleBookmark(e.id, 'TRANSCRIPT · ' + e.ts, e.tx); },
+        copy: function () { try { navigator.clipboard.writeText(e.tx).then(function () { self.say('Passage copied'); }, function () { self.say('Copy was blocked by the browser'); }); } catch (x) { self.say('Copy isn’t available here'); } } };
+    });
+    var simList = SIM.slice(0, s.simN).map(function (tx, i) {
+      var id = 's' + i, on = has(id), stamp = '+' + String(Math.floor(i * 15 / 60)).padStart(2, '0') + ':' + String((i * 15) % 60).padStart(2, '0');
+      return { ts: stamp, tx: tx, on: on, cls: on ? 'tre bm fade' : 'tre fade', bcls: on ? 'ibs on' : 'ibs', fill: on ? 'currentColor' : 'none',
+        blabel: on ? 'Remove bookmark' : 'Bookmark segment', book: function () { self.toggleBookmark(id, 'SIMULATED · ' + stamp, tx); } };
+    });
+    var tLabel = before ? 'After the lecture' : ({ available: 'Available', unavailable: 'Unavailable', permission: 'Access required', processing: 'Processing', simulated: 'Simulated demo' })[ts];
+    var elig = before ? { label: 'Not available yet', cls: 'no' } : ({
+      available: { label: 'Approved for study use', cls: 'yes' }, unavailable: { label: 'None for this lecture', cls: 'no' },
+      permission: { label: 'Not accessible', cls: 'no' }, processing: { label: 'Not ready', cls: 'no' }, simulated: { label: 'Not sent — simulated', cls: 'no' } })[ts];
+    var showSum = after && ts !== 'processing';
+    var notesOnly = after && (ts === 'unavailable' || ts === 'permission');
+    var refs = [];
+    if (after && ts === 'available') refs.push({ tag: '00:04:12', text: 'Transcript — CIDR and the /27 mask' }, { tag: '00:18:47', text: 'Transcript — routing between VLANs' });
+    if (after && ts === 'simulated') refs.push({ tag: '+00:15', text: 'Simulated segment — /26 host count' });
+    refs.push({ tag: 'NOTES', text: 'Your notes — 4 bullet points' }, { tag: 'FILE', text: 'Course material — Subnetting Practice Set' });
+    var sv = {
+      none: before, loading: after && ts === 'processing', show: showSum, notesOnly: notesOnly, prepared: after && ts === 'simulated', refs: refs,
+      pill: ts === 'simulated' ? 'Prepared demo summary' : 'AI study summary', pillCls: ts === 'simulated' ? 'pill warn' : 'pill info',
+      sources: ts === 'simulated' ? 'Not AI-generated' : notesOnly ? 'Sources: your notes, course materials' : 'Sources: notes, authorized transcript, materials',
+      emptyTitle: 'Summary after the lecture', emptyText: 'When the lecture ends, Kyu can summarize your notes — and the Meet transcript, only if one exists and is approved for study use.'
+    };
+    var sumSide = before ? { label: 'After lecture', cls: 'pill', text: 'Ask questions about your prep notes now. A study summary can be made after the lecture.' }
+      : ts === 'processing' ? { label: 'Waiting', cls: 'pill info', text: 'The transcript is still being checked. Kyu can use your notes meanwhile.' }
+      : ts === 'simulated' ? { label: 'Prepared', cls: 'pill warn', text: 'A prepared demo summary is available for this simulated lecture.' }
+      : notesOnly ? { label: 'Notes only', cls: 'pill ok', text: 'A summary of your notes is ready. No transcript was used.' }
+      : { label: 'Ready', cls: 'pill ok', text: 'A study summary of your notes and the authorized transcript is ready.' };
+    var saveLabel = s.saving ? 'Saving…' : s.dirty ? 'Unsaved changes' : 'Saved ' + fmtTime(s.savedAt);
+    var modes = ['plan', 'learn', 'practice'].map(function (m) { return { label: m, on: s.mode === m, cls: s.mode === m ? 'on' : '', pick: function () { self.setState({ mode: m }); } }; });
+    return {
+      rootCls: dark ? 'k dark' : 'k', isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Switch to Light mode' : 'Switch to Dark mode', toggleDark: function () { self.setState({ dark: !dark }); },
+      phase: s.phase, tstate: ts, isBefore: before, isAfter: after, isSim: after && ts === 'simulated',
+      onPhase: function (e) { var v = e.target.value; clearInterval(self.iv); self.setState({ phase: v, simRun: false }); if (v === 'after' && self.state.tstate === 'simulated') self.setT('simulated'); },
+      onTState: function (e) { self.setT(e.target.value); },
+      simBtn: s.simRun ? 'Pause' : (s.simN >= SIM.length ? 'Finished' : 'Start'),
+      simToggle: function () { if (self.state.simRun) { clearInterval(self.iv); self.setState({ simRun: false }); } else if (self.state.simN < SIM.length) { self.setState({ simRun: true }); self.startSim(); } },
+      simReset: function () { self.setT('simulated'); },
+      simStatus: s.simRun ? 'Receiving segments' : (s.simN >= SIM.length ? 'Session finished' : 'Paused by publisher'),
+      simCount: 'Segment ' + s.simN + ' of ' + SIM.length, simList: simList,
+      status: before ? { label: 'Scheduled · in 2 days', cls: 'pill info' } : { label: 'Ended', cls: 'pill' },
+      join: function () { self.say('Google Meet would open in a new tab — fixture link, no meeting is joined.'); },
+      viewOn: viewOn, viewCls: viewCls, viewGo: viewGo,
+      notes: s.notes, onNotes: function (e) { self.setNotes(e.target.value); },
+      onCaret: function (e) { self.caret = e.target.selectionStart; },
+      onEdKey: function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); self.save(); } },
+      saveNow: function () { self.save(); self.say('Notes saved in this prototype'); }, saveDisabled: !s.dirty || s.saving,
+      saving: s.saving, saveLabel: saveLabel, saveCls: s.dirty ? 'sv dirty' : (s.saving ? 'sv' : 'sv ok'),
+      notesShort: s.dirty ? 'Unsaved changes' : 'Saved ' + fmtTime(s.savedAt),
+      bullet: function () {
+        var l = self.lineAt(); if (!l) { self.say('Click a line in your notes first'); return; }
+        var t = self.state.notes, txt = /^•\s/.test(l.text) ? l.text.replace(/^•\s/, '') : '• ' + l.text;
+        self.setNotes(t.slice(0, l.start) + txt + t.slice(l.end));
+      },
+      stamp: function () {
+        var t = self.state.notes, c = self.caret === null ? t.length : self.caret, ins = '[' + fmtTime(new Date()) + '] ';
+        self.setNotes(t.slice(0, c) + ins + t.slice(c)); self.caret = c + ins.length;
+      },
+      bookmarkLine: function () {
+        var l = self.lineAt(); if (!l) { self.say('Click a line in your notes first'); return; }
+        var text = l.text.replace(/^•\s*/, '').trim(); if (!text) { self.say('That line is empty'); return; }
+        var found = self.state.bookmarks.find(function (b) { return b.src === 'NOTES' && b.text === text; });
+        self.toggleBookmark(found ? found.id : 'n' + Date.now(), 'NOTES', text);
+      },
+      transcript: transcript,
+      tv: { before: before, available: after && ts === 'available', unavailable: after && ts === 'unavailable', permission: after && ts === 'permission', processing: after && ts === 'processing', simulated: after && ts === 'simulated' },
+      sv: sv, sumSide: sumSide, elig: elig, tLabel: tLabel,
+      bookmarks: s.bookmarks.map(function (b) { return { src: b.src, text: b.text, remove: function () { self.toggleBookmark(b.id, b.src, b.text); } }; }),
+      noBookmarks: !s.bookmarks.length, bmCount: s.bookmarks.length + (s.bookmarks.length === 1 ? ' saved' : ' saved'),
+      askSummary: function () { self.setState({ aiOpen: true }); self.ask('Summarize my notes for this lecture'); },
+      aiOpen: s.aiOpen, aiClosed: !s.aiOpen, fabLabel: s.aiOpen ? 'Close Kyu AI' : 'Ask Kyu AI Assistant',
+      openAI: function () { self.setState({ aiOpen: true }); }, closeAI: function () { self.setState({ aiOpen: false }); },
+      toggleAI: function () { self.setState({ aiOpen: !self.state.aiOpen }); },
+      aiKey: function (e) { if (e.key === 'Escape') self.setState({ aiOpen: false }); },
+      modes: modes, sugg: SUGG.map(function (q) { return { text: q, ask: function () { self.ask(q); } }; }),
+      msgs: s.msgs, typing: s.typing, input: s.input,
+      onInput: function (e) { self.setState({ input: e.target.value }); },
+      inputKey: function (e) { if (e.key === 'Enter') { e.preventDefault(); self.ask(self.state.input); } },
+      send: function () { self.ask(self.state.input); }, sendOff: !s.input.trim() || s.typing,
+      toast: s.toast, toastOn: !!s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

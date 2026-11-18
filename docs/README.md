@@ -32,6 +32,10 @@
 - [CourseBridge API v1 (OpenAPI)](integrations/COURSEBRIDGE_API_v1.openapi.yaml) and [ADR-007 (PROPOSED)](decisions/ADR-007_2026-11-12_SIMULATED_LMS_PROVIDER_IDENTITY.md).
 - [CourseBridge prototype design reference](design/coursebridge/README.md).
 
+## November 18 — Lecture Companion design (branch `design/lecture-companion-prototype`)
+
+- [Lecture Companion Claude Design prototype](design/lecture-companion/README.md) — six desktop/mobile frames (Course Lectures, Lecture Companion, Google Meet settings card) plus a Codex handoff board. Design reference only.
+
 ## Active development test plans
 
 - [M3A: Personal Google Account Classroom API Pilot v1.2](integrations/GOOGLE_CLASSROOM_PERSONAL_ACCOUNT_API_PILOT_v1.2.md) — teacher OAuth, project-created assignment, student OAuth, real sync, attachment and official read-back gates.
