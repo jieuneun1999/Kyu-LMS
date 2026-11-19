@@ -1,3 +1,4 @@
+import { setupLectureRealtime } from "../helpers/lecture-realtime-sandbox.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
@@ -16,6 +17,7 @@ test('submission migration contains privileged writes and recovers the same atte
   )).rows[0].value;
   try {
     await db.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
+    await setupLectureRealtime(db);
     const migrations = new URL('../../supabase/migrations/', import.meta.url);
     for (const file of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
       await db.exec(await readFile(new URL(file, migrations), 'utf8'));

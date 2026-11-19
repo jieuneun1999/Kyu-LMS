@@ -119,7 +119,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
           <div className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1 text-[11px] font-medium text-warning shadow-2xs">
             <span>
               {isLiveClassroom ? "Google Classroom · connected"
-                : item.source === "simulated_lms" ? "Teams-style Simulated LMS · synthetic demo"
+                : item.source === "simulated_lms" ? "Simulated Microsoft Teams · synthetic demo"
                 : providerLabel}
             </span>
           </div>

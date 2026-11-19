@@ -25,6 +25,7 @@
 /.next-cf/
 /.next-catalogue/
 /.next-stage1/
+/.next-stage3/
 
 # misc
 .DS_Store

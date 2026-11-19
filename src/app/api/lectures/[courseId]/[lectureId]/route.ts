@@ -1,0 +1,80 @@
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { parseLectureDraft } from "@/features/lectures/domain";
+import { academicRequest } from "@/server/integrations/google-classroom/request";
+import { readTaskJson } from "@/server/personal-tasks/http";
+import { authorizedLecture, lectureConflict, lectureDbError, lectureDetail, lectureInput, lectureMissing, lectureService } from "@/server/lectures/repository";
+import { lectureSttConfig } from "@/server/lectures/stt-config";
+import { createLectureSummary } from "@/server/lectures/study";
+
+export const runtime = "nodejs";
+type Context = { params: Promise<{ courseId: string; lectureId: string }> };
+
+export async function GET(request: Request, { params }: Context) {
+  return academicRequest(request, false, async (owner, client) => {
+    const { courseId, lectureId } = await params;
+    return lectureDetail(client, owner, courseId, lectureId);
+  });
+}
+
+export async function POST(request: Request, { params }: Context) {
+  return academicRequest(request, true, async (owner, client) => {
+    const { courseId, lectureId } = await params;
+    const access = await authorizedLecture(client, owner, courseId, lectureId);
+    const data = await readTaskJson(request).catch(() => null);
+    if (!isObject(data)) throw lectureInput("Send a valid lecture request.");
+
+    if (data.action === "notes") {
+      if (typeof data.body !== "string" || data.body.length > 12000) throw lectureInput("Keep notes within 12,000 characters.");
+      const { data: note, error } = await client.from("lecture_notes").upsert({
+        lecture_id: lectureId, user_id: owner, body: data.body, updated_at: new Date().toISOString(),
+      }).select("body,updated_at").single();
+      lectureDbError(error);
+      return note;
+    }
+    if (data.action === "bookmark" || data.action === "unbookmark") {
+      const id = data.id;
+      if (!isUuid(id)) throw lectureInput("Choose a valid bookmark.");
+      if (data.action === "unbookmark") {
+        const { error } = await client.from("lecture_bookmarks").delete().eq("id", id)
+          .eq("lecture_id", lectureId).eq("user_id", owner);
+        lectureDbError(error);
+        return { id };
+      }
+      const note = typeof data.text === "string" ? data.text.trim() : "";
+      const sequence = typeof data.sequence === "number" && Number.isInteger(data.sequence) && data.sequence > 0 ? data.sequence : null;
+      if ((!note && sequence === null) || note.length > 1000 || (note && sequence !== null)) throw lectureInput("Choose a passage or a short note.");
+      const { data: bookmark, error } = await client.from("lecture_bookmarks").insert({
+        id, lecture_id: lectureId, user_id: owner, note_text: note || null, segment_sequence: sequence,
+      }).select("id,note_text,segment_sequence").single();
+      lectureDbError(error);
+      return bookmark;
+    }
+    if (data.action === "summary") return createLectureSummary(client, { owner, courseId, lectureId }, request.signal);
+
+    if (!access.canManage) throw lectureMissing();
+    const action = data.action;
+    if (action !== "edit" && action !== "cancel" && action !== "start" && action !== "end" && action !== "share") {
+      throw lectureInput("Choose a valid lecture action.");
+    }
+    const config = lectureSttConfig();
+    const source = data.source === "microphone" || data.source === "upload" ? data.source : undefined;
+    const draft = action === "edit" ? parseLectureDraft(data) : null;
+    if (action === "edit" && !draft) throw lectureInput("Enter a title, Manila schedule and a valid Google Meet link.");
+    if (action === "start") {
+      if (data.noticeAccepted !== true || !source || !isUuid(data.publisher)) throw lectureInput("Confirm the recording notice before you continue.");
+      if (!config.enabled) throw lectureConflict("Transcription is disabled in this environment.");
+    }
+    const publisher = isUuid(data.publisher) ? data.publisher : undefined;
+    const { error } = await lectureService().rpc("kyu_lecture_manage", {
+      p_actor: owner, p_course: courseId, p_id: lectureId, p_action: action,
+      p_title: draft?.title, p_starts_at: draft?.starts_at, p_ends_at: draft?.ends_at, p_meet_url: draft?.meet_url,
+      p_source: source, p_session_seconds: config.seconds, p_publisher: publisher, p_incomplete: data.incomplete === true,
+    });
+    lectureDbError(error);
+    if (action === "start") {
+      const { lecture } = await authorizedLecture(client, owner, courseId, lectureId);
+      return { publisher, deadline: lecture.capture_deadline };
+    }
+    return { id: lectureId };
+  });
+}

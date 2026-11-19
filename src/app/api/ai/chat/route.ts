@@ -5,7 +5,9 @@ import { grounded, planning } from "@/server/ai/assistant";
 import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import { STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
 import { readStudyContext, signStudyContext } from "@/server/ai/study-context";
-import { isHiddenCourse, visibleCatalogue } from "@/server/workspace-catalogue";
+import { classroomStudySource, isHiddenCourse, visibleCatalogue } from "@/server/workspace-catalogue";
+
+import { askLecture } from "@/server/lectures/study";
 
 export const runtime = "nodejs";
 
@@ -27,29 +29,32 @@ export async function POST(request: Request) {
     try { body = JSON.parse(json + decoder.decode()); } catch { body = null; }
     if (!isObject(body) || (body.mode !== "plan" && body.mode !== "learn" && body.mode !== "practice") ||
         typeof body.question !== "string" || !body.question.trim() || body.question.length > STUDY_QUESTION_LIMIT ||
-        (body.courseId !== null && !isUuid(body.courseId))) throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
+        (body.courseId !== null && !isUuid(body.courseId)) || (body.lectureId !== undefined && !isUuid(body.lectureId))) throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
 
+    let studyCourseId = body.courseId;
     if (body.courseId) {
       if (isHiddenCourse(ownerId, body.courseId)) throw new AcademicError("NOT_FOUND", "That course is unavailable.", 404);
-      const course = await client.from("courses").select("id").eq("user_id", ownerId).eq("id", body.courseId).maybeSingle();
+      const course = await client.from("courses").select("id,provider,stale").eq("user_id", ownerId).eq("id", body.courseId).maybeSingle();
       if (course.error) throw new AcademicError("UNAVAILABLE", "Your course could not be read.");
       if (!course.data) throw new AcademicError("NOT_FOUND", "That course is unavailable.", 404);
+      if (body.mode !== "plan" && !body.lectureId) studyCourseId = classroomStudySource(ownerId, course.data) ?? body.courseId;
     }
     if (body.mode === "plan") {
       const result = await client.rpc("m3a_academic_snapshot");
       if (result.error) throw new AcademicError("UNAVAILABLE", "Your coursework could not be read.");
       return planning(taskSnapshot(visibleCatalogue(result.data, ownerId)), body.courseId, new Date());
     }
-    if (!body.courseId) throw new AcademicError("COURSE_REQUIRED", "Choose a course to use its materials.", 400);
+    if (!body.courseId || !studyCourseId) throw new AcademicError("COURSE_REQUIRED", "Choose a course to use its materials.", 400);
     const scope = { ownerId, courseId: body.courseId, mode: body.mode } as const;
     const question = body.question.trim();
     try {
+      if (isUuid(body.lectureId)) return await askLecture(client, { owner: ownerId, courseId: body.courseId, lectureId: body.lectureId }, body.mode, question, signal, deadline);
       if (knowledgeEnabled()) {
         const limit = await knowledge("rate", ownerId, {}, signal);
         if (!isObject(limit) || !limit.allowed) throw new AcademicError("RATE_LIMITED", "You’ve reached the question limit. Try again in a few minutes.", 429);
       }
       const previous = readStudyContext(body.contextToken, scope);
-      const { sources, ...result } = await grounded(ownerId, body.mode, body.courseId, question, signal, previous ?? undefined, deadline);
+      const { sources, ...result } = await grounded(ownerId, body.mode, studyCourseId, question, signal, previous ?? undefined, deadline);
       return { ...result, contextToken: sources.length ? signStudyContext(scope, question, result.content, sources) : undefined };
     } catch (error) {
       if (signal.aborted) throw new AcademicError("STUDY_TIMEOUT", "Kyu ran out of time. Try sending your question again.");

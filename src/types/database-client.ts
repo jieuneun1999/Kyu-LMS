@@ -1,3 +1,4 @@
+import type { LectureFunctions, LectureTables } from "@/types/lecture-database";
 import type { Database as GeneratedDatabase } from "./database";
 import type { Json } from "./database";
 import type { GoogleSubmissionState } from "@/features/submissions/google-pilot";
@@ -23,8 +24,8 @@ type GoogleTables = {
 };
 export type Database = Omit<GeneratedDatabase,"public"> & {
   public: Omit<GeneratedDatabase["public"],"Functions"|"Tables"> & {
-    Tables: Omit<Tables,keyof GoogleTables> & GoogleTables;
-    Functions: Omit<Functions,TaskWrites> & NullableTaskWrites & {
+    Tables: Omit<Tables,keyof GoogleTables> & GoogleTables & LectureTables;
+    Functions: Omit<Functions,TaskWrites> & NullableTaskWrites & LectureFunctions & {
       m3a_academic_snapshot: {Args: Record<never,never>;Returns:Json};
       m3a_set_provider_progress: {Args:{p_item_id:string;p_version:number;p_progress:string};Returns:Json};
     }

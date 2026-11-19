@@ -24,10 +24,12 @@ export function googleConfig() {
   try {
     const site = new URL(origin);
     const callback = new URL(redirectUri);
+    const loopback = site.protocol === "http:" && ["localhost", "127.0.0.1"].includes(site.hostname);
+    const packagedLocal = process.env.KYU_GOOGLE_CLASSROOM_PACKAGED_LOOPBACK === "true" &&
+      origin === "http://127.0.0.1:3444" && redirectUri === `${origin}/api/connections/google/callback`;
     if (site.origin !== origin || site.username || site.password ||
       callback.href !== `${origin}/api/connections/google/callback` ||
-      (site.protocol !== "https:" && !(site.protocol === "http:" && ["localhost", "127.0.0.1"].includes(site.hostname))) ||
-      (process.env.NODE_ENV === "production" && site.protocol !== "https:")) throw new Error();
+      (site.protocol !== "https:" && (!loopback || (process.env.NODE_ENV === "production" && !packagedLocal)))) throw new Error();
     const key = Buffer.from(encodedKey, "base64");
     if (key.length !== 32) throw new Error();
     return { clientId, clientSecret, redirectUri, origin, key, serviceKey, supabaseUrl };

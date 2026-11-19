@@ -115,7 +115,7 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-textTertiary font-medium">
-                {item.source === "personal" ? "Personal task · Saved in Kyu" : item.source === "google_classroom" ? (item.stale ? "Google Classroom · Stale" : "Google Classroom · Synced") : item.source === "simulated_lms" ? (item.stale ? "Teams-style Simulated LMS · Stale" : "Teams-style Simulated LMS · Synced") : "Microsoft Teams"}
+                {item.source === "personal" ? "Personal task · Saved in Kyu" : item.source === "google_classroom" ? (item.stale ? "Google Classroom · Stale" : "Google Classroom · Synced") : item.source === "simulated_lms" ? (item.stale ? "Simulated Microsoft Teams · Stale" : "Simulated Microsoft Teams · Synced") : "Microsoft Teams"}
               </p>
             </Link>
           </div>

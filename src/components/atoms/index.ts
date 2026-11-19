@@ -62,6 +62,11 @@ export {
   SoftAlertTriangleIcon,
   SoftLockIcon,
   SoftDotsHorizontalIcon,
+  SoftVideoIcon,
+  SoftVideoOffIcon,
+  SoftBookmarkIcon,
+  SoftCopyIcon,
+  SoftLinkIcon,
 } from "./soft-icons";
 export {
   MaterialLabManualIcon,

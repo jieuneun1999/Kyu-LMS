@@ -16,6 +16,7 @@ export const authenticatedStudent = cache(async () => {
     firstName: fullName.split(/\s+/)[0],
     initials: fullName.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase(),
     timezone: profile?.timezone ?? "Asia/Manila",
+    teachingRequested: user.user_metadata?.signup_intent === "teacher",
   };
 });
 

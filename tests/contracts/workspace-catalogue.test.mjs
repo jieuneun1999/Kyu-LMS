@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isHiddenCourse, visibleCatalogue } from '../../src/server/workspace-catalogue.ts';
+import { classroomStudySource, isHiddenCourse, visibleCatalogue } from '../../src/server/workspace-catalogue.ts';
 
 const owner = '10000000-0000-4000-8000-000000000001';
 const other = '10000000-0000-4000-8000-000000000002';
@@ -31,4 +31,28 @@ test('retirement excludes exactly the configured courses and coursework for one 
   assert.equal(isHiddenCourse(owner, kept), false);
   assert.equal(isHiddenCourse(other, retired), false);
   assert.deepEqual(snapshot.courses.map(course => course.id), [retired, kept]);
+});
+
+test('an active Classroom replacement hides only its linked CourseBridge copy for its owner', t => {
+  const prior = process.env.KYU_CLASSROOM_STUDY_SOURCES;
+  process.env.KYU_CLASSROOM_STUDY_SOURCES = JSON.stringify({ [owner]: { [kept]: retired } });
+  t.after(() => {
+    if (prior === undefined) delete process.env.KYU_CLASSROOM_STUDY_SOURCES;
+    else process.env.KYU_CLASSROOM_STUDY_SOURCES = prior;
+  });
+  const bridge = { id: retired, provider: 'simulated_lms', stale: false };
+  const classroom = { id: kept, provider: 'google_classroom', stale: false };
+  const catalogue = { ...snapshot, courses: [bridge, classroom] };
+  assert.deepEqual(visibleCatalogue(catalogue, owner), {
+    ...catalogue,
+    courses: [classroom],
+    providerItems: [snapshot.providerItems[1]],
+  });
+  assert.deepEqual(visibleCatalogue(catalogue, other), catalogue);
+  const stale = { ...catalogue, courses: [bridge, { ...classroom, stale: true }] };
+  assert.deepEqual(visibleCatalogue(stale, owner), stale);
+  assert.equal(classroomStudySource(owner, classroom), retired);
+  assert.equal(classroomStudySource(other, classroom), null);
+  assert.equal(classroomStudySource(owner, { ...classroom, stale: true }), null);
+  assert.equal(classroomStudySource(owner, { ...classroom, provider: 'simulated_lms' }), null);
 });

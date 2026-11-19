@@ -1,3 +1,4 @@
+import { setupLectureRealtime } from "../helpers/lecture-realtime-sandbox.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
@@ -12,6 +13,7 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
       create schema auth; create schema extensions; create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid$$;
       grant usage on schema auth to anon, authenticated, service_role;`);
+    await setupLectureRealtime(db);
     const migrations = new URL('../../supabase/migrations/', import.meta.url);
     for (const filename of (await readdir(migrations)).sort()) {
       if (filename.endsWith('.sql')) await db.exec(await readFile(new URL(filename, migrations), 'utf8'));

@@ -2,6 +2,22 @@
 
 ## Active milestone
 
+**Stage 3 Lecture Companion is `STAGE3_PARTIAL_WITH_BLOCKERS`.** The [main checkpoint](checkpoints/checkpoint-STAGE3-MAIN-SAVE.md) records the saved instructor onboarding, Classroom connection repair and lecture integration. Instructor publishing, scoped student access and private study records passed the isolated local product checks. The [pilot record](docs/checkpoints/STAGE3_LECTURE_OWNER_ACTION.md) documents the hosted first-course grant and the remaining live checks.
+
+The Stage 3 migration is recorded in hosted Kyu Supabase with eight RLS-protected lecture tables and three Realtime policies. OpenRouter transcribed a 4.5-second teaching clip using the configured key. The teacher’s Google Classroom connection was restored, and the first Kyu instructor grant is active for Discrete Mathematics. Hosted microphone and Realtime acceptance remain open.
+
+The approved student enrolled in Discrete Mathematics, Object-Oriented Programming and Technopreneurship in Google Classroom. Kyu synced all three into the shared Supabase workspace. CourseBridge supplies Networking Fundamentals, Information Management, Data Structures and Algorithms, and Project Management. The former Google Classroom pilot is excluded from the local student workspaces. The private local receipt records seven distinct Meet links.
+
+The regular local workspace at `http://127.0.0.1:3444/courses` shows the seven-course split for Briautomates. CourseBridge was renewed and synced on November 19. All seven Kyu Learn prompts returned an answer citing the matching approved PDF, including OOP on retry. Hosted Supabase verified one active PDF with 15 NVIDIA vectors per course. The isolated lecture test passed with a 4.77-second OpenRouter transcription, a Gemini summary and a cited lecture chat reply. Terra verified the signed-in teacher joined and left the Discrete Mathematics Meet. See the [retest checkpoint](docs/checkpoints/STAGE3_LECTURE_OWNER_ACTION.md#november-19-end-to-end-retest).
+
+Signup offers Student or Teacher with Student as the default. Teacher requests show verification guidance. A verified course grant opens Teaching and the course’s lecture controls. Hosted readback found one active instructor, with Briautomates enrolled in the same Discrete Mathematics scope as a student. Terra verified the Teacher account label, Teaching page and Add Lecture in Edge. The second approved student still needs enrollment and sync for live acceptance. See the [teacher setup record](docs/checkpoints/STAGE3_LECTURE_OWNER_ACTION.md#teacher-signup-and-scoped-teaching-access).
+
+### Stage 2 design and implementation baseline
+
+The Stage 2 design baseline passed sandbox acceptance on November 18, 2026. The [Stage 3 plan](docs/STAGE3_LECTURE_INTEGRATION_PLAN.md) records its source commit. Stage 3 uses that course and lecture layout with persisted sessions and verified access.
+
+### Previous Stage 1 baseline (`4a8f76d`)
+
 **Stage 1 is `LOCAL_STAGE1_BLOCKED`.** The isolated production candidate `KGyMxSi7mfzMsJkJBVV0H` runs at port 3460 on `codex/final-stage1-closeout`, based on `98a40b4`. Home responsiveness, core Auth and task flows, local Google contracts, the seven-course catalogue and indexes, and current asset delivery were verified. The normal-origin cutover, PDF controls, full browser submission walkthrough, loopback-only n8n and Linux execution remain open. See the [Stage 1 acceptance matrix](docs/FINAL_STAGE1_ACCEPTANCE.md), [local evidence](docs/FINAL_STAGE1_LOCAL_E2E.md), and [checkpoint](docs/checkpoints/FINAL_STAGE1_COMPLETE.md). The older checkpoints below retain their historical scope.
 
 **Finalized subject catalogue verified locally on November 18, 2026.** The [interactive preview](http://127.0.0.1:3450/courses) returned exactly seven subject courses for the approved workspace. Each has its own indexed PDF from the owner's supplied lesson pack. Fresh Learn, citation, cross-course isolation, Plan and headed Edge checks passed. Three CourseBridge QA classes are archived and the old Google pilot is excluded from this workspace. The previous proxy remains on port 3444 after automatic approval blocked replacing it. See the [catalogue checkpoint](docs/checkpoints/FINAL_CORE_SUBJECT_CATALOGUE.md).

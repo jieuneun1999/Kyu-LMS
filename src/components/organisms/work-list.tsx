@@ -112,11 +112,6 @@ export function WorkList() {
       badge: <SourceBrandBadge source="google_classroom" size="xs" className="w-4 h-4 p-0.5 rounded-sm" />,
     },
     {
-      value: "microsoft_teams",
-      label: "Microsoft Teams",
-      badge: <SourceBrandBadge source="microsoft_teams" size="xs" className="w-4 h-4 p-0.5 rounded-sm" />,
-    },
-    {
       value: "simulated_lms",
       label: SIMULATED_LABEL,
       badge: <SourceBrandBadge source="simulated_lms" size="xs" className="w-4 h-4 p-0.5 rounded-sm" />,

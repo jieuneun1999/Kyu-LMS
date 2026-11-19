@@ -1,5 +1,5 @@
 import { GOOGLE_FILE_LIMIT } from "@/features/submissions/google-pilot";
-import { SIMULATED_ACCEPT, SIMULATED_MAX_BYTES, SIMULATED_RECEIPT_LABEL } from "@/features/simulated-lms/contract";
+import { SIMULATED_ACCEPT, SIMULATED_MAX_BYTES, SIMULATED_LABEL, SIMULATED_RECEIPT_LABEL } from "@/features/simulated-lms/contract";
 
 /** Provider wording for the submission panel. The panel's states and layout are shared; only these words differ. */
 export type SubmissionCopy = {
@@ -60,13 +60,13 @@ export const GOOGLE_COPY: SubmissionCopy = {
 };
 
 export const SIMULATED_COPY: SubmissionCopy = {
-  provider: "Simulated LMS",
+  provider: SIMULATED_LABEL,
   title: "Simulated submission",
   fileHint: "One PDF, DOCX or PPTX up to 10 MB",
   accept: SIMULATED_ACCEPT,
   maxBytes: SIMULATED_MAX_BYTES,
   tooLarge: "Choose a file no larger than 10 MB.",
-  submit: "Submit to simulated LMS",
+  submit: `Submit to ${SIMULATED_LABEL}`,
   fileUploaded: "Ready to upload",
   account: "Connected simulated student",
   reviewNote: "Turning in sends this file to the simulated LMS. It is a synthetic demo, not an official school submission.",
@@ -78,10 +78,10 @@ export const SIMULATED_COPY: SubmissionCopy = {
   ],
   receiptTitle: SIMULATED_RECEIPT_LABEL,
   receiptDetail: "Kyu re-read this submission from the simulated LMS. Not an official school record.",
-  view: "View in simulated LMS",
+  view: `View in ${SIMULATED_LABEL}`,
   unsubmit: "Unsubmit in the simulated LMS",
-  open: "Open in simulated LMS",
-  openShort: "Open simulated LMS",
+  open: `Open in ${SIMULATED_LABEL}`,
+  openShort: "Open in CourseBridge",
   checkFallback: "Check the simulated LMS before trying again.",
   reconnectTitle: "Reconnect simulated LMS",
   reconnectBody: "Reconnect CourseBridge in Settings so Kyu can check and turn in this assignment.",

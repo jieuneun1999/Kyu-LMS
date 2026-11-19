@@ -3,6 +3,48 @@ import assert from 'node:assert/strict';
 import { createServerClient } from '@supabase/ssr';
 import { supabaseCookieOptions } from '../../src/lib/supabase/config.ts';
 import { isSupabasePublicKey } from '../../src/lib/supabase/public-key.ts';
+import { signupIntent } from '../../src/lib/auth/validation.ts';
+import { googleConfig } from '../../src/server/integrations/google-classroom/config.ts';
+
+test('signup accepts a teaching request and defaults legacy forms to student', () => {
+  assert.equal(signupIntent(null), 'student');
+  assert.equal(signupIntent('student'), 'student');
+  assert.equal(signupIntent('teacher'), 'teacher');
+  assert.equal(signupIntent('instructor'), null);
+  assert.equal(signupIntent('admin'), null);
+});
+
+test('the packaged Classroom pilot requires HTTPS unless the exact local callback is opted in', () => {
+  const fixture = {
+    NODE_ENV: 'production', GOOGLE_CLASSROOM_PILOT_ENABLED: 'true',
+    GOOGLE_CLASSROOM_CLIENT_ID: 'fixture.apps.googleusercontent.com', GOOGLE_CLASSROOM_CLIENT_SECRET: 'fixture',
+    GOOGLE_CLASSROOM_TOKEN_KEY: Buffer.alloc(32).toString('base64'), SUPABASE_SECRET_KEY: 'fixture',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://fixture.supabase.co', KYU_GOOGLE_CLASSROOM_PACKAGED_LOOPBACK: 'false',
+    NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3444', GOOGLE_CLASSROOM_REDIRECT_URI: 'http://127.0.0.1:3444/api/connections/google/callback',
+  };
+  const prior = Object.fromEntries(Object.keys(fixture).map(key => [key, process.env[key]]));
+  try {
+    Object.assign(process.env, fixture);
+    assert.throws(() => googleConfig(), { code: 'UNAVAILABLE' });
+    process.env.KYU_GOOGLE_CLASSROOM_PACKAGED_LOOPBACK = 'true';
+    assert.equal(googleConfig().origin, fixture.NEXT_PUBLIC_SITE_URL);
+    process.env.GOOGLE_CLASSROOM_REDIRECT_URI = 'http://127.0.0.1:3444/api/connections/google/./callback';
+    assert.throws(() => googleConfig(), { code: 'UNAVAILABLE' });
+    for (const site of ['http://127.0.0.1:3445', 'http://localhost:3444', 'http://demo.example.test']) {
+      process.env.NEXT_PUBLIC_SITE_URL = site;
+      process.env.GOOGLE_CLASSROOM_REDIRECT_URI = `${site}/api/connections/google/callback`;
+      assert.throws(() => googleConfig(), { code: 'UNAVAILABLE' });
+    }
+    process.env.KYU_GOOGLE_CLASSROOM_PACKAGED_LOOPBACK = 'false';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://demo.example.test';
+    process.env.GOOGLE_CLASSROOM_REDIRECT_URI = 'https://demo.example.test/api/connections/google/callback';
+    assert.equal(googleConfig().origin, 'https://demo.example.test');
+  } finally {
+    for (const [key, value] of Object.entries(prior)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
 
 test('the browser key boundary rejects privileged and malformed Supabase keys', () => {
   const legacy = role => 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ role })).toString('base64url') + '.fixture';

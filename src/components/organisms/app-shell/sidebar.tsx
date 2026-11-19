@@ -20,7 +20,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { getPastelScheme } from "@/lib/course-pastels";
 
-export function Sidebar() {
+export function Sidebar({ canTeach }: { canTeach: boolean }) {
   const student = useStudent();
   const pathname = usePathname();
   const {
@@ -136,7 +136,7 @@ export function Sidebar() {
               QCU Academic Hub
             </span>
             <span className="text-[11px] font-medium text-sidebar-muted">
-              Student workspace
+              {canTeach ? "Academic workspace" : "Student workspace"}
             </span>
           </div>
 
@@ -189,6 +189,12 @@ export function Sidebar() {
               {pendingCount}
             </span>
           </Link>
+
+          {canTeach && <Link href="/teaching" aria-current={pathname === "/teaching" ? "page" : undefined}
+            className={cn("flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold",
+              pathname === "/teaching" ? "bg-sidebar-active-bg text-sidebar-active-text" : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text")}>
+            <SoftFolderIcon className="h-4 w-4 shrink-0" />Teaching
+          </Link>}
 
           {/* Courses with Tree View */}
           <div>
@@ -251,7 +257,9 @@ export function Sidebar() {
                         ? "graphite"
                         : "campus-blue";
                     const colorKey = courseColors[course.id] || defaultColorKey;
-                    const isActive = pathname === `/courses/${course.id}`;
+                    const isActive =
+                      pathname === `/courses/${course.id}` ||
+                      pathname.startsWith(`/courses/${course.id}/`);
                     const label = getCourseSidebarLabel(course);
                     const isLast = idx === courses.length - 1;
                     const customColors = customCourseColors[course.id] || customCourseColors[course.code];
@@ -313,8 +321,8 @@ export function Sidebar() {
             </div>
             <div className="space-y-1 text-[11px] text-sidebar-muted pt-0.5">
               <div className="flex items-center justify-between">
-                <span>Microsoft Teams</span>
-                <span className="font-medium text-sidebar-faint text-[10px]">Unavailable in pilot</span>
+                <span>Simulated Microsoft Teams</span>
+                <span className="font-medium text-sidebar-faint text-[10px]">CourseBridge</span>
               </div>
               <div className="flex items-center justify-between">
                 <span>Google Classroom</span>

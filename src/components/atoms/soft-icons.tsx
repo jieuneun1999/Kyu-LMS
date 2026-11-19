@@ -1072,3 +1072,116 @@ export function SoftDotsHorizontalIcon({ className, ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * 41. SoftVideoIcon: Rounded camera glyph for Google Meet lecture join actions.
+ */
+export function SoftVideoIcon({ className, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0", className)}
+      {...props}
+    >
+      <rect x="3" y="6" width="12" height="12" rx="3" />
+      <path d="M15 10.5l6-3.5v10l-6-3.5z" />
+    </svg>
+  );
+}
+
+/**
+ * 42. SoftVideoOffIcon: Strikethrough camera glyph when no Meet link is posted.
+ */
+export function SoftVideoOffIcon({ className, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0", className)}
+      {...props}
+    >
+      <rect x="3" y="6" width="12" height="12" rx="3" />
+      <path d="M15 10.5l6-3.5v10l-6-3.5zM3 3l18 18" />
+    </svg>
+  );
+}
+
+/**
+ * 43. SoftBookmarkIcon: Clean bookmark ribbon with optional filled state.
+ */
+export function SoftBookmarkIcon({
+  className,
+  filled = false,
+  ...props
+}: IconProps & { filled?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0", className)}
+      {...props}
+    >
+      <path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" />
+    </svg>
+  );
+}
+
+/**
+ * 44. SoftCopyIcon: Dual rounded sheet copy icon for transcript passages.
+ */
+export function SoftCopyIcon({ className, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0", className)}
+      {...props}
+    >
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h8" />
+    </svg>
+  );
+}
+
+/**
+ * 45. SoftLinkIcon: Rounded chain link for provenance attribution.
+ */
+export function SoftLinkIcon({ className, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0", className)}
+      {...props}
+    >
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </svg>
+  );
+}

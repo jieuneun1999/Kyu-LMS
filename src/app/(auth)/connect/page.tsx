@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   SoftArrowRightIcon,
   SoftShieldCheckIcon,
-  SoftAlertCircleIcon,
 } from "@/components/atoms";
 import { GoogleConnectionCard } from "@/components/molecules/google-connection-card";
 import { useStudent } from "@/components/auth/student-provider";
@@ -30,7 +29,9 @@ export default function ConnectSourcesPage() {
             Connect Academic Sources
           </h1>
           <p className="text-xs text-muted max-w-sm mx-auto">
-            Connect Google Classroom to retrieve your enrolled courses and published coursework. You can also continue with personal tasks.
+            {student.teachingRequested
+              ? "Connect the Google Classroom account you teach with. Kyu requires a verified course grant before you can publish lectures."
+              : "Connect Google Classroom to retrieve your enrolled courses and published coursework. You can also continue with personal tasks."}
           </p>
           <div className="inline-block rounded bg-surface px-2 py-0.5 text-[10px] text-faint border border-hairline">
             Read-only Classroom pilot
@@ -41,26 +42,6 @@ export default function ConnectSourcesPage() {
         <div className="space-y-3 text-xs">
           <GoogleConnectionCard key={student.id} />
 
-          {/* Microsoft Teams Card */}
-          <div className="rounded-xl border border-hairline bg-surface p-4 space-y-3">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-ink">
-                  Microsoft Teams for Education
-                </h3>
-                <p className="text-muted text-xs mt-0.5">
-                  Teams integration is unavailable in this pilot.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] font-medium text-warning">
-                <SoftAlertCircleIcon className="h-3 w-3" />
-                Not connected
-              </span>
-            </div>
-            <div className="text-[11px] text-faint">
-              Hub account: {student.email} · Future connection requires QCU Entra IT admin consent
-            </div>
-          </div>
         </div>
 
         {/* Privacy Note */}

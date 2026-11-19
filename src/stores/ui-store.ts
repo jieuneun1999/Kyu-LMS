@@ -3,8 +3,11 @@ import { create } from "zustand";
 export interface AIContext {
   title: string;
   itemId?: string;
+  lectureId?: string;
+  courseId?: string;
   courseCode?: string;
   url?: string;
+  sourceNote?: string;
 }
 
 interface UIStore {

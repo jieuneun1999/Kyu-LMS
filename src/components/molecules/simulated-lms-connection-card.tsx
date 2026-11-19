@@ -109,7 +109,7 @@ export function SimulatedLmsConnectionCard() {
       {error && <p role="alert" className="text-danger">{error}</p>}
     </div>
     <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => void perform("connect")} className={button + " flex-1 bg-primary text-primary-text"}>{account ? "Reconnect simulated LMS" : "Connect simulated LMS"}</button>}
+      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => void perform("connect")} className={button + " flex-1 bg-primary text-primary-text"}>{account ? "Reconnect CourseBridge" : "Connect CourseBridge"}</button>}
       {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={button + " flex-1 bg-primary text-primary-text"}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
       {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={button + " bg-surface text-textPrimary"}>Disconnect</button>}
     </div>

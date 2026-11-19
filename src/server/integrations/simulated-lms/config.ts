@@ -5,8 +5,8 @@ type Code = "INVALID_INPUT" | "UNAVAILABLE" | "RECONNECT_REQUIRED" | "WRONG_ACCO
 
 const MESSAGES: Record<Code, string> = {
   INVALID_INPUT: "The simulated LMS authorization could not be validated. Start the connection again.",
-  UNAVAILABLE: "The Teams-style Simulated LMS is unavailable. Saved records have been retained.",
-  RECONNECT_REQUIRED: "The simulated LMS authorization expired. Reconnect the Teams-style Simulated LMS.",
+  UNAVAILABLE: "The Simulated Microsoft Teams is unavailable. Saved records have been retained.",
+  RECONNECT_REQUIRED: "The simulated LMS authorization expired. Reconnect the Simulated Microsoft Teams.",
   WRONG_ACCOUNT: "Use the simulated LMS student already linked to this Kyu account. Disconnect before changing accounts.",
   PROVIDER_REJECTED: "The simulated LMS rejected the request.",
   VERIFICATION_FAILED: "Kyu could not independently confirm the simulated submission. Check the simulated LMS before retrying.",

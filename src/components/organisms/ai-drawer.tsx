@@ -60,7 +60,8 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const [mode, setMode] = useState<Mode>("plan");
   const [courseId, setCourseId] = useState("");
   const pinned = aiContext?.itemId ? items.find(item => item.id === aiContext.itemId)?.courseId : undefined;
-  const courseContext = aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)$/i)?.[1];
+  const courseContext = (aiContext?.courseId && isUuid(aiContext.courseId) ? aiContext.courseId : undefined) ??
+    aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)(?:\/lectures\/[^/]+)?$/i)?.[1];
   const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
     (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
 
@@ -80,7 +81,7 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     };
   }, [aiDrawerOpen, setAIDrawerOpen]);
 
-  return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.itemId ?? ""}`}
+  return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}`}
     studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} triggerRef={triggerRef} />;
 }
 
@@ -145,14 +146,14 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
     }]);
     try {
       const response = await workspaceApi(studentId, "/api/ai/chat", "POST", {
-        mode, question, courseId: activeCourse || null, contextToken: mode === "plan" ? undefined : contextToken.current,
+        mode, question, courseId: activeCourse || null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined, contextToken: mode === "plan" ? undefined : contextToken.current,
       }, STUDY_DEADLINE_MS + 2000);
       if (!isObject(response) || typeof response.content !== "string" || !Array.isArray(response.actions)) {
         throw new Error("Kyu couldn’t read that response. Try again.");
       }
       const actions: ActionButton[] = response.actions.flatMap((link: unknown) => isObject(link) &&
         typeof link.label === "string" && typeof link.href === "string" &&
-        (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href))
+        (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href) || /^\/courses\/[0-9a-f-]+\/lectures\/[0-9a-f-]+#segment-[1-9]\d{0,2}$/.test(link.href))
         ? [{ label: link.label, href: link.href }] : []);
       const content = response.content;
       contextToken.current = typeof response.contextToken === "string" ? response.contextToken : undefined;
@@ -230,23 +231,31 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
       {/* Pinned Context Badge */}
       {aiContext && (
-        <div className="flex items-center justify-between border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <SoftPinIcon className="h-3 w-3 text-link shrink-0" />
-            <span className="font-semibold text-link text-[11px] shrink-0">Context:</span>
-            <span className="font-medium text-textPrimary text-[11px] truncate">
-              {aiContext.title}
-            </span>
+        <div className="border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <SoftPinIcon className="h-3 w-3 text-link shrink-0" />
+              <span className="font-semibold text-link text-[11px] shrink-0">Context:</span>
+              <span className="font-medium text-textPrimary text-[11px] truncate">
+                {aiContext.title}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearContext}
+              disabled={isTyping}
+              title="Clear active context"
+              aria-label="Clear active context"
+              className="ml-2 rounded p-1 text-link hover:bg-primary/10 transition-colors cursor-pointer"
+            >
+              <SoftCloseIcon className="h-3 w-3" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleClearContext}
-            disabled={isTyping}
-            title="Clear active context"
-            className="ml-2 rounded p-1 text-link hover:bg-primary/10 transition-colors cursor-pointer"
-          >
-            <SoftCloseIcon className="h-3 w-3" />
-          </button>
+          {aiContext.sourceNote && (
+            <p className="mt-1 text-[10px] text-textSecondary leading-snug">
+              {aiContext.sourceNote}
+            </p>
+          )}
         </div>
       )}
 

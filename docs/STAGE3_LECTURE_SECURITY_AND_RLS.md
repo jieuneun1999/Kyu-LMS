@@ -1,0 +1,19 @@
+# Lecture Companion security and access
+
+Migration `20261118170000_stage3_lecture_companion.sql` is additive. It adds lecture scopes, memberships, sessions, segments, notes, bookmarks, summaries and transcription usage tables. It does not change CourseBridge identity, Google Classroom integration, course ownership, task data or provider submissions.
+
+- Each membership references the exact local Kyu course row and its owner. A shared scope connects the instructor’s course row and each approved student’s own corresponding course row. Course codes do not confer access.
+- Administrators provision those exact mappings in a reviewed transaction. `granted_by`, `granted_at` and `revoked_at` preserve the authorization record. Client roles cannot alter memberships.
+- The service-only `kyu_lecture_manage` and `kyu_lecture_clip` functions serialize publisher operations under an actor lock and enforce the instructor scope. The verified Kyu server supplies the actor ID. The service secret and the publisher token never appear in lecture reads. A pilot-wide advisory lock keeps one capture active.
+- RLS permits published session and segment reads only to active members. Students cannot write shared records. Notes and bookmarks require both active membership and ownership. Cancellation and revocation block subsequent reads. A socket that briefly retains cached authorization receives only an empty invalidation event, and the next snapshot denies access. Previously displayed or copied content cannot be revoked retroactively.
+- Database-triggered private Realtime broadcasts omit text, permissions, notes and user identities. RLS independently restricts the lecture topic prefix and prevents browser-side broadcast on those topics. Retained PostgreSQL rows are the source for reconnects.
+- The app sends only bounded audio to OpenRouter after the notice and consent step. Audio is held in memory for one request, decoded with direct FFmpeg pipes limited to local streams, discarded after processing and excluded from app logs. Storage contains speech text and usage, with no raw recording. The pilot should use approved teaching audio only. Any later transcript deletion or retention change requires a reviewed data operation.
+- Lecture AI is separately disabled by default. The instructor must authorize use of the completed transcript for the course. Kyu sends only bounded excerpts and the study question through existing n8n generation and citation validation. It sends no private notes or bookmarks and does not index lecture transcripts across courses. Confirm workflow execution-data retention before enabling it for real lecture content.
+
+## Hosted rollout and recovery
+
+For the pilot, approve one instructor, two enrolled students, and one outsider. Match the instructor and student UUIDs to their individual existing course rows and confirm each provider course mapping manually. Keep the outsider out of the shared scope, even if their course has the same code. The authorized administrator creates one scope and grants the three memberships in a transaction, then reads them back. Keep `granted_by` set to that approved administrator’s Kyu UUID.
+
+If verification fails after an authorized rollout, stop app capture and disable `KYU_LECTURE_STT_ENABLED` and `KYU_LECTURE_AI_ENABLED` before restarting that Kyu origin. Revoke the pilot grants by timestamp to block future reads. The migration is additive. Retained content is preserved. Review an export and a separate reversal migration with the owner before dropping tables or policies.
+
+The isolated PostgreSQL tests execute the migration, RLS and trigger SQL with a local Realtime function stub. Hosted Realtime authorization and actual WebSocket delivery require the authorized pilot. [Supabase Realtime authorization](https://supabase.com/docs/guides/realtime/authorization)

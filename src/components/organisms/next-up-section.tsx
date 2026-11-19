@@ -62,7 +62,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
             item.source === "google_classroom"
               ? `${item.courseName} · Google Classroom${item.stale ? " · Stale" : ""}`
               : item.source === "simulated_lms"
-              ? `${item.courseName} · Teams-style Simulated LMS${item.stale ? " · Stale" : ""}`
+              ? `${item.courseName} · Simulated Microsoft Teams${item.stale ? " · Stale" : ""}`
               : item.source === "microsoft_teams"
               ? `${item.courseName} · Microsoft Teams`
               : `${item.courseName} · Personal task · Saved in Kyu`;

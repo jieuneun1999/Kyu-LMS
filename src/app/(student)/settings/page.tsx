@@ -19,14 +19,12 @@ import {
   SoftRotateCcwIcon,
   SoftFileTextIcon,
   SoftFolderIcon,
-  SoftExternalLinkIcon,
   SoftCheckCircleIcon,
   SoftAnimatedCheckmark,
   SoftThemePreviewLight,
   SoftThemePreviewDark,
   SoftThemePreviewSystem,
   SoftColorWheelIcon,
-  MicrosoftTeamsLogo,
 } from "@/components/atoms";
 import { useStudent } from "@/components/auth/student-provider";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -443,7 +441,7 @@ function SettingsContent() {
             {/* Footer Actions & Local Profile Disclaimer */}
             <div className="flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between transition-colors duration-300">
               <p className="text-[11px] text-textSecondary max-w-sm leading-relaxed">
-                Appearance changes only how QCU Hub looks for you. It never mutates course data or any status in Google Classroom or Microsoft Teams.
+                Appearance changes only how QCU Hub looks for you. It never mutates course data or any status in Google Classroom or CourseBridge.
               </p>
 
               <div className="flex items-center gap-3">
@@ -496,7 +494,7 @@ function SettingsContent() {
                     </div>
                   </div>
                   <div className="rounded-lg bg-surface p-3 text-[11px] text-textSecondary border border-border">
-                    Student account · {student.timezone}
+                    {student.canTeach ? "Teacher account" : "Student account"} · {student.timezone}
                   </div>
                 </div>
 
@@ -593,59 +591,13 @@ function SettingsContent() {
 
                 <GoogleConnectionCard key={student.id} />
 
+
                 <SimulatedLmsConnectionCard key={`simulated-${student.id}`} />
 
                   <p className="text-xs text-textSecondary">
                     Kyu AI can use indexed course materials you have access to. A provider connection does not grant access to every file.
                   </p>
 
-                {/* Microsoft Teams Card */}
-                <div className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
-                  <div>
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white border border-slate-200/80 shadow-2xs p-1.5">
-                          <MicrosoftTeamsLogo className="w-full h-full object-contain" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-textPrimary">
-                            Microsoft Teams for Education
-                          </h3>
-                          <p className="text-xs text-textSecondary">Class assignments and posts</p>
-                        </div>
-                      </div>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning border border-warning-border/50">
-                        ● Needs school approval
-                      </span>
-                    </div>
-
-                    {/* Waiting on QCU IT Callout Box */}
-                    <div className="mt-4 rounded-xl border border-warning-border/80 bg-warning-bg p-3 text-xs space-y-1">
-                      <span className="font-bold text-warning">
-                        Waiting on QCU IT
-                      </span>
-                      <p className="text-warning text-[11px] leading-relaxed">
-                        Teams assignment access needs a school administrator to approve it. Your school email alone isn&apos;t enough. Until then, open assignments in Teams.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-2 border-t border-border">
-                    <button
-                      type="button" disabled
-                      className="flex-1 min-h-[44px] rounded-xl bg-canvas dark:bg-surface border border-border py-2.5 text-xs font-bold text-textPrimary hover:bg-ground transition-colors cursor-pointer"
-                    >
-                      Teams unavailable
-                    </button>
-                    <a
-                      href="#"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0"
-                    >
-                      <span>How approval works</span>
-                      <SoftExternalLinkIcon className="h-3 w-3" />
-                    </a>
-                  </div>
-                </div>
               </div>
             </div>
 

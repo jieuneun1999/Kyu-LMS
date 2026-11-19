@@ -5,7 +5,10 @@ import { createServer, request as upstreamRequest } from 'node:http';
 const stage1=process.argv.includes('--stage1');
 const port=stage1?3460:3444;
 const host='127.0.0.1:'+port;
-const upstreamPort=stage1?3462:process.argv.includes('--catalogue-local')?3449:process.argv.includes('--preview')?3447:3445;
+const upstreamPort=stage1?3462
+  :process.argv.includes('--lecture-preview')?3480
+  :process.argv.includes('--catalogue-local')?3449
+  :process.argv.includes('--preview')?3447:3445;
 const hop=new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade']);
 const server=createServer((req,res)=>{
   if(req.headers.host!==host) {res.writeHead(421,{'Cache-Control':'no-store'});res.end();return;}

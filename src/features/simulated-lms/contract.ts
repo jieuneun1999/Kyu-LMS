@@ -1,7 +1,7 @@
-// Client-safe vocabulary for the CourseBridge simulated LMS. Nothing here may name or imply Microsoft.
+// Kyu labels CourseBridge as a simulation so provider receipts retain their provenance.
 export const SIMULATED_PROVIDER = "simulated_lms" as const;
-export const SIMULATED_LABEL = "Teams-style Simulated LMS";
-export const SIMULATED_DISCLAIMER = "Synthetic demo provider. Not connected to Microsoft Teams.";
+export const SIMULATED_LABEL = "Simulated Microsoft Teams";
+export const SIMULATED_DISCLAIMER = "CourseBridge practice environment";
 export const SIMULATED_RECEIPT_LABEL = "Simulation confirmed";
 
 export type SimulatedState = "assigned" | "turned_in" | "returned";

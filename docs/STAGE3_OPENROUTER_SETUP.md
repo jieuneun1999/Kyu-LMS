@@ -1,0 +1,9 @@
+# Set up OpenRouter after approving the Stage 3 pilot
+
+1. The dedicated key already configured in the canonical LMS environment passed a live transcription. Manage or replace it in [OpenRouter keys](https://openrouter.ai/settings/keys).
+2. The key is loaded server-side from the ignored `C:/Users/Papa/Desktop/Knowledgebase/Projects/LMS/.env.local`.
+3. The local pilot file already selects `openai/whisper-large-v3-turbo` and its feature flag. Capture stays off with an empty key. Use a small provider-side credit cap for the supervised test. Lecture AI remains off until the existing n8n workflow retention and lecture consent are verified.
+4. Ensure `ffmpeg` is on the Kyu Node host PATH. Confirm the target workstation can open the instructor microphone and the chosen version of Edge supports WebM/Opus. A WAV or WebM clip is available as an instructor-only upload fallback.
+5. Once access and the real lecture are in place, restart the Stage 3 preview after pasting the key. Its launcher is `node docs/evidence/local/stage3/launch-hosted-pilot.mjs` from this worktree and uses port 3477. Existing Classroom reauthorization uses the standard Kyu origin on port 3444.
+
+The adapter uses OpenRouter’s audio-transcription endpoint with base64 WAV and the fixed Whisper Turbo model. Language is autodetected. Kyu caps one active pilot capture, one pending provider clip, 15 minutes by default, 25 seconds per clip, 1 MB input, 20-second timeout, and a conservative 3-cent estimated session allocation. Provider-reported actual duration and cost are recorded when returned. The provider key’s credit cap is the external spending boundary because provider prices and response metadata can vary. Kyu makes no automatic billable retry or model fallback. [OpenRouter transcription contract](https://openrouter.ai/blog/tutorials/transcription-on-openrouter/)

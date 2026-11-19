@@ -12,15 +12,16 @@ import { cn } from "@/lib/utils";
 
 interface AppShellProps {
   children: React.ReactNode;
+  canTeach: boolean;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, canTeach }: AppShellProps) {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-ground text-textPrimary antialiased transition-colors duration-300">
       {/* Desktop Sidebar Rail */}
-      <Sidebar />
+      <Sidebar canTeach={canTeach} />
 
       {/* Master Content Card: Floating rounded container wrapping Header and main */}
       <div
@@ -50,7 +51,7 @@ export function AppShell({ children }: AppShellProps) {
       </div>
 
       {/* Mobile Navigation */}
-      <MobileNavBar />
+      <MobileNavBar canTeach={canTeach} />
 
       {/* Global Contextual Modals & Overlays */}
       <SearchDialog />

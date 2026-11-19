@@ -5,7 +5,7 @@ import { workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import Link from "next/link";
 import { academicDate } from "@/features/academic-items/schedule";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   SoftChevronLeftIcon,
   SoftExternalLinkIcon,
@@ -24,6 +24,9 @@ import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 import { getPastelScheme } from "@/lib/course-pastels";
 import { CourseUpdatesFeed } from "@/components/organisms/course-updates-feed";
+import { LectureList } from "@/components/lectures/lecture-list";
+import type { LectureListData } from "@/features/lectures/domain";
+import { presentLecture } from "@/features/lectures/presentation";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 import { observationLabel } from "@/features/simulated-lms/contract";
@@ -202,25 +205,54 @@ interface CourseWorkspacePageProps {
   params: Promise<{ courseId: string }>;
 }
 
+type CourseTab = "updates" | "todos" | "lectures";
+
+function parseCourseTab(value: string | null | undefined): CourseTab {
+  if (value === "todos") return "todos";
+  if (value === "lectures") return "lectures";
+  return "updates";
+}
+
 function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const resolvedParams = use(params);
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const queryTab = searchParams?.get("tab");
+  const queryTab = parseCourseTab(searchParams?.get("tab"));
 
   const { courses, items, updatePersonalProgress, events, pendingIds, materials } = useAcademicStore();
   const { courseColors, customCourseColors } = useThemeStore();
   const { openAIWithContext } = useUIStore();
 
-  const [userTab, setUserTab] = useState<"updates" | "todos" | null>(null);
-
-  const activeTab: "updates" | "todos" =
-    userTab ?? (queryTab === "todos" ? "todos" : "updates");
-
-  const setActiveTab = (tab: "updates" | "todos") => {
-    setUserTab(tab);
-  };
+  const [prevQueryTab, setPrevQueryTab] = useState<CourseTab>(queryTab);
+  const [activeTab, setActiveTabState] = useState<CourseTab>(queryTab);
+  if (prevQueryTab !== queryTab) {
+    setPrevQueryTab(queryTab);
+    setActiveTabState(queryTab);
+  }
 
   const course = courses.find((c) => c.id === resolvedParams.courseId);
+  const lectureOwner = useAcademicStore(state => state.ownerId);
+  const [lectureResult, setLectureResult] = useState<{ courseId: string; owner: string; data?: LectureListData; error?: string }>();
+  const lectureCourseId = course?.id;
+  const [lectureRefresh, setLectureRefresh] = useState(0);
+  useEffect(() => {
+    if (!lectureOwner || !lectureCourseId) return;
+    let current = true;
+    const scope = { courseId: lectureCourseId, owner: lectureOwner };
+    void workspaceApi(lectureOwner, "/api/lectures/" + lectureCourseId).then(data => {
+      if (current) setLectureResult({ ...scope, data: data as LectureListData });
+    }, failure => {
+      if (current) setLectureResult({ ...scope, error: failure instanceof Error ? failure.message : "Lectures are unavailable." });
+    });
+    return () => { current = false; };
+  }, [lectureCourseId, lectureOwner, activeTab, lectureRefresh]);
+
+  const setActiveTab = (tab: CourseTab) => {
+    setActiveTabState(tab);
+    if (course) {
+      router.replace(`/courses/${course.id}?tab=${tab}`, { scroll: false });
+    }
+  };
 
   if (!course) {
     return (
@@ -245,9 +277,27 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
     (e) => e.courseId === course.id
   );
   const courseMaterials = materials.filter((m) => m.courseId === course.id).map(simulatedMaterial);
+  const lectureView = lectureResult?.courseId === course.id && lectureResult?.owner === lectureOwner ? lectureResult : undefined;
+  const courseLectures = lectureView?.data?.lectures.map(row => presentLecture(row, course.id)) ?? [];
+  const upcomingLecturesCount = courseLectures.filter((l) => l.phase === "scheduled").length;
   const openTasks = courseItems.filter((item) => item.personalProgress === "todo").length;
   const currentColor = courseColors[course.id] || "campus-blue";
   const pastel = getPastelScheme(currentColor);
+  const tabOrder: CourseTab[] = ["updates", "todos", "lectures"];
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabOrder.length;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabOrder.length) % tabOrder.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = tabOrder.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = tabOrder[nextIndex];
+    setActiveTab(nextTab);
+    const siblings = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    siblings?.[nextIndex]?.focus();
+  };
 
   const handleCycleStatus = (itemId: string, current: string) => {
     const next: Record<string, "todo" | "done"> = {
@@ -330,7 +380,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 {course.name}
               </h1>
               <p className="text-xs font-semibold text-[var(--f-copy)]">
-                {openTasks} open to-do{openTasks === 1 ? "" : "s"} · {courseMaterials.length} materials · {courseEvents.length} update{courseEvents.length === 1 ? "" : "s"}
+                {openTasks} open to-do{openTasks === 1 ? "" : "s"} · {courseMaterials.length} materials · {courseEvents.length} update{courseEvents.length === 1 ? "" : "s"} · {upcomingLecturesCount} upcoming lecture{upcomingLecturesCount === 1 ? "" : "s"}
               </p>
             </div>
 
@@ -375,63 +425,55 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           </div>
         </div>
 
-      {/* Tabbed Navigation Menu (Clean - Only Updates and To-dos) */}
+      {/* Tabbed Navigation Menu (Updates, To-dos, Lectures) */}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
-        {/* 2 Tabs: Updates, To-dos */}
-        <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 text-xs">
-          {/* Tab 1: Updates */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("updates")}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
-              activeTab === "updates"
-                ? "bg-surface text-textPrimary shadow-sm font-bold"
-                : "text-textSecondary hover:text-textPrimary"
-            )}
-          >
-            <span>Updates</span>
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                activeTab === "updates"
-                  ? pastel.badgeBg + " " + pastel.badgeText
-                  : "bg-pressed/80 text-textSecondary"
-              )}
-            >
-              {courseEvents.length}
-            </span>
-          </button>
-
-          {/* Tab 2: To-dos */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("todos")}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold transition-all cursor-pointer",
-              activeTab === "todos"
-                ? "bg-surface text-textPrimary shadow-sm font-bold"
-                : "text-textSecondary hover:text-textPrimary"
-            )}
-          >
-            <span>To-dos</span>
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                activeTab === "todos"
-                  ? pastel.badgeBg + " " + pastel.badgeText
-                  : "bg-pressed/80 text-textSecondary"
-              )}
-            >
-              {courseItems.length}
-            </span>
-          </button>
+        <div
+          role="tablist"
+          aria-label="Course content"
+          className="flex w-full items-center rounded-full border border-border/60 bg-segment p-1 text-xs sm:inline-flex sm:w-auto"
+        >
+          {[
+            { id: "updates" as const, label: "Updates", count: courseEvents.length },
+            { id: "todos" as const, label: "To-dos", count: courseItems.length },
+            { id: "lectures" as const, label: "Lectures", count: courseLectures.length },
+          ].map((tab, idx) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className={cn(
+                  "flex flex-1 min-h-[36px] sm:min-h-0 sm:flex-initial items-center justify-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-3.5 py-1.5 font-semibold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  isSelected
+                    ? "bg-segment-on text-textPrimary shadow-sm font-bold"
+                    : "text-textSecondary hover:text-textPrimary"
+                )}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 sm:px-2 py-0.5 text-[10px] font-bold",
+                    isSelected
+                      ? pastel.badgeBg + " " + pastel.badgeText
+                      : "bg-pressed/80 text-textSecondary"
+                  )}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Main Grid: Left Tab Content (Col 8) + Right Permanently Docked Materials Column (Col 4) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Updates or To-dos */}
+        {/* Left Column: Updates, To-dos, or Lectures */}
         <div className="space-y-6 lg:col-span-8">
           {/* Tab 1: Updates */}
           {activeTab === "updates" && (
@@ -441,6 +483,14 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               courseName={course.name}
               provider={course.provider}
             />
+          )}
+
+          {/* Tab 3: Lectures */}
+          {activeTab === "lectures" && (
+            lectureOwner && lectureView?.data ? (
+              <LectureList key={lectureOwner + course.id} owner={lectureOwner} courseId={course.id} courseCode={course.code}
+                data={lectureView.data} onChange={() => setLectureRefresh(revision => revision + 1)} />
+            ) : <p role="status" className="py-4 text-sm text-textSecondary">{lectureView?.error || "Loading lectures…"}</p>
           )}
 
           {/* Tab 2: To-dos */}

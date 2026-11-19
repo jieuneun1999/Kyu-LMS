@@ -7,19 +7,20 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { CourseCard } from "@/components/molecules/course-card";
 import { SoftPlusIcon, SoftBookIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
+import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 
 export default function CoursesPage() {
   const { courses, items } = useAcademicStore();
 
-  const [selectedFilter, setSelectedFilter] = useState<"all" | "teams" | "classroom">("all");
+  const [selectedFilter, setSelectedFilter] = useState<"all" | "simulated_lms" | "classroom">("all");
 
   // Counts
   const countAll = courses.length;
-  const countTeams = courses.filter((c) => c.provider === "microsoft_teams").length;
+  const countSimulated = courses.filter((c) => c.provider === "simulated_lms").length;
   const countClassroom = courses.filter((c) => c.provider === "google_classroom").length;
 
   const filteredCourses = courses.filter((course) => {
-    if (selectedFilter === "teams" && course.provider !== "microsoft_teams") return false;
+    if (selectedFilter === "simulated_lms" && course.provider !== "simulated_lms") return false;
     if (selectedFilter === "classroom" && course.provider !== "google_classroom") return false;
     return true;
   });
@@ -64,25 +65,25 @@ export default function CoursesPage() {
 
           <button
             type="button"
-            onClick={() => setSelectedFilter("teams")}
+            onClick={() => setSelectedFilter("simulated_lms")}
             className={cn(
               "flex-1 md:flex-initial flex items-center justify-center gap-1.5 min-w-0 rounded-full px-1.5 py-1.5 md:px-4 md:py-2 text-[11px] md:text-sm font-medium transition-all cursor-pointer",
-              selectedFilter === "teams"
+              selectedFilter === "simulated_lms"
                 ? "bg-surface text-textPrimary shadow-sm font-bold"
                 : "text-textSecondary hover:text-textPrimary"
             )}
           >
-            <span className="block sm:hidden truncate">Teams</span>
-            <span className="hidden sm:block">Microsoft Teams</span>
+            <span className="block sm:hidden truncate">Simulated Teams</span>
+            <span className="hidden sm:block">{SIMULATED_LABEL}</span>
             <span
               className={cn(
                 "flex w-4 h-4 md:w-5 md:h-5 items-center justify-center rounded-full text-[10px] md:text-xs font-bold shrink-0",
-                selectedFilter === "teams"
+                selectedFilter === "simulated_lms"
                   ? "bg-today-band text-link"
                   : "bg-pressed/80 text-textSecondary"
               )}
             >
-              {countTeams}
+              {countSimulated}
             </span>
           </button>
 

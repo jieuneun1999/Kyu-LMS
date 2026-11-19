@@ -1,24 +1,26 @@
-import React from "react";
+import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 import { sourceLabel } from "@/features/academic-items/provider-label";
+import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 
 /**
  * Official Microsoft Teams vector logo
  * Official multi-hue purple/blue Fluent design with white "T" monogram tile.
  */
-export function MicrosoftTeamsLogo({ className = "w-full h-full" }: { className?: string }) {
+export function MicrosoftTeamsLogo({ className = "w-full h-full", label = "Microsoft Teams" }: { className?: string; label?: string }) {
+  const gradient = useId();
   return (
     <svg
       viewBox="0 0 256 239"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      aria-label="Microsoft Teams"
+      aria-label={label}
       role="img"
     >
       <defs>
         <linearGradient
-          id="ms-teams-gradient"
+          id={gradient}
           x1="17.37%"
           y1="-6.51%"
           x2="82.63%"
@@ -62,7 +64,7 @@ export function MicrosoftTeamsLogo({ className = "w-full h-full" }: { className?
           width="130.977"
           height="130.977"
           rx="10.913"
-          fill="url(#ms-teams-gradient)"
+          fill={"url(#" + gradient + ")"}
         />
         {/* Monogram "T" */}
         <polygon
@@ -220,12 +222,6 @@ export function SourceBrandBadge({
   );
 }
 
-/** Neutral monogram for the synthetic CourseBridge provider. Deliberately unlike any vendor mark. */
 export function SimulatedLmsIcon({ className = "w-full h-full" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} role="img" aria-label="Teams-style Simulated LMS">
-      <rect x="2" y="2" width="20" height="20" rx="5" fill="#475569" />
-      <path d="M8 8.5h5a2.5 2.5 0 0 1 0 5H8zm0 5h5.5a2.5 2.5 0 0 1 0 5H8z" fill="none" stroke="#f8fafc" strokeWidth="1.6" strokeLinejoin="round" transform="translate(0 -2)" />
-    </svg>
-  );
+  return <MicrosoftTeamsLogo className={className} label={SIMULATED_LABEL} />;
 }

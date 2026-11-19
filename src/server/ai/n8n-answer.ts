@@ -68,7 +68,8 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
         [...content.matchAll(/\[\s*\d+[^\]]*\]/g)].some(match => !/^\[\d+\]$/.test(match[0]))) {
       throw invalidCitation();
     }
-    return { content, citations };
+    const model = isObject(result) ? result.model : null;
+    return { content, citations, ...(model === "gemini-3.5-flash-lite" || model === "gemma-4-26b-a4b-it" ? { model } : {}) };
   };
 }
 

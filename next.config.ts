@@ -9,7 +9,10 @@ if (publicKey && (!isSupabasePublicKey(publicKey) || publicKey === serverKey)) {
 }
 
 const nextConfig: NextConfig = {
-  distDir: process.env.KYU_BUILD_TARGET === "stage1-local" ? ".next-stage1"
+  distDir: process.env.KYU_BUILD_TARGET === "stage3-teaching" ? ".next-stage3/teaching"
+    : process.env.KYU_BUILD_TARGET === "stage3-canonical" ? ".next-stage3/canonical"
+    : process.env.KYU_BUILD_TARGET === "stage3-local" ? ".next-stage3"
+    : process.env.KYU_BUILD_TARGET === "stage1-local" ? ".next-stage1"
     : process.env.KYU_BUILD_TARGET === "catalogue-local" ? ".next-catalogue"
     : process.env.KYU_BUILD_TARGET === "cf-local" ? ".next-cf" : ".next",
   assetPrefix: parseAssetOrigin(process.env.KYU_ASSET_ORIGIN),

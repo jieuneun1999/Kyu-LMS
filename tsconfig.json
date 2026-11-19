@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -19,7 +23,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
   "include": [
@@ -34,7 +40,18 @@
     ".next-catalogue/types/**/*.ts",
     ".next-catalogue/dev/types/**/*.ts",
     ".next-stage1/types/**/*.ts",
-    ".next-stage1/dev/types/**/*.ts"
+    ".next-stage1/dev/types/**/*.ts",
+    ".next-stage3/types/**/*.ts",
+    ".next-stage3/dev/types/**/*.ts",
+    ".next-stage3/canonical/types/**/*.ts",
+    ".next-stage3/canonical/dev/types/**/*.ts",
+    ".next-stage3/teaching/types/**/*.ts",
+    ".next-stage3/teaching/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "coursebridge", "docs/evidence/local", "build"]
+  "exclude": [
+    "node_modules",
+    "coursebridge",
+    "docs/evidence/local",
+    "build"
+  ]
 }

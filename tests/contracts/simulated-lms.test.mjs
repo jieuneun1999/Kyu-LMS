@@ -33,9 +33,9 @@ test('simulated rows are rejected when they do not identify as a simulation or p
   assert.throws(() => taskSnapshot({ tasks: [], courses: [{ ...course, provider: 'google_classroom', provider_metadata: {} }], providerItems: [row(A, 'assignment')] }));
 });
 
-test('labels never name Microsoft for the simulated provider', () => {
-  assert.equal(sourceLabel('simulated_lms'), 'Teams-style Simulated LMS');
-  assert.doesNotMatch(sourceLabel('simulated_lms'), /Microsoft/);
+test('Teams branding keeps CourseBridge explicitly simulated', () => {
+  assert.equal(sourceLabel('simulated_lms'), 'Simulated Microsoft Teams');
+  assert.notEqual(sourceLabel('simulated_lms'), sourceLabel('microsoft_teams'));
   assert.equal(observationLabel(parseObservation({ state: 'returned', confirmedAt: '2026-11-12T01:00:00Z', feedback: { text: 'Good', at: '2026-11-12T02:00:00Z' } })), 'Returned · Simulation confirmed');
   assert.equal(observationLabel(null), 'Not turned in');
   assert.equal(parseObservation({ state: 'submitted' }), null);

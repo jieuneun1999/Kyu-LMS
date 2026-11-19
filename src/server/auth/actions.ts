@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { safeReturnPath } from "@/lib/auth/redirect";
 import { siteUrl } from "@/lib/auth/site-url";
-import { readCredentials, validNewPassword, type AuthFormState } from "@/lib/auth/validation";
+import { readCredentials, signupIntent, validNewPassword, type AuthFormState } from "@/lib/auth/validation";
 
 export async function signIn(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
   const input = readCredentials(form);
@@ -27,13 +27,15 @@ export async function register(_previous: AuthFormState, form: FormData): Promis
   if (!validNewPassword(input.password)) return { status: "error", message: "Use a password between 12 and 128 characters." };
   const fullName = form.get("full_name");
   if (typeof fullName !== "string" || !fullName.trim() || fullName.trim().length > 100) return { status: "error", message: "Enter your name, up to 100 characters." };
+  const intent = signupIntent(form.get("signup_intent"));
+  if (!intent) return { status: "error", message: "Choose Student or Teacher." };
   let signedIn = false;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,
-      options: { data: { full_name: fullName.trim() }, emailRedirectTo: `${siteUrl()}/auth/callback?next=/connect` },
+      options: { data: { full_name: fullName.trim(), signup_intent: intent }, emailRedirectTo: `${siteUrl()}/auth/callback?next=/connect` },
     });
     if (error) return { status: "error", message: "Registration could not be completed. Try again later or sign in if you already have an account." };
     signedIn = !!data.session;

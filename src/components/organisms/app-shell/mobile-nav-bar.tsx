@@ -24,15 +24,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Courses", href: "/courses", icon: SoftFolderIcon },
   { label: "Settings", href: "/settings", icon: Settings },
 ] as const;
+const INSTRUCTOR_NAV_ITEMS: readonly NavItem[] = [...NAV_ITEMS, { label: "Teaching", href: "/teaching", icon: SoftFolderIcon }];
 
-export function MobileNavBar() {
+export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
+  const navItems = canTeach ? INSTRUCTOR_NAV_ITEMS : NAV_ITEMS;
   const pathname = usePathname();
   const containerRef = useRef<HTMLElement | null>(null);
   const [tabWidth, setTabWidth] = useState<number>(0);
 
   // Derive active index based on current pathname
   const getIndexFromPath = (path: string): number => {
-    const idx = NAV_ITEMS.findIndex((item) => {
+    const idx = navItems.findIndex((item) => {
       if (item.href === "/home") {
         return path === "/home" || path === "/";
       }
@@ -55,16 +57,16 @@ export function MobileNavBar() {
   useEffect(() => {
     const updateWidth = () => {
       if (containerRef.current) {
-        setTabWidth(containerRef.current.clientWidth / NAV_ITEMS.length);
+        setTabWidth(containerRef.current.clientWidth / navItems.length);
       }
     };
 
     updateWidth();
     window.addEventListener("resize", updateWidth);
     return () => window.removeEventListener("resize", updateWidth);
-  }, []);
+  }, [navItems.length]);
 
-  const ActiveIcon = NAV_ITEMS[activeIndex]?.icon ?? NAV_ITEMS[0].icon;
+  const ActiveIcon = navItems[activeIndex]?.icon ?? navItems[0].icon;
 
   return (
     <nav
@@ -77,7 +79,7 @@ export function MobileNavBar() {
       {/* ============================================================== */}
       <motion.div
         className="absolute top-0 left-0 h-full pointer-events-none z-10"
-        style={{ width: `${100 / NAV_ITEMS.length}%` }}
+        style={{ width: `${100 / navItems.length}%` }}
         animate={{
           x: tabWidth > 0 ? activeIndex * tabWidth : `${activeIndex * 100}%`,
         }}
@@ -109,7 +111,7 @@ export function MobileNavBar() {
       {/* Navigation Tab Items                                           */}
       {/* ============================================================== */}
       <div className="flex w-full h-full relative z-20">
-        {NAV_ITEMS.map((item, idx) => {
+        {navItems.map((item, idx) => {
           const Icon = item.icon;
           const isActive = idx === activeIndex;
 
