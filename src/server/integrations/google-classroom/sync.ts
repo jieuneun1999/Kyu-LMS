@@ -6,10 +6,14 @@ import { object } from "./oauth";
 import { AcademicError } from "./request";
 import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import type { GoogleDiscovery } from "./material-discovery";
+import { instructorCourses } from "@/server/lectures/repository";
 
 export async function syncGoogleClassroom(ownerId: string) {
   const connection = googleConnection();
   const grant = await connection.accessGrant(ownerId);
+  const teachingCourseIds = (await instructorCourses(ownerId, true))
+    .filter(course => course.provider === "google_classroom" && course.connected_account_id === grant.accountId)
+    .map(course => course.external_course_id);
   async function command(action: "begin" | "finish" | "fail", args: Record<string, unknown>) {
     const config = connection.config;
     const response = await fetch(new URL("/rest/v1/rpc/kyu_google_sync", config.supabaseUrl), {
@@ -29,7 +33,7 @@ export async function syncGoogleClassroom(ownerId: string) {
   try {
     const discovery: GoogleDiscovery = { materials: [], scopes: grant.scopes, completed: [] };
     const discover = knowledgeEnabled();
-    const snapshot = await new GoogleClassroomReader(grant.accessToken).snapshot(discover ? discovery : undefined);
+    const snapshot = await new GoogleClassroomReader(grant.accessToken).snapshot(discover ? discovery : undefined, teachingCourseIds);
     const result = await command("finish", { ...snapshot, runId: lease.runId });
     if (discover && discovery.materials.length <= 1000) await knowledge("discover_google", ownerId, {
       accountId: grant.accountId, materials: discovery.materials, completed: discovery.completed,

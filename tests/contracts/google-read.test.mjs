@@ -57,6 +57,26 @@ test('empty courses are successful; repeated page tokens and duplicate coursewor
   assert.equal(result.items.length, 0); assert.equal(result.issues[0].code, 'INVALID_PROVIDER_DATA');
 });
 
+test('sync refreshes metadata for already granted teaching courses without importing their coursework', async () => {
+  const courseQueries = [];
+  const reader = new GoogleClassroomReader('t', async input => {
+    const url = new URL(input);
+    assert.equal(url.pathname, '/v1/courses');
+    if (url.searchParams.has('studentId')) {
+      courseQueries.push('student');
+      return json({ courses: [] });
+    }
+    assert.equal(url.searchParams.get('teacherId'), 'me');
+    courseQueries.push('teacher');
+    return json({ courses: [course('discrete'), course('ungranted')] });
+  });
+  const snapshot = await reader.snapshot(undefined, ['discrete', 'former']);
+  assert.deepEqual(courseQueries, ['student', 'teacher']);
+  assert.deepEqual(snapshot.courses.map(c => c.externalId), ['discrete']);
+  assert.deepEqual(snapshot.completedCourseIds, ['discrete']);
+  assert.deepEqual(snapshot.items, []);
+});
+
 test('bounded retries honor backoff and unavailable metadata stays unknown/partial', async () => {
   let tries = 0; const delays = [];
   const result = await new GoogleClassroomReader('t', async input => {

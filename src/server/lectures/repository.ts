@@ -13,14 +13,17 @@ export type LectureClient = Awaited<ReturnType<typeof createClient>>;
 export const lectureFields = "id,instructor_id,title,starts_at,ends_at,meet_url,status,ai_shared,incomplete,capture_started_at,capture_deadline,capture_ended_at,capture_source";
 export const segmentFields = "sequence,offset_ms,duration_ms,content,source,model";
 
-export const instructorCourses = cache(async (owner: string) => {
+export const instructorCourses = cache(async (owner: string, requireRead = false) => {
   const client = await createClient();
   const memberships = await client.from("lecture_memberships").select("course_id")
     .eq("user_id", owner).eq("role", "instructor").is("revoked_at", null);
+  if (requireRead) lectureDbError(memberships.error);
   if (memberships.error || !memberships.data?.length) return [];
   const courseIds = memberships.data.map(membership => membership.course_id).filter(id => !isHiddenCourse(owner, id));
   if (!courseIds.length) return [];
-  const courses = await client.from("courses").select("id,name,code").eq("user_id", owner).in("id", courseIds).order("name");
+  const courses = await client.from("courses").select("id,name,code,provider,connected_account_id,external_course_id")
+    .eq("user_id", owner).in("id", courseIds).order("name");
+  if (requireRead) lectureDbError(courses.error);
   return courses.error ? [] : courses.data ?? [];
 });
 

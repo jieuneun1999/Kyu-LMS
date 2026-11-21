@@ -178,10 +178,22 @@ export class GoogleClassroomReader {
     return values;
   }
 
-  async snapshot(discovery?: GoogleDiscovery): Promise<GoogleSnapshot> {
+  async snapshot(discovery?: GoogleDiscovery, teachingCourseIds: readonly string[] = []): Promise<GoogleSnapshot> {
     const courses = (await this.pages("courses", "courses", { studentId: "me" })).map(parseGoogleCourse);
-    if (new Set(courses.map(c => c.externalId)).size !== courses.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-    const result: GoogleSnapshot = { courses, items: [], completedCourseIds: [], issues: [] };
+    const studentIds = new Set(courses.map(course => course.externalId));
+    if (studentIds.size !== courses.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+    const teachingIds = new Set(teachingCourseIds.filter(id => !studentIds.has(id)));
+    const teaching = teachingIds.size > 0
+      ? (await this.pages("courses", "courses", { teacherId: "me" })).filter(value => {
+        const courseId = record(value).id;
+        return typeof courseId === "string" && teachingIds.has(courseId);
+      }).map(parseGoogleCourse)
+      : [];
+    if (new Set(teaching.map(course => course.externalId)).size !== teaching.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+    const result: GoogleSnapshot = {
+      courses: [...courses, ...teaching], items: [], issues: [],
+      completedCourseIds: teaching.filter(course => course.state === "ACTIVE").map(course => course.externalId),
+    };
     for (const course of courses) {
       if (course.state !== "ACTIVE") continue;
       try {
