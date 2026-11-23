@@ -1,4 +1,5 @@
 import "server-only";
+import { setTimeout as pause } from "node:timers/promises";
 import { isObject } from "@/features/personal-tasks/contract";
 import { AcademicError } from "@/server/integrations/google-classroom/request";
 import type { StudyTurn } from "@/features/personal-tasks/study-chat";
@@ -10,6 +11,7 @@ type StudyInput = {
   previous?: StudyTurn;
   budgetMs?: number;
 };
+type StudyAnswer = { content: string; citations: number[]; model?: "gemini-3.5-flash-lite" | "gemma-4-26b-a4b-it" };
 
 const unavailable = () => new AcademicError("MODEL_UNAVAILABLE", "The study model is unavailable. Try again later.");
 const invalidCitation = () => new AcademicError("MODEL_CITATION_INVALID", "The response could not be matched to the course sources. Try asking a narrower question.");
@@ -26,7 +28,8 @@ function relayUrl(settings: { url: string; secret: string }) {
 export function createN8nAnswerClient(settings: { url: string; secret: string }, transport = fetch) {
   const url = relayUrl(settings);
 
-  return async (input: StudyInput, signal?: AbortSignal) => {
+  async function send(input: StudyInput, signal: AbortSignal | undefined, canRetry: boolean): Promise<StudyAnswer> {
+    const started = Date.now();
     const budgetMs = Math.min(34_000, input.budgetMs ?? 34_000);
     if (budgetMs < 2000) throw unavailable();
     const response = await transport(url, {
@@ -37,8 +40,8 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
       redirect: "error",
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(budgetMs)]) : AbortSignal.timeout(budgetMs),
     }).catch(() => null);
-    if (!response || (!response.ok && response.status !== 422)) {
-      await response?.body?.cancel().catch(() => null);
+    if (!response) {
+      if (!signal?.aborted) console.warn("Kyu study relay transport failed");
       throw unavailable();
     }
     const reader = response.body?.getReader();
@@ -58,6 +61,19 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
     } catch { throw unavailable(); }
     if (!response.ok) {
       if (isObject(result) && result.error === "MODEL_CITATION_INVALID") throw invalidCitation();
+      const report = isObject(result) ? result : {};
+      console.warn("Kyu study relay rejected generation", {
+        httpStatus: response.status,
+        providerStatus: typeof report.providerStatus === "number" ? report.providerStatus : undefined,
+        attempt: report.attempt === "primary" || report.attempt === "fallback" ? report.attempt : undefined,
+        outputTokens: typeof report.outputTokens === "number" ? report.outputTokens : undefined,
+      });
+      if (canRetry && !signal?.aborted && report.error === "MODEL_TRANSIENT" &&
+          (report.providerStatus === 502 || report.providerStatus === 503 || report.providerStatus === 504) &&
+          budgetMs - (Date.now() - started) >= 8000) {
+        await pause(750, undefined, { signal });
+        return send({ ...input, budgetMs: budgetMs - (Date.now() - started) }, signal, false);
+      }
       throw unavailable();
     }
     if (isObject(result) && result.outcome === "insufficient") {
@@ -68,14 +84,15 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
     }
     const content = isObject(result) ? result.content : null;
     if (typeof content !== "string" || !content.trim() || content.length > 8000) throw unavailable();
-    const citations = [...new Set([...content.matchAll(/\[(\d+)\]/g)].map(match => Number(match[1])))].sort((a, b) => a - b);
+    const citations = [...new Set([...content.matchAll(/(?<![^\s.,!?;:])\[(\d+)\](?=$|[\s.,!?;:])/g)].map(match => Number(match[1])))].sort((a, b) => a - b);
     if (!citations.length || citations.some(citation => !input.passages.some(passage => passage.source === citation)) ||
-        [...content.matchAll(/\[\s*\d+[^\]]*\]/g)].some(match => !/^\[\d+\]$/.test(match[0]))) {
+        [...content.matchAll(/(?<![^\s.,!?;:])\[\s*\d+[^\]\r\n]*\]/g)].some(match => !/^\[\d+\]$/.test(match[0]))) {
       throw invalidCitation();
     }
     const model = isObject(result) ? result.model : null;
     return { content, citations, ...(model === "gemini-3.5-flash-lite" || model === "gemma-4-26b-a4b-it" ? { model } : {}) };
-  };
+  }
+  return (input: StudyInput, signal?: AbortSignal) => send(input, signal, true);
 }
 
 function relaySettings() {

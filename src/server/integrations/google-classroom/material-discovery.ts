@@ -4,6 +4,12 @@ export type GoogleMaterial = { key: string; courseId: string; title: string; url
 export type GoogleMaterialKind = "assignment" | "material" | "announcement";
 export type GoogleDiscovery = { materials: GoogleMaterial[]; scopes: string[]; completed: { courseId: string; kind: GoogleMaterialKind }[] };
 
+export const classroomPdfPosts = {
+  material: { endpoint: "courseWorkMaterials", field: "courseWorkMaterial", states: "courseWorkMaterialStates" },
+  assignment: { endpoint: "courseWork", field: "courseWork", states: "courseWorkStates" },
+} as const;
+export type ClassroomPdfPostKind = keyof typeof classroomPdfPosts;
+
 function approvedUrl(input: unknown) {
   if (typeof input !== "string" || input.length > 4096) return null;
   try {

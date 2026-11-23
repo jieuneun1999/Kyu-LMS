@@ -59,3 +59,29 @@ test('out-of-scope responses use Kyu guidance without trusting arbitrary provide
   assert.doesNotMatch(result.content, /changed your grade/);
   assert.deepEqual(result.citations, []);
 });
+
+test('one upstream server error can recover within the same deadline', async () => {
+  const budgets = [];
+  const answer = createN8nAnswerClient(settings, async (_url, options) => {
+    budgets.push(JSON.parse(options.body).budgetMs);
+    if (budgets.length === 1) {
+      return Response.json({ error: 'MODEL_TRANSIENT', providerStatus: 503 }, { status: 503 });
+    }
+    return Response.json({ content: 'A VLAN defines a Layer 2 broadcast domain [1].' });
+  });
+  assert.deepEqual((await answer({ ...input, budgetMs: 12000 })).citations, [1]);
+  assert.equal(budgets.length, 2);
+  assert.ok(budgets[1] < budgets[0]);
+});
+
+test('provider quota and exhausted deadlines do not retry', async () => {
+  for (const [providerStatus, budgetMs] of [[429, 12000], [503, 2500]]) {
+    let attempts = 0;
+    const answer = createN8nAnswerClient(settings, async () => {
+      attempts++;
+      return Response.json({ error: 'MODEL_TRANSIENT', providerStatus }, { status: 503 });
+    });
+    await assert.rejects(answer({ ...input, budgetMs }), { code: 'MODEL_UNAVAILABLE' });
+    assert.equal(attempts, 1);
+  }
+});

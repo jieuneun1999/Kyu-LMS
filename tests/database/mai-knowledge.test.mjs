@@ -45,10 +45,18 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     assert.deepEqual(await call('finish', finish), { accepted: true });
     assert.equal((await call('retrieve', query))[0].location.page, 1);
     assert.deepEqual(await call('retrieve', query, other), []);
+    const lexical = { courseId: course, query: 'How does routing choose a prefix?' };
+    assert.equal((await call('retrieve_lexical', lexical))[0].itemId, item);
+    assert.deepEqual(await call('retrieve_lexical', lexical, other), []);
+    assert.deepEqual(await call('retrieve_lexical', { ...lexical, query: 'orchid' }), []);
     assert.equal(await call('citation', { itemId: item }, other), null);
     assert.equal((await call('citation', { itemId: item })).materialId, material);
     const [{ sourceId }] = await call('lookup', { courseId: course });
-    await call('reembed', { sourceId });
+    const backfill = { provider: 'simulated_lms', ownerIds: [owner], courseIds: [externalClass], hashes: [],
+      model: 'nvidia:nvidia/nemotron-3.5-embed-1b:2048', dimensions: 2048 };
+    assert.deepEqual(await call('enqueue_embedding_space', { ...backfill, ownerIds: [other] }, null), { eligible: 0, pending: 0, queued: 0 });
+    assert.deepEqual(await call('enqueue_embedding_space', backfill, null), { eligible: 1, pending: 1, queued: 1 });
+    assert.deepEqual(await call('enqueue_embedding_space', backfill, null), { eligible: 1, pending: 1, queued: 0 });
     assert.equal((await call('retrieve', query)).length, 1);
     const candidate = await call('claim');
     assert.notEqual(candidate.jobId, lease.jobId);
@@ -57,8 +65,9 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     assert.equal(reusable.chunks[0].text, finish.chunks[0].text);
     const wide = [1, ...Array(2047).fill(0)];
     assert.deepEqual(await call('finish', { ...finish, jobId: candidate.jobId, leaseId: candidate.leaseId,
-      model: 'nvidia:test:2048', dimensions: 2048, chunks: [{ ...finish.chunks[0], vector: wide }] }), { accepted: true });
-    assert.equal((await call('retrieve', { ...query, model: 'nvidia:test:2048', dimensions: 2048, vector: wide })).length, 1);
+      model: backfill.model, dimensions: 2048, chunks: [{ ...finish.chunks[0], vector: wide }] }), { accepted: true });
+    assert.equal((await call('retrieve', { ...query, model: backfill.model, dimensions: 2048, vector: wide })).length, 1);
+    assert.deepEqual(await call('enqueue_embedding_space', backfill, null), { eligible: 1, pending: 0, queued: 0 });
     assert.equal((await call('retrieve', query)).length, 1, 'another embedding space remains available until cutover');
     assert.deepEqual(await call('retrieve', { ...query, model: 'nvidia:test:2048' }), []);
     await db.exec('reset role');
@@ -67,6 +76,7 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     await db.exec('set role service_role');
     await call('discover', discover);
     assert.deepEqual(await call('retrieve', query), [], 'the prior document revision stops serving immediately');
+    assert.deepEqual(await call('retrieve_lexical', lexical), [], 'lexical search also excludes the replaced revision');
     assert.equal(await call('claim_coursebridge_pdf', { ownerIds: [owner], courseIds: [randomUUID()] }), null);
     const replacement = await call('claim_coursebridge_pdf', { ownerIds: [owner], courseIds: [externalClass] });
     assert.equal(replacement.hash, 'b'.repeat(64));
@@ -110,6 +120,18 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     await call('discover_google', { ...classroom, materials: [] });
     assert.equal(await call('citation', { itemId: googleLease.itemId }), null);
     assert.deepEqual(await call('retrieve', { ...query, courseId: googleCourse }), []);
+    const activity = {
+      ...classroom,
+      completed: [{ courseId: '42', kind: 'assignment' }],
+      materials: [{ ...classroom.materials[0], key: 'assignment:activity:drive_id' }],
+    };
+    await call('discover_google', activity);
+    const activityLease = await call('claim_google', { ownerIds: [owner], courseIds: ['42'] });
+    assert.equal(activityLease?.materialId, '42:assignment:activity:drive_id');
+    assert.deepEqual(await call('finish', { ...finish, jobId: activityLease.jobId, leaseId: activityLease.leaseId, itemId: activityLease.itemId }), { accepted: true });
+    assert.equal((await call('retrieve', { ...query, courseId: googleCourse }))[0].itemId, activityLease.itemId);
+    await call('discover_google', { ...activity, materials: [] });
+    assert.equal(await call('citation', { itemId: activityLease.itemId }), null);
     await db.exec('reset role; set role authenticated');
     await assert.rejects(call('retrieve', query), { code: '42501' });
   } finally { await db.close(); }

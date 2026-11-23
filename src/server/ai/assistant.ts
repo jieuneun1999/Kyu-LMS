@@ -2,7 +2,7 @@ import "server-only";
 import { isObject, isUuid, manilaDate } from "@/features/personal-tasks/contract";
 import { taskSnapshot } from "@/features/personal-tasks/client";
 import { AcademicError } from "@/server/integrations/google-classroom/request";
-import { STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
+import { courseStudyReply, STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
 import { nvidiaEmbedder } from "./embeddings";
 import { n8nAnswerClient } from "./n8n-answer";
 import { checkDocumentSource, documentSourceAllowed, knowledge, knowledgeEnabled, parseDocumentSource, syntheticOwner } from "./knowledge";
@@ -10,7 +10,6 @@ import { classroomPdfOwner } from "@/server/integrations/google-classroom/pdf-po
 import { syntheticStudyQuestion, type VerifiedStudyTurn } from "./study-context";
 
 export type Mode = "plan" | "learn" | "practice";
-type Link = { label: string; href: string };
 
 export function planning(snapshot: ReturnType<typeof taskSnapshot>, courseId: string | null, now: Date) {
   const today = manilaDate(now.toISOString());
@@ -32,23 +31,40 @@ export function planning(snapshot: ReturnType<typeof taskSnapshot>, courseId: st
   };
 }
 
-type Citation = NonNullable<ReturnType<typeof parseDocumentSource>> & { itemId: string; title: string; snippet: string; location: Record<string, unknown> };
+type Citation = NonNullable<ReturnType<typeof parseDocumentSource>> & { itemId: string; snippet: string };
 const sourceVersion = (passage: Citation) => `${passage.itemId}:${passage.hash}`;
+
+const embeddingOutages = new Set(["EMBEDDING_UNAVAILABLE", "EMBEDDING_RATE_LIMIT", "EMBEDDING_AUTH", "EMBEDDING_REJECTED"]);
+
+async function retrieveCoursePassages(ownerId: string, courseId: string, query: string, signal: AbortSignal) {
+  const embedder = nvidiaEmbedder();
+  const embedDeadline = AbortSignal.timeout(6_000);
+  const embedding = await embedder?.embed([query], "query", AbortSignal.any([signal, embedDeadline])).catch((error: unknown) => {
+    signal.throwIfAborted();
+    if (!embedDeadline.aborted && (!(error instanceof Error) || !embeddingOutages.has(error.message))) throw error;
+    return null;
+  });
+  if (embedder && embedding) {
+    const result = await knowledge("retrieve", ownerId, {
+      courseId, query, vector: embedding.vectors[0], model: embedder.identity, dimensions: embedder.dimensions,
+    }, signal);
+    if (!Array.isArray(result) || result.length) return result;
+  }
+  return knowledge("retrieve_lexical", ownerId, { courseId, query }, signal);
+}
 
 export async function grounded(ownerId: string, mode: "learn" | "practice", courseId: string, query: string,
   signal = AbortSignal.timeout(STUDY_DEADLINE_MS), previous?: VerifiedStudyTurn, deadline = Date.now() + STUDY_DEADLINE_MS) {
-  const embedder = nvidiaEmbedder();
-  if (!knowledgeEnabled() || !embedder || (!syntheticOwner(ownerId) && !classroomPdfOwner(ownerId))) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
+  if (!knowledgeEnabled() || (!syntheticOwner(ownerId) && !classroomPdfOwner(ownerId))) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
   if (!syntheticStudyQuestion(query)) throw new AcademicError("SYNTHETIC_QUESTION_REQUIRED", "Learn and Practice use approved sample questions during the pilot.", 400);
   const retrievalQuery = previous ? `${query}\n${previous.question}`.slice(0, STUDY_QUESTION_LIMIT) : query;
-  const { vectors: [vector] } = await embedder.embed([retrievalQuery], "query", signal);
-  const result = await knowledge("retrieve", ownerId, { courseId, query: retrievalQuery, vector, model: embedder.identity, dimensions: embedder.dimensions }, signal);
+  const result = await retrieveCoursePassages(ownerId, courseId, retrievalQuery, signal);
   if (!Array.isArray(result)) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
   const passages: Citation[] = result.flatMap(value => {
     const source = parseDocumentSource(value);
     return source && documentSourceAllowed(ownerId, source) && isObject(value) && isUuid(value.itemId) &&
-      typeof value.title === "string" && typeof value.snippet === "string" && isObject(value.location)
-      ? [{ ...source, itemId: value.itemId, title: value.title, snippet: value.snippet, location: value.location }] : [];
+      typeof value.snippet === "string"
+      ? [{ ...source, itemId: value.itemId, snippet: value.snippet }] : [];
   });
 
   const matches = Array.from(new Map(passages.map(passage => [passage.itemId, passage])).values());
@@ -58,18 +74,14 @@ export async function grounded(ownerId: string, mode: "learn" | "practice", cour
   const valid = new Map(entitlement);
   const authorized = passages.filter(passage => valid.get(passage.itemId));
   if (!authorized.length) return { content: "I couldn’t find an indexed source you can access for that question.", actions: [], basis: "Course materials", sources: [] };
-  const actions: Link[] = authorized.map(p => ({ label: `${p.title}${typeof p.location.pageEnd === "number" && p.location.pageEnd !== p.location.page ? ` · pages ${p.location.page}–${p.location.pageEnd}` :
-    typeof p.location.page === "number" ? ` · page ${p.location.page}` :
-    typeof p.location.slide === "number" ? ` · slide ${p.location.slide}` :
-    typeof p.location.section === "string" ? ` · ${p.location.section}` : ""}`,
-    href: `/api/ai/citations/${p.itemId}${p.mimeType === "application/pdf" && typeof p.location.page === "number" &&
-      Number.isInteger(p.location.page) && p.location.page > 0 && p.location.page <= 100 ? `#page=${p.location.page}` : ""}` }));
   const selected = authorized.map((p, i) => ({ source: i + 1, text: p.snippet }));
   const versions = new Set(authorized.map(sourceVersion));
   const context = previous?.sources.every(source => versions.has(source)) ? { question: previous.question, answer: previous.answer } : undefined;
   const resultAnswer = await n8nAnswerClient()({ mode, query, passages: selected, previous: context, budgetMs: deadline - Date.now() }, signal);
   if (!resultAnswer.citations.length) return { content: resultAnswer.content, actions: [], basis: "Course materials", sources: [] };
   const { content, citations } = resultAnswer;
-  return { content, actions: citations.map(source => ({ ...actions[source - 1], label: `[${source}] ${actions[source - 1].label}` })),
-    basis: "Indexed course materials", sources: [...new Set(citations.map(source => sourceVersion(authorized[source - 1])))] };
+  const lesson = courseStudyReply(content);
+  if (!lesson) throw new AcademicError("MODEL_UNAVAILABLE", "The study model did not return an explanation. Try again shortly.");
+  return { content: lesson, actions: [], basis: "Indexed course materials",
+    sources: [...new Set(citations.map(source => sourceVersion(authorized[source - 1])))] };
 }

@@ -8,6 +8,10 @@ export const STUDY_CONTEXT_TOKEN_LIMIT = 25_000;
 
 export type StudyTurn = { question: string; answer: string };
 
+export function courseStudyReply(content: string) {
+  return content.replace(/(^|[ \t]+|(?<=[.,!?;:]))\[\d+\](?=$|[\s.,!?;:])/gm, "").replace(/[ \t]+([.,!?])/g, "$1").trim();
+}
+
 export function studyActionHref(href: string, fitWidth: boolean): string {
   const citation = fitWidth && /^\/api\/ai\/citations\/([a-f0-9-]+)#page=([1-9]\d{0,2})$/.exec(href);
   return citation ? `/sources/${citation[1]}?page=${citation[2]}` : href;

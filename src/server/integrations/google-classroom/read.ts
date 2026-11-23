@@ -1,4 +1,4 @@
-import { googleAttachments, type GoogleDiscovery } from "./material-discovery";
+import { classroomPdfPosts, googleAttachments, type ClassroomPdfPostKind, type GoogleDiscovery } from "./material-discovery";
 
 export type GoogleCourse = {
   externalId: string; name: string; section: string; state: string;
@@ -178,9 +178,10 @@ export class GoogleClassroomReader {
     return values;
   }
 
-  async publishedMaterials(courseId: string) {
-    const posted = await this.pages(`courses/${encodeURIComponent(courseId)}/courseWorkMaterials`, "courseWorkMaterial", { courseWorkMaterialStates: "PUBLISHED" });
-    return posted.flatMap(value => googleAttachments(value, courseId, "material"));
+  async publishedPdfCandidates(courseId: string, kind: ClassroomPdfPostKind) {
+    const { endpoint, field, states } = classroomPdfPosts[kind];
+    const posted = await this.pages(`courses/${encodeURIComponent(courseId)}/${endpoint}`, field, { [states]: "PUBLISHED" });
+    return posted.flatMap(value => googleAttachments(value, courseId, kind));
   }
 
   async snapshot(discovery?: GoogleDiscovery, teachingCourseIds: readonly string[] = []): Promise<GoogleSnapshot> {

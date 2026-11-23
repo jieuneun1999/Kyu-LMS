@@ -54,10 +54,15 @@ export async function getAssignment(sid: string, assignmentId: string) {
   });
 }
 
+const publishedMaterial = `(m.assignment_id is null or exists (
+  select 1 from cb_assignments a
+  where a.id = m.assignment_id and a.class_id = m.class_id and a.state = 'published'
+))`;
+
 export const listMaterials = (sid: string, courseId: string) =>
   asUser(sid, async (tx) => {
     await requireCourse(tx, courseId);
-    return (await many<MaterialRow>(tx, `${MATERIAL_SELECT} where m.class_id = $1 and m.deleted_at is null order by m.created_at`, [courseId])).map(toMaterial);
+    return (await many<MaterialRow>(tx, `${MATERIAL_SELECT} where m.class_id = $1 and m.deleted_at is null and ${publishedMaterial} order by m.created_at`, [courseId])).map(toMaterial);
   });
 
 export async function materialContent(sid: string, materialId: string) {
@@ -66,7 +71,7 @@ export async function materialContent(sid: string, materialId: string) {
       tx,
       `select v.storage_path, v.link_url, v.mime_type, v.file_name, v.sha256, v.version
          from cb_materials m join cb_material_versions v on v.material_id = m.id and v.version = m.current_version
-        where m.id = $1 and m.deleted_at is null`,
+        where m.id = $1 and m.deleted_at is null and ${publishedMaterial}`,
       [materialId],
     ),
   );

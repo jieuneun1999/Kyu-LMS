@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { planning } from '../../src/server/ai/assistant.ts';
 import { googleAttachments } from '../../src/server/integrations/google-classroom/material-discovery.ts';
-import { studyActionHref } from '../../src/features/personal-tasks/study-chat.ts';
+import { courseStudyReply, studyActionHref } from '../../src/features/personal-tasks/study-chat.ts';
+
+test('course teaching replies hide internal source markers and preserve examples', () => {
+  assert.equal(courseStudyReply('Use A[1] to read the second element [1].\n\nThen increment the index. [1] [2]'),
+    'Use A[1] to read the second element.\n\nThen increment the index.');
+  assert.equal(courseStudyReply('The rule is clear.[1]'), 'The rule is clear.');
+});
 
 test('mobile PDF citations open the fit-width reader on the cited page', () => {
   const citation = '/api/ai/citations/00000000-0000-4000-8000-000000000001#page=3';

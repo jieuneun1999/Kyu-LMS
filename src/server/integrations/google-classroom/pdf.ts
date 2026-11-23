@@ -1,21 +1,24 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { isObject } from "@/features/personal-tasks/contract";
-import { googleAttachments } from "./material-discovery";
+import { classroomPdfPosts, googleAttachments, type ClassroomPdfPostKind } from "./material-discovery";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
-const PDF_SOURCE = /^([A-Za-z0-9_-]{1,256}):material:([A-Za-z0-9_-]{1,256}):([A-Za-z0-9_-]{1,256})$/;
+const PDF_SOURCE = /^([A-Za-z0-9_-]{1,256}):(material|assignment):([A-Za-z0-9_-]{1,256}):([A-Za-z0-9_-]{1,256})$/;
 export const CLASSROOM_PDF_SCOPES = [
   "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly",
   "https://www.googleapis.com/auth/drive.readonly",
 ] as const;
 
-export function parseClassroomPdf(value: unknown) {
-  const match = typeof value === "string" ? PDF_SOURCE.exec(value) : null;
-  return match ? { courseId: match[1], postId: match[2], fileId: match[3] } : null;
-}
+type ClassroomPdfSource = { courseId: string; kind: ClassroomPdfPostKind; postId: string; fileId: string };
 
-type Source = NonNullable<ReturnType<typeof parseClassroomPdf>>;
+export function parseClassroomPdf(value: unknown): ClassroomPdfSource | null {
+  const match = typeof value === "string" ? PDF_SOURCE.exec(value) : null;
+  if (!match) return null;
+  const [, courseId, kind, postId, fileId] = match;
+  if (kind !== "material" && kind !== "assignment") return null;
+  return { courseId, kind, postId, fileId };
+}
 
 export class ClassroomPdfReader {
   private readonly token: string;
@@ -37,13 +40,13 @@ export class ClassroomPdfReader {
     return response;
   }
 
-  private driveUrl(source: Source) {
+  private driveUrl(source: ClassroomPdfSource) {
     const url = new URL(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(source.fileId)}`);
     url.searchParams.set("supportsAllDrives", "true");
     return url;
   }
 
-  async approvedHash(source: Source, signal?: AbortSignal) {
+  async approvedHash(source: ClassroomPdfSource, signal?: AbortSignal) {
     const url = this.driveUrl(source);
     url.searchParams.set("fields", "id,mimeType,trashed,size,sha256Checksum,capabilities(canDownload)");
     const value: unknown = await (await this.get(url, signal)).json();
@@ -54,17 +57,17 @@ export class ClassroomPdfReader {
     return value.sha256Checksum;
   }
 
-  async checkAccess(source: Source, hash: string, signal?: AbortSignal) {
+  async checkAccess(source: ClassroomPdfSource, hash: string, signal?: AbortSignal) {
     const course = new URL(`https://classroom.googleapis.com/v1/courses/${encodeURIComponent(source.courseId)}`);
-    const post = new URL(`${course.href}/courseWorkMaterials/${encodeURIComponent(source.postId)}`);
+    const post = new URL(`${course.href}/${classroomPdfPosts[source.kind].endpoint}/${encodeURIComponent(source.postId)}`);
     const [currentCourse, currentPost]: unknown[] = await Promise.all([course, post].map(async url => (await this.get(url, signal)).json()));
     if (!isObject(currentCourse) || currentCourse.id !== source.courseId || currentCourse.courseState !== "ACTIVE" ||
-      !googleAttachments(currentPost, source.courseId, "material").some(material =>
-        material.state === "permission_required" && material.key === `material:${source.postId}:${source.fileId}`)) throw new Error("ACCESS_REQUIRED");
+      !googleAttachments(currentPost, source.courseId, source.kind).some(material =>
+        material.state === "permission_required" && material.key === `${source.kind}:${source.postId}:${source.fileId}`)) throw new Error("ACCESS_REQUIRED");
     if (await this.approvedHash(source, signal) !== hash) throw new Error("SOURCE_CHANGED");
   }
 
-  async download(source: Source, hash: string, signal?: AbortSignal) {
+  async download(source: ClassroomPdfSource, hash: string, signal?: AbortSignal) {
     await this.checkAccess(source, hash, signal);
     const url = this.driveUrl(source);
     url.searchParams.set("alt", "media");

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { db, rows, world } from "./helpers.mjs";
+import { listMaterials, materialContent } from "../src/server/student.ts";
 
 const w = await world();
 
@@ -22,6 +23,25 @@ test("student sees enrolled classes and published work only", async () => {
   assert.deepEqual(titles, ["Static Routing Laboratory"]);
   assert.equal((await rows(w.alex, "select 1 from cb_assignments where id = $1", [w.draft])).length, 0);
   assert.equal((await rows(w.alex, "select 1 from cb_assignments where id = $1", [w.imPublished])).length, 0);
+});
+
+test("teacher materials attached to draft or archived coursework stay out of student discovery and downloads", async () => {
+  const addMaterial = async (title, assignmentId) => db.asService(async (tx) => {
+    const material = await db.one(tx, "insert into cb_materials (class_id, assignment_id, title, category) values ($1, $2, $3, 'pdf') returning id", [w.net, assignmentId, title]);
+    await tx.query("insert into cb_material_versions (material_id, version, mime_type, source_reference, link_url) values ($1, 1, 'application/pdf', 'fixture', 'https://materials.example.test/lesson.pdf')", [material.id]);
+    return material.id;
+  });
+  const courseWide = await addMaterial("Course reference", null);
+  const draft = await addMaterial("Draft activity guide", w.draft);
+  const visible = async () => (await listMaterials(w.alex, w.net)).map((material) => material.id);
+  assert.deepEqual(await visible(), [courseWide]);
+  await assert.rejects(materialContent(w.alex, draft), { code: "NOT_FOUND" });
+  await rows(w.t1, "update cb_assignments set state = 'published' where id = $1", [w.draft]);
+  assert.ok((await visible()).includes(draft));
+  assert.equal((await materialContent(w.alex, draft)).kind, "link");
+  await rows(w.t1, "update cb_assignments set state = 'archived' where id = $1", [w.draft]);
+  assert.deepEqual(await visible(), [courseWide]);
+  await assert.rejects(materialContent(w.alex, draft), { code: "NOT_FOUND" });
 });
 
 test("student cannot change assignments or classes", async () => {

@@ -24,7 +24,11 @@ if (!queues.length || [googleOwners, googleCourses, courseBridgeCourses, ownerId
 }
 const once = process.argv.includes('--once');
 const syncFirst = process.argv.includes('--sync-first');
+const backfill = process.argv.includes('--enqueue-embedding-backfill');
 if (syncFirst && !once) throw new Error('Scheduled discovery requires --once.');
+if (backfill && (!once || embedder.identity !== 'nvidia:nvidia/nemotron-3.5-embed-1b:2048')) {
+  throw new Error('Run the one-time backfill with --once and the 2,048-dimensional NVIDIA 3.5 model.');
+}
 const shutdown = new AbortController();
 process.on('SIGINT', () => shutdown.abort());
 process.on('SIGTERM', () => shutdown.abort());
@@ -50,6 +54,20 @@ if (syncFirst) {
       console.error(reconnect ? 'An approved Classroom account needs to reconnect for PDF access.' : 'Classroom PDF discovery did not complete.');
       process.exitCode = 1;
     }
+  }
+}
+
+if (backfill) {
+  const targets = [
+    { provider: 'simulated_lms', ownerIds, courseIds: courseBridgeCourses, hashes },
+    { provider: 'google_classroom', ownerIds: googleOwners, courseIds: googleCourses },
+  ];
+  for (const target of targets) {
+    if (!target.ownerIds.length) continue;
+    const result = await knowledge('enqueue_embedding_space', null, {
+      ...target, model: embedder.identity, dimensions: embedder.dimensions,
+    });
+    console.log(JSON.stringify({ provider: target.provider, backfill: result }));
   }
 }
 

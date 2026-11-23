@@ -41,11 +41,30 @@ test('only bounded numbered passages and the approved request fields become prov
   assert.equal(request.deadline, 17_000);
   assert.equal(request.geminiBody.generationConfig.thinkingConfig.thinkingLevel, 'minimal');
   assert.match(request.gemmaBody.systemInstruction.parts[0].text, /original assessment question/);
+  assert.match(request.geminiBody.systemInstruction.parts[0].text, /professional tutor/i);
+  assert.match(request.geminiBody.systemInstruction.parts[0].text, /why it works/i);
+  assert.match(request.geminiBody.systemInstruction.parts[0].text, /Do not name or link to the files/i);
   assert.deepEqual(JSON.parse(request.geminiBody.contents[0].parts[0].text), { query: question, passages: input.passages });
   for (const invalid of [{ ...input, mode: 'plan' }, { ...input, passages: [] }, { ...input, passages: [null] },
     { ...input, budgetMs: 100 }, { ...input, passages: [{ source: 2, text: 'wrong number' }] }]) {
     assert.deepEqual(studyRequest(invalid), { valid: false });
   }
+});
+
+test('the private embedding webhook accepts the NVIDIA replacement and keeps its model and dimensions', async () => {
+  const workflow = JSON.parse(await readFile(new URL('../../n8n/kyu-ai-assistant.json', import.meta.url), 'utf8'));
+  const parameters = name => workflow.nodes.find(node => node.name === name).parameters;
+  const evaluate = (expression, json) => Function('$json', 'return (' + expression.trim().slice(3, -2) + ');')(json);
+  const gate = parameters('Allow supported embedding input').conditions.conditions[0].leftValue;
+  const body = parameters('Call NVIDIA embeddings').jsonBody;
+  const request = { model: 'nvidia/nemotron-3.5-embed-1b', input: ['routing'], input_type: 'query', dimensions: 2048 };
+  assert.equal(evaluate(gate, { body: request }), true);
+  assert.deepEqual(evaluate(body, { body: request }), { ...request, embedding_type: 'float', truncate: 'NONE' });
+  assert.equal(evaluate(gate, { body: { ...request, model: 'another/model' } }), false);
+  assert.equal(evaluate(gate, { body: { ...request, model: 'nvidia/nemotron-3-embed-1b' } }), false);
+  assert.equal(evaluate(gate, { body: { ...request, dimensions: 4096 } }), false);
+  const response = parameters('Return NVIDIA vector').responseBody;
+  assert.deepEqual(evaluate(response, { statusCode: 404, body: { detail: 'private' } }), { error: 'EMBEDDING_UNAVAILABLE', providerStatus: 404 });
 });
 
 test('only transient primary errors can use Gemma; malformed, safety and quota responses fail closed', () => {
@@ -71,6 +90,9 @@ test('only transient primary errors can use Gemma; malformed, safety and quota r
   } }] } }, GEMINI, 3, 1, 'primary', [], []);
   assert.equal(grouped.payload.content, 'A route does not override an access policy [1] [3].');
   assert.equal(result('Invalid grouped reference [1, 7]').payload.error, 'MODEL_CITATION_INVALID');
+  assert.equal(result('Read A[10] in the example [1].').status, 200);
+  assert.equal(result('Read A[1] without a source marker.').payload.error, 'MODEL_CITATION_INVALID');
+  assert.equal(result('The rule is clear.[1]').status, 200);
   assert.equal(result('Unresolved range [1-3], plus [1]').payload.error, 'MODEL_CITATION_INVALID');
 });
 

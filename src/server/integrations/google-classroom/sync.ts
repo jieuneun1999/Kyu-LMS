@@ -48,16 +48,18 @@ export async function syncClassroomPdfMaterials(ownerId: string) {
   const reader = new GoogleClassroomReader(grant.accessToken);
   let incomplete = false;
   for (const courseId of new Set(classroomPdfCourses())) {
-    try {
-      discovery.materials.push(...await reader.publishedMaterials(courseId));
-      discovery.completed.push({ courseId, kind: "material" });
-    } catch (error) {
-      if (error instanceof GoogleReadError && ["FORBIDDEN", "NOT_FOUND"].includes(error.code)) {
-        discovery.completed.push({ courseId, kind: "material" });
-      } else if (error instanceof GoogleReadError && error.code === "RECONNECT_REQUIRED") {
-        throw error;
-      } else {
-        incomplete = true;
+    for (const kind of ["material", "assignment"] as const) {
+      try {
+        discovery.materials.push(...await reader.publishedPdfCandidates(courseId, kind));
+        discovery.completed.push({ courseId, kind });
+      } catch (error) {
+        if (error instanceof GoogleReadError && ["FORBIDDEN", "NOT_FOUND"].includes(error.code)) {
+          discovery.completed.push({ courseId, kind });
+        } else if (error instanceof GoogleReadError && error.code === "RECONNECT_REQUIRED") {
+          throw error;
+        } else {
+          incomplete = true;
+        }
       }
     }
   }
