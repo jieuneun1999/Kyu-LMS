@@ -1,6 +1,7 @@
 "use client";
 
 import { sourceLabel } from "@/features/academic-items/provider-label";
+import { currentWorkItems } from "@/features/academic-items/current-work";
 import { useState } from "react";
 import { useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, calendarDay, manilaDay, manilaCalendarDate } from "@/features/academic-items/schedule";
@@ -25,7 +26,8 @@ interface WorkSidebarScheduleProps {
 }
 
 export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
-  const { items } = useAcademicStore();
+  const { items: savedItems, courses } = useAcademicStore();
+  const items = currentWorkItems(savedItems, courses);
   const courseColors = useThemeStore((s) => s.courseColors);
   const { setTaskSheetOpen } = useUIStore();
 

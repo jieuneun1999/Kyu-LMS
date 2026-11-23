@@ -41,10 +41,14 @@ export function simulatedLmsConfig() {
   if (baseUrl.username || baseUrl.password || baseUrl.pathname !== "/" || baseUrl.search ||
     !(baseUrl.protocol === "https:" || isLocal(baseUrl)) ||
     site.origin !== origin || !(site.protocol === "https:" || isLocal(site))) throw new SimulatedLmsError("UNAVAILABLE");
+  const indexOrigin = process.env.SIMULATED_LMS_INDEX_ORIGIN || baseUrl.origin;
+  if (!URL.canParse(indexOrigin)) throw new SimulatedLmsError("UNAVAILABLE");
+  const indexUrl = new URL(indexOrigin);
+  if (indexUrl.origin !== indexOrigin || !(indexUrl.protocol === "https:" || isLocal(indexUrl))) throw new SimulatedLmsError("UNAVAILABLE");
   const key = Buffer.from(encodedKey, "base64");
   if (key.length !== 32) throw new SimulatedLmsError("UNAVAILABLE");
   return {
-    baseUrl: baseUrl.origin, clientId, key, origin, serviceKey, supabaseUrl,
+    baseUrl: baseUrl.origin, indexOrigin, clientId, key, origin, serviceKey, supabaseUrl,
     redirectUri: `${origin}/api/connections/simulated-lms/callback`,
   };
 }

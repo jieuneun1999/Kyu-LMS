@@ -8,9 +8,11 @@ import { CourseCard } from "@/components/molecules/course-card";
 import { SoftPlusIcon, SoftBookIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
+import { currentWorkItems } from "@/features/academic-items/current-work";
 
 export default function CoursesPage() {
-  const { courses, items } = useAcademicStore();
+  const { courses, items: savedItems } = useAcademicStore();
+  const items = currentWorkItems(savedItems, courses);
 
   const [selectedFilter, setSelectedFilter] = useState<"all" | "simulated_lms" | "classroom">("all");
 

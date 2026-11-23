@@ -37,7 +37,7 @@ export function hashState(state: string) {
   return createHash("sha256").update(state).digest("hex");
 }
 
-export function authorizationRequest(config: OAuthConfig, purpose: "read" | "submission" = "read") {
+export function authorizationRequest(config: OAuthConfig, purpose: "read" | "submission" = "read", additionalReadScopes: readonly string[] = []) {
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -45,7 +45,7 @@ export function authorizationRequest(config: OAuthConfig, purpose: "read" | "sub
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: (purpose === "submission" ? [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES] : STUDENT_READ_SCOPES).join(" "),
+    scope: [...new Set([...(purpose === "submission" ? [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES] : STUDENT_READ_SCOPES), ...additionalReadScopes])].join(" "),
     access_type: "offline",
     prompt: "consent select_account",
     include_granted_scopes: "false",

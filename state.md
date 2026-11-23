@@ -2,7 +2,17 @@
 
 ## Active milestone
 
+The 4 GiB Azure private staging rollout is tracked in the [Azure staging checkpoint](checkpoints/checkpoint-KYU-AZURE-STAGING.md). Use the [deployment runbook](deploy/azure-staging/README.md) for the private preview and VM shutdown.
+
+The native PDF indexing rollout uses the same Azure timer and n8n workflow for approved Classroom Materials and CourseBridge PDFs. On private Azure staging, all seven supplied workbooks matched their indexed downloads. Learn returned cited answers for both providers, Practice cited OOP, and Plan returned a live response. The course header and clickable Classroom PDF rows are deployed. The [PDF rollout record](checkpoints/checkpoint-KYU-AZURE-STAGING.md#native-pdf-indexing-rollout--november-23-2026) records the outstanding rendered Edge check.
+
+The [My Work check](checkpoints/checkpoint-KYU-AZURE-STAGING.md#my-work-current-assignment-check--november-23-2026) records five current CourseBridge checklist rows for the approved student. The archived Ethics QA assignment and both existing confirmed submissions remain saved. Personal checklist and provider receipt statuses remain independent.
+
+Private Azure staging saved two clips from the instructor's physical microphone and returned the same transcript to both enrolled students. The last clip at the deadline did not save, and the temporary capture window expired. Lectures still support a single recording. The [cloud checkpoint](checkpoints/checkpoint-KYU-AZURE-STAGING.md#github-main-checkpoint--november-23-2026) records the proposed same-lecture history.
+
 **Stage 3 Lecture Companion is `STAGE3_PARTIAL_WITH_BLOCKERS`.** The review branch combines the saved Stage 3 baseline with the verified teacher sync fix. The [review checkpoint](checkpoints/checkpoint-STAGE3-LECTURE-REVIEW.md) records the branch, tested paths, and next live check. The [prior main checkpoint](checkpoints/checkpoint-STAGE3-MAIN-SAVE.md) records the earlier local save.
+
+The final demo acceptance run verified the Stage 3 hosted migration and the original seven-course baseline. Both approved students synced the private Ethics and Purposive Communication QA courses from CourseBridge. Each QA PDF has 13 active NVIDIA vectors at 2,048 dimensions. The [Azure staging checkpoint](checkpoints/checkpoint-KYU-AZURE-STAGING.md) records the subsequent cloud acceptance and public HTTPS boundary.
 
 The Stage 3 migration is recorded in hosted Kyu Supabase with eight RLS-protected lecture tables and three Realtime policies. The teacher’s Google Classroom connection was restored, and the first Kyu instructor grant is active for Discrete Mathematics.
 
@@ -12,7 +22,7 @@ The regular local workspace at `http://127.0.0.1:3444/courses` shows the seven-c
 
 Signup offers Student or Teacher with Student as the default. Teacher requests show verification guidance. A verified course grant opens Teaching and the course’s lecture controls. Terra verified the Teacher account label, Teaching page and Add Lecture in Edge. See the [teacher setup record](docs/checkpoints/STAGE3_LECTURE_OWNER_ACTION.md#teacher-signup-and-scoped-teaching-access).
 
-The hosted Discrete Mathematics pilot passed real OpenRouter upload transcription and a cited Gemini summary. Student 2 connected Classroom, joined Discrete Mathematics and received the exact Kyu lecture grant. Both students received a private Realtime event and read the same saved transcript and summary. Notes and bookmarks remained private. The rebuilt local app passed teacher Classroom sync and kept the existing teaching course current. Signed-in student Meet join and physical microphone capture remain unverified. See the [closeout record](docs/checkpoints/STAGE3_LECTURE_OWNER_ACTION.md#two-student-access-and-teacher-sync).
+The hosted Discrete Mathematics pilot passed real OpenRouter upload transcription and a cited Gemini summary. Student 2 connected Classroom, joined Discrete Mathematics and received the exact Kyu lecture grant. Both students received a private Realtime event and read the same saved transcript and summary. Notes and bookmarks remained private. The rebuilt local app passed teacher Classroom sync and kept the existing teaching course current. The [closeout record](docs/checkpoints/STAGE3_LECTURE_OWNER_ACTION.md#two-student-access-and-teacher-sync) covers this pilot. The [Azure staging checkpoint](checkpoints/checkpoint-KYU-AZURE-STAGING.md) covers the later Meet and physical microphone sessions.
 
 ### Stage 2 design and implementation baseline
 

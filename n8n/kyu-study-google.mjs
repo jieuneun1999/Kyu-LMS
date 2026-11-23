@@ -2,6 +2,18 @@
 export const GEMINI = 'gemini-3.5-flash-lite';
 export const GEMMA = 'gemma-4-26b-a4b-it';
 
+export function planRequest(body) {
+  const { due, overdue, undated } = body ?? {};
+  if (![due, overdue, undated].every(value => Number.isSafeInteger(value) && value >= 0) || overdue > due) {
+    return { status: 400, payload: { error: 'INVALID_PLAN' } };
+  }
+  const lines = [due
+    ? `${due - overdue} outstanding with deadlines in the next seven days, ${overdue} overdue. Times are in Manila.`
+    : 'No outstanding deadlines in the next seven days for this view.'];
+  if (undated) lines.push(`Unfinished personal tasks without a due date: ${undated}.`);
+  return { status: 200, payload: { lines } };
+}
+
 export function studyRequest(body, now = Date.now()) {
   const bounded = (value, limit) => typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
   if (!body || !['learn', 'practice'].includes(body.mode) || !bounded(body.query, 1500) ||

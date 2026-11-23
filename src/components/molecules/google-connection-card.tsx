@@ -15,7 +15,7 @@ function metadata(value: unknown) {
     return { id: row.id, displayName: typeof row.display_name === "string" ? row.display_name : "Google account", status: row.connection_status,
       syncedAt: row.last_sync_at, syncState: typeof row.sync_state === "string" ? row.sync_state : "idle", attemptedAt: typeof row.last_attempt_at === "string" ? row.last_attempt_at : null };
   });
-  return { accounts, syncAvailable: value.syncAvailable };
+  return { accounts, syncAvailable: value.syncAvailable, pdfAccessRequired: value.pdfAccessRequired === true };
 }
 
 const callbackMessages: Record<string, string> = {
@@ -104,7 +104,11 @@ export function GoogleConnectionCard() {
       {!connected && <button type="button" disabled={!!busy || !state} onClick={() => void perform("connect")} className={button + " flex-1 bg-primary text-primary-text"}>{account ? "Reconnect Google Classroom" : "Connect Google Classroom"}</button>}
       {connected && <button type="button" disabled={!!busy || !state?.syncAvailable} onClick={() => void perform("sync")} className={button + " flex-1 bg-primary text-primary-text"}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
       {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={button + " bg-surface text-textPrimary"}>Disconnect</button>}
-      <button type="button" disabled={!!busy} onClick={() => { setError(null); void load().catch(error => setError(error instanceof Error ? error.message : "Connection unavailable.")); }} className={button + " bg-surface text-textPrimary"}>Check status</button>
+      {connected && state?.pdfAccessRequired ? (
+        <button type="button" disabled={!!busy} onClick={() => void perform("connect")} className={button + " bg-surface text-textPrimary"}>Allow PDF access</button>
+      ) : (
+        <button type="button" disabled={!!busy} onClick={() => { setError(null); void load().catch(error => setError(error instanceof Error ? error.message : "Connection unavailable.")); }} className={button + " bg-surface text-textPrimary"}>Check status</button>
+      )}
     </div>
     {confirmDisconnect && <div className="rounded-xl border border-border bg-surface p-3 space-y-3 text-xs"><p>Disconnect Google Classroom? Saved coursework and personal progress will remain in Kyu, labeled stale until you reconnect and sync.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={button + " text-danger"}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={button}>Cancel</button></div></div>}
   </section>;

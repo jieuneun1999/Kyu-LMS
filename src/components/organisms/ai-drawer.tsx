@@ -7,7 +7,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
-import { STUDY_DEADLINE_MS, studyActionHref } from "@/features/personal-tasks/study-chat";
+import { STUDY_COOLDOWN_MS, STUDY_DEADLINE_MS, studyActionHref } from "@/features/personal-tasks/study-chat";
 import {
   SoftSparkleIcon,
   SoftCloseIcon,
@@ -34,6 +34,7 @@ interface ChatMessage {
 }
 
 type Mode = "plan" | "learn" | "practice";
+type SendStatus = "sending" | number;
 const MODES = ["plan", "learn", "practice"] as const;
 const SUGGESTED_QUERIES: Record<Mode, string[]> = {
   plan: ["What’s due in the next seven days?"],
@@ -59,6 +60,9 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const { items } = useAcademicStore();
   const [mode, setMode] = useState<Mode>("plan");
   const [courseId, setCourseId] = useState("");
+  const nextSendAt = useRef(0);
+  const [sendStatus, setSendStatus] = useState<SendStatus>(0);
+  const countingDown = typeof sendStatus === "number" && sendStatus > 0;
   const pinned = aiContext?.itemId ? items.find(item => item.id === aiContext.itemId)?.courseId : undefined;
   const courseContext = (aiContext?.courseId && isUuid(aiContext.courseId) ? aiContext.courseId : undefined) ??
     aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)(?:\/lectures\/[^/]+)?$/i)?.[1];
@@ -81,19 +85,41 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     };
   }, [aiDrawerOpen, setAIDrawerOpen]);
 
+  useEffect(() => {
+    if (!countingDown) return;
+    const timer = window.setInterval(() => {
+      setSendStatus(status => status === "sending" ? status : Math.max(0, Math.ceil((nextSendAt.current - performance.now()) / 1000)));
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [countingDown]);
+
+  const beginSend = () => {
+    if (performance.now() < nextSendAt.current) return false;
+    nextSendAt.current = Infinity;
+    setSendStatus("sending");
+    return true;
+  };
+
+  const finishSend = () => {
+    nextSendAt.current = performance.now() + STUDY_COOLDOWN_MS;
+    setSendStatus(Math.ceil(STUDY_COOLDOWN_MS / 1000));
+  };
+
   return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}`}
-    studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} triggerRef={triggerRef} />;
+    studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} triggerRef={triggerRef}
+    sendStatus={sendStatus} beginSend={beginSend} finishSend={finishSend} />;
 }
 
-function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId, triggerRef }: {
+function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId, triggerRef, sendStatus, beginSend, finishSend }: {
   studentId: string; mode: Mode; activeCourse: string; setMode: (mode: Mode) => void; setCourseId: (id: string) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
+  sendStatus: SendStatus; beginSend: () => boolean; finishSend: () => void;
 }) {
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
   const { courses } = useAcademicStore();
   const [failure, setFailure] = useState("");
-  const inFlight = useRef(false);
   const contextToken = useRef<string | undefined>(undefined);
+  const sendBlocked = sendStatus !== 0;
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
@@ -131,12 +157,12 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
   const handleSendMessage = async (textToSend: string) => {
     const question = textToSend.trim();
-    if (!question || inFlight.current) return;
+    if (!question || sendBlocked) return;
     if (mode !== "plan" && !activeCourse) {
       setFailure("Choose a course to use its materials.");
       return;
     }
-    inFlight.current = true;
+    if (!beginSend()) return;
     setFailure("");
     setInput("");
     setIsTyping(true);
@@ -161,9 +187,9 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
     } catch (error) {
       setMessages(old => old.filter(message => message.id !== messageId));
       setFailure(error instanceof Error && error.name === "Error" ? error.message : "Kyu couldn’t answer. Try again.");
-      setInput(question);
+      setInput(draft => draft || question);
     } finally {
-      inFlight.current = false;
+      finishSend();
       setIsTyping(false);
     }
   };
@@ -313,8 +339,9 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                         <button
                           key={qIdx}
                           type="button"
+                          disabled={sendBlocked}
                           onClick={() => handleSendMessage(queryText)}
-                          className="text-xs border border-primary/50 text-primary bg-primary/5 hover:bg-primary hover:text-white rounded-full px-3.5 py-1.5 transition-all duration-200 cursor-pointer shadow-2xs font-medium text-left active:scale-95 flex items-center gap-1.5 group"
+                          className="text-xs border border-primary/50 text-primary bg-primary/5 enabled:hover:bg-primary enabled:hover:text-white rounded-full px-3.5 py-1.5 transition-all duration-200 enabled:cursor-pointer disabled:opacity-50 shadow-2xs font-medium text-left enabled:active:scale-95 flex items-center gap-1.5 group"
                         >
                           <span>{queryText}</span>
                           <SoftSparkleIcon className="h-3 w-3 opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
@@ -354,6 +381,14 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       {/* Input Form */}
       <div className="border-t border-border bg-surface p-3.5 space-y-2 shrink-0">
         {failure && <p role="alert" className="text-xs text-textPrimary">{failure}</p>}
+        <div role="status" className={sendBlocked ? "text-xs text-textSecondary" : "sr-only"}>
+          {sendStatus === "sending" ? "Waiting for an answer…" : sendStatus > 0 ? (
+            <>
+              <span className="sr-only">Sending is available when the countdown ends.</span>
+              <span aria-hidden="true" className="tabular-nums">Send again in {sendStatus}s</span>
+            </>
+          ) : "Message sending available."}
+        </div>
         <form onSubmit={handleFormSubmit} className="relative">
           <div className="flex items-center gap-2 rounded-xl border border-border bg-canvas/60 px-3 py-1.5 transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             <input
@@ -368,7 +403,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
             />
             <button
               type="submit"
-              disabled={!input.trim() || isTyping}
+              disabled={!input.trim() || sendBlocked}
               className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-text transition-all hover:bg-primary-hover disabled:opacity-40 disabled:pointer-events-none cursor-pointer shrink-0"
               aria-label="Send message"
             >

@@ -3,6 +3,29 @@ import assert from 'node:assert/strict';
 import { taskSnapshot } from '../../src/features/personal-tasks/client.ts';
 import { observationLabel, parseObservation } from '../../src/features/simulated-lms/contract.ts';
 import { sourceLabel } from '../../src/features/academic-items/provider-label.ts';
+import { simulatedLmsConfig } from '../../src/server/integrations/simulated-lms/config.ts';
+
+test('CourseBridge can move origins while preserving the existing material index identity', () => {
+  const previous = process.env;
+  process.env = { ...previous,
+    SIMULATED_LMS_ENABLED: 'true', SIMULATED_LMS_BASE_URL: 'http://localhost:3555',
+    SIMULATED_LMS_CLIENT_ID: 'kyu-local', SIMULATED_LMS_TOKEN_KEY: Buffer.alloc(32).toString('base64'),
+    NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3444', SUPABASE_SECRET_KEY: 'test-key',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://test.supabase.co',
+    SIMULATED_LMS_INDEX_ORIGIN: 'http://127.0.0.1:3555',
+  };
+  try {
+    const configured = simulatedLmsConfig();
+    assert.equal(configured.baseUrl, 'http://localhost:3555');
+    assert.equal(configured.indexOrigin, 'http://127.0.0.1:3555');
+    delete process.env.SIMULATED_LMS_INDEX_ORIGIN;
+    assert.equal(simulatedLmsConfig().indexOrigin, configured.baseUrl);
+    process.env.SIMULATED_LMS_INDEX_ORIGIN = 'https://example.test/embedded/path';
+    assert.throws(() => simulatedLmsConfig(), { code: 'UNAVAILABLE' });
+  } finally {
+    process.env = previous;
+  }
+});
 
 const course = { id: 'c0000000-0000-4000-8000-000000000001', name: 'Networking Fundamentals', code: 'NET101', provider: 'simulated_lms',
   provider_metadata: { mode: 'simulation', style: 'teams_style', webUrl: 'http://127.0.0.1:3555/student/classes/x', sourceUrl: 'https://evil.example/' }, synced_at: '2026-11-12T00:00:00Z', stale: false };

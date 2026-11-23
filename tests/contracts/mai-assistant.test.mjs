@@ -28,8 +28,7 @@ test('Plan uses Manila deadlines and excludes stale and completed work', () => {
     item('other course', '2026-11-14T00:00:00Z', { courseId: 'oop' }),
     item('no due date', null),
   ] }, 'net', new Date('2026-11-13T16:01:00Z'));
-  assert.match(result.content, /3 outstanding.*1 overdue/);
-  assert.match(result.content, /Unfinished personal tasks without a due date: 1/);
+  assert.deepEqual(result.counts, { due: 4, overdue: 1, undated: 1 });
   assert.deepEqual(result.actions.map(action => action.label), ['overdue', 'Google checklist done, not submitted', 'due today', 'last day', 'no due date']);
 });
 

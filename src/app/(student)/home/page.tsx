@@ -7,10 +7,12 @@ import { ThisWeekSection } from "@/components/organisms/this-week-section";
 import { LatestUpdates } from "@/components/organisms/latest-updates";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, manilaDay } from "@/features/academic-items/schedule";
+import { currentWorkItems } from "@/features/academic-items/current-work";
 import { useAcademicStore } from "@/stores/academic-store";
 
 export default function HomePage() {
-  const { items, events } = useAcademicStore();
+  const { items: savedItems, courses, events } = useAcademicStore();
+  const items = currentWorkItems(savedItems, courses);
   const student=useStudent();
   const now=useStudentNow();
   const today=manilaDay(now);

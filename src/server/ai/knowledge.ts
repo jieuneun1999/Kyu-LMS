@@ -3,10 +3,14 @@ import { createHash } from "node:crypto";
 import { simulatedLmsConnection } from "@/server/integrations/simulated-lms/connection";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { AcademicError } from "@/server/integrations/google-classroom/request";
+import { googleConnection } from "@/server/integrations/google-classroom/connection";
+import { ClassroomPdfReader, CLASSROOM_PDF_SCOPES, parseClassroomPdf } from "@/server/integrations/google-classroom/pdf";
+import { classroomPdfAllowed } from "@/server/integrations/google-classroom/pdf-policy";
 
 export const knowledgeEnabled = () => process.env.KYU_AI_KNOWLEDGE_ENABLED === "true";
 export const syntheticOwner = (id: string) => (process.env.KYU_AI_SYNTHETIC_OWNER_IDS ?? "").split(",").some(value => value.trim() === id);
 export const syntheticFile = (sha256: string) => (process.env.KYU_AI_SYNTHETIC_FILE_HASHES ?? "").split(",").some(value => value.trim() === sha256);
+export const courseBridgePdfCourses = () => (process.env.KYU_COURSEBRIDGE_PDF_COURSE_IDS ?? "").split(",").map(id => id.trim()).filter(isUuid);
 
 export function isKnowledgeAdmin(owner: string) {
   return (process.env.KYU_AI_ADMIN_IDS ?? "").split(",").some(id => id.trim() === owner);
@@ -27,9 +31,9 @@ export async function knowledge(action: string, owner: string | null, args: Reco
   return value;
 }
 
-export async function discoverSimulatedMaterials(ownerId: string, accountId: string, baseUrl: string) {
+export async function discoverSimulatedMaterials(ownerId: string, accountId: string, indexOrigin: string) {
   if (!knowledgeEnabled()) return;
-  await knowledge("discover", ownerId, { accountId, namespace: createHash("sha256").update(baseUrl).digest("hex") });
+  await knowledge("discover", ownerId, { accountId, namespace: createHash("sha256").update(indexOrigin).digest("hex") });
 }
 
 export async function fetchCourseBridgeDocument(ownerId: string, accountId: string, materialId: string, hash: string, mime: string, signal?: AbortSignal) {
@@ -60,10 +64,55 @@ export async function fetchCourseBridgeDocument(ownerId: string, accountId: stri
   return bytes;
 }
 
+export function parseDocumentSource(value: unknown) {
+  if (!isObject(value) || !isUuid(value.accountId) || typeof value.hash !== "string" ||
+      !/^[0-9a-f]{64}$/.test(value.hash) || typeof value.mimeType !== "string" || typeof value.materialId !== "string") return null;
+  const base = { accountId: value.accountId, materialId: value.materialId, hash: value.hash, mimeType: value.mimeType };
+  if (value.provider === "google_classroom" && value.mimeType === "application/pdf") {
+    const classroom = parseClassroomPdf(value.materialId);
+    return classroom ? { ...base, provider: "google_classroom" as const, classroom } : null;
+  }
+  return (value.provider === "simulated_lms" || value.provider === undefined) && isUuid(value.materialId)
+    ? { ...base, provider: "simulated_lms" as const, externalCourse: isUuid(value.externalCourse) ? value.externalCourse : null } : null;
+}
+
+type DocumentSource = NonNullable<ReturnType<typeof parseDocumentSource>>;
+
+export function documentSourceAllowed(ownerId: string, source: DocumentSource) {
+  return source.provider === "google_classroom" ? classroomPdfAllowed(ownerId, source.classroom.courseId)
+    : syntheticOwner(ownerId) && (syntheticFile(source.hash) ||
+      (source.mimeType === "application/pdf" && source.externalCourse !== null && courseBridgePdfCourses().includes(source.externalCourse)));
+}
+
+async function classroomPdfGrant(ownerId: string, source: Extract<DocumentSource, { provider: "google_classroom" }>, signal?: AbortSignal) {
+  if (!documentSourceAllowed(ownerId, source)) throw new Error("ACCESS_REQUIRED");
+  const grant = await googleConnection().accessGrant(ownerId);
+  signal?.throwIfAborted();
+  if (grant.accountId !== source.accountId || !CLASSROOM_PDF_SCOPES.every(scope => grant.scopes.includes(scope))) throw new Error("ACCESS_REQUIRED");
+  return new ClassroomPdfReader(grant.accessToken);
+}
+
+export async function readDocumentSource(ownerId: string, source: DocumentSource, signal?: AbortSignal) {
+  if (source.provider === "google_classroom") {
+    const reader = await classroomPdfGrant(ownerId, source, signal);
+    return reader.download(source.classroom, source.hash, signal);
+  }
+  return fetchCourseBridgeDocument(ownerId, source.accountId, source.materialId, source.hash, source.mimeType, signal);
+}
+
+export async function checkDocumentSource(ownerId: string, source: DocumentSource, signal?: AbortSignal) {
+  if (source.provider === "google_classroom") {
+    const reader = await classroomPdfGrant(ownerId, source, signal);
+    await reader.checkAccess(source.classroom, source.hash, signal);
+  } else {
+    await readDocumentSource(ownerId, source, signal);
+  }
+}
+
 export function parseClaim(value: unknown) {
+  const source = parseDocumentSource(value);
   if (!isObject(value) || !isUuid(value.jobId) || !isUuid(value.leaseId) || !isUuid(value.ownerId) ||
-      !isUuid(value.itemId) || !isUuid(value.accountId) || !isUuid(value.materialId) || value.provider !== "simulated_lms" ||
-      typeof value.hash !== "string" || !/^[0-9a-f]{64}$/.test(value.hash) || typeof value.mimeType !== "string") throw new Error("INVALID_JOB");
+      !isUuid(value.itemId) || !source || value.provider !== source.provider) throw new Error("INVALID_JOB");
   return { jobId: value.jobId, leaseId: value.leaseId, ownerId: value.ownerId, itemId: value.itemId,
-    accountId: value.accountId, materialId: value.materialId, hash: value.hash, mimeType: value.mimeType, operation: value.operation };
+    ...source, operation: value.operation };
 }

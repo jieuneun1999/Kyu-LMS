@@ -359,6 +359,58 @@
           "responseCode": "={{ $json.statusCode === 200 ? 200 : [401,403,429].includes($json.statusCode) ? $json.statusCode : 503 }}"
         }
       }
+    },
+    {
+      "id": "1221eafa-5271-4dac-91cf-0d45122fc85f",
+      "name": "Receive authenticated Kyu plan",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        1560
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kyu-plan-local",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {
+          "ipWhitelist": "127.0.0.1,::1,::ffff:127.0.0.1"
+        }
+      },
+      "webhookId": "950b6190-6822-4b11-af69-d8f41f204f45"
+    },
+    {
+      "id": "4ccd1aee-7265-4b72-b55f-c33754afdf47",
+      "name": "Summarize plan counts",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        1560
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ (function planRequest(body) {\n  const { due, overdue, undated } = body ?? {};\n  if (![due, overdue, undated].every(value => Number.isSafeInteger(value) && value >= 0) || overdue > due) {\n    return { status: 400, payload: { error: 'INVALID_PLAN' } };\n  }\n  const lines = [due\n    ? `${due - overdue} outstanding with deadlines in the next seven days, ${overdue} overdue. Times are in Manila.`\n    : 'No outstanding deadlines in the next seven days for this view.'];\n  if (undated) lines.push(`Unfinished personal tasks without a due date: ${undated}.`);\n  return { status: 200, payload: { lines } };\n})($json.body) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "cdefc232-8df3-4a3f-9e16-930823feecbd",
+      "name": "Return Kyu plan",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        1560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.payload }}",
+        "options": {
+          "responseCode": "={{ $json.status }}"
+        }
+      }
     }
   ],
   "connections": {
@@ -530,6 +582,28 @@
         [
           {
             "node": "Return NVIDIA vector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive authenticated Kyu plan": {
+      "main": [
+        [
+          {
+            "node": "Summarize plan counts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize plan counts": {
+      "main": [
+        [
+          {
+            "node": "Return Kyu plan",
             "type": "main",
             "index": 0
           }

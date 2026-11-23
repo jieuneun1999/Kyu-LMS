@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh approved Kyu course knowledge
+
+[Timer]
+OnActiveSec=30s
+OnUnitInactiveSec=2min
+AccuracySec=10s
+Unit=kyu-knowledge-worker.service
+
+[Install]
+WantedBy=timers.target

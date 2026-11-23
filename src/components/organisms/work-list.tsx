@@ -1,6 +1,7 @@
 "use client";
 
 import { sourceLabel } from "@/features/academic-items/provider-label";
+import { currentWorkItems } from "@/features/academic-items/current-work";
 import { SIMULATED_LABEL, observationLabel } from "@/features/simulated-lms/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,7 +75,7 @@ export function WorkList() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const itemsPerPage = 4;
 
-  const scopedItems = items.filter((item) =>
+  const scopedItems = currentWorkItems(items, courses).filter((item) =>
     (filters.source === "all" || item.source === filters.source) &&
     (filters.courseId === "all" || item.courseId === filters.courseId));
   const totalCount = scopedItems.length;
@@ -240,7 +241,7 @@ export function WorkList() {
           {/* Phase 1: Table Header (hidden on mobile, table-header-group on desktop) */}
           <thead className="hidden md:table-header-group border-b border-border/70 bg-canvas text-[11px] font-bold text-textSecondary tracking-wider">
             <tr>
-              <th className="text-left px-5 py-3 font-bold w-[38%]">Item · Due this week</th>
+              <th className="text-left px-5 py-3 font-bold w-[38%]">Item</th>
               <th className="text-left px-4 py-3 font-bold w-[22%]">Source</th>
               <th className="text-left px-4 py-3 font-bold w-[16%]">Due</th>
               <th className="text-left px-4 py-3 font-bold w-[12%] min-w-[70px]">Personal</th>
@@ -448,7 +449,7 @@ export function WorkList() {
               Personal ≠ Official
             </h4>
             <p className="text-xs text-warning leading-relaxed font-normal">
-              Marking Done here never submits. Official status comes only from Google Classroom or Microsoft Teams.
+              To do and Done track your checklist. See Official for Classroom turn-in or CourseBridge confirmation.
             </p>
           </div>
         </div>

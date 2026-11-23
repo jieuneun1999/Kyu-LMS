@@ -7,6 +7,63 @@ import { AcademicError } from "./request";
 import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import type { GoogleDiscovery } from "./material-discovery";
 import { instructorCourses } from "@/server/lectures/repository";
+import { ClassroomPdfReader, CLASSROOM_PDF_SCOPES, parseClassroomPdf } from "./pdf";
+import { classroomPdfAllowed, classroomPdfCourses, classroomPdfOwner } from "./pdf-policy";
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
+
+async function beginPdfDiscovery(ownerId: string, accountId: string) {
+  const scan = await knowledge("begin_google_discovery", ownerId, { accountId });
+  if (!isObject(scan) || !isUuid(scan.scanId)) throw new Error("ACCESS_REQUIRED");
+  return scan.scanId;
+}
+
+async function saveDiscoveredMaterials(ownerId: string, accountId: string, discovery: GoogleDiscovery, token: string, scanId?: string) {
+  if (discovery.materials.length > 1000) throw new Error("MATERIAL_LIMIT");
+  const drive = new ClassroomPdfReader(token);
+  const driveScope = CLASSROOM_PDF_SCOPES.every(scope => discovery.scopes.includes(scope));
+  const materials: (GoogleDiscovery["materials"][number] & { hash?: string; defer?: boolean })[] = [];
+  async function inspect(material: GoogleDiscovery["materials"][number]) {
+    const source = driveScope && material.state === "permission_required" && classroomPdfAllowed(ownerId, material.courseId)
+      ? parseClassroomPdf(`${material.courseId}:${material.key}`) : null;
+    if (!source) return material;
+    try {
+      return { ...material, hash: await drive.approvedHash(source) };
+    } catch (error) {
+      return error instanceof Error && error.message === "ACCESS_REQUIRED" ? material : { ...material, defer: true };
+    }
+  }
+  for (let start = 0; start < discovery.materials.length; start += 6) {
+    materials.push(...await Promise.all(discovery.materials.slice(start, start + 6).map(inspect)));
+  }
+  await knowledge("discover_google", ownerId, { accountId, scanId, materials, completed: discovery.completed });
+  if (materials.some(material => material.defer)) throw new Error("DISCOVERY_INCOMPLETE");
+}
+
+export async function syncClassroomPdfMaterials(ownerId: string) {
+  if (!classroomPdfOwner(ownerId) || !knowledgeEnabled()) return;
+  const grant = await googleConnection().accessGrant(ownerId);
+  if (!CLASSROOM_PDF_SCOPES.every(scope => grant.scopes.includes(scope))) throw new Error("RECONNECT_REQUIRED");
+  const scanId = await beginPdfDiscovery(ownerId, grant.accountId);
+  const discovery: GoogleDiscovery = { materials: [], completed: [], scopes: grant.scopes };
+  const reader = new GoogleClassroomReader(grant.accessToken);
+  let incomplete = false;
+  for (const courseId of new Set(classroomPdfCourses())) {
+    try {
+      discovery.materials.push(...await reader.publishedMaterials(courseId));
+      discovery.completed.push({ courseId, kind: "material" });
+    } catch (error) {
+      if (error instanceof GoogleReadError && ["FORBIDDEN", "NOT_FOUND"].includes(error.code)) {
+        discovery.completed.push({ courseId, kind: "material" });
+      } else if (error instanceof GoogleReadError && error.code === "RECONNECT_REQUIRED") {
+        throw error;
+      } else {
+        incomplete = true;
+      }
+    }
+  }
+  await saveDiscoveredMaterials(ownerId, grant.accountId, discovery, grant.accessToken, scanId);
+  if (incomplete) throw new Error("DISCOVERY_INCOMPLETE");
+}
 
 export async function syncGoogleClassroom(ownerId: string) {
   const connection = googleConnection();
@@ -33,11 +90,12 @@ export async function syncGoogleClassroom(ownerId: string) {
   try {
     const discovery: GoogleDiscovery = { materials: [], scopes: grant.scopes, completed: [] };
     const discover = knowledgeEnabled();
+    const scanId = discover && classroomPdfOwner(ownerId) && classroomPdfCourses().length
+      ? await beginPdfDiscovery(ownerId, grant.accountId).catch(() => undefined) : undefined;
     const snapshot = await new GoogleClassroomReader(grant.accessToken).snapshot(discover ? discovery : undefined, teachingCourseIds);
     const result = await command("finish", { ...snapshot, runId: lease.runId });
-    if (discover && discovery.materials.length <= 1000) await knowledge("discover_google", ownerId, {
-      accountId: grant.accountId, materials: discovery.materials, completed: discovery.completed,
-    }).catch(() => console.error("Kyu Google material discovery failed after sync"));
+    if (discover) await saveDiscoveredMaterials(ownerId, grant.accountId, discovery, grant.accessToken, scanId)
+      .catch(() => console.error("Kyu Google material discovery failed after sync"));
     return result;
   } catch (error) {
     try { await command("fail", { runId: lease.runId }); } catch {}

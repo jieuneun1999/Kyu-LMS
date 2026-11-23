@@ -1,6 +1,7 @@
 import { isObject } from "./contract";
 
 export const STUDY_DEADLINE_MS = 50_000;
+export const STUDY_COOLDOWN_MS = 5000;
 export const STUDY_QUESTION_LIMIT = 1500;
 export const STUDY_CONTEXT_ANSWER_LIMIT = 2400;
 export const STUDY_CONTEXT_TOKEN_LIMIT = 25_000;

@@ -1,0 +1,19 @@
+[Unit]
+Description=Discover and index approved Kyu course PDFs
+After=network-online.target kyu-n8n.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kyu-kyu
+Group=kyu-kyu
+WorkingDirectory=/srv/kyu/knowledge-worker
+EnvironmentFile=/etc/kyu/kyu.env
+EnvironmentFile=-/etc/kyu/approved-knowledge.env
+ExecStart=/opt/kyu-staging/node/bin/node --experimental-strip-types --import ./tests/helpers/register-paths.mjs ./scripts/ai-ingest.mjs --once --sync-first
+TimeoutStartSec=900
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict

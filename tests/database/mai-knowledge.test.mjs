@@ -67,7 +67,8 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     await db.exec('set role service_role');
     await call('discover', discover);
     assert.deepEqual(await call('retrieve', query), [], 'the prior document revision stops serving immediately');
-    const replacement = await call('claim', { ownerIds: [owner], hashes: ['b'.repeat(64)] });
+    assert.equal(await call('claim_coursebridge_pdf', { ownerIds: [owner], courseIds: [randomUUID()] }), null);
+    const replacement = await call('claim_coursebridge_pdf', { ownerIds: [owner], courseIds: [externalClass] });
     assert.equal(replacement.hash, 'b'.repeat(64));
     await db.exec('reset role');
     await db.query('update public.courses set stale=true where id=$1', [course]);
@@ -79,6 +80,36 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     assert.equal(await call('claim'), null);
     assert.deepEqual(await call('retrieve', query), []);
     assert.equal(await call('citation', { itemId: item }), null);
+    await db.exec('reset role');
+    const [googleAccount, googleCourse] = [randomUUID(), randomUUID()];
+    await db.query(`insert into public.connected_accounts (id,user_id,provider,provider_user_id,connection_status,environment)
+      values ($1,$2,'google_classroom','google-fixture','read_only','development')`, [googleAccount, owner]);
+    await db.query(`insert into public.courses (id,user_id,provider,connected_account_id,external_course_id,name,stale)
+      values ($1,$2,'google_classroom',$3,'42','Discrete Mathematics',false)`, [googleCourse, owner, googleAccount]);
+    const classroom = { accountId: googleAccount, completed: [{ courseId: '42', kind: 'material' }], materials: [
+      { key: 'material:post:drive_id', courseId: '42', title: 'Lecture PDF', state: 'permission_required', hash: 'c'.repeat(64) },
+    ] };
+    await db.exec('set role service_role');
+    const olderScan = await call('begin_google_discovery', { accountId: googleAccount });
+    Object.assign(classroom, await call('begin_google_discovery', { accountId: googleAccount }));
+    assert.deepEqual(await call('discover_google', classroom), { accepted: true });
+    assert.deepEqual(await call('discover_google', { ...classroom, ...olderScan, materials: [] }), { accepted: false });
+    assert.equal(await call('claim_google', { ownerIds: [other], courseIds: ['42'] }), null);
+    assert.equal(await call('claim_google', { ownerIds: [owner], courseIds: ['43'] }), null);
+    const googleLease = await call('claim_google', { ownerIds: [owner], courseIds: ['42'] });
+    assert.equal(googleLease.materialId, '42:material:post:drive_id');
+    assert.deepEqual(await call('finish', { ...finish, jobId: googleLease.jobId, leaseId: googleLease.leaseId, itemId: googleLease.itemId }), { accepted: true });
+    await call('discover_google', classroom);
+    assert.equal(await call('claim_google', { ownerIds: [owner], courseIds: ['42'] }), null);
+    assert.equal((await call('lookup', { courseId: googleCourse })).length, 1);
+    assert.equal((await call('retrieve', { ...query, courseId: googleCourse }))[0].itemId, googleLease.itemId);
+    assert.equal(await call('citation', { itemId: googleLease.itemId }, other), null);
+    assert.equal((await call('citation', { itemId: googleLease.itemId })).provider, 'google_classroom');
+    await call('discover_google', { ...classroom, materials: classroom.materials.map(({ hash, ...material }) => ({ ...material, defer: true })) });
+    assert.equal((await call('citation', { itemId: googleLease.itemId })).provider, 'google_classroom');
+    await call('discover_google', { ...classroom, materials: [] });
+    assert.equal(await call('citation', { itemId: googleLease.itemId }), null);
+    assert.deepEqual(await call('retrieve', { ...query, courseId: googleCourse }), []);
     await db.exec('reset role; set role authenticated');
     await assert.rejects(call('retrieve', query), { code: '42501' });
   } finally { await db.close(); }

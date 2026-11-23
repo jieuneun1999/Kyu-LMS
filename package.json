@@ -10,7 +10,12 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --import ./tests/helpers/register-paths.mjs --test tests/contracts/*.test.mjs",
     "test:db": "node --test tests/database/*.test.mjs",
-    "test:e2e:m3b": "node --experimental-strip-types --import ./tests/helpers/register-paths.mjs --test --test-reporter=spec tests/e2e/m3b-simulated-lms.e2e.mjs"
+    "test:e2e:m3b": "node --experimental-strip-types --import ./tests/helpers/register-paths.mjs --test --test-reporter=spec tests/e2e/m3b-simulated-lms.e2e.mjs",
+    "test:lecture": "npm run test:lecture:contracts && npm run test:lecture:database",
+    "test:lecture:contracts": "node --experimental-strip-types --import ./tests/helpers/register-paths.mjs --test tests/contracts/lecture-companion.test.mjs",
+    "test:lecture:database": "node --test tests/database/lecture-companion.test.mjs",
+    "test:e2e:lecture": "node tests/e2e/stage3-local-http.mjs",
+    "test:e2e:lecture:browser": "node tests/e2e/stage3-local-browser.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

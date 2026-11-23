@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { GEMINI, GEMMA, modelResult, studyRequest } from '../../n8n/kyu-study-google.mjs';
+import { GEMINI, GEMMA, modelResult, planRequest, studyRequest } from '../../n8n/kyu-study-google.mjs';
 import { readStudyContext, signStudyContext, syntheticStudyQuestion } from '../../src/server/ai/study-context.ts';
 
 const question = 'How does VLAN separation affect communication?';
 const input = { mode: 'practice', query: question, passages: [{source: 1, text: 'Inter-VLAN traffic requires routing.' }] };
 
+test('Plan creates deterministic copy from counts and rejects inconsistent input', () => {
+  const plan = planRequest({ due: 5, overdue: 2, undated: 1 });
+  assert.equal(plan.status, 200);
+  assert.match(plan.payload.lines[0], /^3 outstanding.*2 overdue/);
+  assert.match(plan.payload.lines[1], /without a due date: 1/);
+  assert.equal(planRequest({ due: 1, overdue: 2, undated: 0 }).status, 400);
+});
+
 test('the single final workflow embeds the reviewed study and response contracts', async () => {
   const workflow = JSON.parse(await readFile(new URL('../../n8n/kyu-ai-assistant.json', import.meta.url), 'utf8'));
-  assert.equal(workflow.nodes.length, 15);
+  assert.equal(workflow.nodes.length, 18);
   assert.equal(workflow.active, false);
   const prepare = workflow.nodes.find(node => node.name === 'Validate study request');
   assert.ok(prepare.parameters.jsonOutput.includes(studyRequest.toString()));
@@ -17,9 +25,15 @@ test('the single final workflow embeds the reviewed study and response contracts
     assert.ok(workflow.nodes.find(node => node.name === `Check ${model} response`).parameters.jsonOutput.includes(modelResult.toString()));
   }
   const webhooks = workflow.nodes.filter(node => node.type === 'n8n-nodes-base.webhook');
-  assert.equal(webhooks.length, 2);
+  assert.equal(webhooks.length, 3);
   assert.ok(webhooks.every(node => node.parameters.authentication === 'headerAuth' && node.parameters.options.ipWhitelist === '127.0.0.1,::1,::ffff:127.0.0.1'));
   assert.ok(workflow.nodes.every(node => !node.credentials));
+  const plan = workflow.nodes.find(node => node.parameters.path === 'kyu-plan-local');
+  const planStep = workflow.connections[plan.name].main[0][0].node;
+  assert.ok(workflow.nodes.find(node => node.name === planStep).parameters.jsonOutput.includes(planRequest.toString()));
+  const planReply = workflow.connections[planStep].main[0][0].node;
+  assert.equal(workflow.nodes.find(node => node.name === planReply).type, 'n8n-nodes-base.respondToWebhook');
+  assert.equal(workflow.connections[planReply], undefined);
 });
 
 test('only bounded numbered passages and the approved request fields become provider input', () => {

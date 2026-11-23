@@ -51,7 +51,7 @@ export async function syncSimulatedLms(ownerId: string) {
   try {
     const snapshot = await readSimulatedSnapshot(new CourseBridgeClient(connection.config.baseUrl, grant.accessToken));
     const result = await command("finish", { ...snapshot, runId: lease.runId });
-    await discoverSimulatedMaterials(ownerId, grant.accountId, connection.config.baseUrl)
+    await discoverSimulatedMaterials(ownerId, grant.accountId, connection.config.indexOrigin)
       .catch(() => console.error("Kyu course material discovery failed after sync"));
     return result;
   } catch (error) {

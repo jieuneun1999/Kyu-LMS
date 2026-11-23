@@ -8,6 +8,7 @@ import type { LectureDetail } from "@/features/lectures/domain";
 type Capture = {
   token: string;
   controller: AbortController;
+  recording: AbortController;
   deadline: number;
   stopMic?: () => void;
   sent: number;
@@ -33,6 +34,32 @@ function recordClip(stream: MediaStream, mimeType: string, timeMs: number, signa
   });
 }
 
+function monitorMicrophone(stream: MediaStream, update: (level: number | null) => void) {
+  if (typeof AudioContext === "undefined") return;
+  const context = new AudioContext();
+  try {
+    const source = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    source.connect(analyser);
+    const waveform = new Float32Array(analyser.fftSize);
+    void context.resume().catch(() => {});
+    const timer = window.setInterval(() => {
+      if (context.state !== "running") return update(null);
+      analyser.getFloatTimeDomainData(waveform);
+      const rms = Math.sqrt(waveform.reduce((sum, sample) => sum + sample * sample, 0) / waveform.length);
+      update(Math.min(100, Math.round(rms * 400)));
+    }, 100);
+    return () => {
+      window.clearInterval(timer);
+      source.disconnect();
+      void context.close().catch(() => {});
+      update(null);
+    };
+  } catch {
+    void context.close().catch(() => {});
+  }
+}
+
 export function LectureCapture({ owner, path, detail, refresh }: {
   owner: string; path: string; detail: LectureDetail; refresh: () => Promise<void>;
 }) {
@@ -41,6 +68,7 @@ export function LectureCapture({ owner, path, detail, refresh }: {
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(0);
+  const [micLevel, setMicLevel] = useState<number | null>(null);
   const [microphones, setMicrophones] = useState<MediaDeviceInfo[]>([]);
   const [device, setDevice] = useState("");
   const capture = useRef<Capture | null>(null);
@@ -54,13 +82,19 @@ export function LectureCapture({ owner, path, detail, refresh }: {
   }), [owner, path]);
 
   const stop = useCallback(async () => {
-    opening.current?.abort();
+    if (opening.current) {
+      opening.current.abort();
+      return;
+    }
     const active = capture.current;
-    capture.current = null;
-    active?.controller.abort();
-    active?.stopMic?.();
+    if (active) {
+      setStatus("finishing");
+      active.recording.abort();
+      active.stopMic?.();
+      return;
+    }
     try {
-      const response = await end(active?.token, true);
+      const response = await end(undefined, true);
       if (!response.ok) throw new Error("Kyu could not confirm that the session ended. Your microphone has stopped.");
     } finally {
       await refresh();
@@ -109,6 +143,12 @@ export function LectureCapture({ owner, path, detail, refresh }: {
     const controller = new AbortController();
     opening.current = controller;
     let stream: MediaStream | undefined;
+    let stopMonitor: (() => void) | undefined;
+    const stopMicrophone = () => {
+      stream?.getTracks().forEach(track => track.stop());
+      stopMonitor?.();
+      stopMonitor = undefined;
+    };
     let token: string | undefined;
     let incomplete = false;
     try {
@@ -117,6 +157,8 @@ export function LectureCapture({ owner, path, detail, refresh }: {
       if (!file && (!type || !navigator.mediaDevices?.getUserMedia)) throw new Error("Microphone recording is unavailable in this browser. Use a short WebM or WAV file.");
       if (!file) {
         stream = await navigator.mediaDevices.getUserMedia({ audio: device ? { deviceId: { exact: device } } : true, video: false });
+        controller.signal.throwIfAborted();
+        controller.signal.addEventListener("abort", stopMicrophone, { once: true });
         if (stream.getAudioTracks().length === 0) throw new Error("No microphone audio track is available.");
       }
       controller.signal.throwIfAborted();
@@ -131,8 +173,8 @@ export function LectureCapture({ owner, path, detail, refresh }: {
       token = started.publisher;
       controller.signal.throwIfAborted();
       const active: Capture = {
-        token, controller, deadline: Date.parse(started.deadline), sent: 0,
-        stopMic: () => stream?.getTracks().forEach(track => track.stop()),
+        token, controller, recording: new AbortController(), deadline: Date.parse(started.deadline), sent: 0,
+        stopMic: stopMicrophone,
       };
       capture.current = active;
       opening.current = null;
@@ -142,11 +184,18 @@ export function LectureCapture({ owner, path, detail, refresh }: {
       void refresh();
       if (file) await send(active, file);
       if (stream && type) {
-        while (!controller.signal.aborted && active.deadline - Date.now() > 2000) {
+        try { stopMonitor = monitorMicrophone(stream, setMicLevel); } catch { /* Capture still works without metering. */ }
+        const recordSignal = AbortSignal.any([controller.signal, active.recording.signal]);
+        while (!recordSignal.aborted && active.deadline - Date.now() > 2000) {
           const localStream = stream;
           if (localStream.getAudioTracks().every(track => track.readyState !== "live")) throw new Error("The microphone disconnected.");
-          const clip = await recordClip(localStream, type, Math.min(18000, active.deadline - Date.now() - 1500), controller.signal);
+          const clip = await recordClip(localStream, type, Math.min(18000, active.deadline - Date.now() - 1500), recordSignal);
           if (controller.signal.aborted) break;
+          if (active.recording.signal.aborted) {
+            await active.pending;
+            if (!controller.signal.aborted && clip.size && Date.now() < active.deadline) await send(active, clip);
+            break;
+          }
           if (active.pending) throw new Error("A clip took too long to process. Recording stopped and some speech was missed.");
           active.pending = send(active, clip).catch(failure => {
             if (!controller.signal.aborted) {
@@ -157,6 +206,7 @@ export function LectureCapture({ owner, path, detail, refresh }: {
           }).finally(() => { active.pending = undefined; });
         }
         active.stopMic?.();
+        setStatus("finishing");
         await active.pending;
       }
     } catch (failure) {
@@ -166,7 +216,8 @@ export function LectureCapture({ owner, path, detail, refresh }: {
         setError((failure instanceof Error ? failure.message : "Capture stopped.") + (token ? " Some speech may be missing." : ""));
       }
     } finally {
-      stream?.getTracks().forEach(track => track.stop());
+      controller.signal.removeEventListener("abort", stopMicrophone);
+      stopMicrophone();
       if (opening.current === controller) opening.current = null;
       if (token && (capture.current?.controller === controller || !capture.current)) {
         capture.current = null;
@@ -188,17 +239,21 @@ export function LectureCapture({ owner, path, detail, refresh }: {
         <div>
           <h2 className="font-bold">Lecture transcription</h2>
           <p role="status" className="text-textSecondary">
-            {status === "recording" ? "Microphone active" : status === "uploading" ? "Processing audio upload" : status === "starting" ? "Opening capture…" :
+            {status === "recording" ? "Microphone active" : status === "finishing" ? "Saving captured audio…" : status === "uploading" ? "Processing audio upload" : status === "starting" ? "Opening capture…" :
               live ? "Capture is active in another tab" : stillOpen ? "Capture limit reached" : lecture.capture_started_at ? "Capture ended" : detail.sttEnabled ? "Microphone off" : "Transcription is disabled in this environment"}
-            {" · "}{Math.max(sent, detail.segments.length)} clips saved · up to {Math.floor(limits.seconds / 60)} min
+            {" · "}{Math.max(sent, detail.segments.length)} clips saved · up to {limits.seconds < 60 ? `${limits.seconds} sec` : `${Math.floor(limits.seconds / 60)} min`}
           </p>
         </div>
         {canStart && !running && !notice && <button className={primary} type="button" onClick={() => {
           setNotice(true);
           void navigator.mediaDevices?.enumerateDevices().then(devices => setMicrophones(devices.filter(entry => entry.kind === "audioinput"))).catch(() => {});
         }}>Start Transcription</button>}
-        {(running || stillOpen) && <button className={secondary} type="button" onClick={() => void stop().catch(failure => setError(String(failure.message)))}>End Transcription</button>}
+        {(running || stillOpen) && <button className={secondary} type="button" disabled={status === "finishing"} onClick={() => void stop().catch(failure => setError(String(failure.message)))}>End Transcription</button>}
       </div>
+      {status === "recording" && micLevel !== null && <div className="flex flex-wrap items-center gap-2 text-textSecondary">
+        <meter aria-label="Microphone input level" min={0} max={100} value={micLevel} className="h-2.5 w-24" />
+        <span>{micLevel >= 3 ? "Sound detected" : "Waiting for sound"}</span>
+      </div>}
       {error && <p role="alert" className="text-warning">{error}</p>}
       {notice && !running && canStart && (
         <div className="space-y-3 border-t border-border pt-3">

@@ -19,6 +19,7 @@ import { useThemeStore } from "@/stores/theme-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { getPastelScheme } from "@/lib/course-pastels";
+import { currentWorkItems } from "@/features/academic-items/current-work";
 
 export function Sidebar({ canTeach }: { canTeach: boolean }) {
   const student = useStudent();
@@ -51,7 +52,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
     }
   }, [pathname, coursesOpen, setCoursesOpen]);
 
-  const pendingCount = items.filter((i) => i.personalProgress !== "done").length;
+  const pendingCount = currentWorkItems(items, courses).filter((i) => i.personalProgress === "todo").length;
 
   const toggleColorMode = () => {
     setColorMode(colorMode === "dark" ? "light" : "dark");

@@ -5,7 +5,8 @@ import { AcademicError } from "@/server/integrations/google-classroom/request";
 import { STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
 import { nvidiaEmbedder } from "./embeddings";
 import { n8nAnswerClient } from "./n8n-answer";
-import { fetchCourseBridgeDocument, knowledge, knowledgeEnabled, syntheticFile, syntheticOwner } from "./knowledge";
+import { checkDocumentSource, documentSourceAllowed, knowledge, knowledgeEnabled, parseDocumentSource, syntheticOwner } from "./knowledge";
+import { classroomPdfOwner } from "@/server/integrations/google-classroom/pdf-policy";
 import { syntheticStudyQuestion, type VerifiedStudyTurn } from "./study-context";
 
 export type Mode = "plan" | "learn" | "practice";
@@ -25,41 +26,37 @@ export function planning(snapshot: ReturnType<typeof taskSnapshot>, courseId: st
   const formatter = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const lines = shown.map(item => `• ${item.title} (${item.courseName}) · ${item.dueAt ? formatter.format(item.dueAt) : "No due date"}`);
   return {
-    content: [
-      due.length ? `${due.length - overdue} outstanding with deadlines in the next seven days, ${overdue} overdue. Times are in Manila.`
-        : "No outstanding deadlines in the next seven days for this view.",
-      undated.length ? `Unfinished personal tasks without a due date: ${undated.length}.` : "",
-      ...lines, due.length + undated.length > shown.length ? `Showing the first ${shown.length} items.` : "",
-    ].filter(Boolean).join("\n"),
+    counts: { due: due.length, overdue, undated: undated.length },
+    lines: due.length + undated.length > shown.length ? [...lines, `Showing the first ${shown.length} items.`] : lines,
     actions: shown.map(item => ({ label: item.title, href: `/work/${item.id}` })),
-    basis: "Saved coursework and personal tasks",
   };
 }
 
-type Citation = { itemId: string; title: string; snippet: string; hash: string; mimeType: string; accountId: string; materialId: string; location: Record<string, unknown> };
+type Citation = NonNullable<ReturnType<typeof parseDocumentSource>> & { itemId: string; title: string; snippet: string; location: Record<string, unknown> };
 const sourceVersion = (passage: Citation) => `${passage.itemId}:${passage.hash}`;
 
 export async function grounded(ownerId: string, mode: "learn" | "practice", courseId: string, query: string,
   signal = AbortSignal.timeout(STUDY_DEADLINE_MS), previous?: VerifiedStudyTurn, deadline = Date.now() + STUDY_DEADLINE_MS) {
   const embedder = nvidiaEmbedder();
-  if (!knowledgeEnabled() || !embedder || !syntheticOwner(ownerId)) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
+  if (!knowledgeEnabled() || !embedder || (!syntheticOwner(ownerId) && !classroomPdfOwner(ownerId))) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
   if (!syntheticStudyQuestion(query)) throw new AcademicError("SYNTHETIC_QUESTION_REQUIRED", "Learn and Practice use approved sample questions during the pilot.", 400);
   const retrievalQuery = previous ? `${query}\n${previous.question}`.slice(0, STUDY_QUESTION_LIMIT) : query;
   const { vectors: [vector] } = await embedder.embed([retrievalQuery], "query", signal);
   const result = await knowledge("retrieve", ownerId, { courseId, query: retrievalQuery, vector, model: embedder.identity, dimensions: embedder.dimensions }, signal);
   if (!Array.isArray(result)) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
-  const passages: Citation[] = result.flatMap(v => isObject(v) && v.provider === "simulated_lms" && isUuid(v.itemId) &&
-    isUuid(v.accountId) && isUuid(v.materialId) && typeof v.hash === "string" && typeof v.mimeType === "string" &&
-    syntheticFile(v.hash) && typeof v.title === "string" && typeof v.snippet === "string" && isObject(v.location)
-      ? [{ itemId: v.itemId, accountId: v.accountId, materialId: v.materialId, hash: v.hash, mimeType: v.mimeType,
-          title: v.title, snippet: v.snippet, location: v.location }] : []);
+  const passages: Citation[] = result.flatMap(value => {
+    const source = parseDocumentSource(value);
+    return source && documentSourceAllowed(ownerId, source) && isObject(value) && isUuid(value.itemId) &&
+      typeof value.title === "string" && typeof value.snippet === "string" && isObject(value.location)
+      ? [{ ...source, itemId: value.itemId, title: value.title, snippet: value.snippet, location: value.location }] : [];
+  });
 
-  const matches = Array.from(new Map(passages.map(passage => [passage.materialId, passage])).values());
-  const entitlement = await Promise.all(matches.map(async passage => [passage.materialId,
-    await fetchCourseBridgeDocument(ownerId, passage.accountId, passage.materialId, passage.hash, passage.mimeType, signal).then(() => true, () => false)] as const));
+  const matches = Array.from(new Map(passages.map(passage => [passage.itemId, passage])).values());
+  const entitlement = await Promise.all(matches.map(async passage => [passage.itemId,
+    await checkDocumentSource(ownerId, passage, signal).then(() => true, () => false)] as const));
   signal.throwIfAborted();
   const valid = new Map(entitlement);
-  const authorized = passages.filter(passage => valid.get(passage.materialId));
+  const authorized = passages.filter(passage => valid.get(passage.itemId));
   if (!authorized.length) return { content: "I couldn’t find an indexed source you can access for that question.", actions: [], basis: "Course materials", sources: [] };
   const actions: Link[] = authorized.map(p => ({ label: `${p.title}${typeof p.location.pageEnd === "number" && p.location.pageEnd !== p.location.page ? ` · pages ${p.location.page}–${p.location.pageEnd}` :
     typeof p.location.page === "number" ? ` · page ${p.location.page}` :

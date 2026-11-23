@@ -178,6 +178,11 @@ export class GoogleClassroomReader {
     return values;
   }
 
+  async publishedMaterials(courseId: string) {
+    const posted = await this.pages(`courses/${encodeURIComponent(courseId)}/courseWorkMaterials`, "courseWorkMaterial", { courseWorkMaterialStates: "PUBLISHED" });
+    return posted.flatMap(value => googleAttachments(value, courseId, "material"));
+  }
+
   async snapshot(discovery?: GoogleDiscovery, teachingCourseIds: readonly string[] = []): Promise<GoogleSnapshot> {
     const courses = (await this.pages("courses", "courses", { studentId: "me" })).map(parseGoogleCourse);
     const studentIds = new Set(courses.map(course => course.externalId));
