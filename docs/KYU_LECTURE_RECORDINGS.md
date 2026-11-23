@@ -52,9 +52,9 @@ While capturing, a 28-bar meter follows the microphone's speech band from real a
 
 Recorded separately in the [Azure staging checkpoint](../checkpoints/checkpoint-KYU-AZURE-STAGING.md#lecture-recording-history--november-23-2026).
 
-## Staging rollout plan (awaiting owner approval)
+## Staging rollout
 
-Nothing below has been applied. Hosted Supabase and the active Azure release are unchanged.
+Steps 1 to 5 ran on November 23 with owner approval. The checkpoint records the readback. Step 6 awaits an owner-approved capture window.
 
 1. Keep `KYU_LECTURE_STT_ENABLED=false` on Azure, which is already its base setting, so no capture can start during the switch.
 2. Read back hosted state: `select count(*) from lecture_transcription_usage where status = 'pending'` and the list of lectures with `capture_started_at is not null`. Record the counts of segments, bookmarks and generated summaries.
