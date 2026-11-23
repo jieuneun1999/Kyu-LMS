@@ -77,10 +77,10 @@ export function LectureHeader({
             <span className="sm:hidden">Ask Kyu</span>
           </button>
 
-          {isBefore && (
+          {lecture.meetUrl && (
             <JoinMeetButton
-              label="Join Google Meet"
-              ariaLabel="Join Google Meet (opens in a new tab)"
+              label={isBefore ? "Join Google Meet" : "Open Google Meet"}
+              ariaLabel={(isBefore ? "Join" : "Open") + " Google Meet (opens in a new tab)"}
               meetUrl={lecture.meetUrl}
               className="flex-[2] sm:flex-initial"
             />
