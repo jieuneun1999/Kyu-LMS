@@ -89,7 +89,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ $('Validate study request').first().json.geminiBody }}",
         "options": {
-          "timeout": "={{ Math.max(1, Math.min(18000, $('Validate study request').first().json.deadline - Date.now() - 500)) }}",
+          "timeout": "={{ Math.max(1, Math.min(9000, $('Validate study request').first().json.deadline - Date.now() - 500)) }}",
           "redirect": {
             "redirect": {
               "followRedirects": false
@@ -149,7 +149,7 @@
       ],
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "={{ (function modelResult(result, model, sourceCount, elapsedMs, attempt, retryableStatuses, retryableTimeouts) {\n  const error = result?.error;\n  const status = Number(result?.statusCode) || 0;\n  const body = result?.body;\n  const candidate = body?.candidates?.[0];\n  const diagnostics = { model, attempt, providerStatus: status, elapsedMs,\n    promptTokens: Number(body?.usageMetadata?.promptTokenCount) || 0,\n    outputTokens: Number(body?.usageMetadata?.candidatesTokenCount) || 0 };\n  function failure(code, retryable = false) {\n    return { status: code === 'MODEL_CITATION_INVALID' ? 422 : 503, retryable, payload: { error: code, ...diagnostics } };\n  }\n  const transportTimeout = !status && ([error?.code, error?.cause?.code].some(code => retryableTimeouts.includes(code)) ||\n    (error?.name === 'NodeApiError' && error?.message === 'The connection was aborted, perhaps the server is offline'));\n  if (retryableStatuses.includes(status) || transportTimeout) {\n    return failure('MODEL_TRANSIENT', attempt === 'primary');\n  }\n  if (status !== 200 || candidate?.finishReason !== 'STOP' || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');\n  const parts = candidate.content?.parts;\n  const content = (Array.isArray(parts) ? parts.flatMap(p => p?.thought !== true && typeof p?.text === 'string' ? [p.text] : []).join('').trim() : '')\n    .replace(/(?<![^\\s.,!?;:])\\[(\\d+(?:\\s*,\\s*\\d+)+)\\]/g, (_match, group) => group.split(',').map(number => `[${Number(number)}]`).join(' '));\n  if (content === 'KYU_INSUFFICIENT') return { status: 200, retryable: false, payload: { outcome: 'insufficient', content: '', ...diagnostics } };\n  if (content === 'KYU_OUT_OF_SCOPE') return { status: 200, retryable: false, payload: { outcome: 'out_of_scope', content: '', ...diagnostics } };\n  if (!content || content.length > 8000) return failure('MODEL_UNAVAILABLE');\n  const citations = [...content.matchAll(/(?<![^\\s.,!?;:])\\[(\\d+)\\](?=$|[\\s.,!?;:])/g)].map(m => Number(m[1]));\n  if (!citations.length || citations.some(n => !Number.isInteger(n) || n < 1 || n > sourceCount) ||\n      [...content.matchAll(/(?<![^\\s.,!?;:])\\[\\s*\\d+[^\\]\\r\\n]*\\]/g)].some(match => !/^\\[\\d+\\]$/.test(match[0]))) return failure('MODEL_CITATION_INVALID');\n  return { status: 200, retryable: false, payload: { content, ...diagnostics } };\n})($json, \"gemini-3.5-flash-lite\", $('Validate study request').first().json.sourceCount, Date.now() - $('Validate study request').first().json.deadline + $('Validate study request').first().json.budgetMs, \"primary\", [500,502,503,504], [\"ETIMEDOUT\",\"ESOCKETTIMEDOUT\",\"ECONNABORTED\",\"UND_ERR_CONNECT_TIMEOUT\",\"UND_ERR_HEADERS_TIMEOUT\"]) }}",
+        "jsonOutput": "={{ (function modelResult(result, model, sourceCount, elapsedMs, attempt, retryableStatuses, retryableTimeouts) {\n  const error = result?.error;\n  const status = Number(result?.statusCode) || 0;\n  const body = result?.body;\n  const candidate = body?.candidates?.[0];\n  const diagnostics = { model, attempt, providerStatus: status, elapsedMs,\n    promptTokens: Number(body?.usageMetadata?.promptTokenCount) || 0,\n    outputTokens: Number(body?.usageMetadata?.candidatesTokenCount) || 0 };\n  function failure(code, retryable = false) {\n    return { status: code === 'MODEL_CITATION_INVALID' ? 422 : 503, retryable, payload: { error: code, ...diagnostics } };\n  }\n  const transportTimeout = !status && ([error?.code, error?.cause?.code].some(code => retryableTimeouts.includes(code)) ||\n    (error?.name === 'NodeApiError' && error?.message === 'The connection was aborted, perhaps the server is offline'));\n  if (retryableStatuses.includes(status) || transportTimeout) {\n    return failure('MODEL_TRANSIENT', attempt !== 'fallback');\n  }\n  if (status !== 200 || candidate?.finishReason !== 'STOP' || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');\n  const parts = candidate.content?.parts;\n  const content = (Array.isArray(parts) ? parts.flatMap(p => p?.thought !== true && typeof p?.text === 'string' ? [p.text] : []).join('').trim() : '')\n    .replace(/(?<![^\\s.,!?;:])\\[(\\d+(?:\\s*,\\s*\\d+)+)\\]/g, (_match, group) => group.split(',').map(number => `[${Number(number)}]`).join(' '));\n  if (content === 'KYU_INSUFFICIENT') return { status: 200, retryable: false, payload: { outcome: 'insufficient', content: '', ...diagnostics } };\n  if (content === 'KYU_OUT_OF_SCOPE') return { status: 200, retryable: false, payload: { outcome: 'out_of_scope', content: '', ...diagnostics } };\n  if (!content || content.length > 8000) return failure('MODEL_UNAVAILABLE');\n  const citations = [...content.matchAll(/(?<![^\\s.,!?;:])\\[(\\d+)\\](?=$|[\\s.,!?;:])/g)].map(m => Number(m[1]));\n  if (!citations.length || citations.some(n => !Number.isInteger(n) || n < 1 || n > sourceCount) ||\n      [...content.matchAll(/(?<![^\\s.,!?;:])\\[\\s*\\d+[^\\]\\r\\n]*\\]/g)].some(match => !/^\\[\\d+\\]$/.test(match[0]))) return failure('MODEL_CITATION_INVALID');\n  return { status: 200, retryable: false, payload: { content, ...diagnostics } };\n})($json, \"gemini-3.5-flash-lite\", $('Validate study request').first().json.sourceCount, Date.now() - $('Validate study request').first().json.deadline + $('Validate study request').first().json.budgetMs, \"primary\", [500,502,503,504], [\"ETIMEDOUT\",\"ESOCKETTIMEDOUT\",\"ECONNABORTED\",\"UND_ERR_CONNECT_TIMEOUT\",\"UND_ERR_HEADERS_TIMEOUT\"]) }}",
         "options": {}
       }
     },
@@ -233,7 +233,7 @@
       ],
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "={{ (function modelResult(result, model, sourceCount, elapsedMs, attempt, retryableStatuses, retryableTimeouts) {\n  const error = result?.error;\n  const status = Number(result?.statusCode) || 0;\n  const body = result?.body;\n  const candidate = body?.candidates?.[0];\n  const diagnostics = { model, attempt, providerStatus: status, elapsedMs,\n    promptTokens: Number(body?.usageMetadata?.promptTokenCount) || 0,\n    outputTokens: Number(body?.usageMetadata?.candidatesTokenCount) || 0 };\n  function failure(code, retryable = false) {\n    return { status: code === 'MODEL_CITATION_INVALID' ? 422 : 503, retryable, payload: { error: code, ...diagnostics } };\n  }\n  const transportTimeout = !status && ([error?.code, error?.cause?.code].some(code => retryableTimeouts.includes(code)) ||\n    (error?.name === 'NodeApiError' && error?.message === 'The connection was aborted, perhaps the server is offline'));\n  if (retryableStatuses.includes(status) || transportTimeout) {\n    return failure('MODEL_TRANSIENT', attempt === 'primary');\n  }\n  if (status !== 200 || candidate?.finishReason !== 'STOP' || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');\n  const parts = candidate.content?.parts;\n  const content = (Array.isArray(parts) ? parts.flatMap(p => p?.thought !== true && typeof p?.text === 'string' ? [p.text] : []).join('').trim() : '')\n    .replace(/(?<![^\\s.,!?;:])\\[(\\d+(?:\\s*,\\s*\\d+)+)\\]/g, (_match, group) => group.split(',').map(number => `[${Number(number)}]`).join(' '));\n  if (content === 'KYU_INSUFFICIENT') return { status: 200, retryable: false, payload: { outcome: 'insufficient', content: '', ...diagnostics } };\n  if (content === 'KYU_OUT_OF_SCOPE') return { status: 200, retryable: false, payload: { outcome: 'out_of_scope', content: '', ...diagnostics } };\n  if (!content || content.length > 8000) return failure('MODEL_UNAVAILABLE');\n  const citations = [...content.matchAll(/(?<![^\\s.,!?;:])\\[(\\d+)\\](?=$|[\\s.,!?;:])/g)].map(m => Number(m[1]));\n  if (!citations.length || citations.some(n => !Number.isInteger(n) || n < 1 || n > sourceCount) ||\n      [...content.matchAll(/(?<![^\\s.,!?;:])\\[\\s*\\d+[^\\]\\r\\n]*\\]/g)].some(match => !/^\\[\\d+\\]$/.test(match[0]))) return failure('MODEL_CITATION_INVALID');\n  return { status: 200, retryable: false, payload: { content, ...diagnostics } };\n})($json, \"gemma-4-26b-a4b-it\", $('Validate study request').first().json.sourceCount, Date.now() - $('Validate study request').first().json.deadline + $('Validate study request').first().json.budgetMs, \"fallback\", [500,502,503,504], [\"ETIMEDOUT\",\"ESOCKETTIMEDOUT\",\"ECONNABORTED\",\"UND_ERR_CONNECT_TIMEOUT\",\"UND_ERR_HEADERS_TIMEOUT\"]) }}",
+        "jsonOutput": "={{ (function modelResult(result, model, sourceCount, elapsedMs, attempt, retryableStatuses, retryableTimeouts) {\n  const error = result?.error;\n  const status = Number(result?.statusCode) || 0;\n  const body = result?.body;\n  const candidate = body?.candidates?.[0];\n  const diagnostics = { model, attempt, providerStatus: status, elapsedMs,\n    promptTokens: Number(body?.usageMetadata?.promptTokenCount) || 0,\n    outputTokens: Number(body?.usageMetadata?.candidatesTokenCount) || 0 };\n  function failure(code, retryable = false) {\n    return { status: code === 'MODEL_CITATION_INVALID' ? 422 : 503, retryable, payload: { error: code, ...diagnostics } };\n  }\n  const transportTimeout = !status && ([error?.code, error?.cause?.code].some(code => retryableTimeouts.includes(code)) ||\n    (error?.name === 'NodeApiError' && error?.message === 'The connection was aborted, perhaps the server is offline'));\n  if (retryableStatuses.includes(status) || transportTimeout) {\n    return failure('MODEL_TRANSIENT', attempt !== 'fallback');\n  }\n  if (status !== 200 || candidate?.finishReason !== 'STOP' || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');\n  const parts = candidate.content?.parts;\n  const content = (Array.isArray(parts) ? parts.flatMap(p => p?.thought !== true && typeof p?.text === 'string' ? [p.text] : []).join('').trim() : '')\n    .replace(/(?<![^\\s.,!?;:])\\[(\\d+(?:\\s*,\\s*\\d+)+)\\]/g, (_match, group) => group.split(',').map(number => `[${Number(number)}]`).join(' '));\n  if (content === 'KYU_INSUFFICIENT') return { status: 200, retryable: false, payload: { outcome: 'insufficient', content: '', ...diagnostics } };\n  if (content === 'KYU_OUT_OF_SCOPE') return { status: 200, retryable: false, payload: { outcome: 'out_of_scope', content: '', ...diagnostics } };\n  if (!content || content.length > 8000) return failure('MODEL_UNAVAILABLE');\n  const citations = [...content.matchAll(/(?<![^\\s.,!?;:])\\[(\\d+)\\](?=$|[\\s.,!?;:])/g)].map(m => Number(m[1]));\n  if (!citations.length || citations.some(n => !Number.isInteger(n) || n < 1 || n > sourceCount) ||\n      [...content.matchAll(/(?<![^\\s.,!?;:])\\[\\s*\\d+[^\\]\\r\\n]*\\]/g)].some(match => !/^\\[\\d+\\]$/.test(match[0]))) return failure('MODEL_CITATION_INVALID');\n  return { status: 200, retryable: false, payload: { content, ...diagnostics } };\n})($json, \"gemma-4-26b-a4b-it\", $('Validate study request').first().json.sourceCount, Date.now() - $('Validate study request').first().json.deadline + $('Validate study request').first().json.budgetMs, \"fallback\", [500,502,503,504], [\"ETIMEDOUT\",\"ESOCKETTIMEDOUT\",\"ECONNABORTED\",\"UND_ERR_CONNECT_TIMEOUT\",\"UND_ERR_HEADERS_TIMEOUT\"]) }}",
         "options": {}
       }
     },
@@ -411,6 +411,90 @@
           "responseCode": "={{ $json.status }}"
         }
       }
+    },
+    {
+      "id": "a7dd8d7d-e42e-4f26-a1a1-3c60acd0a692",
+      "name": "Retry Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Validate study request').first().json.geminiBody }}",
+        "options": {
+          "timeout": "={{ Math.max(1, Math.min(9000, $('Validate study request').first().json.deadline - Date.now() - 500)) }}",
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7485869c-947f-4843-b763-ffef169d0ce2",
+      "name": "Check gemini-3.5-flash-lite retry response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        -300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ (function modelResult(result, model, sourceCount, elapsedMs, attempt, retryableStatuses, retryableTimeouts) {\n  const error = result?.error;\n  const status = Number(result?.statusCode) || 0;\n  const body = result?.body;\n  const candidate = body?.candidates?.[0];\n  const diagnostics = { model, attempt, providerStatus: status, elapsedMs,\n    promptTokens: Number(body?.usageMetadata?.promptTokenCount) || 0,\n    outputTokens: Number(body?.usageMetadata?.candidatesTokenCount) || 0 };\n  function failure(code, retryable = false) {\n    return { status: code === 'MODEL_CITATION_INVALID' ? 422 : 503, retryable, payload: { error: code, ...diagnostics } };\n  }\n  const transportTimeout = !status && ([error?.code, error?.cause?.code].some(code => retryableTimeouts.includes(code)) ||\n    (error?.name === 'NodeApiError' && error?.message === 'The connection was aborted, perhaps the server is offline'));\n  if (retryableStatuses.includes(status) || transportTimeout) {\n    return failure('MODEL_TRANSIENT', attempt !== 'fallback');\n  }\n  if (status !== 200 || candidate?.finishReason !== 'STOP' || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');\n  const parts = candidate.content?.parts;\n  const content = (Array.isArray(parts) ? parts.flatMap(p => p?.thought !== true && typeof p?.text === 'string' ? [p.text] : []).join('').trim() : '')\n    .replace(/(?<![^\\s.,!?;:])\\[(\\d+(?:\\s*,\\s*\\d+)+)\\]/g, (_match, group) => group.split(',').map(number => `[${Number(number)}]`).join(' '));\n  if (content === 'KYU_INSUFFICIENT') return { status: 200, retryable: false, payload: { outcome: 'insufficient', content: '', ...diagnostics } };\n  if (content === 'KYU_OUT_OF_SCOPE') return { status: 200, retryable: false, payload: { outcome: 'out_of_scope', content: '', ...diagnostics } };\n  if (!content || content.length > 8000) return failure('MODEL_UNAVAILABLE');\n  const citations = [...content.matchAll(/(?<![^\\s.,!?;:])\\[(\\d+)\\](?=$|[\\s.,!?;:])/g)].map(m => Number(m[1]));\n  if (!citations.length || citations.some(n => !Number.isInteger(n) || n < 1 || n > sourceCount) ||\n      [...content.matchAll(/(?<![^\\s.,!?;:])\\[\\s*\\d+[^\\]\\r\\n]*\\]/g)].some(match => !/^\\[\\d+\\]$/.test(match[0]))) return failure('MODEL_CITATION_INVALID');\n  return { status: 200, retryable: false, payload: { content, ...diagnostics } };\n})($json, \"gemini-3.5-flash-lite\", $('Validate study request').first().json.sourceCount, Date.now() - $('Validate study request').first().json.deadline + $('Validate study request').first().json.budgetMs, \"retry\", [500,502,503,504], [\"ETIMEDOUT\",\"ESOCKETTIMEDOUT\",\"ECONNABORTED\",\"UND_ERR_CONNECT_TIMEOUT\",\"UND_ERR_HEADERS_TIMEOUT\"]) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7d4de1eb-94c5-4d32-b86b-1258fdb2eef3",
+      "name": "Retry transient and time remains",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        -300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Retry transient and time remains",
+              "leftValue": "={{ $json.retryable === true && ($('Validate study request').first().json.deadline - Date.now() - 500) >= 2000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -498,7 +582,7 @@
       "main": [
         [
           {
-            "node": "Generate with Gemma",
+            "node": "Retry Gemini",
             "type": "main",
             "index": 0
           }
@@ -604,6 +688,53 @@
         [
           {
             "node": "Return Kyu plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Gemini": {
+      "main": [
+        [
+          {
+            "node": "Check gemini-3.5-flash-lite retry response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check gemini-3.5-flash-lite retry response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check gemini-3.5-flash-lite retry response": {
+      "main": [
+        [
+          {
+            "node": "Retry transient and time remains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry transient and time remains": {
+      "main": [
+        [
+          {
+            "node": "Generate with Gemma",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to Kyu",
             "type": "main",
             "index": 0
           }

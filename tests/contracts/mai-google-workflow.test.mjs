@@ -17,7 +17,7 @@ test('Plan creates deterministic copy from counts and rejects inconsistent input
 
 test('the single final workflow embeds the reviewed study and response contracts', async () => {
   const workflow = JSON.parse(await readFile(new URL('../../n8n/kyu-ai-assistant.json', import.meta.url), 'utf8'));
-  assert.equal(workflow.nodes.length, 18);
+  assert.equal(workflow.nodes.length, 21);
   assert.equal(workflow.active, false);
   const prepare = workflow.nodes.find(node => node.name === 'Validate study request');
   assert.ok(prepare.parameters.jsonOutput.includes(studyRequest.toString()));
@@ -129,4 +129,29 @@ test('the owner can opt into typing study questions for the synthetic demo', () 
     if (previous === undefined) delete process.env.KYU_AI_DEMO_FREEFORM;
     else process.env.KYU_AI_DEMO_FREEFORM = previous;
   }
+});
+
+test('a stalled Gemini attempt is retried once before Gemma, inside the same deadline', async () => {
+  const workflow = JSON.parse(await readFile(new URL('../../n8n/kyu-ai-assistant.json', import.meta.url), 'utf8'));
+  const node = name => workflow.nodes.find(entry => entry.name === name);
+  const next = (name, output = 0) => workflow.connections[name].main[output].map(edge => edge.node);
+  for (const name of ['Generate with Gemini', 'Retry Gemini']) {
+    assert.match(node(name).parameters.options.timeout, /Math\.min\(9000, /, name + ' keeps each Gemini attempt short');
+    assert.equal(node(name).parameters.url, node('Generate with Gemini').parameters.url);
+  }
+  assert.deepEqual(next('Transient failure and time remains'), ['Retry Gemini']);
+  assert.deepEqual(next('Retry Gemini', 0), ['Check gemini-3.5-flash-lite retry response']);
+  assert.deepEqual(next('Retry Gemini', 1), ['Check gemini-3.5-flash-lite retry response']);
+  assert.deepEqual(next('Check gemini-3.5-flash-lite retry response'), ['Retry transient and time remains']);
+  assert.deepEqual(next('Retry transient and time remains', 0), ['Generate with Gemma']);
+  assert.deepEqual(next('Retry transient and time remains', 1), ['Reply to Kyu']);
+  assert.ok(node('Check gemini-3.5-flash-lite retry response').parameters.jsonOutput.includes(modelResult.toString()));
+  assert.match(node('Check gemini-3.5-flash-lite retry response').parameters.jsonOutput, /"retry", \[500/);
+
+  const stalled = { error: { code: 'ETIMEDOUT' } };
+  const timeouts = ['ETIMEDOUT'];
+  assert.equal(modelResult(stalled, GEMINI, 1, 9000, 'primary', [503], timeouts).retryable, true);
+  assert.equal(modelResult(stalled, GEMINI, 1, 9000, 'retry', [503], timeouts).retryable, true, 'a second stall still reaches Gemma');
+  assert.equal(modelResult(stalled, GEMMA, 1, 9000, 'fallback', [503], timeouts).retryable, false, 'Gemma is the last attempt');
+  assert.equal(modelResult({ statusCode: 429 }, GEMINI, 1, 100, 'primary', [503], timeouts).retryable, false, 'quota errors never retry');
 });

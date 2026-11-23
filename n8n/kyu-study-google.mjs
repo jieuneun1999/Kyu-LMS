@@ -60,7 +60,7 @@ export function modelResult(result, model, sourceCount, elapsedMs, attempt, retr
   const transportTimeout = !status && ([error?.code, error?.cause?.code].some(code => retryableTimeouts.includes(code)) ||
     (error?.name === 'NodeApiError' && error?.message === 'The connection was aborted, perhaps the server is offline'));
   if (retryableStatuses.includes(status) || transportTimeout) {
-    return failure('MODEL_TRANSIENT', attempt === 'primary');
+    return failure('MODEL_TRANSIENT', attempt !== 'fallback');
   }
   if (status !== 200 || candidate?.finishReason !== 'STOP' || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');
   const parts = candidate.content?.parts;
