@@ -2,6 +2,8 @@
 
 ## Active milestone
 
+**Defense readiness (Nov 24): `DEFENSE_DEMO_BLOCKED`.** Automatic Classroom PDF indexing and the course tutor passed on the deployed app. A Gemini stall fix is live. The Lecture Companion, Meet, two-student and CourseBridge submission checks need one owner-assisted session. See the [defense report](docs/acceptance/KYU_DEFENSE_FINAL_REPORT.md).
+
 The [tutor and embedding rollout](checkpoints/checkpoint-KYU-AZURE-STAGING.md#tutor-and-embedding-rollout--november-23-2026) moved private Azure staging to Nemotron 3.5 Embed 1B. All 16 eligible PDF indexes use the new model. Course study replies retain internal grounding and render without PDF citations. The fresh CourseBridge assignment passed scheduled indexing and gave the correct teaching reply. A fresh Google Classroom assignment remains unverified. The generation relay retries one transient server error within its deadline, and the free provider can still return 503.
 
 The 4 GiB Azure private staging rollout is tracked in the [Azure staging checkpoint](checkpoints/checkpoint-KYU-AZURE-STAGING.md). Use the [deployment runbook](deploy/azure-staging/README.md) for the private preview and VM shutdown.
