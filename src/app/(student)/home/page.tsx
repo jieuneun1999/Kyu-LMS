@@ -46,7 +46,7 @@ export default function HomePage() {
             <span className="rounded-md bg-hero-chip px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-hero-text">
               {academicDate(now,{weekday:"short",month:"short",day:"numeric"}).toUpperCase()}
             </span>
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 rounded-full bg-hero">
               <WorkspaceSyncChip variant="hero" />
               <span className="inline-flex min-h-[32px] items-center rounded-full bg-hero-chip px-3.5 text-xs font-semibold text-hero-text">
                 {dueToday} due today
