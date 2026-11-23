@@ -20,16 +20,49 @@ export function AcademicDataBoundary({userId,children}:{userId:string;children:R
     return ()=>{window.removeEventListener("focus",refresh);window.removeEventListener("storage",onStorage);if(useAcademicStore.getState().ownerId===userId) useAcademicStore.getState().resetSession();};
   },[userId]);
   if(status==="signed-out") return <div className="min-h-screen bg-canvas p-8 text-ink"><p>Your account changed or session expired.</p><Link href="/sign-in" className="text-link underline">Sign in again</Link></div>;
-  if(ownerId!==userId || status==="idle" || status==="loading") return <div className="min-h-screen bg-canvas p-8 text-muted" role="status">Loading your workspace…</div>;
+  if(ownerId!==userId || status==="idle" || status==="loading") return <WorkspaceSkeleton />;
   return <>{children}</>;
+}
+
+const bone="kyu-skeleton rounded-2xl";
+
+// Mirrors the app shell and Home layout so the first paint does not jump when data arrives.
+function WorkspaceSkeleton() {
+  return <div className="flex h-screen w-screen overflow-hidden bg-ground" role="status" aria-label="Loading your workspace">
+    <span className="sr-only">Loading your workspace…</span>
+    <div aria-hidden="true" className="hidden md:flex">
+      <div className="w-14 border-r border-rail-border" />
+      <div className="my-3 ml-2.5 w-[224px] rounded-2xl bg-sidebar-bg p-4 space-y-3">
+        <div className="h-9 w-36 rounded-lg bg-sidebar-card-bg" />
+        {[0,1,2,3].map(row=><div key={row} className="h-7 rounded-lg bg-sidebar-card-bg/70" />)}
+      </div>
+    </div>
+    <div aria-hidden="true" className="flex-1 min-w-0 overflow-hidden bg-canvas md:my-3 md:mx-3 md:rounded-2xl md:border md:border-border">
+      <div className="flex h-14 items-center justify-between border-b border-border px-6 md:px-10">
+        <div className="kyu-skeleton h-4 w-32 rounded-md" />
+        <div className="kyu-skeleton h-8 w-8 rounded-full md:w-64" />
+      </div>
+      <div className="space-y-6 px-6 py-6 md:px-10">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className={bone+" h-[220px] lg:col-span-8"} />
+          <div className={bone+" hidden h-[220px] lg:col-span-4 lg:block"} />
+        </div>
+        <div className="kyu-skeleton h-6 w-28 rounded-md" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[0,1,2].map(card=><div key={card} className={bone+" h-36"} />)}
+        </div>
+      </div>
+    </div>
+    <div aria-hidden="true" className="fixed bottom-6 left-4 right-4 h-16 rounded-full border border-border/40 bg-surface md:hidden" />
+  </div>;
 }
 
 export function TaskStatusBanner() {
   const error=useAcademicStore(s=>s.taskError);
   const pending=useAcademicStore(s=>s.pendingIds.length>0);
   const providerReady=useAcademicStore(s=>s.providerReady);
-  return <div className="px-6 pt-3 md:px-10 text-xs text-muted">
-    <p className="min-h-9 flex items-center">Live workspace · saved personal tasks and synchronized coursework.</p>
+  if(providerReady && !error) return <div className="h-4 md:h-6" />;
+  return <div className="px-6 pt-3 md:px-10 text-xs text-muted space-y-2">
     {!providerReady && <p>Google course sync setup is pending. Your personal tasks remain available. <Link href="/settings?tab=account-connections" className="text-link underline">View connection</Link></p>}
     {error && <div role="alert" className="mt-2 rounded-xl border border-border bg-surface p-3 text-ink">{error} <button type="button" disabled={pending} className="font-semibold text-link underline disabled:opacity-50" onClick={()=>void useAcademicStore.getState().loadTasks()}>Reload tasks</button> · <Link href="/sign-in" className="text-link underline">Sign in</Link></div>}
   </div>;

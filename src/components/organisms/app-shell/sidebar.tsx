@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import {
+  SoftBookIcon,
   SoftFolderIcon,
   SoftPlusIcon,
   SoftHomeIcon,
@@ -18,6 +19,8 @@ import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
+import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
+import { useWorkspaceSync } from "@/stores/workspace-sync-store";
 import { getPastelScheme } from "@/lib/course-pastels";
 import { currentWorkItems } from "@/features/academic-items/current-work";
 
@@ -194,7 +197,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
           {canTeach && <Link href="/teaching" aria-current={pathname === "/teaching" ? "page" : undefined}
             className={cn("flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold",
               pathname === "/teaching" ? "bg-sidebar-active-bg text-sidebar-active-text" : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text")}>
-            <SoftFolderIcon className="h-4 w-4 shrink-0" />Teaching
+            <SoftBookIcon className="h-4 w-4 shrink-0" />Teaching
           </Link>}
 
           {/* Courses with Tree View */}
@@ -311,28 +314,10 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         {/* 3. Refined Bottom Integration Block: Soft capsule-like container inside the dark panel */}
         <div className="p-3 shrink-0">
           <div className="rounded-2xl bg-sidebar-card-bg p-3 space-y-2.5 text-xs border border-sidebar-border shadow-xs backdrop-blur-xs">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-sidebar-text tracking-tight">
-                Academic workspace
-              </span>
-              <div className="flex items-center text-sidebar-warn text-[10px] font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-sidebar-warn mr-1.5" />
-                <span>Manual sync</span>
-              </div>
-            </div>
-            <div className="space-y-1 text-[11px] text-sidebar-muted pt-0.5">
-              <div className="flex items-center justify-between">
-                <span>Simulated Microsoft Teams</span>
-                <span className="font-medium text-sidebar-faint text-[10px]">CourseBridge</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Google Classroom</span>
-                <span className="font-medium text-sidebar-faint text-[10px]">View connection</span>
-              </div>
-            </div>
+            <SidebarSyncStatus />
             <Link
               href="/settings?tab=account-connections"
-              className="mt-1 flex w-full items-center justify-center rounded-xl bg-sidebar-btn hover:bg-primary-hover py-2 text-xs font-semibold text-sidebar-btn-text shadow-md shadow-sidebar-btn/30 transition-all text-center cursor-pointer"
+              className="flex min-h-[32px] w-full items-center justify-center rounded-lg text-[11px] font-semibold text-sidebar-muted transition-colors hover:text-sidebar-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Manage connections
             </Link>
@@ -341,4 +326,25 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
       </div>
     </aside>
   );
+}
+
+function SidebarSyncStatus() {
+  const providers = useWorkspaceSync(state => state.providers);
+  const phase = useWorkspaceSync(state => state.phase);
+  return <>
+    <div className="flex items-center justify-between text-[11px]">
+      <span className="font-semibold text-sidebar-text tracking-tight">Connected classes</span>
+      <span className={cn("flex items-center text-[11px] font-medium", phase === "attention" ? "text-sidebar-warn" : "text-sidebar-muted")}>
+        <span className={cn("mr-1.5 h-1.5 w-1.5 rounded-full", phase === "attention" ? "bg-sidebar-warn" : "bg-success")} />
+        {phase === "none" ? "None yet" : phase === "attention" ? "Needs attention" : providers.length + " connected"}
+      </span>
+    </div>
+    {providers.length > 0 && <ul className="space-y-1 pt-0.5 text-[11px] text-sidebar-muted">
+      {providers.map(provider => <li key={provider.key} className="flex items-center justify-between gap-2">
+        <span className="truncate">{provider.label}</span>
+        <span className={cn("shrink-0 text-[11px]", provider.needsAttention ? "text-sidebar-warn" : "text-sidebar-faint")}>{provider.needsAttention ? "Reconnect" : "Linked"}</span>
+      </li>)}
+    </ul>}
+    {phase !== "none" && <WorkspaceSyncChip variant="sidebar" />}
+  </>;
 }

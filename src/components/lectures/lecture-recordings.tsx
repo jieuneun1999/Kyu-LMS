@@ -11,13 +11,21 @@ const timeZone = "Asia/Manila";
 const day = new Intl.DateTimeFormat("en-PH", { timeZone, weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const clock = new Intl.DateTimeFormat("en-PH", { timeZone, hour: "numeric", minute: "2-digit", hour12: true });
 
-const STATUS: Record<RecordingStatus, { label: string; tone: LectureTag["tone"]; dot?: boolean }> = {
-  recording: { label: "Recording", tone: "info", dot: true },
-  processing: { label: "Processing", tone: "info" },
-  completed: { label: "Completed", tone: "success" },
-  incomplete: { label: "Incomplete", tone: "warning" },
-  failed: { label: "Failed", tone: "warning" },
+type Tag = { label: string; tone: LectureTag["tone"]; dot?: boolean };
+const STATUS: Record<RecordingStatus, Tag> = {
+  recording: { label: "Live", tone: "info", dot: true },
+  processing: { label: "Saving", tone: "info" },
+  completed: { label: "Saved", tone: "success" },
+  incomplete: { label: "Partly saved", tone: "warning" },
+  failed: { label: "Not saved", tone: "warning" },
 };
+
+// A recording with no failed clips and no saved speech heard only silence; that is not an error.
+function statusTag(recording: LectureRecording): Tag {
+  const phase = recordingPhase(recording);
+  if (phase === "failed" && recording.failed_clips === 0 && !recording.audio_lost) return { label: "No speech", tone: "neutral" };
+  return STATUS[phase];
+}
 
 function duration(ms: number) {
   const seconds = Math.round(ms / 1000);
@@ -37,14 +45,16 @@ function facts(recording: LectureRecording) {
 export function recordingWarning(recording: LectureRecording | null) {
   if (!recording) return null;
   const phase = recordingPhase(recording);
-  if (phase === "failed" && recording.segment_count === 0) return "No speech was saved in this recording.";
+  if (phase === "failed" && recording.segment_count === 0) {
+    return recording.failed_clips || recording.audio_lost ? "No speech was saved because the audio could not be processed." : null;
+  }
   if (!recording.audio_lost && recording.failed_clips === 0) return null;
   const clips = recording.failed_clips === 1 ? "1 audio clip did not save" : recording.failed_clips > 1 ? recording.failed_clips + " audio clips did not save" : "capture stopped unexpectedly";
   return "Some speech is missing because " + clips + ". The transcript shows only saved passages.";
 }
 
-export function LectureRecordings({ recordings, selected, onSelect }: {
-  recordings: LectureRecording[]; selected: LectureRecording | null; onSelect: (id: string) => void;
+export function LectureRecordings({ recordings, selected, onSelect, embedded = false }: {
+  recordings: LectureRecording[]; selected: LectureRecording | null; onSelect: (id: string) => void; embedded?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   if (!selected) return null;
@@ -53,21 +63,21 @@ export function LectureRecordings({ recordings, selected, onSelect }: {
     const label = day.format(new Date(recording.created_at));
     groups.set(label, [...(groups.get(label) ?? []), recording]);
   }
-  const status = STATUS[recordingPhase(selected)];
+  const status = statusTag(selected);
   return (
-    <section aria-label="Recording history" className="rounded-2xl border border-border/70 bg-surface shadow-2xs">
+    <section aria-label="Recording history" className={embedded ? "bg-surface" : "rounded-2xl border border-border/70 bg-surface shadow-2xs"}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
         <div className="min-w-0 text-xs">
           <p className="font-bold text-textPrimary">
             Recording · {day.format(new Date(selected.created_at))}, {clock.format(new Date(selected.started_at))}
           </p>
-          <p className="truncate text-textSecondary">{facts(selected)}</p>
+          <p className="text-textSecondary">{facts(selected)}</p>
         </div>
         <div className="flex items-center gap-2">
           <LecturePill label={status.label} tone={status.tone} dot={status.dot} />
           {recordings.length > 1 && (
             <button type="button" aria-expanded={open} aria-controls="lecture-recording-history" onClick={() => setOpen(value => !value)}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-link hover:bg-hover sm:min-h-[30px]">
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-link hover:bg-hover sm:min-h-[30px]">
               History · {recordings.length}
               <SoftChevronDownIcon className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")} />
             </button>
@@ -81,7 +91,7 @@ export function LectureRecordings({ recordings, selected, onSelect }: {
               <p className="sticky top-0 bg-surface px-4 pb-1 pt-2.5 text-[11px] font-bold text-textTertiary">{label}</p>
               <ul className="pb-1.5">
                 {rows.map(recording => {
-                  const tag = STATUS[recordingPhase(recording)];
+                  const tag = statusTag(recording);
                   const current = recording.id === selected.id;
                   return (
                     <li key={recording.id}>
@@ -93,7 +103,7 @@ export function LectureRecordings({ recordings, selected, onSelect }: {
                           <span className={cn("block tabular-nums", current ? "font-bold text-textPrimary" : "font-semibold text-textPrimary")}>
                             {clock.format(new Date(recording.started_at))}
                           </span>
-                          <span className="block truncate text-textSecondary">{facts(recording)}</span>
+                          <span className="block text-textSecondary">{facts(recording)}</span>
                         </span>
                         <LecturePill label={tag.label} tone={tag.tone} dot={tag.dot} className="text-[10px]" />
                       </button>

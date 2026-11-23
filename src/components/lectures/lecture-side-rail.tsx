@@ -48,9 +48,11 @@ export function LectureSideRail({
           </div>
           <div className="flex justify-between gap-3 py-1.5">
             <span className="text-textSecondary">Where</span>
-            <span className="text-right font-semibold text-textPrimary">
-              Google Meet · new tab
-            </span>
+            {lecture.meetUrl ? (
+              <a href={lecture.meetUrl} target="_blank" rel="noopener noreferrer" className="text-right font-semibold text-link hover:underline">
+                Google Meet ↗
+              </a>
+            ) : <span className="text-right font-semibold text-textPrimary">Google Meet</span>}
           </div>
           <div className="flex justify-between gap-3 py-1.5">
             <span className="text-textSecondary">Transcript</span>

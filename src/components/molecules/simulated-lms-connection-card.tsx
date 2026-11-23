@@ -9,7 +9,7 @@ import { SIMULATED_DISCLAIMER, SIMULATED_LABEL } from "@/features/simulated-lms/
 import { useAcademicStore } from "@/stores/academic-store";
 
 type Account = { id: string; displayName: string; status: string; syncedAt: string | null; syncState: string; attemptedAt: string | null; error: string | null };
-function metadata(value: unknown) {
+export function simulatedLmsConnectionState(value: unknown) {
   if (!isObject(value) || !Array.isArray(value.accounts) || typeof value.available !== "boolean" || value.mode !== "simulation") throw new Error("Connection status could not be read.");
   const accounts: Account[] = value.accounts.map(row => {
     if (!isObject(row) || !isUuid(row.id) || typeof row.connection_status !== "string") throw new Error("Connection status could not be read.");
@@ -33,14 +33,14 @@ const callbackMessages: Record<string, string> = {
 
 export function SimulatedLmsConnectionCard() {
   const student = useStudent(), now = useStudentNow();
-  const [state, setState] = useState<ReturnType<typeof metadata> | null>(null);
+  const [state, setState] = useState<ReturnType<typeof simulatedLmsConnectionState> | null>(null);
   const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const alive = useRef(true), operation = useRef(false);
   const load = useCallback(async () => {
-    const result = metadata(await workspaceApi(student.id, "/api/connections/simulated-lms"));
+    const result = simulatedLmsConnectionState(await workspaceApi(student.id, "/api/connections/simulated-lms"));
     if (alive.current) setState(result);
   }, [student.id]);
   useEffect(() => {

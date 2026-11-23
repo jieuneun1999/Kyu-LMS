@@ -124,6 +124,13 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [freshReply, setFreshReply] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!isTyping) return;
+    const timer = window.setTimeout(() => setSlow(true), 7000);
+    return () => { window.clearTimeout(timer); setSlow(false); };
+  }, [isTyping]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mobileEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -184,7 +191,9 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         ? [{ label: link.label, href: link.href }] : []);
       const content = response.content;
       contextToken.current = typeof response.contextToken === "string" ? response.contextToken : undefined;
-      setMessages(old => [...old.slice(-11), { id: crypto.randomUUID(), role: "assistant", content, actions, timestamp: new Date() }]);
+      const replyId = crypto.randomUUID();
+      setFreshReply(replyId);
+      setMessages(old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
     } catch (error) {
       setMessages(old => old.filter(message => message.id !== messageId));
       setFailure(error instanceof Error && error.name === "Error" ? error.message : "Kyu couldn’t answer. Try again.");
@@ -287,7 +296,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       )}
 
       {/* Messages Stream */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar text-xs">
+      <div role="log" aria-live="polite" aria-relevant="additions" className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar text-xs">
         {messages.map((m) => {
           const isUser = m.role === "user";
           return (
@@ -310,7 +319,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                     : "bg-surface border border-border text-textPrimary rounded-bl-xs space-y-2 shadow-2xs"
                 )}
               >
-                <div className="whitespace-pre-line break-words leading-relaxed">{m.content}</div>
+                <div className="whitespace-pre-line break-words leading-relaxed">{!isUser && m.id === freshReply ? <RevealedReply text={m.content} /> : m.content}</div>
 
                 {!isUser && m.actions && m.actions.length > 0 && (
                   <div className="mt-2.5 pt-2 border-t border-border/70 flex flex-wrap gap-1.5">
@@ -353,7 +362,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                 )}
               </div>
 
-              <span className="mt-1 px-1 text-[9px] text-faint">
+              <span className="mt-1 px-1 text-[11px] text-textTertiary">
                 {m.timestamp.toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -364,14 +373,14 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         })}
 
         {isTyping && (
-          <div className="flex items-center gap-2 text-xs text-textSecondary">
-            <div className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-link">
-              <SoftSparkleIcon className="h-3 w-3 animate-spin" />
+          <div className="flex items-start gap-2" role="status">
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-link">
+              <SoftSparkleIcon className="h-3 w-3" />
             </div>
-            <div className="flex items-center gap-1 rounded-full border border-border bg-canvas px-2.5 py-1 text-[10px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce" />
-              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.15s]" />
-              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.3s]" />
+            <div className="w-[70%] space-y-2 rounded-2xl rounded-bl-xs border border-border bg-surface p-3 shadow-2xs">
+              <p className="text-[11px] font-semibold text-textSecondary">{slow ? "Still working on it…" : "Kyu is thinking…"}</p>
+              <span aria-hidden="true" className="kyu-shimmer block h-2 w-[92%] rounded-full" />
+              <span aria-hidden="true" className="kyu-shimmer block h-2 w-[68%] rounded-full" />
             </div>
           </div>
         )}
@@ -405,7 +414,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
             <button
               type="submit"
               disabled={!input.trim() || sendBlocked}
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-text transition-all hover:bg-primary-hover disabled:opacity-40 disabled:pointer-events-none cursor-pointer shrink-0"
+              className="flex h-9 w-9 md:h-7 md:w-7 items-center justify-center rounded-lg bg-primary text-primary-text transition-all hover:bg-primary-hover disabled:opacity-40 disabled:pointer-events-none cursor-pointer shrink-0"
               aria-label="Send message"
             >
               <SoftSendIcon className="h-3.5 w-3.5" />
@@ -423,12 +432,12 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   return (
     <>
       {/* 1. Global Floating Action Button (FAB) for All Devices (Static footprint with tactile hover physics) */}
-      <div className="fixed bottom-28 right-4 md:bottom-8 md:right-8 z-[60]">
+      <div className="fixed bottom-8 right-8 z-[60] hidden md:block">
         <button
           ref={triggerRef}
           type="button"
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
-          className="group relative flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-300 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden"
+          className="group relative flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-300 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0"
           title={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
           aria-label={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
           aria-expanded={aiDrawerOpen}
@@ -482,4 +491,14 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       )}
     </>
   );
+}
+
+// The answer arrives whole; revealing it word by word only paces reading. Words are in the DOM from the first frame.
+function RevealedReply({ text }: { text: string }) {
+  const parts = text.split(/(\s+)/);
+  const step = Math.min(22, 1100 / Math.max(1, parts.length / 2));
+  let index = 0;
+  return <>{parts.map((part, key) => part.trim()
+    ? <span key={key} className="kyu-word" style={{ animationDelay: Math.round(index++ * step) + "ms" }}>{part}</span>
+    : part)}</>;
 }

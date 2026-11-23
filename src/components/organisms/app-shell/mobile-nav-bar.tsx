@@ -8,6 +8,7 @@ import {
   SoftHomeIcon,
   SoftTaskIcon,
   SoftFolderIcon,
+  SoftBookIcon,
 } from "@/components/atoms";
 import { Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Courses", href: "/courses", icon: SoftFolderIcon },
   { label: "Settings", href: "/settings", icon: Settings },
 ] as const;
-const INSTRUCTOR_NAV_ITEMS: readonly NavItem[] = [...NAV_ITEMS, { label: "Teaching", href: "/teaching", icon: SoftFolderIcon }];
+const INSTRUCTOR_NAV_ITEMS: readonly NavItem[] = [...NAV_ITEMS, { label: "Teaching", href: "/teaching", icon: SoftBookIcon }];
 
 export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
   const navItems = canTeach ? INSTRUCTOR_NAV_ITEMS : NAV_ITEMS;
@@ -72,7 +73,7 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
     <nav
       ref={containerRef}
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-6 left-4 right-4 md:hidden z-50 rounded-full bg-surface shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-border/40 transition-colors duration-300 select-none flex items-center h-16"
+      className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-4 right-4 md:hidden z-50 rounded-full bg-surface shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-border/40 transition-colors duration-300 select-none flex items-center h-16"
     >
       {/* ============================================================== */}
       {/* Phase 3: Sliding Active Bubble & Canvas Cutout Ring (Framer)   */}
@@ -120,7 +121,7 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
               key={item.href}
               href={item.href}
               onClick={() => setActiveIndex(idx)}
-              className="flex-1 flex flex-col justify-center items-center relative h-full py-1 cursor-pointer focus:outline-none"
+              className="flex-1 flex flex-col justify-center items-center relative h-full py-1 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
             >

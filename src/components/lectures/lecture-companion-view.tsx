@@ -43,9 +43,19 @@ export function LectureCompanionView({ courseId, lectureId }: { courseId: string
 
 function LecturePanel({ course, owner, lectureId }: { course: Course; owner: string; lectureId: string }) {
   const { detail, error, connected, refresh, select, follow, path } = useLectureFeed(owner, course.id, lectureId);
-  if (!detail) return <PageContainer className="space-y-3 py-16 text-center">
-    <p role="status">{error || "Loading lecture…"}</p>
+  if (!detail && error) return <PageContainer className="space-y-3 py-16 text-center">
+    <p role="alert">{error}</p>
     <Link href={"/courses/" + course.id + "?tab=lectures"} className="text-xs font-semibold text-link">Return to Lectures</Link>
+  </PageContainer>;
+  if (!detail) return <PageContainer className="py-4 md:py-6">
+    <div role="status" aria-label="Loading lecture" className="mx-auto w-full max-w-6xl space-y-4 xl:max-w-[1280px]">
+      <span className="sr-only">Loading lecture…</span>
+      <div aria-hidden="true" className="kyu-skeleton h-40 rounded-2xl" />
+      <div aria-hidden="true" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-3.5"><div className="kyu-skeleton h-16 rounded-2xl" /><div className="kyu-skeleton h-10 w-64 rounded-full" /><div className="kyu-skeleton h-72 rounded-2xl" /></div>
+        <div className="kyu-skeleton hidden h-80 rounded-2xl lg:block" />
+      </div>
+    </div>
   </PageContainer>;
   return <LectureWorkspace course={course} owner={owner} path={path} detail={detail} error={error} connected={connected}
     refresh={refresh} select={select} follow={follow} />;
@@ -61,7 +71,10 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
   const card = presentLecture(lecture, course.id);
   const color = useThemeStore(state => state.courseColors[course.id]);
   const openAI = useUIStore(state => state.openAIWithContext);
-  const [view, setView] = useState<CompanionView>(() => typeof window !== "undefined" && window.location.hash.startsWith("#segment-") ? "transcript" : "notes");
+  // Past lectures open on what exists: the transcript, unless the viewer has notes or is about to record.
+  const [view, setView] = useState<CompanionView>(() => (typeof window !== "undefined" && window.location.hash.startsWith("#segment-"))
+    || (detail.segments.length > 0 && !detail.note?.body && !canManage) ? "transcript" : "notes");
+  const [toast, setToast] = useState("");
   const [notes, setNotes] = useState(detail.note?.body ?? "");
   const [saved, setSaved] = useState<LectureNote | null>(detail.note);
   const [saveState, setSaveState] = useState<SaveState>("saved");
@@ -183,18 +196,19 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
     <PageContainer className="py-4 md:py-6">
       <div className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-5 xl:max-w-[1280px]">
         {(message || error) && <p role="status" className="rounded-xl border border-border bg-surface p-3 text-xs text-textPrimary">{message || error}</p>}
-        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={getPastelScheme(color ?? "campus-blue")} onOpenAI={ask} />
+        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={getPastelScheme(color ?? "campus-blue")} onOpenAI={ask} isInstructor={canManage} />
         {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh}
-          onSelect={select} onActivity={setActivity} />}
-        {canManage && !lecture.ai_shared && detail.recordings.some(row => (row.status === "completed" || row.status === "incomplete") && row.segment_count > 0) && (
-          <label className="flex items-center gap-2 text-xs text-textSecondary">
-            <input type="checkbox" disabled={actionBusy} onChange={event => { if (event.target.checked) void mutate({ action: "share" }); }} />
-            Allow Kyu AI to process approved transcript excerpts for this course.
-          </label>
-        )}
+          onSelect={select} onActivity={setActivity}
+          history={recording ? <LectureRecordings embedded recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} /> : undefined}
+          footer={!lecture.ai_shared && detail.recordings.some(row => (row.status === "completed" || row.status === "incomplete") && row.segment_count > 0) ? (
+            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs text-textSecondary">
+              <input type="checkbox" className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary" disabled={actionBusy} onChange={event => { if (event.target.checked) void mutate({ action: "share" }); }} />
+              Let Kyu AI study from these transcripts for this course
+            </label>
+          ) : undefined} />}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex min-w-0 flex-col gap-3.5">
-            <LectureRecordings recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} />
+            {!canManage && <LectureRecordings recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} />}
             <div role="tablist" aria-label="Lecture companion views" className="flex w-full items-center self-start rounded-full border border-border/60 bg-segment p-1 text-xs sm:w-auto">
               {tabs.map((tab, index) => <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id}
                 tabIndex={view === tab.id ? 0 : -1} onKeyDown={event => keyTab(event, index)} onClick={() => setView(tab.id)}
@@ -225,10 +239,11 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
               transcribing={localCapture && activity.transcribing} connected={connected} source={recording?.capture_source ?? null}
               bookmarked={new Set(detail.bookmarks.flatMap(entry => entry.segment_sequence === null ? [] : [entry.segment_sequence]))}
               onBookmark={sequence => toggleBookmark({ sequence })}
-              onCopy={text => void navigator.clipboard.writeText(text).then(() => setMessage("Passage copied."), () => setMessage("The browser blocked copying."))} />}
+              onCopy={text => void navigator.clipboard.writeText(text).then(() => setToast("Passage copied"), () => setToast("The browser blocked copying"))} />}
             {view === "summary" && <LectureSummary detail={detail} onSegment={viewSegment}
               onGenerate={async () => { await write({ action: "summary", recording: recording?.id }, 40000); await refresh(); }} />}
           </div>
+          {toast && <ToastNote key={toast} text={toast} onDone={setToast} />}
           <LectureSideRail courseCode={course.code} courseName={course.name} lecture={card} meta={meta}
             notesShortStatus={saveLabel} bookmarks={bookmarks} onRemoveBookmark={id => void mutate({ action: "unbookmark", id })}
             onOpenAI={ask} onOpenSummary={() => setView("summary")} />
@@ -236,4 +251,12 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
       </div>
     </PageContainer>
   );
+}
+
+function ToastNote({ text, onDone }: { text: string; onDone: (value: string) => void }) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => onDone(""), 2400);
+    return () => window.clearTimeout(timer);
+  }, [onDone]);
+  return <p role="status" className="animate-in fade-in slide-in-from-bottom-2 fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] left-1/2 z-40 -translate-x-1/2 rounded-full bg-textPrimary px-4 py-2 text-xs font-semibold text-canvas shadow-lg md:bottom-8">{text}</p>;
 }

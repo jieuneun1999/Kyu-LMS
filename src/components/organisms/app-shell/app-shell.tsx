@@ -9,6 +9,7 @@ import { AIDrawer } from "@/components/organisms/ai-drawer";
 import { PersonalTaskSheet } from "@/components/organisms/personal-task-sheet";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
+import { MotionConfig } from "framer-motion";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -19,11 +20,12 @@ export function AppShell({ children, canTeach }: AppShellProps) {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-ground text-textPrimary antialiased transition-colors duration-300">
+    <div className="flex h-dvh w-full overflow-hidden bg-ground text-textPrimary antialiased transition-colors duration-300">
       {/* Desktop Sidebar Rail */}
       <Sidebar canTeach={canTeach} />
 
       {/* Master Content Card: Floating rounded container wrapping Header and main */}
+      <MotionConfig reducedMotion="user">
       <div
         className={cn(
           "flex-1 flex flex-col h-full min-w-0 transition-[margin-left,background-color,border-color] duration-300 ease-in-out will-change-[margin-left]",
@@ -44,7 +46,7 @@ export function AppShell({ children, canTeach }: AppShellProps) {
         <Header />
 
         {/* Scrollable Content Region inside Master Card */}
-        <main className="flex-1 bg-canvas text-textPrimary pb-28 md:pb-8">
+        <main className="flex-1 bg-canvas text-textPrimary pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-8">
           <TaskStatusBanner />
           {children}
         </main>
@@ -52,6 +54,7 @@ export function AppShell({ children, canTeach }: AppShellProps) {
 
       {/* Mobile Navigation */}
       <MobileNavBar canTeach={canTeach} />
+      </MotionConfig>
 
       {/* Global Contextual Modals & Overlays */}
       <SearchDialog />

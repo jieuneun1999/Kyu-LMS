@@ -8,7 +8,7 @@ import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { useAcademicStore } from "@/stores/academic-store";
 
 type Account = { id: string; displayName: string; status: string; syncedAt: string | null; syncState: string; attemptedAt: string | null };
-function metadata(value: unknown) {
+export function googleConnectionState(value: unknown) {
   if (!isObject(value) || !Array.isArray(value.accounts) || value.canSubmit !== false || typeof value.syncAvailable !== "boolean") throw new Error("Connection status could not be read.");
   const accounts: Account[] = value.accounts.map(row => {
     if (!isObject(row) || !isUuid(row.id) || typeof row.connection_status !== "string" || (row.last_sync_at !== null && (typeof row.last_sync_at !== "string" || !Number.isFinite(Date.parse(row.last_sync_at))))) throw new Error("Connection status could not be read.");
@@ -30,14 +30,14 @@ const callbackMessages: Record<string, string> = {
 
 export function GoogleConnectionCard() {
   const student = useStudent(), now = useStudentNow();
-  const [state, setState] = useState<ReturnType<typeof metadata> | null>(null);
+  const [state, setState] = useState<ReturnType<typeof googleConnectionState> | null>(null);
   const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const alive = useRef(true), operation = useRef(false);
   const load = useCallback(async () => {
-    const result = metadata(await workspaceApi(student.id, "/api/connections/google"));
+    const result = googleConnectionState(await workspaceApi(student.id, "/api/connections/google"));
     if (alive.current) setState(result);
   }, [student.id]);
   useEffect(() => {
@@ -93,7 +93,7 @@ export function GoogleConnectionCard() {
       <span className="rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-textSecondary" role="status">{label}</span>
     </div>
     <div className="border-t border-border pt-3 text-xs text-textSecondary space-y-2">
-      {account && <p className="break-words">Google account: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>}
+      {account && account.displayName !== "Google account" && <p className="break-words">Google account: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>}
       <p>Kyu syncs courses, deadlines and submission status. Each assignment shows where you can submit your work.</p>
       {account?.syncedAt && <p>Last successful sync: {new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))} · Manila</p>}
       {state && !state.syncAvailable && <p>Course sync setup is pending. You can connect your account now; your personal tasks remain available.</p>}

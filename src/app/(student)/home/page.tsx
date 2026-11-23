@@ -1,6 +1,7 @@
 "use client";
 
 import { PageContainer } from "@/components/layouts/page-container";
+import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { ThisWeekSummaryCard } from "@/components/organisms/this-week-summary-card";
 import { NextUpSection } from "@/components/organisms/next-up-section";
 import { ThisWeekSection } from "@/components/organisms/this-week-section";
@@ -41,13 +42,16 @@ export default function HomePage() {
           />
 
           {/* Header Meta Badges: SAT OCT on left, 0 due today on right */}
-          <div className="relative z-10 flex items-center justify-between gap-2.5">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-md bg-hero-chip px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-hero-text">
-              {academicDate(now,{weekday:"short",month:"short"}).toUpperCase()}
+              {academicDate(now,{weekday:"short",month:"short",day:"numeric"}).toUpperCase()}
             </span>
-            <span className="rounded-full bg-hero-chip px-3.5 py-1 text-xs font-semibold text-hero-text">
-              {dueToday} due today
-            </span>
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+              <WorkspaceSyncChip variant="hero" />
+              <span className="inline-flex min-h-[32px] items-center rounded-full bg-hero-chip px-3.5 text-xs font-semibold text-hero-text">
+                {dueToday} due today
+              </span>
+            </div>
           </div>
 
           {/* Prominent Greeting & Context Copy */}
@@ -57,7 +61,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-2 text-sm sm:text-base font-normal text-hero-text-soft leading-relaxed">
               {dueToday === 0 ? "Nothing due today." : `${dueToday} outstanding deadline${dueToday===1 ? "" : "s"} today.`}{" "}
-              {next ? <>Next: <span className="font-semibold text-hero-text line-clamp-2 break-words">{next.title}</span>.</> : "No upcoming deadlines."}
+              {next ? <>Next: <span className="font-semibold text-hero-text break-words">{next.title}</span></> : "No upcoming deadlines."}
             </p>
           </div>
 

@@ -34,8 +34,8 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
           <h2 className="text-xl font-bold tracking-tight text-textPrimary transition-colors duration-300">
             Next Up
           </h2>
-          <span className="text-[11px] font-bold text-textTertiary tracking-wider uppercase transition-colors duration-300">
-            MARK DONE = YOUR CHECKLIST · DOESN&apos;T SUBMIT
+          <span className="text-xs font-medium text-textTertiary transition-colors duration-300">
+            Mark done updates your checklist only. It doesn&apos;t submit.
           </span>
         </div>
 
@@ -95,7 +95,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
                 <Link
                   href={`/work/${item.id}`}
                   className={cn(
-                    "block text-base font-bold tracking-tight text-textPrimary hover:text-link transition-colors duration-300 leading-snug truncate",
+                    "block text-base font-bold tracking-tight text-textPrimary hover:text-link transition-colors duration-300 leading-snug line-clamp-2 break-words",
                     isDone && "line-through text-textTertiary"
                   )}
                 >

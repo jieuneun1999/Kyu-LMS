@@ -25,7 +25,7 @@ const MIN_FINAL_CLIP_MS = 700;
 const primary = "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-2xs transition-colors hover:bg-primary-hover disabled:opacity-50 sm:min-h-[34px]";
 const secondary = "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-bold text-textPrimary transition-colors hover:bg-canvas disabled:opacity-50 sm:min-h-[34px]";
 
-function recordClip(stream: MediaStream, mimeType: string, timeMs: number, signal: AbortSignal, onStart: (at: number, length: number) => void) {
+function recordClip(stream: MediaStream, mimeType: string, timeMs: number, signal: AbortSignal) {
   return new Promise<{ blob: Blob; ms: number }>((resolve, reject) => {
     signal.throwIfAborted();
     const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 });
@@ -34,7 +34,7 @@ function recordClip(stream: MediaStream, mimeType: string, timeMs: number, signa
     const stop = () => { if (recorder.state !== "inactive") recorder.stop(); };
     const timer = window.setTimeout(stop, timeMs);
     const clear = () => { window.clearTimeout(timer); signal.removeEventListener("abort", stop); };
-    recorder.onstart = () => { began = performance.now(); onStart(Date.now(), timeMs); };
+    recorder.onstart = () => { began = performance.now(); };
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     recorder.onerror = () => { clear(); reject(new Error("The browser stopped recording.")); };
     recorder.onstop = () => { clear(); resolve({ blob: new Blob(chunks, { type: mimeType }), ms: performance.now() - began }); };
@@ -65,10 +65,12 @@ function minutes(ms: number) {
   return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
 }
 
-export function LectureCapture({ owner, path, detail, refresh, onSelect, onActivity }: {
+export function LectureCapture({ owner, path, detail, refresh, onSelect, onActivity, history, footer }: {
   owner: string; path: string; detail: LectureDetail; refresh: () => Promise<void>;
   onSelect: (recording: string | null) => Promise<void>;
   onActivity: (activity: CaptureActivity) => void;
+  history?: React.ReactNode;
+  footer?: React.ReactNode;
 }) {
   const [notice, setNotice] = useState<"start" | "resume" | null>(null);
   const [agreed, setAgreed] = useState(false);
@@ -77,7 +79,6 @@ export function LectureCapture({ owner, path, detail, refresh, onSelect, onActiv
   const [error, setError] = useState("");
   const [voice, setVoice] = useState<VoiceState>("quiet");
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
-  const [clip, setClip] = useState<{ at: number; length: number } | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [microphones, setMicrophones] = useState<MediaDeviceInfo[]>([]);
@@ -206,7 +207,7 @@ export function LectureCapture({ owner, path, detail, refresh, onSelect, onActiv
         while (!recordSignal.aborted && capturing.deadline - Date.now() > 1000) {
           if (stream.getAudioTracks().every(track => track.readyState !== "live")) throw new Error("The microphone disconnected.");
           const length = Math.min(CLIP_MS, capturing.deadline - Date.now() - 500);
-          const recorded = await recordClip(stream, type, length, recordSignal, (at, ms) => setClip({ at, length: ms }));
+          const recorded = await recordClip(stream, type, length, recordSignal);
           if (controller.signal.aborted) break;
           if (capturing.stopping.signal.aborted) {
             setPhase("finishing");
@@ -238,7 +239,6 @@ export function LectureCapture({ owner, path, detail, refresh, onSelect, onActiv
     } finally {
       controller.signal.removeEventListener("abort", stopMicrophone);
       stopMicrophone();
-      setClip(null);
       if (opening.current === controller) opening.current = null;
       if (begun && (!capture.current || capture.current === active)) {
         capture.current = null;
@@ -277,97 +277,99 @@ export function LectureCapture({ owner, path, detail, refresh, onSelect, onActiv
   const canCapture = detail.sttEnabled && detail.lecture.status === "published" && !openElsewhere && remainingMs >= 5000;
   const canResume = canCapture && selected && isFinished(selected.status);
   const live = phase === "listening" || phase === "uploading";
-  const statusText = phase === "starting" ? "Opening the microphone…"
+  const statusText = phase === "starting" ? "Starting…"
     : phase === "finishing" ? "Saving the last passage…"
-    : phase === "uploading" ? "Transcribing the uploaded audio…"
-    : phase === "listening" ? (voice === "speech" ? "Hearing speech" : voice === "silent" ? "No sound for a while. Check the microphone." : "Listening")
+    : phase === "uploading" ? "Transcribing your upload…"
+    : phase === "listening" ? (voice === "speech" ? "Recording · hearing you" : voice === "silent" ? "Recording · no sound, check your microphone" : "Recording")
     : elsewherePhase === "recording" ? "Recording in another tab"
-    : elsewherePhase === "processing" ? "Finishing the last recording…"
-    : !detail.sttEnabled ? "Transcription is disabled in this environment"
-    : remainingMs < 5000 ? "This lecture has used its transcription time"
-    : "Microphone off";
+    : elsewherePhase === "processing" ? "Saving the last recording…"
+    : !detail.sttEnabled ? "Transcription is off for this course"
+    : remainingMs < 5000 ? "Transcription time used up"
+    : "Off";
+  const usedShare = usage ? Math.min(1, usage.usedMs / usage.limitMs) : 0;
+  const choices = microphones.filter(entry => entry.deviceId && entry.deviceId !== "default" && entry.deviceId !== "communications");
 
   return (
-    <section aria-label="Instructor transcription"
-      className={cn("rounded-2xl border bg-surface px-4 py-3 text-xs shadow-2xs transition-colors duration-300",
+    <section aria-label="Lecture recording"
+      className={cn("overflow-hidden rounded-2xl border bg-surface text-xs shadow-2xs transition-colors duration-300",
         live ? "border-info-border" : "border-border/70")}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="grid gap-3 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden="true" className={cn("relative grid h-9 w-9 shrink-0 place-items-center rounded-full",
+          <span aria-hidden="true" className={cn("relative grid h-10 w-10 shrink-0 place-items-center rounded-full",
             live ? "bg-info-bg text-info" : "bg-button-secondary text-textSecondary")}>
             {live && <span className="kyu-live-halo absolute inset-0 rounded-full" />}
             <Mic className="relative h-4 w-4" />
           </span>
-          <div className="min-w-0">
-            <h2 className="text-[13px] font-bold text-textPrimary">Lecture transcription</h2>
-            <p role="status" aria-live="polite" className="truncate text-textSecondary">
-              {statusText}
-              {usage && <span className="tabular-nums"> · {minutes(usage.usedMs)} of {minutes(usage.limitMs)} used</span>}
-            </p>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <h2 className="text-[13px] font-bold text-textPrimary">Transcription</h2>
+              <p role="status" aria-live="polite" className={cn("font-semibold", live ? "text-info" : "text-textSecondary")}>{statusText}</p>
+            </div>
+            {usage && <div className="flex items-center gap-2 text-[11px] text-textSecondary">
+              <span className="h-1 w-20 overflow-hidden rounded-full bg-border" aria-hidden="true">
+                <span className={cn("block h-full rounded-full", usedShare >= 0.85 ? "bg-warning" : "bg-primary")} style={{ width: usedShare * 100 + "%" }} />
+              </span>
+              <span className="tabular-nums">{minutes(usage.usedMs)} of {minutes(usage.limitMs)} used</span>
+            </div>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {!running && !notice && canResume && <button type="button" className={secondary} onClick={() => { setNotice("resume"); listMicrophones(); }}>
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Resume recording</button>}
-          {!running && !notice && canCapture && <button type="button" className={primary} onClick={() => { setNotice("start"); listMicrophones(); }}>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          {!running && !notice && canResume && <button type="button" className={cn(secondary, "justify-center")} onClick={() => { setNotice("resume"); listMicrophones(); }}>
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Resume</button>}
+          {!running && !notice && canCapture && <button type="button" className={cn(primary, "justify-center", !canResume && "col-span-2")} onClick={() => { setNotice("start"); listMicrophones(); }}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />New recording</button>}
-          {(running || elsewherePhase === "recording") && <button type="button" className={secondary} disabled={phase === "finishing"}
+          {(running || elsewherePhase === "recording") && <button type="button" className={cn(secondary, "col-span-2 justify-center")} disabled={phase === "finishing"}
             onClick={() => void stop().catch(failure => setError(String(failure.message)))}>
             <Square className="h-3 w-3 fill-current" aria-hidden="true" />{phase === "finishing" ? "Ending…" : "End recording"}</button>}
         </div>
       </div>
 
       {phase === "listening" && (
-        <div className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="flex items-center gap-4 border-t border-border px-4 py-3">
+          <span className="font-mono text-lg font-bold tabular-nums text-textPrimary">{startedAt ? elapsedTime(now - startedAt).replace(/^00:/, "") : "00:00"}</span>
           <LectureLiveMeter analyser={analyser} onVoice={setVoice}
-            className={cn("transition-colors duration-300", voice === "speech" ? "text-info" : "text-textTertiary")} />
-          <div className="flex items-center justify-between gap-3 font-mono text-[11px] tabular-nums text-textSecondary sm:justify-end">
-            <span>{startedAt ? elapsedTime(now - startedAt) : "00:00:00"} elapsed</span>
-            <span className={cn("inline-flex items-center gap-1.5", transcribing ? "text-info" : "")}>
-              <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full bg-current", transcribing && "kyu-blink")} />
-              {transcribing ? "Transcribing" : "Capturing"}
-            </span>
-          </div>
-          {clip && <div className="h-0.5 overflow-hidden rounded-full bg-border sm:col-span-2" aria-hidden="true">
-            <span key={clip.at} className="kyu-clip-track block h-full origin-left rounded-full bg-info"
-              style={{ animationDuration: clip.length + "ms" }} />
-          </div>}
+            className={cn("min-w-0 flex-1 justify-start transition-colors duration-300", voice === "speech" ? "text-info" : "text-textTertiary")} />
+          {transcribing && <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-info">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current kyu-blink" />Transcribing</span>}
         </div>
       )}
 
-      {error && <p role="alert" className="mt-2 text-warning">{error}</p>}
+      {error && <p role="alert" className="border-t border-border px-4 py-2.5 text-warning">{error}</p>}
       {notice && !running && (notice === "start" ? canCapture : canResume) && (
-        <div className="mt-3 space-y-3 border-t border-border pt-3">
+        <div className="space-y-3 border-t border-border bg-canvas/60 px-4 py-3.5">
           <p className="font-semibold text-textPrimary">
-            {notice === "resume" ? "Resume adds new speech to the end of the selected recording. Saved passages stay as they are."
-              : "A new recording keeps its own dated transcript. Earlier recordings stay unchanged."}
+            {notice === "resume" ? "Resume adds to the end of this recording." : "A new recording gets its own dated transcript."}
           </p>
-          <p className="text-textSecondary">Kyu sends your selected microphone or uploaded clip to OpenRouter to transcribe it. Authorized course members can read the saved transcript. Use this only after giving the required notice and getting any required permission.</p>
-          <label className="flex items-start gap-2">
-            <input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} />
-            <span>I gave the required notice and have permission to transcribe this audio.</span>
+          <label className="flex min-h-[40px] cursor-pointer items-start gap-2.5 text-textPrimary">
+            <input type="checkbox" className="mt-0.5 h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary" checked={agreed} onChange={event => setAgreed(event.target.checked)} />
+            <span>I told the class this lecture is being transcribed and have permission to do so.</span>
           </label>
-          {microphones.length > 1 && <label className="flex items-center gap-2">Microphone
-            <select className="rounded border border-border bg-canvas px-2 py-1" value={device} onChange={event => setDevice(event.target.value)}>
+          <details className="text-textSecondary">
+            <summary className="cursor-pointer list-none font-semibold text-link [&::-webkit-details-marker]:hidden">Where the audio goes</summary>
+            <p className="mt-1.5 leading-relaxed">Kyu sends the audio to OpenRouter for transcription and does not keep it. Enrolled course members can read the saved transcript.</p>
+          </details>
+          {choices.length > 1 && <label className="block space-y-1 font-semibold text-textPrimary">Microphone
+            <select className="block min-h-[40px] w-full rounded-xl border border-border bg-surface px-3 text-xs font-normal sm:w-80" value={device} onChange={event => setDevice(event.target.value)}>
               <option value="">System default</option>
-              {microphones.filter(entry => entry.deviceId).map((entry, index) =>
-                <option key={entry.deviceId} value={entry.deviceId}>{entry.label || "Microphone " + (index + 1)}</option>)}
+              {choices.map((entry, index) => <option key={entry.deviceId} value={entry.deviceId}>{entry.label || "Microphone " + (index + 1)}</option>)}
             </select>
           </label>}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button className={primary} type="button" disabled={!agreed} onClick={() => void run(notice)}>
-              <Mic className="h-3.5 w-3.5" aria-hidden="true" />Start microphone</button>
+              <Mic className="h-3.5 w-3.5" aria-hidden="true" />Start recording</button>
             <label className={cn(secondary, "cursor-pointer", !agreed && "pointer-events-none opacity-50")}>
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />Upload WebM or WAV
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />Upload audio
               <input type="file" className="sr-only" accept=".webm,.wav,audio/webm,audio/wav" disabled={!agreed} onChange={event => {
                 const file = event.target.files?.[0];
                 if (file) void run(notice, file);
               }} />
             </label>
-            <button className="font-semibold text-link" type="button" onClick={() => { setNotice(null); setAgreed(false); }}>Close</button>
+            <button className="min-h-[40px] px-2 font-semibold text-textSecondary hover:text-textPrimary" type="button" onClick={() => { setNotice(null); setAgreed(false); }}>Cancel</button>
           </div>
         </div>
       )}
+      {history && <div className="border-t border-border">{history}</div>}
+      {footer && <div className="border-t border-border px-4 py-2.5">{footer}</div>}
     </section>
   );
 

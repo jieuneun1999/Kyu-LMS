@@ -19,6 +19,7 @@ interface LectureHeaderProps {
   phase: LectureSessionPhase;
   pastel: PastelPalette;
   onOpenAI: () => void;
+  isInstructor?: boolean;
 }
 
 export function LectureHeader({
@@ -28,6 +29,7 @@ export function LectureHeader({
   phase,
   pastel,
   onOpenAI,
+  isInstructor = false,
 }: LectureHeaderProps) {
   const isBefore = phase === "scheduled";
 
@@ -47,7 +49,7 @@ export function LectureHeader({
             <span className="font-bold text-textPrimary">Lectures</span>
           </Link>
 
-          <h1 className="mt-1 sm:mt-1.5 text-[22px] sm:text-2xl font-black tracking-[-0.022em] leading-[1.25] text-textPrimary">
+          <h1 className="mt-1 sm:mt-1.5 text-xl min-[400px]:text-[22px] sm:text-2xl text-balance font-black tracking-[-0.022em] leading-[1.25] text-textPrimary">
             {lecture.title}
           </h1>
 
@@ -90,7 +92,7 @@ export function LectureHeader({
 
       <div className="flex items-start sm:items-center gap-1.5 text-[11px] text-textTertiary sm:border-t sm:border-border sm:pt-3">
         <SoftLinkIcon className="mt-0.5 sm:mt-0 hidden sm:block h-3.5 w-3.5 shrink-0" />
-        <p className="leading-relaxed">Your instructor shared this meeting link. Google Meet opens in a separate tab.</p>
+        <p className="leading-relaxed">{isInstructor ? "Students join with this same link. " : "Your instructor shared this link. "}Google Meet opens in a new tab.</p>
       </div>
     </div>
   );

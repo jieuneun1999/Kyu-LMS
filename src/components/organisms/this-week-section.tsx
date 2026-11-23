@@ -107,7 +107,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
             This Week
           </h2>
           <span className="text-xs font-mono font-semibold text-textTertiary uppercase tracking-wider transition-colors duration-300">
-            {academicDate(new Date(week[0]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} – {academicDate(new Date(week[6]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} · {weekTasks.length} DEADLINES
+            {academicDate(new Date(week[0]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} – {academicDate(new Date(week[6]+"T12:00:00+08:00"),{month:"short",day:"numeric"})} · {weekTasks.length} {weekTasks.length === 1 ? "DEADLINE" : "DEADLINES"}
           </span>
         </div>
 

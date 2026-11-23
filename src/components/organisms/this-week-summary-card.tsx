@@ -58,7 +58,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
   const week=manilaWeek(now);
   const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
   const deadlineRows=[...weekTasks].sort((a,b)=>(a.dueAt?.getTime() ?? 0)-(b.dueAt?.getTime() ?? 0)).slice(0,3).map(item=>({
-    id:item.id,title:item.title,meta:academicDate(item.dueAt ?? now,{weekday:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" · "+item.courseCode,
+    id:item.id,title:item.title,meta:academicDate(item.dueAt ?? now,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" · "+item.courseCode,
     relative:item.personalProgress==="done" ? "Done" : (item.dueAt && item.dueAt<now ? "Overdue" : "To do"),courseCode:item.courseId,relativeColor:"text-textTertiary font-medium"
   }));
 
@@ -78,14 +78,11 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
               {weekTasks.length}
             </span>
             <span className="text-xs sm:text-sm font-semibold text-textSecondary transition-colors duration-300">
-              deadlines this week
+              {weekTasks.length === 1 ? "deadline" : "deadlines"} this week
             </span>
           </div>
         </div>
 
-        <span className="text-xs font-bold text-textTertiary font-mono tracking-wider shrink-0 transition-colors duration-300">
-          THIS WEEK
-        </span>
       </div>
 
       {/* 3 Deadline Rows with Colored Vertical Indicator Bars and Dashed Separators */}

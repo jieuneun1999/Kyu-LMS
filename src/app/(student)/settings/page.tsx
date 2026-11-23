@@ -25,6 +25,7 @@ import {
   SoftThemePreviewDark,
   SoftThemePreviewSystem,
   SoftColorWheelIcon,
+  SoftChevronDownIcon,
 } from "@/components/atoms";
 import { useStudent } from "@/components/auth/student-provider";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -126,12 +127,14 @@ function SettingsContent() {
       </div>
 
       {/* Sub-Tabs: Clean Capsule Pill Navigation matching Dashboard Headers */}
-      <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 text-xs gap-1 transition-colors duration-300">
+      <div role="tablist" aria-label="Settings sections" className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 text-xs gap-1 transition-colors duration-300">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "appearance"}
           onClick={() => setActiveTab("appearance")}
           className={cn(
-            "min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
+            "min-h-[44px] sm:min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
             activeTab === "appearance"
               ? "bg-segment-on text-textPrimary shadow-sm font-bold"
               : "text-textSecondary hover:text-textPrimary"
@@ -141,9 +144,11 @@ function SettingsContent() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "account-connections"}
           onClick={() => setActiveTab("account-connections")}
           className={cn(
-            "min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
+            "min-h-[44px] sm:min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 cursor-pointer",
             activeTab === "account-connections"
               ? "bg-segment-on text-textPrimary shadow-sm font-bold"
               : "text-textSecondary hover:text-textPrimary"
@@ -393,7 +398,7 @@ function SettingsContent() {
                                   color: activeLayers.layer3,
                                   borderColor: activeLayers.layer2,
                                 }}
-                                className="rounded-md border px-1.5 py-0.2 text-[10px] font-mono font-bold shrink-0"
+                                className="rounded-md border px-1.5 py-0.5 text-[10px] font-mono font-bold shrink-0"
                               >
                                 {course.code}
                               </span>
@@ -508,13 +513,11 @@ function SettingsContent() {
                 </div>
 
                 {/* Section: What each status means (Relocated to balance columns and fill empty left space) */}
-                <div className="space-y-3 pt-1">
-                  <div>
-                    <h3 className="text-xs font-bold text-textPrimary tracking-tight">What each status means</h3>
-                    <p className="text-[11px] text-textSecondary">
-                      Shown per account, never as a blanket &ldquo;can submit&rdquo; promise.
-                    </p>
-                  </div>
+                <details className="group space-y-3 pt-1">
+                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border px-3 text-xs font-bold text-textPrimary hover:bg-hover [&::-webkit-details-marker]:hidden">
+                    What each connection status means
+                    <SoftChevronDownIcon className="h-3.5 w-3.5 text-textSecondary transition-transform group-open:rotate-180" />
+                  </summary>
 
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
@@ -577,11 +580,11 @@ function SettingsContent() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </details>
               </div>
 
-              {/* Right Column: Connected LMS Platforms */}
-              <div className="flex flex-col gap-6">
+              {/* Right Column: Connected LMS Platforms (first on phones, where sync is the reason to open Settings) */}
+              <div className="order-first flex flex-col gap-6 lg:order-none">
                 <div>
                   <h2 className="text-sm font-bold text-textPrimary tracking-tight">Connected Platforms</h2>
                   <p className="text-xs text-textSecondary">
