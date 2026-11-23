@@ -13,18 +13,23 @@ const pg = new PGlite();
 const scope = randomUUID();
 const want = {
   profiles: ["user_id", "full_name", "timezone", "onboarding_completed"],
-  courses: ["id", "user_id", "provider", "stale"],
+  courses: ["id", "user_id", "provider", "stale", "external_course_id"],
   lecture_memberships: ["scope_id", "user_id", "course_id", "role", "revoked_at"],
   lecture_sessions: ["id", "instructor_id", "scope_id", "title", "starts_at", "ends_at", "meet_url", "status", "ai_shared",
     "capture_started_at", "capture_deadline", "capture_ended_at", "capture_source", "incomplete", "publisher_token"],
-  lecture_segments: ["lecture_id", "sequence", "offset_ms", "duration_ms", "content", "model", "source"],
+  lecture_recordings: ["id", "lecture_id", "status", "capture_source", "created_at", "started_at", "attempt_started_at",
+    "capture_deadline", "ended_at", "attempts", "audio_lost", "failed_clips", "legacy", "publisher_token"],
+  lecture_segments: ["lecture_id", "recording_id", "sequence", "offset_ms", "duration_ms", "content", "model", "source"],
+  lecture_transcription_usage: ["lecture_id", "recording_id", "duration_ms"],
   lecture_notes: ["lecture_id", "user_id", "body", "updated_at"],
   lecture_bookmarks: ["lecture_id", "user_id", "id", "note_text", "segment_sequence", "created_at"],
-  lecture_summaries: ["lecture_id", "claim_id", "requested_at", "generated_at", "content", "citations", "model"],
+  lecture_summaries: ["lecture_id", "recording_id", "claim_id", "requested_at", "generated_at", "content", "citations", "model"],
 };
 const commands = {
   kyu_lecture_manage: ["p_actor","p_course","p_id","p_action","p_title","p_starts_at","p_ends_at","p_meet_url","p_source","p_session_seconds","p_publisher","p_incomplete"],
-  kyu_lecture_clip: ["p_actor","p_lecture","p_publisher","p_clip","p_sequence","p_duration_ms","p_model","p_budget_ms","p_budget_usd","p_outcome","p_text","p_seconds","p_cost","p_generation"],
+  kyu_lecture_recording: ["p_actor","p_course","p_lecture","p_action","p_recording","p_source","p_publisher","p_budget_ms","p_lost"],
+  kyu_lecture_sweep: ["p_lecture"],
+  kyu_lecture_clip: ["p_actor","p_lecture","p_recording","p_publisher","p_clip","p_duration_ms","p_model","p_budget_ms","p_budget_usd","p_outcome","p_text","p_seconds","p_cost","p_generation"],
 };
 
 await pg.exec(`
@@ -37,7 +42,7 @@ await pg.exec(`
   $$;
 `);
 await setupLectureRealtime(pg);
-for (const name of ["20261107143000_m1_foundation.sql", "20261118170000_stage3_lecture_companion.sql"]) {
+for (const name of ["20261107143000_m1_foundation.sql", "20261118170000_stage3_lecture_companion.sql", "20261124100000_lecture_recordings.sql"]) {
   await pg.exec(await readFile(new URL("../../supabase/migrations/" + name, import.meta.url), "utf8"));
 }
 await pg.exec(`
@@ -107,6 +112,10 @@ async function handleDb(req, url, actor, privileged, body) {
     check(key);
     if (op === "is" && raw === "null") return [key + " is null"];
     if (op === "eq" || op === "gt" || op === "lt") return [key + { eq:" = ",gt:" > ",lt:" < " }[op] + put(raw)];
+    if (op === "in" && /^\(.*\)$/.test(raw)) {
+      const values = raw.slice(1, -1).split(",").map(value => value.replace(/^"|"$/g, ""));
+      return [key + "::text = any(" + put(values) + "::text[])"];
+    }
     throw Error("Unsupported fixture filter");
   });
   const where = conditions.length ? " where " + conditions.join(" and ") : "";

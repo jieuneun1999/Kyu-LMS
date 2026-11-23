@@ -32,7 +32,8 @@ export async function POST(request: Request) {
     try { body = JSON.parse(json + decoder.decode()); } catch { body = null; }
     if (!isObject(body) || (body.mode !== "plan" && body.mode !== "learn" && body.mode !== "practice") ||
         typeof body.question !== "string" || !body.question.trim() || body.question.length > STUDY_QUESTION_LIMIT ||
-        (body.courseId !== null && !isUuid(body.courseId)) || (body.lectureId !== undefined && !isUuid(body.lectureId))) throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
+        (body.courseId !== null && !isUuid(body.courseId)) || (body.lectureId !== undefined && !isUuid(body.lectureId)) ||
+        (body.recordingId !== undefined && (!isUuid(body.recordingId) || body.lectureId === undefined))) throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
 
     let studyCourseId = body.courseId;
     if (body.courseId) {
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
     const contextToken = body.contextToken;
     try {
       return await withStudyCooldown(ownerId, async () => {
-        if (isUuid(lectureId)) return askLecture(client, { owner: ownerId, courseId: scope.courseId, lectureId }, scope.mode, question, signal, deadline);
+        if (isUuid(lectureId)) return askLecture(client, { owner: ownerId, courseId: scope.courseId, lectureId, recordingId: isUuid(body.recordingId) ? body.recordingId : undefined }, scope.mode, question, signal, deadline);
         if (knowledgeEnabled()) {
           const limit = await knowledge("rate", ownerId, {}, signal);
           if (!isObject(limit) || !limit.allowed) throw new AcademicError("RATE_LIMITED", "You’ve reached the question limit. Try again in a few minutes.", 429);

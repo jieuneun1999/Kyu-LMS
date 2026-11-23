@@ -1,4 +1,6 @@
 import { isUuid } from "@/features/personal-tasks/contract";
+import { UPLOAD_GRACE_MS } from "@/features/lectures/domain";
+import type { LectureFunctions } from "@/types/lecture-database";
 import { academicRequest, AcademicError } from "@/server/integrations/google-classroom/request";
 import { authorizedLecture, lectureConflict, lectureDbError, lectureInput, lectureMissing, lectureService } from "@/server/lectures/repository";
 import { lectureSttConfig } from "@/server/lectures/stt-config";
@@ -43,16 +45,16 @@ export async function POST(request: Request, context: { params: Promise<{ course
     if (!(await authorizedLecture(client, owner, courseId, lectureId)).canManage) throw lectureMissing();
     const config = lectureSttConfig();
     if (!config.enabled) throw lectureConflict("Transcription is disabled in this environment.");
+    const recording = request.headers.get("x-kyu-recording");
     const publisher = request.headers.get("x-kyu-publisher");
     const clip = request.headers.get("x-kyu-clip");
-    const sequence = Number(request.headers.get("x-kyu-sequence"));
-    if (!isUuid(publisher) || !isUuid(clip) || !Number.isInteger(sequence) || sequence < 1 || sequence > 360) throw lectureInput("This clip has invalid recording metadata.");
+    if (!isUuid(recording) || !isUuid(publisher) || !isUuid(clip)) throw lectureInput("This clip has invalid recording metadata.");
     const service = lectureService();
-    const { data: active, error: activeError } = await service.from("lecture_sessions")
-      .select("id").eq("id", lectureId).eq("publisher_token", publisher).eq("instructor_id", owner)
-      .is("capture_ended_at", null).gt("capture_deadline", new Date().toISOString()).maybeSingle();
+    const { data: active, error: activeError } = await service.from("lecture_recordings")
+      .select("id").eq("id", recording).eq("lecture_id", lectureId).eq("publisher_token", publisher).eq("status", "recording")
+      .gt("capture_deadline", new Date(Date.now() - UPLOAD_GRACE_MS).toISOString()).maybeSingle();
     lectureDbError(activeError);
-    if (!active) throw lectureConflict("This capture session is no longer active.");
+    if (!active) throw lectureConflict("This recording is no longer accepting audio.");
 
     if (processing) throw lectureConflict("Another audio clip is being processed.");
     processing = true;
@@ -62,29 +64,35 @@ export async function POST(request: Request, context: { params: Promise<{ course
         throw error;
       });
       const args = {
-        p_actor: owner, p_lecture: lectureId, p_publisher: publisher, p_clip: clip, p_sequence: sequence,
+        p_actor: owner, p_lecture: lectureId, p_recording: recording, p_publisher: publisher, p_clip: clip,
         p_duration_ms: wav.durationMs, p_model: config.model, p_budget_ms: config.seconds * 1000,
         p_budget_usd: config.budgetCents / 100,
       };
       const reservation = await service.rpc("kyu_lecture_clip", args);
       lectureDbError(reservation.error);
-      if (reservation.data === "saved") return { sequence };
-      if (reservation.data !== "reserved") {
-        if (reservation.data === "budget") throw lectureConflict("The recording has reached its transcription limit.");
-        throw lectureConflict("This clip could not be processed. End capture and review the retained transcript.");
-      }
+      const reserved = reservation.data;
+      if (reserved?.status === "saved" || reserved?.status === "empty") return { sequence: reserved.sequence, status: reserved.status };
+      if (reserved?.status === "pending") return { sequence: reserved.sequence, status: "processing" };
+      if (reserved?.status === "budget") throw lectureConflict("This lecture has used its transcription time.");
+      if (reserved?.status !== "reserved") throw lectureConflict("This clip could not be accepted. Kyu kept the transcript saved so far.");
 
+      // The provider call is the billable step. Settlement retries once so a transport blip cannot lose a paid result.
+      const settle = async (outcome: LectureFunctions["kyu_lecture_clip"]["Args"]) => {
+        const first = await service.rpc("kyu_lecture_clip", outcome);
+        if (!first.error) return first;
+        return service.rpc("kyu_lecture_clip", outcome);
+      };
       const answer = await openRouterTranscriber(config)(wav.wav, request.signal).catch(async error => {
-        await service.rpc("kyu_lecture_clip", { ...args, p_outcome: "failed" });
+        await settle({ ...args, p_outcome: "failed" });
         throw new AcademicError("TRANSCRIPTION_FAILED", error instanceof TranscriptionError ? error.message : "This clip could not be transcribed.");
       });
-      const saved = await service.rpc("kyu_lecture_clip", {
+      const saved = await settle({
         ...args, p_outcome: "saved", p_text: answer.content, p_seconds: answer.seconds,
         p_cost: answer.cost, p_generation: answer.generation,
       });
       lectureDbError(saved.error);
-      if (saved.data !== "saved") throw lectureConflict("Capture ended before this clip could be saved.");
-      return { sequence };
+      if (saved.data?.status !== "saved" && saved.data?.status !== "empty") throw lectureConflict("This clip arrived too late to be saved. Its usage was recorded.");
+      return { sequence: saved.data.sequence, status: saved.data.status };
     } finally {
       processing = false;
     }

@@ -465,3 +465,74 @@
   background-color: rgba(100, 116, 139, 0.8);
 }
 
+
+/* =========================================================
+   LIVE LECTURE TRANSCRIPTION
+   One authored moment: a new passage resolves word by word at the live edge.
+   Supporting states (listening, transcribing, clip window) stay quiet.
+========================================================= */
+@keyframes kyu-word-in {
+  from { opacity: 0; filter: blur(5px); transform: translateY(0.18em); }
+}
+.kyu-word {
+  display: inline-block;
+  animation: kyu-word-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes kyu-passage-in {
+  from { background-color: var(--info-bg); }
+}
+.kyu-passage-fresh { animation: kyu-passage-in 2600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes kyu-fade-in { from { opacity: 0; } }
+.kyu-fade-in { animation: kyu-fade-in 300ms ease-out both; }
+
+@keyframes kyu-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -150% 0; }
+}
+.kyu-shimmer {
+  background: linear-gradient(90deg, var(--border) 25%, var(--info-bg) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: kyu-shimmer 1.6s linear infinite;
+}
+
+@keyframes kyu-blink { 50% { opacity: 0.25; } }
+.kyu-blink { animation: kyu-blink 1.1s ease-in-out infinite; }
+
+@keyframes kyu-ring {
+  from { transform: scale(1); opacity: 0.55; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+.kyu-live-halo {
+  border: 1.5px solid currentColor;
+  animation: kyu-ring 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes kyu-listen {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.5; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+.kyu-listen > span {
+  display: block;
+  width: 3px;
+  height: 10px;
+  border-radius: 9999px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: kyu-listen 1.2s ease-in-out infinite;
+}
+.kyu-listen > span:nth-child(2) { animation-delay: 160ms; }
+.kyu-listen > span:nth-child(3) { animation-delay: 320ms; }
+
+@keyframes kyu-clip-track { from { transform: scaleX(0); } }
+.kyu-clip-track { animation: kyu-clip-track linear both; }
+
+.kyu-meter-bar { will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kyu-word { animation: kyu-fade-in 200ms ease-out both; display: inline; }
+  .kyu-live-halo, .kyu-listen > span { animation: none; }
+  .kyu-shimmer { animation: none; }
+  .kyu-blink { animation-duration: 2.4s; }
+}

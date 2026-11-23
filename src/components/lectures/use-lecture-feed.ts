@@ -5,26 +5,51 @@ import { createClient } from "@/lib/supabase/client";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import type { LectureDetail } from "@/features/lectures/domain";
 
+function linkedSegment() {
+  if (typeof window === "undefined") return null;
+  const match = /^#segment-([1-9]\d{0,2})$/.exec(window.location.hash);
+  return match ? Number(match[1]) : null;
+}
+
+// The server picks the live or latest recording unless the viewer chose one, or arrived through a cited segment.
 export function useLectureFeed(owner: string, courseId: string, lectureId: string) {
   const [detail, setDetail] = useState<LectureDetail | null>(null);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
   const load = useRef<() => Promise<void>>(async () => {});
+  const choice = useRef<{ recording?: string; segment?: number }>({});
   const refresh = useCallback(() => load.current(), []);
   const path = "/api/lectures/" + courseId + "/" + lectureId;
+  const select = useCallback((recording: string | null) => {
+    choice.current = recording ? { recording } : {};
+    return load.current();
+  }, []);
+  const follow = useCallback((segment: number) => {
+    choice.current = { segment };
+    return load.current();
+  }, []);
 
   useEffect(() => {
     let disposed = false, denied = false, inFlight: Promise<void> | undefined, queued = false;
     let disconnect: (() => void) | undefined;
+    const segment = linkedSegment();
+    if (segment) choice.current = { segment };
     async function fetchSnapshot() {
       if (disposed || denied) return;
+      const { recording, segment } = choice.current;
+      const query = recording ? "?recording=" + recording : segment ? "?segment=" + segment : "";
       try {
-        const result = await workspaceApi(owner, path) as LectureDetail;
-        if (disposed) return;
+        const result = await workspaceApi(owner, path + query) as LectureDetail;
+        if (disposed || choice.current.recording !== recording) return;
         setDetail(result);
         setError("");
       } catch (failure) {
         if (disposed) return;
+        if (failure instanceof TaskApiError && failure.code === "NOT_FOUND" && recording) {
+          choice.current = {};
+          queued = true;
+          return;
+        }
         if (failure instanceof TaskApiError && ["NOT_FOUND", "UNAUTHENTICATED", "SESSION_CHANGED"].includes(failure.code)) {
           denied = true;
           disconnect?.();
@@ -77,5 +102,5 @@ export function useLectureFeed(owner: string, courseId: string, lectureId: strin
     };
   }, [path, lectureId, owner]);
 
-  return { detail, error, connected, refresh, path };
+  return { detail, error, connected, refresh, select, follow, path };
 }

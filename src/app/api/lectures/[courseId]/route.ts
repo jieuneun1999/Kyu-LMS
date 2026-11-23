@@ -16,7 +16,12 @@ export async function GET(request: Request, { params }: Context) {
     const { data, error } = await client.from("lecture_sessions").select(lectureFields)
       .eq("scope_id", member.scope_id).order("starts_at", { ascending: false }).limit(100);
     lectureDbError(error);
-    return { canPublish: member.role === "instructor", lectures: data ?? [] };
+    const ids = (data ?? []).map(lecture => lecture.id);
+    const recorded = ids.length ? await client.from("lecture_recordings").select("lecture_id").in("lecture_id", ids).limit(1000)
+      : { data: [], error: null };
+    lectureDbError(recorded.error);
+    const withRecordings = new Set((recorded.data ?? []).map(row => row.lecture_id));
+    return { canPublish: member.role === "instructor", lectures: (data ?? []).map(lecture => ({ ...lecture, recorded: withRecordings.has(lecture.id) })) };
   });
 }
 

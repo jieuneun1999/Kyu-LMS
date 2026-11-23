@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { SoftAlertTriangleIcon } from "@/components/atoms";
 import { PageContainer } from "@/components/layouts/page-container";
 import { getLineAtCaret, insertTimestampAtCaret, toggleBulletAtLine } from "@/features/lectures/companion-logic";
 import { elapsedTime, type LectureDetail, type LectureNote } from "@/features/lectures/domain";
@@ -14,15 +15,17 @@ import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
-import { LectureCapture } from "./lecture-capture";
+import { LectureCapture, type CaptureActivity } from "./lecture-capture";
 import { LectureHeader } from "./lecture-header";
 import { LectureNotesEditor } from "./lecture-notes-editor";
+import { LectureRecordings, recordingWarning } from "./lecture-recordings";
 import { LectureSideRail } from "./lecture-side-rail";
 import { LectureSummary } from "./lecture-summary";
 import { LectureTranscript } from "./lecture-transcript";
 import { useLectureFeed } from "./use-lecture-feed";
 
 const clock = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit", hour12: true });
+const recordingDay = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
 const tabs: { id: CompanionView; label: string }[] = [
   { id: "notes", label: "Notes" }, { id: "transcript", label: "Transcript" }, { id: "summary", label: "Summary" },
 ];
@@ -39,16 +42,20 @@ export function LectureCompanionView({ courseId, lectureId }: { courseId: string
 }
 
 function LecturePanel({ course, owner, lectureId }: { course: Course; owner: string; lectureId: string }) {
-  const { detail, error, connected, refresh, path } = useLectureFeed(owner, course.id, lectureId);
+  const { detail, error, connected, refresh, select, follow, path } = useLectureFeed(owner, course.id, lectureId);
   if (!detail) return <PageContainer className="space-y-3 py-16 text-center">
     <p role="status">{error || "Loading lecture…"}</p>
     <Link href={"/courses/" + course.id + "?tab=lectures"} className="text-xs font-semibold text-link">Return to Lectures</Link>
   </PageContainer>;
-  return <LectureWorkspace course={course} owner={owner} path={path} detail={detail} error={error} connected={connected} refresh={refresh} />;
+  return <LectureWorkspace course={course} owner={owner} path={path} detail={detail} error={error} connected={connected}
+    refresh={refresh} select={select} follow={follow} />;
 }
 
-function LectureWorkspace({ course, owner, path, detail, error, connected, refresh }: {
+const idle: CaptureActivity = { phase: "idle", transcribing: false, recording: null };
+
+function LectureWorkspace({ course, owner, path, detail, error, connected, refresh, select, follow }: {
   course: Course; owner: string; path: string; detail: LectureDetail; error: string; connected: boolean; refresh: () => Promise<void>;
+  select: (recording: string | null) => Promise<void>; follow: (segment: number) => Promise<void>;
 }) {
   const { lecture, canStudy, canManage } = detail;
   const card = presentLecture(lecture, course.id);
@@ -60,6 +67,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [message, setMessage] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
+  const [activity, setActivity] = useState<CaptureActivity>(idle);
   const draft = useRef(notes);
   const persisted = useRef(notes);
   const caret = useRef<number | null>(null);
@@ -108,11 +116,17 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
     void mutate(old ? { action: "unbookmark", id: old.id } : { action: "bookmark", id: crypto.randomUUID(), ...target });
   }
 
-  const live = detail.captureLive;
-  const segments = new Map(detail.segments.map(part => [part.sequence, part]));
+  const recording = detail.recording;
+  const localCapture = activity.recording !== null && activity.recording === recording?.id;
+  const live = detail.captureLive || (localCapture && activity.phase !== "finishing");
+  const warning = recordingWarning(recording);
   const bookmarks = detail.bookmarks.flatMap(entry => {
-    const segment = entry.segment_sequence === null ? undefined : segments.get(entry.segment_sequence);
-    if (segment) return [{ id: entry.id, text: segment.content, sourceLabel: "TRANSCRIPT · " + elapsedTime(segment.offset_ms) }];
+    const segment = entry.segment;
+    if (segment) {
+      const other = segment.recording_id !== recording?.id ? detail.recordings.find(row => row.id === segment.recording_id) : undefined;
+      const when = other ? " · " + recordingDay.format(new Date(other.started_at)) : "";
+      return [{ id: entry.id, text: segment.content, sourceLabel: "TRANSCRIPT · " + elapsedTime(segment.offset_ms) + when }];
+    }
     return entry.note_text ? [{ id: entry.id, text: entry.note_text, sourceLabel: "NOTES" }] : [];
   });
 
@@ -121,16 +135,20 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
     window.history.replaceState(null, "", "#segment-" + sequence);
     window.requestAnimationFrame(() => document.getElementById("segment-" + sequence)?.scrollIntoView({ block: "center" }));
   }
+  const shown = useRef(detail.segments);
+  shown.current = detail.segments;
   useEffect(() => {
     const followLink = () => {
       if (!window.location.hash.startsWith("#segment-")) return;
+      const sequence = Number(window.location.hash.slice(9));
+      if (Number.isInteger(sequence) && sequence > 0 && !shown.current.some(part => part.sequence === sequence)) void follow(sequence);
       setView("transcript");
       window.requestAnimationFrame(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" }));
     };
     followLink();
     window.addEventListener("hashchange", followLink);
     return () => window.removeEventListener("hashchange", followLink);
-  }, [detail.segments.length]);
+  }, [detail.recording?.id, detail.segments.length, follow]);
 
   const saveLabel = saveState === "saving" ? "Saving…" : saveState === "error" ? "Couldn’t save · Retry"
     : saveState === "dirty" ? "Unsaved changes" : saved ? "Saved " + clock.format(new Date(saved.updated_at)) : "Private notes";
@@ -145,7 +163,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
   function ask() {
     openAI({
       title: canStudy ? lecture.title : course.name, courseId: course.id, courseCode: course.code,
-      lectureId: canStudy ? lecture.id : undefined,
+      lectureId: canStudy ? lecture.id : undefined, recordingId: canStudy ? recording?.id : undefined,
       url: canStudy ? "/courses/" + course.id + "/lectures/" + lecture.id : "/courses/" + course.id,
       sourceNote: canStudy ? "Uses the approved lecture transcript." : "Uses indexed course materials.",
     });
@@ -166,8 +184,9 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
       <div className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-5 xl:max-w-[1280px]">
         {(message || error) && <p role="status" className="rounded-xl border border-border bg-surface p-3 text-xs text-textPrimary">{message || error}</p>}
         <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={getPastelScheme(color ?? "campus-blue")} onOpenAI={ask} />
-        {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh} />}
-        {canManage && lecture.capture_ended_at && detail.segments.length > 0 && !lecture.ai_shared && (
+        {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh}
+          onSelect={select} onActivity={setActivity} />}
+        {canManage && !lecture.ai_shared && detail.recordings.some(row => (row.status === "completed" || row.status === "incomplete") && row.segment_count > 0) && (
           <label className="flex items-center gap-2 text-xs text-textSecondary">
             <input type="checkbox" disabled={actionBusy} onChange={event => { if (event.target.checked) void mutate({ action: "share" }); }} />
             Allow Kyu AI to process approved transcript excerpts for this course.
@@ -175,6 +194,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
         )}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex min-w-0 flex-col gap-3.5">
+            <LectureRecordings recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} />
             <div role="tablist" aria-label="Lecture companion views" className="flex w-full items-center self-start rounded-full border border-border/60 bg-segment p-1 text-xs sm:w-auto">
               {tabs.map((tab, index) => <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id}
                 tabIndex={view === tab.id ? 0 : -1} onKeyDown={event => keyTab(event, index)} onClick={() => setView(tab.id)}
@@ -196,17 +216,18 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
                 const line = getLineAtCaret(notes, caret.current)?.text.replace(/^•\s*/, "").trim();
                 if (line) toggleBookmark({ text: line });
               }} />}
-            {view === "transcript" && (lecture.incomplete || (lecture.capture_started_at && !live && !lecture.capture_ended_at)) && (
-              <p role="status" className="rounded-xl border border-border bg-surface p-3 text-xs text-warning">
-                Some speech may be missing. Kyu shows only the clips saved before capture stopped.
+            {view !== "notes" && warning && (
+              <p role="status" className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-bg p-3 text-xs text-warning">
+                <SoftAlertTriangleIcon className="mt-px h-3.5 w-3.5 shrink-0" />{warning}
               </p>
             )}
-            {view === "transcript" && <LectureTranscript segments={detail.segments} live={live} connected={connected} source={lecture.capture_source}
+            {view === "transcript" && <LectureTranscript recordingKey={recording?.id ?? null} segments={detail.segments} live={live}
+              transcribing={localCapture && activity.transcribing} connected={connected} source={recording?.capture_source ?? null}
               bookmarked={new Set(detail.bookmarks.flatMap(entry => entry.segment_sequence === null ? [] : [entry.segment_sequence]))}
               onBookmark={sequence => toggleBookmark({ sequence })}
               onCopy={text => void navigator.clipboard.writeText(text).then(() => setMessage("Passage copied."), () => setMessage("The browser blocked copying."))} />}
             {view === "summary" && <LectureSummary detail={detail} onSegment={viewSegment}
-              onGenerate={async () => { await write({ action: "summary" }, 40000); await refresh(); }} />}
+              onGenerate={async () => { await write({ action: "summary", recording: recording?.id }, 40000); await refresh(); }} />}
           </div>
           <LectureSideRail courseCode={course.code} courseName={course.name} lecture={card} meta={meta}
             notesShortStatus={saveLabel} bookmarks={bookmarks} onRemoveBookmark={id => void mutate({ action: "unbookmark", id })}

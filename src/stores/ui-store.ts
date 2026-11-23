@@ -4,6 +4,7 @@ export interface AIContext {
   title: string;
   itemId?: string;
   lectureId?: string;
+  recordingId?: string;
   courseId?: string;
   courseCode?: string;
   url?: string;

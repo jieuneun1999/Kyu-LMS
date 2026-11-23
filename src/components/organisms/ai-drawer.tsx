@@ -105,7 +105,7 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     setSendStatus(Math.ceil(STUDY_COOLDOWN_MS / 1000));
   };
 
-  return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}`}
+  return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`}
     studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} triggerRef={triggerRef}
     sendStatus={sendStatus} beginSend={beginSend} finishSend={finishSend} />;
 }
@@ -172,7 +172,8 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
     }]);
     try {
       const response = await workspaceApi(studentId, "/api/ai/chat", "POST", {
-        mode, question, courseId: activeCourse || null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined, contextToken: mode === "plan" ? undefined : contextToken.current,
+        mode, question, courseId: activeCourse || null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined,
+        recordingId: mode !== "plan" && aiContext?.courseId === activeCourse && aiContext?.lectureId ? aiContext?.recordingId : undefined, contextToken: mode === "plan" ? undefined : contextToken.current,
       }, STUDY_DEADLINE_MS + 2000);
       if (!isObject(response) || typeof response.content !== "string" || !Array.isArray(response.actions)) {
         throw new Error("Kyu couldn’t read that response. Try again.");

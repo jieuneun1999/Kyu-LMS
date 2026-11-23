@@ -9,12 +9,26 @@ export type Lecture = {
   meet_url: string;
   status: "published" | "cancelled";
   ai_shared: boolean;
-  incomplete: boolean;
-  capture_started_at: string | null;
-  capture_deadline: string | null;
-  capture_ended_at: string | null;
-  capture_source: "microphone" | "upload" | null;
 };
+
+export type RecordingStatus = "recording" | "processing" | "completed" | "incomplete" | "failed";
+
+export type LectureRecordingRow = {
+  id: string;
+  status: RecordingStatus;
+  capture_source: "microphone" | "upload";
+  created_at: string;
+  started_at: string;
+  attempt_started_at: string;
+  capture_deadline: string;
+  ended_at: string | null;
+  attempts: number;
+  audio_lost: boolean;
+  failed_clips: number;
+  legacy: boolean;
+};
+
+export type LectureRecording = LectureRecordingRow & { segment_count: number; duration_ms: number };
 
 export type LectureSegment = {
   sequence: number;
@@ -28,20 +42,37 @@ export type LectureSegment = {
 export type LectureSummaryRecord = { content: string; citations: number[]; model: string; generated_at: string };
 export type LectureNote = { body: string; updated_at: string };
 export type BookmarkRecord = { id: string; note_text: string | null; segment_sequence: number | null };
+export type BookmarkView = BookmarkRecord & { segment: { content: string; offset_ms: number; recording_id: string } | null };
 
-export type LectureListData = { canPublish: boolean; lectures: Lecture[] };
+export type LectureListItem = Lecture & { recorded: boolean };
+export type LectureListData = { canPublish: boolean; lectures: LectureListItem[] };
 export type LectureDetail = {
   lecture: Lecture;
   canManage: boolean;
+  recordings: LectureRecording[];
+  recording: LectureRecording | null;
   captureLive: boolean;
   sttEnabled: boolean;
   canStudy: boolean;
   limits: { seconds: number; clipSeconds: number; clipBytes: number };
+  usage: { usedMs: number; limitMs: number } | null;
   segments: LectureSegment[];
   note: LectureNote | null;
-  bookmarks: BookmarkRecord[];
+  bookmarks: BookmarkView[];
   summary: LectureSummaryRecord | null;
 };
+
+// Settlement keeps a clip valid for 15 seconds after the capture deadline, so the UI treats that window as live.
+export const UPLOAD_GRACE_MS = 15_000;
+
+export function recordingPhase(recording: Pick<LectureRecordingRow, "status" | "capture_deadline">, now = Date.now()): RecordingStatus {
+  if (recording.status === "recording" && Date.parse(recording.capture_deadline) + UPLOAD_GRACE_MS <= now) return "processing";
+  return recording.status;
+}
+
+export function isFinished(status: RecordingStatus) {
+  return status === "completed" || status === "incomplete" || status === "failed";
+}
 
 export function parseLectureDraft(raw: Record<string, unknown>) {
   const title = typeof raw.title === "string" ? raw.title.trim() : "";

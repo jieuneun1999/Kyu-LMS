@@ -9,18 +9,24 @@ import { authorizedLecture, lectureConflict, lectureDbError, lectureMissing, lec
 
 export const lectureAiEnabled = () => process.env.KYU_LECTURE_AI_ENABLED === "true" && knowledgeEnabled();
 
-type Scope = { owner: string; courseId: string; lectureId: string };
+type Scope = { owner: string; courseId: string; lectureId: string; recordingId?: string };
 
+// AI context never spans recordings: one finished recording is resolved and only its segments are used.
 async function approvedSegments(client: LectureClient, scope: Scope) {
   const { lecture } = await authorizedLecture(client, scope.owner, scope.courseId, scope.lectureId);
-  if (!lectureAiEnabled() || !lecture.ai_shared || !lecture.capture_ended_at) {
-    throw lectureConflict("Lecture AI is available after the instructor ends transcription and enables study access.");
-  }
+  const unavailable = () => lectureConflict("Lecture AI is available after a recording finishes and the instructor enables study access.");
+  if (!lectureAiEnabled() || !lecture.ai_shared) throw unavailable();
+  let query = client.from("lecture_recordings").select("id").eq("lecture_id", scope.lectureId).in("status", ["completed", "incomplete"]);
+  query = scope.recordingId ? query.eq("id", scope.recordingId) : query.order("created_at", { ascending: false });
+  const { data: recordings, error: recordingError } = await query.limit(1);
+  lectureDbError(recordingError);
+  const recordingId = recordings?.[0]?.id;
+  if (!recordingId) throw unavailable();
   const { data, error } = await client.from("lecture_segments").select(segmentFields)
-    .eq("lecture_id", scope.lectureId).order("sequence").limit(360);
+    .eq("lecture_id", scope.lectureId).eq("recording_id", recordingId).order("sequence").limit(360);
   lectureDbError(error);
   if (!data?.length) throw lectureMissing();
-  return data;
+  return { recordingId, segments: data };
 }
 
 async function rate(owner: string, signal: AbortSignal) {
@@ -42,7 +48,7 @@ function citation(scope: Scope, segment: LectureSegment, source: number) {
 }
 
 export async function askLecture(client: LectureClient, scope: Scope, mode: "learn" | "practice", query: string, signal: AbortSignal, deadline: number) {
-  const segments = await approvedSegments(client, scope);
+  const { segments } = await approvedSegments(client, scope);
   await rate(scope.owner, signal);
   const terms = Array.from(new Set(query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])).slice(0, 24);
   const score = (segment: LectureSegment) => {
@@ -57,17 +63,17 @@ export async function askLecture(client: LectureClient, scope: Scope, mode: "lea
   return { content: answer.content, actions: answer.citations.map(n => citation(scope, selected[n - 1], n)), basis: "Approved Kyu lecture transcript" };
 }
 
-export async function createLectureSummary(client: LectureClient, scope: Scope, signal: AbortSignal) {
-  const segments = await approvedSegments(client, scope);
+export async function createLectureSummary(client: LectureClient, scope: Scope & { recordingId: string }, signal: AbortSignal) {
+  const { recordingId, segments } = await approvedSegments(client, scope);
   const service = lectureService();
   const claim = randomUUID();
-  const previous = await service.from("lecture_summaries").select("generated_at").eq("lecture_id", scope.lectureId).maybeSingle();
+  const previous = await service.from("lecture_summaries").select("generated_at").eq("recording_id", recordingId).maybeSingle();
   lectureDbError(previous.error);
   if (previous.data?.generated_at) return { saved: true };
-  const stale = await service.from("lecture_summaries").delete().eq("lecture_id", scope.lectureId)
+  const stale = await service.from("lecture_summaries").delete().eq("recording_id", recordingId)
     .is("generated_at", null).lt("requested_at", new Date(Date.now() - 120000).toISOString());
   lectureDbError(stale.error);
-  const reservation = await service.from("lecture_summaries").insert({ lecture_id: scope.lectureId, claim_id: claim });
+  const reservation = await service.from("lecture_summaries").insert({ lecture_id: scope.lectureId, recording_id: recordingId, claim_id: claim });
   lectureDbError(reservation.error);
   try {
     await rate(scope.owner, signal);
@@ -83,11 +89,11 @@ export async function createLectureSummary(client: LectureClient, scope: Scope, 
     const saved = await service.from("lecture_summaries").update({
       content: answer.content, model: answer.model,
       citations: selected.map(segment => segment.sequence), generated_at: new Date().toISOString(),
-    }).eq("lecture_id", scope.lectureId).eq("claim_id", claim);
+    }).eq("recording_id", recordingId).eq("claim_id", claim);
     lectureDbError(saved.error);
     return { saved: true };
   } catch (error) {
-    await service.from("lecture_summaries").delete().eq("lecture_id", scope.lectureId).eq("claim_id", claim).is("generated_at", null);
+    await service.from("lecture_summaries").delete().eq("recording_id", recordingId).eq("claim_id", claim).is("generated_at", null);
     throw error;
   }
 }

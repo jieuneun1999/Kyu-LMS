@@ -20,7 +20,7 @@ export function presentLecture(lecture: Lecture, courseId: string, now = new Dat
   const start = new Date(lecture.starts_at);
   const end = lecture.ends_at && new Date(lecture.ends_at);
   const phase = lecture.status === "cancelled" ? "cancelled" :
-    lecture.capture_ended_at || (end ? end < now : input.format(start).slice(0, 10) < input.format(now).slice(0, 10)) ? "ended" : "scheduled";
+    (end ? end < now : input.format(start).slice(0, 10) < input.format(now).slice(0, 10)) ? "ended" : "scheduled";
   const when = date.format(start) + " · " + time.format(start) + (end ? "–" + time.format(end) : "");
   const segment = (key: "month" | "day") => parts.formatToParts(start).find(part => part.type === key)?.value ?? "";
   return {

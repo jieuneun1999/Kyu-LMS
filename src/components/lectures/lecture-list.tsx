@@ -104,7 +104,7 @@ export function LectureList({ owner, courseId, courseCode, data, onChange }: {
               const record = byId.get(lecture.id);
               return <div key={lecture.id}>
                 <LectureRow lecture={lecture} />
-                {record && record.instructor_id === owner && data.canPublish && record.status === "published" && !record.capture_started_at && (
+                {record && record.instructor_id === owner && data.canPublish && record.status === "published" && !record.recorded && (
                   <div className="flex gap-3 px-4 pb-3 text-xs font-semibold text-link">
                     <button type="button" onClick={() => { setConfirm(null); setForm(record); }}>Edit</button>
                     <button type="button" onClick={() => { setForm(null); setConfirm(record); }}>Cancel</button>

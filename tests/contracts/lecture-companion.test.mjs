@@ -87,8 +87,10 @@ test("OpenRouter adapter is off by default, sends WAV via STT with no language o
     content:"Isang halimbawa ng routing.", seconds:16, cost:0.00005, generation:"receipt-test",
   });
   assert.equal(calls, 1);
-  for (const [status, error] of [[402, /credit/], [429, /rate limiting/], [200, /No usable/]]) {
+  for (const [status, error] of [[402, /credit/], [429, /rate limiting/]]) {
     await assert.rejects(openRouterTranscriber(config, async () => Response.json({ text:" " }, { status }))(wav, signal), error);
   }
+  const silent = await openRouterTranscriber(config, async () => Response.json({ text:" ", usage:{ seconds:12, cost:0.00004 } }))(wav, signal);
+  assert.deepEqual([silent.content, silent.cost], ["", 0.00004], "silence keeps its provider receipt");
   assert.throws(() => lectureSttConfig({ KYU_LECTURE_CLIP_SECONDS:"4000" }), /Invalid/);
 });

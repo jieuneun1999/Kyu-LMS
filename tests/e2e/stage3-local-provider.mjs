@@ -17,7 +17,7 @@ globalThis.fetch = async (input, options) => {
     assert.equal(body.input_audio?.format,"wav");
     const wav = Buffer.from(body.input_audio.data,"base64");
     assert.equal(wav.toString("ascii",0,4),"RIFF");
-    assert.equal(wav.readUInt32LE(40),32000);
+    assert.ok(wav.readUInt32LE(40) > 0 && wav.readUInt32LE(40) <= 30 * 32000);
     options.signal.throwIfAborted();
     return Response.json({
       text:"Isolated test transcript. A router selects the most specific matching prefix.",

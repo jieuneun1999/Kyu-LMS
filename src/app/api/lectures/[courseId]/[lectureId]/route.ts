@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { parseLectureDraft } from "@/features/lectures/domain";
 import { academicRequest } from "@/server/integrations/google-classroom/request";
@@ -12,7 +13,13 @@ type Context = { params: Promise<{ courseId: string; lectureId: string }> };
 export async function GET(request: Request, { params }: Context) {
   return academicRequest(request, false, async (owner, client) => {
     const { courseId, lectureId } = await params;
-    return lectureDetail(client, owner, courseId, lectureId);
+    const query = new URL(request.url).searchParams;
+    const recording = query.get("recording");
+    const segment = Number(query.get("segment"));
+    if (recording !== null && !isUuid(recording)) throw lectureInput("Choose a valid recording.");
+    return lectureDetail(client, owner, courseId, lectureId, {
+      recording, segment: Number.isInteger(segment) && segment > 0 && segment <= 360 ? segment : null,
+    });
   });
 }
 
@@ -49,32 +56,49 @@ export async function POST(request: Request, { params }: Context) {
       lectureDbError(error);
       return bookmark;
     }
-    if (data.action === "summary") return createLectureSummary(client, { owner, courseId, lectureId }, request.signal);
+    if (data.action === "summary") {
+      if (!isUuid(data.recording)) throw lectureInput("Choose a recording to summarize.");
+      return createLectureSummary(client, { owner, courseId, lectureId, recordingId: data.recording }, request.signal);
+    }
 
     if (!access.canManage) throw lectureMissing();
     const action = data.action;
-    if (action !== "edit" && action !== "cancel" && action !== "start" && action !== "end" && action !== "share") {
-      throw lectureInput("Choose a valid lecture action.");
-    }
     const config = lectureSttConfig();
-    const source = data.source === "microphone" || data.source === "upload" ? data.source : undefined;
-    const draft = action === "edit" ? parseLectureDraft(data) : null;
-    if (action === "edit" && !draft) throw lectureInput("Enter a title, Manila schedule and a valid Google Meet link.");
-    if (action === "start") {
-      if (data.noticeAccepted !== true || !source || !isUuid(data.publisher)) throw lectureInput("Confirm the recording notice before you continue.");
-      if (!config.enabled) throw lectureConflict("Transcription is disabled in this environment.");
+    if (action === "edit" || action === "cancel" || action === "share") {
+      const draft = action === "edit" ? parseLectureDraft(data) : null;
+      if (action === "edit" && !draft) throw lectureInput("Enter a title, Manila schedule and a valid Google Meet link.");
+      const { error } = await lectureService().rpc("kyu_lecture_manage", {
+        p_actor: owner, p_course: courseId, p_id: lectureId, p_action: action,
+        p_title: draft?.title, p_starts_at: draft?.starts_at, p_ends_at: draft?.ends_at, p_meet_url: draft?.meet_url,
+      });
+      lectureDbError(error);
+      return { id: lectureId };
     }
+    if (action !== "start" && action !== "resume" && action !== "end") throw lectureInput("Choose a valid lecture action.");
+    const recording = isUuid(data.recording) ? data.recording : undefined;
     const publisher = isUuid(data.publisher) ? data.publisher : undefined;
-    const { error } = await lectureService().rpc("kyu_lecture_manage", {
-      p_actor: owner, p_course: courseId, p_id: lectureId, p_action: action,
-      p_title: draft?.title, p_starts_at: draft?.starts_at, p_ends_at: draft?.ends_at, p_meet_url: draft?.meet_url,
-      p_source: source, p_session_seconds: config.seconds, p_publisher: publisher, p_incomplete: data.incomplete === true,
+    if (action === "end") {
+      if (!recording) throw lectureInput("Choose the recording to end.");
+      const { data: ended, error } = await lectureService().rpc("kyu_lecture_recording", {
+        p_actor: owner, p_course: courseId, p_lecture: lectureId, p_action: "end",
+        p_recording: recording, p_publisher: publisher, p_lost: data.incomplete === true,
+      });
+      lectureDbError(error);
+      return { recording, status: ended?.status };
+    }
+    const source = data.source === "microphone" || data.source === "upload" ? data.source : undefined;
+    if (data.noticeAccepted !== true || !source || !publisher || (action === "resume" && !recording)) {
+      throw lectureInput("Confirm the recording notice before you continue.");
+    }
+    if (!config.enabled) throw lectureConflict("Transcription is disabled in this environment.");
+    const { data: started, error } = await lectureService().rpc("kyu_lecture_recording", {
+      p_actor: owner, p_course: courseId, p_lecture: lectureId, p_action: action,
+      p_recording: action === "start" ? randomUUID() : recording, p_source: source, p_publisher: publisher,
+      p_budget_ms: config.seconds * 1000,
     });
     lectureDbError(error);
-    if (action === "start") {
-      const { lecture } = await authorizedLecture(client, owner, courseId, lectureId);
-      return { publisher, deadline: lecture.capture_deadline };
-    }
-    return { id: lectureId };
+    if (started?.status === "budget") throw lectureConflict("This lecture has used its transcription time.");
+    if (!started?.recording || !started.deadline) throw lectureConflict("No recording was started.");
+    return { recording: started.recording, publisher, deadline: started.deadline };
   });
 }

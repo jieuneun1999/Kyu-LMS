@@ -46,7 +46,8 @@ export function openRouterTranscriber(config: ReturnType<typeof lectureSttConfig
     }
 
     const content = isObject(body) && typeof body.text === "string" ? body.text.trim() : "";
-    if (!content || content.length > 8000) throw new TranscriptionError("No usable speech was returned for this clip.");
+    // An empty result is a paid, successful call on silence: it is settled as "empty", not as lost audio.
+    if (content.length > 8000) throw new TranscriptionError("The transcription result was too long for one clip.");
     const usage = isObject(body) && isObject(body.usage) ? body.usage : {};
     const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
     const generation = response.headers.get("x-generation-id");
