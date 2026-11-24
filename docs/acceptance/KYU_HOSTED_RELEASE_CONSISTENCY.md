@@ -26,3 +26,9 @@ GitHub main read back the My Work change at commit e7dd7db9376b0b36d4e812439572a
 An authenticated staging replay returned 200 for My Work and academic data, fetched 14 referenced client chunks and the new status bundle, and saw Student B's eight current courses. The anonymous academic request returned 401. All four Azure app listeners returned 200 on their sign-in routes. n8n and the knowledge timer stayed active, and the effective public transcription flag read back true.
 
 The public Kyu and CourseBridge sign-in pages both returned 200 after the staging update. Cloudflare still reports the two production deployments above as successful. CourseBridge requires no frontend release for its live enrolment and academic-data changes. Kyu's new public asset package must be promoted with its matching Azure public runtime. Wrangler lacked an authenticated upload session. Production Pages, the tunnel, and routing kept their verified configuration.
+
+## Public cleanup candidate
+
+Azure built candidate `3dHTL-4NAv4HSMdghmI2u` for the production Kyu origin. A separate loopback listener ran against the production service configuration. Both approved student sessions opened My Work and academic data, saw zero exact retired course and item IDs, and received 404 for the retired citation. Anonymous academic-data returned 401. The matches are by ID. The selected QA documents remain suppressed at the source index as well.
+
+The verified Pages package combines 91 new static assets with the retained prior-build assets. It preserves the existing Pages Worker, headers, route configuration, and Azure gateway binding. Upload and validate the package before switching the Azure public release, so both old and new client assets resolve during the cutover. Candidate verification does not establish live Pages publication.

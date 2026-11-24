@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classroomStudySource, isHiddenCourse, visibleCatalogue } from '../../src/server/workspace-catalogue.ts';
+import { classroomStudySource, isHiddenCourse, isHiddenProviderItem, visibleCatalogue } from '../../src/server/workspace-catalogue.ts';
 
 const owner = '10000000-0000-4000-8000-000000000001';
 const other = '10000000-0000-4000-8000-000000000002';
@@ -55,4 +55,31 @@ test('an active Classroom replacement hides only its linked CourseBridge copy fo
   assert.equal(classroomStudySource(other, classroom), null);
   assert.equal(classroomStudySource(owner, { ...classroom, stale: true }), null);
   assert.equal(classroomStudySource(owner, { ...classroom, provider: 'simulated_lms' }), null);
+});
+
+test('a retired provider item disappears without hiding its course or another owner’s work', t => {
+  const retiredItem = '30000000-0000-4000-8000-000000000001';
+  const keptItem = '30000000-0000-4000-8000-000000000002';
+  const previous = process.env.KYU_HIDDEN_PROVIDER_ITEMS;
+  process.env.KYU_HIDDEN_PROVIDER_ITEMS = JSON.stringify({ [owner]: [retiredItem] });
+  t.after(() => {
+    if (previous === undefined) delete process.env.KYU_HIDDEN_PROVIDER_ITEMS;
+    else process.env.KYU_HIDDEN_PROVIDER_ITEMS = previous;
+  });
+
+  const workspace = {
+    courses: [{ id: kept, stale: false }],
+    providerItems: [
+      { id: retiredItem, course_id: kept },
+      { id: keptItem, course_id: kept },
+    ],
+    tasks: [{ id: retiredItem, course_id: kept }],
+  };
+  assert.deepEqual(visibleCatalogue(workspace, owner), {
+    ...workspace,
+    providerItems: [workspace.providerItems[1]],
+  });
+  assert.strictEqual(visibleCatalogue(workspace, other), workspace);
+  assert.equal(isHiddenProviderItem(owner, retiredItem), true);
+  assert.equal(isHiddenProviderItem(other, retiredItem), false);
 });
