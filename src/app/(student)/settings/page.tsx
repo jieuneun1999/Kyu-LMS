@@ -38,6 +38,45 @@ import {
 import type { Course } from "@/features/courses/types";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 
+const CONNECTION_STATUS_LEGEND = [
+  {
+    label: "Connected",
+    textClass: "text-success",
+    dotClass: "bg-success",
+    description: "Google access is authorized and shows your latest sync time.",
+  },
+  {
+    label: "Read-only",
+    textClass: "text-textSecondary",
+    dotClass: "bg-textSecondary",
+    description: "Kyu reads your coursework while submissions happen in the LMS.",
+  },
+  {
+    label: "Submit in the LMS",
+    textClass: "text-primary",
+    dotClass: "bg-primary",
+    description: "Open the assignment in its original LMS to turn in work.",
+  },
+  {
+    label: "Needs school approval",
+    textClass: "text-warning",
+    dotClass: "bg-warning",
+    description: "Your school administrator must approve access before connecting.",
+  },
+  {
+    label: "Not connected",
+    textClass: "text-textTertiary",
+    dotClass: "bg-track-off",
+    description: "No provider is linked yet, and saved personal tasks remain available.",
+  },
+  {
+    label: "Connection error",
+    textClass: "text-danger",
+    dotClass: "bg-danger",
+    description: "Sign-in expired or access changed, so reconnect to refresh syncing.",
+  },
+] as const;
+
 function SettingsContent() {
   const searchParams = useSearchParams();
   const student = useStudent();
@@ -167,7 +206,7 @@ function SettingsContent() {
       )}
 
       {/* Master Container Card: Unified, Refined Surface Card */}
-      <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm transition-colors duration-300">
+      <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6 md:p-8 shadow-sm transition-colors duration-300">
         {/* ============================================================== */}
         {/* TAB 1: APPEARANCE                                              */}
         {/* ============================================================== */}
@@ -480,7 +519,7 @@ function SettingsContent() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
               {/* Left Column: Academic Identity & Personal Data */}
               <div className="flex flex-col gap-6">
-                <div>
+                <div className="space-y-1">
                   <h2 className="text-sm font-bold text-textPrimary tracking-tight">Academic Identity</h2>
                   <p className="text-xs text-textSecondary">
                     Your signed-in Kyu profile and saved-task storage.
@@ -488,150 +527,107 @@ function SettingsContent() {
                 </div>
 
                 {/* User Profile Card */}
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-3 shadow-2xs">
-                  <div className="flex items-center gap-3">
+                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 space-y-4 shadow-2xs">
+                  <div className="flex items-start gap-3.5">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-primary-text shadow-xs shrink-0">
                       {student.initials}
                     </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-textPrimary">{student.fullName}</h3>
-                      <p className="text-textSecondary text-xs">{student.email}</p>
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="text-sm font-bold text-textPrimary truncate">{student.fullName}</h3>
+                      <p className="text-xs text-textSecondary truncate">{student.email}</p>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs text-textSecondary">
+                        <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-textPrimary">
+                          {student.canTeach ? "Teacher account" : "Student account"}
+                        </span>
+                        <span aria-hidden="true" className="text-textTertiary">·</span>
+                        <span className="text-[11px] text-textTertiary">{student.timezone}</span>
+                      </div>
                     </div>
                   </div>
-                  <div className="rounded-lg bg-surface p-3 text-[11px] text-textSecondary border border-border">
-                    {student.canTeach ? "Teacher account" : "Student account"} · {student.timezone}
+                  <div className="border-t border-border/70 pt-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs text-textSecondary">Signed in to Kyu</span>
+                    <SignOutButton />
                   </div>
                 </div>
 
-                <SignOutButton />
                 {/* Personal Data Retention Card */}
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-2 shadow-2xs">
-                  <h3 className="font-bold text-textPrimary text-xs">Personal Data Retention</h3>
-                  <p className="text-textSecondary leading-relaxed text-[11px]">
-                    Personal tasks are saved to your Kyu account and remain available across sessions. Appearance preferences stay on this browser. Google coursework is saved after a successful sync.
+                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 space-y-1.5 shadow-2xs">
+                  <h3 className="text-xs font-bold text-textPrimary">Personal Data Retention</h3>
+                  <p className="text-xs leading-relaxed text-textSecondary">
+                    Personal tasks stay saved to your Kyu account across sessions. Appearance preferences stay on this browser, and synced coursework is saved after each successful sync.
                   </p>
                 </div>
 
                 {/* Section: What each status means (Relocated to balance columns and fill empty left space) */}
                 <details className="group space-y-3 pt-1">
-                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border px-3 text-xs font-bold text-textPrimary hover:bg-hover [&::-webkit-details-marker]:hidden">
-                    What each connection status means
-                    <SoftChevronDownIcon className="h-3.5 w-3.5 text-textSecondary transition-transform group-open:rotate-180" />
+                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border bg-canvas/60 dark:bg-surface/40 px-4 text-xs font-bold text-textPrimary hover:bg-hover transition-colors [&::-webkit-details-marker]:hidden">
+                    <span>What each connection status means</span>
+                    <SoftChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-textSecondary transition-transform group-open:rotate-180" />
                   </summary>
 
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
-                      <div className="flex items-center gap-1.5 font-bold text-success text-[11px]">
-                        <span className="h-2 w-2 rounded-full bg-success" />
-                        <span>Connected</span>
+                    {CONNECTION_STATUS_LEGEND.map((item) => (
+                      <div key={item.label} className="rounded-xl border border-border bg-surface p-3.5 space-y-1.5 shadow-2xs">
+                        <div className={cn("flex items-center gap-2 text-xs font-semibold", item.textClass)}>
+                          <span className={cn("h-2 w-2 shrink-0 rounded-full", item.dotClass)} />
+                          <span>{item.label}</span>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-textSecondary">
+                          {item.description}
+                        </p>
                       </div>
-                      <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Google access is authorized. A successful sync shows its real time.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
-                      <div className="flex items-center gap-1.5 font-bold text-textSecondary text-[11px]">
-                        <span className="h-2 w-2 rounded-full bg-textSecondary" />
-                        <span>Read-only</span>
-                      </div>
-                      <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Can read your work. Submitting happens in the original LMS.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
-                      <div className="flex items-center gap-1.5 font-bold text-primary text-[11px]">
-                        <span className="h-2 w-2 rounded-full bg-primary" />
-                        <span>Submit in the LMS</span>
-                      </div>
-                      <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Kyu submission is unavailable in this pilot. Open the assignment in its LMS.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
-                      <div className="flex items-center gap-1.5 font-bold text-warning text-[11px]">
-                        <span className="h-2 w-2 rounded-full bg-warning" />
-                        <span>Needs school approval</span>
-                      </div>
-                      <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Your school&apos;s administrator must approve access first.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
-                      <div className="flex items-center gap-1.5 font-bold text-textTertiary text-[11px]">
-                        <span className="h-2 w-2 rounded-full bg-track-off" />
-                        <span>Not connected</span>
-                      </div>
-                      <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Nothing linked yet. Your saved personal tasks remain available.
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-border bg-canvas/60 dark:bg-surface/50 p-3 space-y-1 text-xs shadow-2xs">
-                      <div className="flex items-center gap-1.5 font-bold text-danger text-[11px]">
-                        <span className="h-2 w-2 rounded-full bg-danger" />
-                        <span>Connection error</span>
-                      </div>
-                      <p className="text-textSecondary text-[11px] leading-relaxed">
-                        Sign-in expired or access changed. Reconnect to refresh.
-                      </p>
-                    </div>
+                    ))}
                   </div>
                 </details>
               </div>
 
               {/* Right Column: Connected LMS Platforms (first on phones, where sync is the reason to open Settings) */}
               <div className="order-first flex flex-col gap-6 lg:order-none">
-                <div>
+                <div className="space-y-1">
                   <h2 className="text-sm font-bold text-textPrimary tracking-tight">Connected Platforms</h2>
                   <p className="text-xs text-textSecondary">
-                    Connect Google Classroom and manually refresh your courses and coursework.
+                    Link your LMS accounts and manually refresh courses and coursework.
                   </p>
                 </div>
 
                 <GoogleConnectionCard key={student.id} />
 
-
                 <SimulatedLmsConnectionCard key={`simulated-${student.id}`} />
 
-                  <p className="text-xs text-textSecondary">
-                    Kyu AI can use indexed course materials you have access to. A provider connection does not grant access to every file.
-                  </p>
-
+                <p className="text-[11px] leading-relaxed text-textSecondary">
+                  Kyu AI can only use indexed course materials you have access to; connecting a provider does not grant access to every file.
+                </p>
               </div>
             </div>
 
             {/* Secondary Actions: Import & File Storage note */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-8">
-              <div className="flex items-center justify-between rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-4 text-xs shadow-2xs">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-canvas text-textSecondary">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-6 sm:pt-8">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-4 text-xs shadow-2xs">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface text-textSecondary">
                     <SoftFileTextIcon className="h-4 w-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h4 className="font-bold text-textPrimary">Import from a file</h4>
                     <p className="text-[11px] text-textSecondary">Add deadlines from a CSV as personal tasks.</p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  className="min-h-[44px] rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-textPrimary hover:bg-canvas shadow-2xs transition-colors cursor-pointer"
+                  className="min-h-[40px] shrink-0 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-textPrimary hover:bg-hover shadow-2xs transition-colors cursor-pointer"
                 >
                   Import
                 </button>
               </div>
 
-              <div className="flex items-start gap-3 rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-4 text-xs shadow-2xs">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-canvas text-textSecondary shrink-0">
+              <div className="flex items-start gap-3 rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-4 text-xs shadow-2xs">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface text-textSecondary">
                   <SoftFolderIcon className="h-4 w-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h4 className="font-bold text-textPrimary">Your files stay where they are</h4>
-                  <p className="text-[11px] text-textSecondary leading-relaxed">
-                    Submitted files live in Google Drive or SharePoint. QCU Hub keeps records and status only.
+                  <p className="mt-0.5 text-[11px] text-textSecondary leading-relaxed">
+                    Submitted files live in Google Drive or SharePoint. Kyu keeps records and status only.
                   </p>
                 </div>
               </div>

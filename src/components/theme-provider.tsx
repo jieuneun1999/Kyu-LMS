@@ -16,20 +16,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     initTheme();
   }, [initTheme]);
 
-  // Synchronize DOM attributes and .dark class whenever theme state changes.
-  // Skipped until initTheme() has loaded saved values, so defaults never overwrite them.
-  useEffect(() => {
-    if (!hasHydrated) return;
-    applyThemeToDOM(colorMode, accentColor, workspaceFrame, density, workspaceTheme);
-  }, [hasHydrated, colorMode, accentColor, workspaceFrame, density, workspaceTheme]);
-
   // Listen to system dark/light changes if mode is 'system'
   useEffect(() => {
     if (!hasHydrated || colorMode !== "system") return;
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = () => {
-      applyThemeToDOM("system", accentColor, workspaceFrame, density, workspaceTheme);
+      applyThemeToDOM("system", accentColor, workspaceFrame, density, workspaceTheme, {
+        animate: true,
+      });
     };
 
     mediaQuery.addEventListener("change", handler);

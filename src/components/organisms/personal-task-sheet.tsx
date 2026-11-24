@@ -74,7 +74,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-task-modal-title"
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-ink/30 backdrop-blur-xs transition-opacity"
+      className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto p-3 sm:p-4 bg-ink/30 backdrop-blur-xs transition-opacity"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           handleClose();
@@ -82,10 +82,10 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
       }}
     >
       {/* Centered Overlay Modal Card with Soft Rounded-3XL & 2XL Drop Shadow */}
-      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-3xl border border-hairline bg-surface shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         {/* 1. Modal Header (Exact Baseline Title & Subtext) */}
-        <div className="flex items-start justify-between border-b border-hairline px-6 py-4 bg-canvas/30">
-          <div>
+        <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-3.5 sm:px-6 sm:py-4 bg-canvas/30">
+          <div className="min-w-0">
             <h2
               id="new-task-modal-title"
               className="text-base font-bold tracking-tight text-ink"
@@ -100,7 +100,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-focus-ring cursor-pointer"
+            className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-focus-ring cursor-pointer"
             aria-label="Close dialog"
           >
             <SoftCloseIcon className="h-4 w-4" />
@@ -108,7 +108,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
         </div>
 
         {/* 2. Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 text-xs" aria-busy={pending}>
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 text-xs" aria-busy={pending}>
           <fieldset disabled={pending} className="space-y-4">
           {/* Title Input Field */}
           <div className="space-y-1.5">
@@ -135,7 +135,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
           {/* Two-Column Row: Course (optional) & Due date picker */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Course Selector using Standardized SoftDropdown Component */}
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <label
                 className="block font-semibold text-ink text-xs"
               >
@@ -152,7 +152,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
             </div>
 
             {/* Due Date Picker */}
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <label
                 htmlFor="task-due"
                 className="block font-semibold text-ink text-xs"

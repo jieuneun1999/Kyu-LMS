@@ -95,18 +95,18 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-canvas/95 text-textPrimary px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-canvas/95 text-textPrimary px-4 sm:px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
       {/* Desktop Breadcrumb */}
       <div className="hidden md:flex items-center gap-3">
         {getBreadcrumbs()}
       </div>
 
       {/* Mobile Brand */}
-      <div className="flex items-center gap-2 md:hidden">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-text shadow-2xs">
+      <div className="flex items-center gap-2 md:hidden min-w-0">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-text shadow-2xs">
           <SoftFolderIcon className="h-4 w-4" />
         </div>
-        <span className="text-xs font-bold text-textPrimary">QCU Academic Hub</span>
+        <span className="text-xs font-bold text-textPrimary truncate">QCU Academic Hub</span>
       </div>
 
       {/* Search Input Bar (Desktop: exact pill from Page 1) */}
@@ -127,11 +127,11 @@ export function Header() {
       </div>
 
       {/* Mobile Right Actions */}
-      <div className="flex items-center gap-1 md:hidden">
+      <div className="flex items-center gap-1 md:hidden shrink-0">
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="rounded-lg p-2 text-textSecondary hover:bg-canvas hover:text-textPrimary"
+          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-textSecondary hover:bg-canvas hover:text-textPrimary"
           aria-label="Search"
         >
           <SoftSearchIcon className="h-4 w-4" />
@@ -139,7 +139,7 @@ export function Header() {
         <button
           type="button"
           onClick={() => setAIDrawerOpen(true)}
-          className="rounded-lg p-2 text-accent-primary hover:bg-canvas"
+          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-accent-primary hover:bg-canvas"
           aria-label="Ask AI Assistant"
         >
           <SoftSparkleIcon className="h-4 w-4" />

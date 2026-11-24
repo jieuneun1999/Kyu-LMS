@@ -101,8 +101,8 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
   return (
     <section className={cn("space-y-4", className)}>
       {/* Section Header: Title + OCT 24 – 30 · 3 DEADLINES + Open Calendar Link */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-textPrimary transition-colors duration-300">
             This Week
           </h2>
@@ -125,14 +125,14 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Column: 7-Day Calendar Card with Continuous Vertical Dividers (Exact match to Reference Image 1) */}
         <div className="lg:col-span-8 2xl:col-span-9 relative rounded-3xl bg-surface border border-border shadow-sm overflow-hidden flex flex-col justify-between transition-colors duration-300">
-          <div className="overflow-x-auto no-scrollbar">
+          <div className="overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-pl-2">
             {/* 7 Vertical Columns with uninterrupted divide-x borders from top to bottom (scrollable on mobile) */}
             <div className="relative z-10 grid grid-cols-7 divide-x divide-border flex-1 items-stretch min-w-[540px] sm:min-w-0 transition-colors duration-300">
             {calendarDays.map((day) => (
               <div
                 key={day.dateKey}
                 className={cn(
-                  "flex flex-col justify-between min-h-[220px] transition-colors duration-300",
+                  "snap-start flex flex-col justify-between min-h-[220px] transition-colors duration-300",
                   day.isToday ? "bg-today-band" : "bg-surface"
                 )}
               >

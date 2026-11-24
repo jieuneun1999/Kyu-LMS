@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject, type UIEvent } from "react";
 import Link from "next/link";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
@@ -135,21 +135,66 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   const mobileEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
+  const isNearBottomRef = useRef(true);
+  const prevDrawerOpenRef = useRef(false);
+  const isAutoScrollingRef = useRef(false);
+  const autoScrollTimerRef = useRef<number | null>(null);
+  const lastScrollTopRef = useRef({ desktop: 0, mobile: 0 });
+
+  useEffect(() => {
+    return () => {
+      if (autoScrollTimerRef.current !== null) {
+        window.clearTimeout(autoScrollTimerRef.current);
+      }
+    };
+  }, []);
 
   // Helper function to handle scrolling physics
   const scrollToBottom = () => {
+    isAutoScrollingRef.current = true;
+    if (autoScrollTimerRef.current !== null) {
+      window.clearTimeout(autoScrollTimerRef.current);
+    }
+    autoScrollTimerRef.current = window.setTimeout(() => {
+      isAutoScrollingRef.current = false;
+      autoScrollTimerRef.current = null;
+    }, 450);
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     mobileEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Auto-scroll chat to latest message whenever messages or typing state updates
-  useEffect(() => {
-    if (aiDrawerOpen) {
-      const timer = setTimeout(() => {
-        scrollToBottom();
-      }, 50);
-      return () => clearTimeout(timer);
+  const handleMessagesScroll = (isMobileView: boolean, event: UIEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    if (el.clientHeight === 0) return;
+    const key = isMobileView ? "mobile" : "desktop";
+    const prevTop = lastScrollTopRef.current[key];
+    const nextTop = el.scrollTop;
+    lastScrollTopRef.current[key] = nextTop;
+    if (el.scrollHeight - nextTop - el.clientHeight < 80) {
+      isNearBottomRef.current = true;
+      return;
     }
+    if (isAutoScrollingRef.current && nextTop >= prevTop) {
+      return;
+    }
+    isAutoScrollingRef.current = false;
+    isNearBottomRef.current = false;
+  };
+
+  // Scroll on open, on user send, and on new replies/typing only while near bottom
+  useEffect(() => {
+    const justOpened = aiDrawerOpen && !prevDrawerOpenRef.current;
+    prevDrawerOpenRef.current = aiDrawerOpen;
+    if (!aiDrawerOpen) return;
+    if (justOpened) {
+      isNearBottomRef.current = true;
+      lastScrollTopRef.current = { desktop: 0, mobile: 0 };
+    }
+    if (!justOpened && !isNearBottomRef.current) return;
+    const timer = setTimeout(() => {
+      scrollToBottom();
+    }, 50);
+    return () => clearTimeout(timer);
   }, [messages, isTyping, aiDrawerOpen]);
 
   // Both responsive panels are mounted. Focus only the visible input.
@@ -170,6 +215,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       return;
     }
     if (!beginSend()) return;
+    isNearBottomRef.current = true;
     setFailure("");
     setInput("");
     setIsTyping(true);
@@ -217,15 +263,15 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   const renderChatBody = (isMobileView: boolean) => (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 bg-canvas/60">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-text shadow-2xs">
+      <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 bg-canvas/70 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-text shadow-2xs">
             <SoftSparkleIcon className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xs sm:text-sm font-bold tracking-tight text-textPrimary flex items-center gap-1.5">
-              <span>Kyu AI Assistant</span>
-              <span className="rounded-full bg-today-band px-2 py-0.5 text-[9px] font-bold text-link">
+              <span className="truncate">Kyu AI Assistant</span>
+              <span className="shrink-0 rounded-full bg-today-band px-2 py-0.5 text-[9px] font-bold text-link">
                 Beta
               </span>
             </h2>
@@ -238,26 +284,44 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         <button
           type="button"
           onClick={() => setAIDrawerOpen(false)}
-          className="rounded-lg p-1 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer"
+          className="shrink-0 rounded-lg p-1.5 text-textSecondary hover:bg-hover hover:text-textPrimary transition-colors cursor-pointer"
           aria-label="Close Kyu AI"
         >
           <SoftCloseIcon className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2">
-        <div className="flex items-center gap-1" aria-label="Study mode" role="group">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-canvas/40 px-3.5 py-2 shrink-0">
+        <div
+          className="inline-flex items-center rounded-lg bg-segment p-0.5 border border-border/60 shrink-0"
+          aria-label="Study mode"
+          role="group"
+        >
           {MODES.map(option => (
-            <button key={option} type="button" aria-pressed={mode === option} disabled={isTyping}
-              className={cn("rounded-md px-2 py-1.5 text-xs font-medium capitalize", mode === option ? "bg-today-band text-link" : "text-textSecondary")}
-              onClick={() => setMode(option)}>
+            <button
+              key={option}
+              type="button"
+              aria-pressed={mode === option}
+              disabled={isTyping}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs capitalize transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
+                mode === option
+                  ? "bg-surface text-textPrimary shadow-2xs font-semibold"
+                  : "font-medium text-textSecondary hover:text-textPrimary"
+              )}
+              onClick={() => setMode(option)}
+            >
               {option}
             </button>
           ))}
         </div>
-        <select aria-label="Course context" value={activeCourse} disabled={isTyping}
-          className="min-w-0 flex-1 rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-textPrimary"
-          onChange={event => { setCourseId(event.target.value); setAIContext(null); }}>
+        <select
+          aria-label="Course context"
+          value={activeCourse}
+          disabled={isTyping}
+          className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-textPrimary focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
+          onChange={event => { setCourseId(event.target.value); setAIContext(null); }}
+        >
           <option value="">{mode === "plan" ? "All courses" : "Choose a course"}</option>
           {courses.filter(course => !course.isDemo && isUuid(course.id)).map(course => (
             <option key={course.id} value={course.id}>{course.name}</option>
@@ -267,7 +331,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
       {/* Pinned Context Badge */}
       {aiContext && (
-        <div className="border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs">
+        <div className="border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 min-w-0">
               <SoftPinIcon className="h-3 w-3 text-link shrink-0" />
@@ -296,13 +360,19 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       )}
 
       {/* Messages Stream */}
-      <div role="log" aria-live="polite" aria-relevant="additions" className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar text-xs">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        onScroll={(event) => handleMessagesScroll(isMobileView, event)}
+        className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 custom-scrollbar text-xs"
+      >
         {messages.map((m) => {
           const isUser = m.role === "user";
           return (
             <div
               key={m.id}
-              className={cn("flex flex-col", isUser ? "items-end" : "items-start")}
+              className={cn("flex flex-col min-w-0", isUser ? "items-end" : "items-start")}
             >
               {isUser && m.contextTag && (
                 <span className="mb-1 text-[10px] text-faint flex items-center gap-1">
@@ -313,13 +383,24 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
               <div
                 className={cn(
-                  "max-w-[90%] rounded-2xl p-3 text-xs leading-relaxed",
+                  "max-w-[90%] min-w-0 rounded-2xl p-3 text-xs leading-relaxed",
                   isUser
                     ? "bg-primary text-primary-text rounded-br-xs shadow-xs font-medium"
                     : "bg-surface border border-border text-textPrimary rounded-bl-xs space-y-2 shadow-2xs"
                 )}
               >
-                <div className="whitespace-pre-line break-words leading-relaxed">{!isUser && m.id === freshReply ? <RevealedReply text={m.content} /> : m.content}</div>
+                {isUser ? (
+                  <div className="whitespace-pre-line break-words leading-relaxed">{m.content}</div>
+                ) : m.id === freshReply && !hasMarkdownSyntax(m.content) ? (
+                  <div className="whitespace-pre-line break-words leading-relaxed">
+                    <RevealedReply text={m.content} />
+                  </div>
+                ) : (
+                  <FormattedMessage
+                    content={m.content}
+                    className={m.id === freshReply ? "kyu-fade-in" : undefined}
+                  />
+                )}
 
                 {!isUser && m.actions && m.actions.length > 0 && (
                   <div className="mt-2.5 pt-2 border-t border-border/70 flex flex-wrap gap-1.5">
@@ -351,7 +432,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                           type="button"
                           disabled={sendBlocked}
                           onClick={() => handleSendMessage(queryText)}
-                          className="text-xs border border-primary/50 text-primary bg-primary/5 enabled:hover:bg-primary enabled:hover:text-white rounded-full px-3.5 py-1.5 transition-all duration-200 enabled:cursor-pointer disabled:opacity-50 shadow-2xs font-medium text-left enabled:active:scale-95 flex items-center gap-1.5 group"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas/70 px-3 py-1.5 text-xs font-medium text-textPrimary hover:border-primary/60 hover:bg-today-band hover:text-link transition-all text-left enabled:cursor-pointer disabled:opacity-50 disabled:pointer-events-none group"
                         >
                           <span>{queryText}</span>
                           <SoftSparkleIcon className="h-3 w-3 opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
@@ -362,12 +443,14 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                 )}
               </div>
 
-              <span className="mt-1 px-1 text-[11px] text-textTertiary">
-                {m.timestamp.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
+              {m.id !== "m-welcome" && (
+                <span className="mt-1 px-1 text-[11px] text-textTertiary tabular-nums">
+                  {m.timestamp.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              )}
             </div>
           );
         })}
@@ -389,8 +472,12 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       </div>
 
       {/* Input Form */}
-      <div className="border-t border-border bg-surface p-3.5 space-y-2 shrink-0">
-        {failure && <p role="alert" className="text-xs text-textPrimary">{failure}</p>}
+      <div className="border-t border-border bg-surface px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-2 shrink-0">
+        {failure && (
+          <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg/60 px-2.5 py-1.5 text-xs text-danger">
+            {failure}
+          </p>
+        )}
         <div role="status" className={sendBlocked ? "text-xs text-textSecondary" : "sr-only"}>
           {sendStatus === "sending" ? "Waiting for an answer…" : sendStatus > 0 ? (
             <>
@@ -451,7 +538,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
         {/* 2. Desktop Behavior: Spacious floating chatbox card anchored to the bottom right */}
         {aiDrawerOpen && (
-          <div className="hidden md:flex absolute bottom-16 right-0 w-96 h-[36rem] rounded-2xl shadow-2xl bg-surface border border-border flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
+          <div className="hidden md:flex absolute bottom-16 right-0 w-96 max-w-[calc(100vw-2rem)] h-[min(36rem,calc(100dvh-7rem))] rounded-2xl shadow-2xl bg-surface border border-border flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
             {renderChatBody(false)}
           </div>
         )}
@@ -482,7 +569,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
             if (e.target === e.currentTarget) setAIDrawerOpen(false);
           }}
         >
-          <div className="relative w-full h-[88vh] rounded-t-3xl bg-surface border-t border-border shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300">
+          <div className="relative w-full h-[88dvh] max-h-[calc(100dvh-1rem)] rounded-t-3xl bg-surface border-t border-border shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300">
             {/* Top drag handle indicator */}
             <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-border/80 shrink-0" />
             {renderChatBody(true)}
@@ -490,6 +577,183 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         </div>
       )}
     </>
+  );
+}
+
+type MarkdownBlock =
+  | { kind: "code"; content: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "ol"; start: number; items: string[] }
+  | { kind: "paragraph"; content: string };
+
+const INLINE_TOKEN_RE = /(`[^`\n]+`|\*\*[^*\n]+(?:\*(?!\*)[^*\n]*)*\*\*)/g;
+const INLINE_CODE_RE = /(`[^`\n]+`)/g;
+const BULLET_LINE_RE = /^\s*(?:[-*•])\s+(.*)$/;
+const ORDERED_LINE_RE = /^\s*(\d+)\.\s+(.*)$/;
+
+function hasMarkdownSyntax(text: string): boolean {
+  return (
+    text.includes("```") ||
+    /`[^`\n]+`/.test(text) ||
+    /\*\*[^*\n]+(?:\*(?!\*)[^*\n]*)*\*\*/.test(text) ||
+    /^\s*(?:[-*•]|\d+\.)\s+/m.test(text)
+  );
+}
+
+function parseMarkdownBlocks(content: string): MarkdownBlock[] {
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: MarkdownBlock[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (line.trimStart().startsWith("```")) {
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trimStart().startsWith("```")) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      blocks.push({ kind: "code", content: codeLines.join("\n") });
+      continue;
+    }
+
+    if (line.trim() === "") {
+      i += 1;
+      continue;
+    }
+
+    if (BULLET_LINE_RE.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length) {
+        const match = lines[i].match(BULLET_LINE_RE);
+        if (!match) break;
+        items.push(match[1]);
+        i += 1;
+      }
+      blocks.push({ kind: "ul", items });
+      continue;
+    }
+
+    const orderedStart = line.match(ORDERED_LINE_RE);
+    if (orderedStart) {
+      const start = Number(orderedStart[1]) || 1;
+      const items: string[] = [];
+      while (i < lines.length) {
+        const match = lines[i].match(ORDERED_LINE_RE);
+        if (!match) break;
+        items.push(match[2]);
+        i += 1;
+      }
+      blocks.push({ kind: "ol", start, items });
+      continue;
+    }
+
+    const paraLines: string[] = [];
+    while (i < lines.length) {
+      const current = lines[i];
+      if (
+        current.trim() === "" ||
+        current.trimStart().startsWith("```") ||
+        BULLET_LINE_RE.test(current) ||
+        ORDERED_LINE_RE.test(current)
+      ) {
+        break;
+      }
+      paraLines.push(current);
+      i += 1;
+    }
+    blocks.push({ kind: "paragraph", content: paraLines.join("\n") });
+  }
+
+  return blocks;
+}
+
+function renderBoldContent(text: string): ReactNode[] {
+  return text.split(INLINE_CODE_RE).map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px]">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+function renderInline(text: string): ReactNode[] {
+  return text.split(INLINE_TOKEN_RE).map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px]">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-textPrimary">
+          {renderBoldContent(part.slice(2, -2))}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
+/** Safely renders lightweight markdown blocks (code, lists, bold, inline code) via React nodes. */
+function FormattedMessage({ content, className }: { content: string; className?: string }) {
+  const blocks = parseMarkdownBlocks(content);
+
+  return (
+    <div className={cn("min-w-0 space-y-2 break-words leading-relaxed", className)}>
+      {blocks.map((block, idx) => {
+        switch (block.kind) {
+          case "code":
+            return (
+              <pre
+                key={idx}
+                className="overflow-x-auto rounded-xl border border-border/80 bg-canvas px-3 py-2 font-mono text-[11px] leading-relaxed text-textPrimary max-w-full"
+              >
+                <code>{block.content}</code>
+              </pre>
+            );
+          case "ul":
+            return (
+              <ul key={idx} className="list-disc pl-4 space-y-1">
+                {block.items.map((item, itemIdx) => (
+                  <li key={itemIdx} className="break-words leading-relaxed">
+                    {renderInline(item)}
+                  </li>
+                ))}
+              </ul>
+            );
+          case "ol":
+            return (
+              <ol key={idx} start={block.start} className="list-decimal pl-4 space-y-1">
+                {block.items.map((item, itemIdx) => (
+                  <li key={itemIdx} className="break-words leading-relaxed">
+                    {renderInline(item)}
+                  </li>
+                ))}
+              </ol>
+            );
+          case "paragraph":
+            return (
+              <p key={idx} className="whitespace-pre-line break-words leading-relaxed">
+                {renderInline(block.content)}
+              </p>
+            );
+          default: {
+            const _exhaustive: never = block;
+            return _exhaustive;
+          }
+        }
+      })}
+    </div>
   );
 }
 

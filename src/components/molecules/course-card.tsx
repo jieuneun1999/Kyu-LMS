@@ -137,17 +137,17 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
 
           {/* ─── LAYER 3: SOLID FRONT POCKET (floating 3D effect with deeply diffused drop shadow) ─── */}
           <div
-            className="relative z-20 w-full rounded-2xl -mt-4 p-4 sm:p-5 md:p-6 flex flex-col justify-between min-h-[148px] sm:min-h-[160px] md:min-h-[168px] shadow-md shadow-slate-200/50 dark:shadow-none dark:border dark:border-white/10 transition-all duration-300 group-hover:shadow-lg group-hover:shadow-slate-300/60 bg-[var(--custom-front,var(--default-front))] text-[var(--custom-text,inherit)]"
+            className="relative z-20 w-full rounded-2xl -mt-4 p-3.5 sm:p-5 md:p-6 flex flex-col justify-between min-h-[148px] sm:min-h-[160px] md:min-h-[168px] shadow-md shadow-slate-200/50 dark:shadow-none dark:border dark:border-white/10 transition-all duration-300 group-hover:shadow-lg group-hover:shadow-slate-300/60 bg-[var(--custom-front,var(--default-front))] text-[var(--custom-text,inherit)]"
             style={{
               ["--default-front" as string]: pastel.folderPocketBg,
               ["--f-title" as string]: pastel.titleHex,
               ["--f-copy" as string]: pastel.copyHex,
             }}
           >
-            <div>
+            <div className="min-w-0">
               {/* Top Row: Source Label & Menu */}
-              <div className="flex items-center justify-between text-xs gap-1">
-                <span className="inline-flex min-w-0 items-center gap-1 text-[10px] sm:text-[11px] md:text-xs font-semibold text-[var(--f-copy)] tracking-tight">
+              <div className="flex items-center justify-between text-xs gap-1 min-w-0">
+                <span className="inline-flex min-w-0 flex-1 items-center gap-1 text-[10px] sm:text-[11px] md:text-xs font-semibold text-[var(--f-copy)] tracking-tight">
                   {course.provider === "simulated_lms" && <SimulatedLmsIcon className="h-3.5 w-3.5 shrink-0" />}
                   <span className="truncate">{sourceLabel}</span>
                 </span>
@@ -157,7 +157,7 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
               </div>
 
               {/* Course Code & Title with High-Contrast Typography & Breathing Space */}
-              <div className="mt-2.5 sm:mt-3.5 space-y-1">
+              <div className="mt-2.5 sm:mt-3.5 space-y-1 min-w-0">
                 <h3
                   className="text-base sm:text-2xl font-black tracking-tight transition-colors duration-200 truncate text-[var(--custom-text,var(--code-color))]"
                   style={{
@@ -173,15 +173,15 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
             </div>
 
             {/* Bottom Row: Due Text & Unread Pill */}
-            <div className="mt-3.5 sm:mt-5 flex flex-col sm:flex-row gap-1 sm:items-center sm:justify-between pt-2.5 sm:pt-3 text-[10px] sm:text-xs border-t border-black/10">
-              <span className="font-medium text-[var(--f-copy)] text-[10px] sm:text-[11px] md:text-xs truncate">
+            <div className="mt-3.5 sm:mt-5 flex flex-col sm:flex-row gap-1 sm:items-center sm:justify-between pt-2.5 sm:pt-3 text-[10px] sm:text-xs border-t border-black/10 min-w-0">
+              <span className="font-medium text-[var(--f-copy)] text-[10px] sm:text-[11px] md:text-xs truncate min-w-0">
                 {resolvedStats.dueText}
               </span>
 
               {/* Unread Pill matching PDF spec */}
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold transition-colors shadow-2xs self-start sm:self-auto shrink-0",
+                  "inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold transition-colors shadow-2xs self-start sm:self-auto shrink-0 max-w-full",
                   pastel.pillBg,
                   pastel.pillText
                 )}
@@ -189,7 +189,7 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
                 <span
                   className={cn("h-1.5 w-1.5 rounded-full shrink-0", pastel.dotClass)}
                 />
-                <span>{resolvedStats.updatesText}</span>
+                <span className="truncate">{resolvedStats.updatesText}</span>
               </span>
             </div>
           </div>

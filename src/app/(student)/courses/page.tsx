@@ -46,7 +46,7 @@ export default function CoursesPage() {
             type="button"
             onClick={() => setSelectedFilter("all")}
             className={cn(
-              "flex-1 md:flex-initial flex items-center justify-center gap-1.5 min-w-0 rounded-full px-1.5 py-1.5 md:px-4 md:py-2 text-[11px] md:text-sm font-medium transition-all cursor-pointer",
+              "flex-auto md:flex-initial flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 rounded-full px-2 py-1.5 sm:px-2.5 md:px-4 md:py-2 text-[11px] md:text-sm font-medium transition-all cursor-pointer",
               selectedFilter === "all"
                 ? "bg-surface text-textPrimary shadow-sm font-bold"
                 : "text-textSecondary hover:text-textPrimary"
@@ -67,15 +67,16 @@ export default function CoursesPage() {
 
           <button
             type="button"
+            aria-label={SIMULATED_LABEL}
             onClick={() => setSelectedFilter("simulated_lms")}
             className={cn(
-              "flex-1 md:flex-initial flex items-center justify-center gap-1.5 min-w-0 rounded-full px-1.5 py-1.5 md:px-4 md:py-2 text-[11px] md:text-sm font-medium transition-all cursor-pointer",
+              "flex-auto md:flex-initial flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 rounded-full px-2 py-1.5 sm:px-2.5 md:px-4 md:py-2 text-[11px] md:text-sm font-medium transition-all cursor-pointer",
               selectedFilter === "simulated_lms"
                 ? "bg-surface text-textPrimary shadow-sm font-bold"
                 : "text-textSecondary hover:text-textPrimary"
             )}
           >
-            <span className="block sm:hidden truncate">Simulated Teams</span>
+            <span className="block sm:hidden truncate">Sim. Teams</span>
             <span className="hidden sm:block">{SIMULATED_LABEL}</span>
             <span
               className={cn(
@@ -91,9 +92,10 @@ export default function CoursesPage() {
 
           <button
             type="button"
+            aria-label="Google Classroom"
             onClick={() => setSelectedFilter("classroom")}
             className={cn(
-              "flex-1 md:flex-initial flex items-center justify-center gap-1.5 min-w-0 rounded-full px-1.5 py-1.5 md:px-4 md:py-2 text-[11px] md:text-sm font-medium transition-all cursor-pointer",
+              "flex-auto md:flex-initial flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 rounded-full px-2 py-1.5 sm:px-2.5 md:px-4 md:py-2 text-[11px] md:text-sm font-medium transition-all cursor-pointer",
               selectedFilter === "classroom"
                 ? "bg-surface text-textPrimary shadow-sm font-bold"
                 : "text-textSecondary hover:text-textPrimary"
@@ -116,7 +118,7 @@ export default function CoursesPage() {
       </div>
 
       {/* 2. Course Cards (Skeuomorphic layered folder grid: max 2 folders per row on mobile) */}
-      <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4 pt-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4 pt-6">
         {filteredCourses.map((course) => (
           <CourseCard
             key={course.id}

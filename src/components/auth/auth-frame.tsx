@@ -1,7 +1,7 @@
 export function AuthFrame({ title = "QCU Academic Hub", description, children }: { title?: string; description: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas p-4 text-ink antialiased">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="h-dvh overflow-y-auto flex flex-col items-center bg-canvas px-4 py-8 text-ink antialiased">
+      <div className="my-auto w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-base font-bold text-primary-text shadow-xs">Q</div>
           <h1 className="text-xl font-bold tracking-tight text-ink">{title}</h1>

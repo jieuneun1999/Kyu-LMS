@@ -56,6 +56,9 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
 
   // Dynamically measure individual tab width for spring translation
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
     const updateWidth = () => {
       if (containerRef.current) {
         setTabWidth(containerRef.current.clientWidth / navItems.length);
@@ -64,7 +67,14 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
 
     updateWidth();
     window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateWidth) : null;
+    observer?.observe(el);
+
+    return () => {
+      window.removeEventListener("resize", updateWidth);
+      observer?.disconnect();
+    };
   }, [navItems.length]);
 
   const ActiveIcon = navItems[activeIndex]?.icon ?? navItems[0].icon;
@@ -73,7 +83,7 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
     <nav
       ref={containerRef}
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-4 right-4 md:hidden z-50 rounded-full bg-surface shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-border/40 transition-colors duration-300 select-none flex items-center h-16"
+      className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-3 right-3 sm:left-4 sm:right-4 md:hidden z-50 rounded-full bg-surface shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-border/40 transition-colors duration-300 select-none flex items-center h-16"
     >
       {/* ============================================================== */}
       {/* Phase 3: Sliding Active Bubble & Canvas Cutout Ring (Framer)   */}
@@ -154,7 +164,10 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
                   stiffness: 350,
                   damping: 28,
                 }}
-                className="absolute text-[11px] font-bold text-primary tracking-tight pointer-events-none select-none"
+                className={cn(
+                  "absolute font-bold text-primary tracking-tight pointer-events-none select-none",
+                  navItems.length >= 5 ? "text-[10px] whitespace-nowrap" : "text-[11px]"
+                )}
               >
                 {item.label}
               </motion.span>

@@ -63,6 +63,7 @@ export default function RootLayout({
                 root.setAttribute('data-frame', frame);
                 root.setAttribute('data-density', density);
                 root.setAttribute('data-workspace-theme', theme);
+                root.style.colorScheme = resolvedMode;
                 if (resolvedMode === 'dark') {
                   root.classList.add('dark');
                 } else {

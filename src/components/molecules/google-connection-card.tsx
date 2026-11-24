@@ -57,6 +57,14 @@ export function GoogleConnectionCard() {
     : ["failed", "partial"].includes(account.syncState) ? "Sync incomplete — data may be stale"
     : account.syncedAt ? "Connected — synchronized" : "Connected — not yet synchronized";
 
+  const statusTone =
+    busy !== null ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
+    : !state || !account ? { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" }
+    : !connected || interrupted || ["failed", "partial"].includes(account.syncState) ? { pill: "bg-warning-bg text-warning border-warning-border", dot: "bg-warning" }
+    : account.syncState === "syncing" ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
+    : account.syncedAt ? { pill: "bg-success-bg text-success border-success-border", dot: "bg-success" }
+    : { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" };
+
   async function perform(action: "connect" | "sync" | "disconnect") {
     if (operation.current) return;
     operation.current = true; setBusy(action); setError(null); setNotice(null);
@@ -85,31 +93,46 @@ export function GoogleConnectionCard() {
       }
     } finally { operation.current = false; if (alive.current) setBusy(null); }
   }
-  const button = "min-h-[44px] rounded-xl border border-border px-4 py-2.5 text-xs font-bold disabled:opacity-50 disabled:cursor-wait hover:opacity-90 transition-colors";
+  const button = "min-h-[40px] rounded-xl border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer";
+  const primaryButton = `${button} flex-1 sm:flex-none sm:min-w-[132px] border-primary bg-primary text-primary-text hover:bg-primary-hover font-bold`;
+  const secondaryButton = `${button} border-border bg-surface text-textPrimary hover:bg-hover`;
   return <section aria-label="Google Classroom connection" aria-busy={busy !== null} className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0"><div className="h-10 w-10 shrink-0 rounded-xl bg-white border border-slate-200/80 p-2"><GoogleClassroomLogo className="h-full w-full" /></div>
-        <div className="min-w-0"><h3 className="text-sm font-bold text-textPrimary">Google Classroom</h3><p className="text-xs text-textSecondary">Your enrolled classes and published coursework</p></div></div>
-      <span className="rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-textSecondary" role="status">{label}</span>
+    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="h-10 w-10 shrink-0 rounded-xl bg-white dark:bg-white/95 border border-border/80 p-2"><GoogleClassroomLogo className="h-full w-full" /></div>
+        <div className="min-w-0"><h3 className="text-sm font-bold text-textPrimary">Google Classroom</h3><p className="text-xs text-textSecondary">Enrolled classes and coursework</p></div>
+      </div>
+      <span className={`inline-flex shrink-0 self-start items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${statusTone.pill}`} role="status">
+        <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTone.dot}`} />
+        {label}
+      </span>
     </div>
-    <div className="border-t border-border pt-3 text-xs text-textSecondary space-y-2">
-      {account && account.displayName !== "Google account" && <p className="break-words">Google account: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>}
-      <p>Kyu syncs courses, deadlines and submission status. Each assignment shows where you can submit your work.</p>
-      {account?.syncedAt && <p>Last successful sync: {new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))} · Manila</p>}
-      {state && !state.syncAvailable && <p>Course sync setup is pending. You can connect your account now; your personal tasks remain available.</p>}
-      {notice && <p role="status" className="text-textPrimary">{notice}</p>}
-      {error && <p role="alert" className="text-danger">{error}</p>}
-    </div>
-    <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-      {!connected && <button type="button" disabled={!!busy || !state} onClick={() => void perform("connect")} className={button + " flex-1 bg-primary text-primary-text"}>{account ? "Reconnect Google Classroom" : "Connect Google Classroom"}</button>}
-      {connected && <button type="button" disabled={!!busy || !state?.syncAvailable} onClick={() => void perform("sync")} className={button + " flex-1 bg-primary text-primary-text"}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
-      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={button + " bg-surface text-textPrimary"}>Disconnect</button>}
-      {connected && state?.pdfAccessRequired ? (
-        <button type="button" disabled={!!busy} onClick={() => void perform("connect")} className={button + " bg-surface text-textPrimary"}>Allow PDF access</button>
-      ) : (
-        <button type="button" disabled={!!busy} onClick={() => { setError(null); void load().catch(error => setError(error instanceof Error ? error.message : "Connection unavailable.")); }} className={button + " bg-surface text-textPrimary"}>Check status</button>
+    <div className="border-t border-border/70 pt-3 text-xs text-textSecondary space-y-2.5">
+      {((account && account.displayName !== "Google account") || account?.syncedAt) && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          {account && account.displayName !== "Google account" && (
+            <p className="break-words">Google account: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>
+          )}
+          {account?.syncedAt && (
+            <p className="tabular-nums">Last synced: <span className="font-medium text-textPrimary">{new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))}</span> · Manila</p>
+          )}
+        </div>
       )}
+      <p>Syncs courses, deadlines, and submission status. Each assignment shows where you can submit work.</p>
+      {state && !state.syncAvailable && <p>Course sync setup is pending. You can connect your account now; personal tasks stay available.</p>}
+      {notice && <p role="status" className="rounded-xl border border-info-border/60 bg-info-bg/50 px-3 py-2 text-textPrimary">{notice}</p>}
+      {error && <p role="alert" className="rounded-xl border border-danger-border/60 bg-danger-bg/60 px-3 py-2 text-danger">{error}</p>}
     </div>
-    {confirmDisconnect && <div className="rounded-xl border border-border bg-surface p-3 space-y-3 text-xs"><p>Disconnect Google Classroom? Saved coursework and personal progress will remain in Kyu, labeled stale until you reconnect and sync.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={button + " text-danger"}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={button}>Cancel</button></div></div>}
+    <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+      {!connected && <button type="button" disabled={!!busy || !state} onClick={() => void perform("connect")} className={primaryButton}>{account ? "Reconnect Google Classroom" : "Connect Google Classroom"}</button>}
+      {connected && <button type="button" disabled={!!busy || !state?.syncAvailable} onClick={() => void perform("sync")} className={primaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
+      {connected && state?.pdfAccessRequired ? (
+        <button type="button" disabled={!!busy} onClick={() => void perform("connect")} className={secondaryButton}>Allow PDF access</button>
+      ) : (
+        <button type="button" disabled={!!busy} onClick={() => { setError(null); void load().catch(error => setError(error instanceof Error ? error.message : "Connection unavailable.")); }} className={secondaryButton}>Check status</button>
+      )}
+      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={`${button} sm:ml-auto border-border bg-surface text-textSecondary hover:text-danger hover:border-danger/40 hover:bg-danger-bg/40`}>Disconnect</button>}
+    </div>
+    {confirmDisconnect && <div className="rounded-xl border border-danger-border bg-danger-bg/30 p-3.5 space-y-3 text-xs"><p className="text-textPrimary">Disconnect Google Classroom? Saved coursework and personal progress stay in Kyu as stale data until you reconnect and sync.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={`${button} bg-danger text-white border-danger hover:opacity-90`}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={`${button} bg-surface text-textPrimary border-border hover:bg-hover`}>Cancel</button></div></div>}
   </section>;
 }

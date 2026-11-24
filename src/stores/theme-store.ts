@@ -82,7 +82,14 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ colorMode });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-theme-mode", colorMode);
-      applyThemeToDOM(colorMode, get().accentColor, get().workspaceFrame, get().density, get().workspaceTheme);
+      applyThemeToDOM(
+        colorMode,
+        get().accentColor,
+        get().workspaceFrame,
+        get().density,
+        get().workspaceTheme,
+        { animate: true }
+      );
     }
   },
 
@@ -98,7 +105,14 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ workspaceFrame });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-workspace-frame", workspaceFrame);
-      applyThemeToDOM(get().colorMode, get().accentColor, workspaceFrame, get().density, get().workspaceTheme);
+      applyThemeToDOM(
+        get().colorMode,
+        get().accentColor,
+        workspaceFrame,
+        get().density,
+        get().workspaceTheme,
+        { animate: true }
+      );
     }
   },
 
@@ -106,7 +120,14 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     set({ workspaceTheme });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-workspace-theme", workspaceTheme);
-      applyThemeToDOM(get().colorMode, get().accentColor, get().workspaceFrame, get().density, workspaceTheme);
+      applyThemeToDOM(
+        get().colorMode,
+        get().accentColor,
+        get().workspaceFrame,
+        get().density,
+        workspaceTheme,
+        { animate: true }
+      );
     }
   },
 
@@ -193,7 +214,9 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       localStorage.removeItem("qcu-density");
       localStorage.removeItem("qcu-course-colors");
       localStorage.removeItem("qcu-custom-course-colors");
-      applyThemeToDOM("light", "campus-blue", "night", "comfortable", DEFAULT_WORKSPACE_THEME);
+      applyThemeToDOM("light", "campus-blue", "night", "comfortable", DEFAULT_WORKSPACE_THEME, {
+        animate: true,
+      });
     }
   },
 
@@ -236,46 +259,125 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       hasHydrated: true,
     });
 
-    applyThemeToDOM(savedMode, savedAccent, savedFrame, savedDensity, savedTheme);
+    applyThemeToDOM(savedMode, savedAccent, savedFrame, savedDensity, savedTheme, { animate: false });
   },
 }));
+
+let transitionTimer: ReturnType<typeof setTimeout> | null = null;
+let transitionRaf: number | null = null;
+
+export interface ApplyThemeOptions {
+  animate?: boolean;
+}
+
+function hasThemeMismatch(
+  el: HTMLElement,
+  resolvedMode: "light" | "dark",
+  accent: AccentColor,
+  frame: WorkspaceFrame,
+  density: ListDensity,
+  theme: WorkspaceTheme,
+  checkColorScheme: boolean
+): boolean {
+  return (
+    el.getAttribute("data-theme") !== resolvedMode ||
+    el.getAttribute("data-accent") !== accent ||
+    el.getAttribute("data-frame") !== frame ||
+    el.getAttribute("data-density") !== density ||
+    el.getAttribute("data-workspace-theme") !== theme ||
+    el.classList.contains("dark") !== (resolvedMode === "dark") ||
+    (checkColorScheme && el.style.colorScheme !== resolvedMode)
+  );
+}
+
+function writeThemeAttributes(
+  el: HTMLElement,
+  resolvedMode: "light" | "dark",
+  accent: AccentColor,
+  frame: WorkspaceFrame,
+  density: ListDensity,
+  theme: WorkspaceTheme,
+  setColorScheme: boolean
+): void {
+  el.setAttribute("data-theme", resolvedMode);
+  el.setAttribute("data-accent", accent);
+  el.setAttribute("data-frame", frame);
+  el.setAttribute("data-density", density);
+  el.setAttribute("data-workspace-theme", theme);
+  if (setColorScheme) {
+    el.style.colorScheme = resolvedMode;
+  }
+  el.classList.toggle("dark", resolvedMode === "dark");
+}
 
 export function applyThemeToDOM(
   mode: ColorMode,
   accent: AccentColor,
   frame: WorkspaceFrame,
   density: ListDensity,
-  theme: WorkspaceTheme = DEFAULT_WORKSPACE_THEME
+  theme: WorkspaceTheme = DEFAULT_WORKSPACE_THEME,
+  options?: ApplyThemeOptions
 ) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const body = document.body;
 
   // Resolve mode if 'system'
-  let resolvedMode = mode;
-  if (mode === "system") {
-    resolvedMode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  const resolvedMode: "light" | "dark" =
+    mode === "system"
+      ? typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"
+      : mode === "dark"
+        ? "dark"
+        : "light";
+
+  const rootChanged = hasThemeMismatch(root, resolvedMode, accent, frame, density, theme, true);
+  const bodyChanged = body ? hasThemeMismatch(body, resolvedMode, accent, frame, density, theme, false) : false;
+
+  if (!rootChanged && !bodyChanged) return;
+
+  const shouldAnimate =
+    options?.animate === true &&
+    rootChanged &&
+    typeof window !== "undefined" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (shouldAnimate) {
+    if (transitionTimer !== null) {
+      clearTimeout(transitionTimer);
+      transitionTimer = null;
+    }
+    if (transitionRaf !== null && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(transitionRaf);
+      transitionRaf = null;
+    }
+    root.classList.add("theme-transitioning");
   }
 
-  root.setAttribute("data-theme", resolvedMode);
-  root.setAttribute("data-accent", accent);
-  root.setAttribute("data-frame", frame);
-  root.setAttribute("data-density", density);
-  root.setAttribute("data-workspace-theme", theme);
-
-  if (body) {
-    body.setAttribute("data-theme", resolvedMode);
-    body.setAttribute("data-accent", accent);
-    body.setAttribute("data-frame", frame);
-    body.setAttribute("data-density", density);
-    body.setAttribute("data-workspace-theme", theme);
+  if (rootChanged) {
+    writeThemeAttributes(root, resolvedMode, accent, frame, density, theme, true);
   }
 
-  if (resolvedMode === "dark") {
-    root.classList.add("dark");
-    if (body) body.classList.add("dark");
-  } else {
-    root.classList.remove("dark");
-    if (body) body.classList.remove("dark");
+  if (body && bodyChanged) {
+    writeThemeAttributes(body, resolvedMode, accent, frame, density, theme, false);
+  }
+
+  if (shouldAnimate) {
+    const scheduleRemoval = () => {
+      transitionTimer = setTimeout(() => {
+        root.classList.remove("theme-transitioning");
+        transitionTimer = null;
+      }, 220);
+    };
+
+    if (typeof window.requestAnimationFrame === "function") {
+      transitionRaf = window.requestAnimationFrame(() => {
+        transitionRaf = null;
+        scheduleRemoval();
+      });
+    } else {
+      scheduleRemoval();
+    }
   }
 }

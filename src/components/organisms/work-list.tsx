@@ -147,8 +147,8 @@ export function WorkList() {
       {/* Filter Row: Soft Pill Controls + Standardized Dropdowns */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         {/* Phase 2: Full-width Flex Container with Segmented Filter on Left and Mobile-only + Add task on Right */}
-        <div className="flex justify-between items-center w-full md:w-auto">
-          <div className="inline-flex items-center rounded-full bg-segment p-1 border border-border/60 gap-0.5">
+        <div className="flex justify-between items-center gap-2 w-full md:w-auto">
+          <div className="inline-flex min-w-0 items-center rounded-full bg-segment p-1 border border-border/60 gap-0.5">
             <button
               type="button"
               onClick={() => {
@@ -156,7 +156,7 @@ export function WorkList() {
                 setCurrentPage(1);
               }}
               className={cn(
-                "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                "rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                 activeFilterPill === "all"
                   ? "bg-surface text-textPrimary shadow-sm font-bold"
                   : "text-textSecondary hover:text-textPrimary"
@@ -172,7 +172,7 @@ export function WorkList() {
                 setCurrentPage(1);
               }}
               className={cn(
-                "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                "rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                 activeFilterPill === "todo"
                   ? "bg-surface text-textPrimary shadow-sm font-bold"
                   : "text-textSecondary hover:text-textPrimary"
@@ -188,7 +188,7 @@ export function WorkList() {
                 setCurrentPage(1);
               }}
               className={cn(
-                "rounded-full px-3.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                "rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                 activeFilterPill === "done"
                   ? "bg-surface text-textPrimary shadow-sm font-bold"
                   : "text-textSecondary hover:text-textPrimary"
@@ -202,7 +202,7 @@ export function WorkList() {
           <button
             type="button"
             onClick={() => setTaskSheetOpen(true)}
-            className="flex md:hidden items-center justify-center bg-[var(--primary)] text-white px-4 py-1.5 rounded-full text-sm font-medium shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
+            className="flex md:hidden items-center justify-center bg-[var(--primary)] text-white px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium min-h-[36px] whitespace-nowrap shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
             aria-label="Add task"
           >
             + Add task
@@ -210,12 +210,15 @@ export function WorkList() {
         </div>
 
         {/* Standardized Drop-Down Triggers with Smooth Micro-interactions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
           <SoftDropdown
             label="Filter by source"
             prefix="Source:"
             value={filters.source}
             options={sourceOptions}
+            containerClassName="max-w-full"
+            className="max-w-full"
+            menuClassName="max-w-[calc(100vw-2rem)]"
             onChange={(val) => {
               setFilter("source", val as ItemSource | "all");
               setCurrentPage(1);
@@ -227,6 +230,9 @@ export function WorkList() {
             prefix="Course:"
             value={filters.courseId}
             options={courseOptions}
+            containerClassName="max-w-full"
+            className="max-w-full"
+            menuClassName="max-w-[calc(100vw-2rem)]"
             onChange={(val) => {
               setFilter("courseId", val);
               setCurrentPage(1);
@@ -312,8 +318,8 @@ export function WorkList() {
 
                   {/* Phase 3 - Middle Row: Stack Source & Due date on Mobile */}
                   <td className="block md:table-cell py-0 mt-2 md:mt-0 md:py-3.5 md:px-4 align-middle">
-                    <div className="flex justify-between items-center text-xs md:text-sm text-textSecondary">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex justify-between items-center gap-2 text-xs md:text-sm text-textSecondary">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
                         <SourceBrandBadge
                           source={item.source}
                           size="sm"
@@ -371,7 +377,7 @@ export function WorkList() {
 
                   {/* Phase 3 - Bottom Row (Status Pills): Clean Side-by-Side on Mobile */}
                   <td className="block md:hidden mt-3 pt-3 border-t border-border/50 md:border-none md:mt-0 md:pt-0">
-                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                    <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="text-[10px] font-medium text-textTertiary">Personal:</span>
                         {item.personalProgress === "done" ? (
@@ -385,8 +391,8 @@ export function WorkList() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] font-medium text-textTertiary">Official:</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[10px] font-medium text-textTertiary shrink-0">Official:</span>
                         {renderOfficialStatus(item)}
                       </div>
                     </div>
