@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { CloudSync, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { SoftCloudSyncIcon } from "@/components/atoms";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
 import { cn } from "@/lib/utils";
 import { useWorkspaceSync } from "@/stores/workspace-sync-store";
@@ -51,7 +52,7 @@ export function WorkspaceSyncChip({ variant = "hero" }: { variant?: "hero" | "si
           title="Connect your classes in Settings"
           className="inline-flex min-h-[40px] min-w-0 items-center gap-1.5 rounded-lg border-0 bg-transparent px-1.5 text-xs font-medium text-textSecondary transition-colors hover:text-textPrimary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <CloudSync aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <SoftCloudSyncIcon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
           <span className="truncate">Sync</span>
         </Link>
       );
@@ -85,9 +86,10 @@ export function WorkspaceSyncChip({ variant = "hero" }: { variant?: "hero" | "si
           attention ? "text-warning hover:text-warning/80" : "text-textSecondary hover:text-textPrimary"
         )}
       >
-        <CloudSync
+        <SoftCloudSyncIcon
           aria-hidden="true"
-          className={cn("h-4 w-4 shrink-0", isSyncing && "animate-pulse text-primary motion-reduce:animate-none")}
+          spinning={isSyncing}
+          className={cn("h-[18px] w-[18px] shrink-0", isSyncing && "text-primary")}
         />
         <span className="truncate" aria-live="polite">{compactLabel}</span>
       </button>

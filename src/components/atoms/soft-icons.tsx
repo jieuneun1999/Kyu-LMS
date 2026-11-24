@@ -1185,3 +1185,44 @@ export function SoftLinkIcon({ className, ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * 46. SoftCloudSyncIcon: Soft two-tone cloud outline with dual internal sync arrows.
+ */
+export function SoftCloudSyncIcon({
+  className,
+  spinning = false,
+  ...props
+}: IconProps & { spinning?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0", className)}
+      {...props}
+    >
+      {/* Cloud body with subtle atmospheric fill */}
+      <path
+        d="M6.8 19.2H17.4C19.83 19.2 21.8 17.23 21.8 14.8C21.8 12.56 20.12 10.71 17.95 10.44C17.24 7.05 14.24 4.5 10.65 4.5C6.54 4.5 3.2 7.84 3.2 11.95C3.2 12.16 3.21 12.37 3.23 12.57C2.46 13.24 2 14.22 2 15.32C2 17.46 3.74 19.2 5.88 19.2H6.8Z"
+        fill="currentColor"
+        fillOpacity="0.12"
+      />
+      {/* Balanced dual sync arcs centered inside the cloud */}
+      <g
+        className={cn(
+          spinning && "origin-[12px_13px] animate-spin motion-reduce:animate-none"
+        )}
+      >
+        <path d="M9.4 11.9A3.1 3.1 0 0 1 14.5 11.2" />
+        <path d="M14.8 9.6V11.4H13" />
+        <path d="M14.6 14.1A3.1 3.1 0 0 1 9.5 14.8" />
+        <path d="M9.2 16.4V14.6H11" />
+      </g>
+    </svg>
+  );
+}
