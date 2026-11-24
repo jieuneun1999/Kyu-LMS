@@ -1,0 +1,28 @@
+# Checkpoint — KYU-FINAL-DEMO-DATA
+
+- **Project and workspace** Canonical LMS workspace, main, baseline 62fd0a371d731739a3e47f2dc59bb70f65c91cd6. GitHub main verified at the same hash. Preserve pre-existing dirty work.
+- **Active milestone** Hosted final demo data consolidation across Kyu, Google Classroom, CourseBridge, Supabase, Cloudflare and Azure.
+- **Status** HOSTED_DEMO_DATA_PARTIAL. Approved CourseBridge enrollment, Ethics housekeeping and exact QA PDF exclusions passed hosted readback. Direct Classroom roster and historical receipt verification remain open after independent Edge retries. The first model calls returned 503. Learn and Plan passed a controlled retry.
+- **Authoritative plan** Owner's Final Demonstration Data Consolidation brief. The earlier Cloudflare and Azure staging records provide the deployed baseline.
+- **Verified truth** Same-account public workspace replay across four isolated browser contexts, distinct student visibility counts, two confirmed CourseBridge enrollment gaps, seven expanded workbook/index hash matches, active production builds, active n8n workflow and knowledge timer, and lecture dependency counts.
+- **Separately authorized operational change** Enabled the Azure transcription flag for public Kyu without an expiry. Effective session caps remain 900 seconds and $0.03; no new capture was started.
+- **Owner continuation** The owner approved the proposed scope, the GitHub main push and the required Azure and Cloudflare updates. The scoped recovery files were verified before the two CourseBridge enrollments, the Ethics rename/assignment archive and the exact source flag updates.
+- **Exact next action** Complete the native Classroom ownership and roster readback. Verify the indexed replacement for each student before archiving any predecessor. Resolve the assistant generation failure and finish the matched build rollout and public acceptance.
+
+## Execution record
+
+Read the installed Pstack 1.21.0 poteto-mode and figure-it-out instructions in dedicated calls and used the latter to establish the baseline, isolate the public/runtime/provider checks and record a concrete change and recovery proposal. Used the canonical Manual, Workflow, Routing and Craft requirements for protected changes and evidence. Kept one source writer in the canonical workspace. Terra 6.1 Medium ran the read-only public browser verification and the Classroom access attempts. Project verification uses the existing Kyu contract and database scripts and CourseBridge tests. The prior project run packet records the available verification wiring.
+
+| Phase | Evidence and current result |
+| --- | --- |
+| Source and hosting | [Hosted release](../docs/acceptance/KYU_HOSTED_RELEASE_CONSISTENCY.md) |
+| Workspace consistency | [Cross-account consistency](../docs/acceptance/KYU_CROSS_ACCOUNT_CONSISTENCY.md) |
+| Data and AI inventory | [Cleanup report](../docs/acceptance/KYU_DEMO_DATA_CLEANUP_REPORT.md), protected inventory under ignored docs/evidence/local/final-demo-data |
+| Approval and recovery | [Mutation manifest](../docs/acceptance/KYU_FINAL_DEMO_DATA_MANIFEST.md), [rollback procedure](../docs/acceptance/KYU_DEMO_DATA_ROLLBACK.md) |
+| Reconciliation and release | CourseBridge enrollments and reversible QA source exclusions verified. Classroom replacements and final hosted acceptance remain open. |
+
+The protected academic and knowledge/runtime inventory files parsed successfully after write and are ignored by Git. The focused Kyu tests for the academic store, Google snapshot, catalogue, assistant, Cloudflare gateway and CourseBridge contract all exited 0. This baseline suite exercised the current workspace source. Hosted behavior above comes from independent runtime readbacks.
+
+The status-fix regression initially failed because provider-verified status mapping was absent. Independent source review confirmed the provider evidence gating and both render paths, found two missing Classroom cases, and identified narrow-width wrapping risk. The final change adds those cases and permits the new status text to wrap. Source exclusions preserve vector and job rows. Provider publication remains the boundary for a new PDF revision with a new source ID. Hosted readback preserved six lectures, three active grants, twelve recordings, eighteen segments and two summaries.
+
+The Kyu contract suite and TypeScript exited 0. Focused lint and nine final submission-status and provider regression checks exited 0. Azure built the candidate from the verified source patch, with both changed source hashes matching the Git index. The first private staging activation restored its predecessor on a health-check failure caused by the isolated runtime's inaccessible Next.js dependency link.

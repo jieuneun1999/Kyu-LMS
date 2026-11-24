@@ -1,0 +1,20 @@
+# Kyu hosted release consistency
+
+November 24, 2026 · Phase A readback
+
+The local main and GitHub main both identify source **62fd0a371d731739a3e47f2dc59bb70f65c91cd6**. The working tree has prior owner edits, untracked deployment tooling and acceptance files. The Pages commit tag identifies the packaging baseline. The observed running build IDs and release receipts below identify the actual deployed artifacts.
+
+| Service | Public deployment | Active Azure build |
+| --- | --- | --- |
+| [Kyu](https://kyu-academic-hub.pages.dev/sign-in) | 289725a3-bba2-47a4-82fc-410d312ffab9 | sMoL7rO-1wUBV11blopXe |
+| [CourseBridge](https://kyu-coursebridge.pages.dev/login) | b0285e04-4abc-42b2-9314-638ad9e551ce | XTOt360yQ1YNxPAYUHXEv |
+
+Both Pages placements reported production success with Functions. The Cloudflare tunnel was healthy with four connections. The two VPC service targets point to Azure loopback ports 3447 and 3557. Each live Next.js process reported the matching build ID in its working release. Kyu sign-in and CourseBridge login returned HTTP 200 through their public domains. The CourseBridge root returned a redirect to its application route. Authenticated public academic-data used private, no-store. The [previous Pages rollout receipts](KYU_AZURE_STAGING_RECEIPTS.md#cloudflare-pages-production-rollout--november-24-2026) contain the original asset parity and Google callback verification.
+
+The Azure public and private app units, n8n, and the knowledge worker timer were active. n8n's read-only workflow database showed the expected workflow active at version 196ae213-cf4c-435b-83a5-2239ecc49bfd. A timer trigger was observed. The hosted CourseBridge OAuth client includes the exact public Kyu callback. Both student Classroom connections retain the approved read scopes in Supabase. Fresh Classroom teacher roster and OAuth consent were outside the observed browser access.
+
+Both Kyu app processes and the timer's worker process have the same four pilot configuration counts. The exclusion map has two owners and eight mappings. The legacy Classroom-to-CourseBridge study map has one owner and three mappings. The synthetic-study and Classroom PDF allowlists each contain two owners. Recheck native indexed access and supported archival before replacing these maps; preserve course and document authorization for other users.
+
+## Separate transcription setting
+
+The owner authorized enabling transcription on the public Kyu Azure service. After restart the effective setting was true with no scheduled expiry. Existing settings remain 900 seconds and $0.03 per session, with 25-second clips. Lecture AI summaries read back disabled. No browser microphone or provider transcription request was made in this run. Both public login routes were reachable after the restart.
