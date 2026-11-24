@@ -2,7 +2,7 @@
 
 ## Active milestone
 
-**Hosted final demo data consolidation (Nov 24): HOSTED_DEMO_DATA_PARTIAL.** Student B joined two CourseBridge subjects and now sees eight current courses after sync. A sees nine. Ethics was finalized under its existing class ID, a test assignment was archived with its receipt retained, and three exact QA PDF versions were suppressed while preserving their vectors. Learn and Plan passed a retry after a model 503. Classroom roster and replacement verification remain open. [Active checkpoint](checkpoints/checkpoint-KYU-FINAL-DEMO-DATA.md)
+**Hosted final demo data consolidation (Nov 24): HOSTED_DEMO_DATA_PARTIAL.** Student B joined two CourseBridge subjects and now sees eight current courses after sync. A sees nine. Ethics was finalized under its existing class ID, a test assignment was archived with its receipt retained, and three exact QA PDF versions were suppressed while preserving their vectors. Learn, Practice and Plan passed bounded retries. The My Work fix is on GitHub main and Azure private staging. Classroom replacement verification and the matching public asset rollout remain open. [Active checkpoint](checkpoints/checkpoint-KYU-FINAL-DEMO-DATA.md)
 
 **Public Azure transcription (Nov 24).** The service restarted with transcription enabled, without an expiry. Existing caps are 15 minutes and $0.03 per session. [Runtime readback](docs/acceptance/KYU_HOSTED_RELEASE_CONSISTENCY.md#separate-transcription-setting)
 

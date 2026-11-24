@@ -2,12 +2,12 @@
 
 - **Project and workspace** Canonical LMS workspace, main, baseline 62fd0a371d731739a3e47f2dc59bb70f65c91cd6. GitHub main verified at the same hash. Preserve pre-existing dirty work.
 - **Active milestone** Hosted final demo data consolidation across Kyu, Google Classroom, CourseBridge, Supabase, Cloudflare and Azure.
-- **Status** HOSTED_DEMO_DATA_PARTIAL. Approved CourseBridge enrollment, Ethics housekeeping and exact QA PDF exclusions passed hosted readback. Direct Classroom roster and historical receipt verification remain open after independent Edge retries. The first model calls returned 503. Learn and Plan passed a controlled retry.
+- **Status** HOSTED_DEMO_DATA_PARTIAL. Approved CourseBridge enrollment, Ethics housekeeping and exact QA PDF exclusions passed hosted readback. Direct Classroom roster and historical receipt verification remain open after independent Edge retries. Learn, Practice and Plan returned 200 on bounded retries after initial model failures.
 - **Authoritative plan** Owner's Final Demonstration Data Consolidation brief. The earlier Cloudflare and Azure staging records provide the deployed baseline.
 - **Verified truth** Same-account public workspace replay across four isolated browser contexts, distinct student visibility counts, two confirmed CourseBridge enrollment gaps, seven expanded workbook/index hash matches, active production builds, active n8n workflow and knowledge timer, and lecture dependency counts.
 - **Separately authorized operational change** Enabled the Azure transcription flag for public Kyu without an expiry. Effective session caps remain 900 seconds and $0.03; no new capture was started.
 - **Owner continuation** The owner approved the proposed scope, the GitHub main push and the required Azure and Cloudflare updates. The scoped recovery files were verified before the two CourseBridge enrollments, the Ethics rename/assignment archive and the exact source flag updates.
-- **Exact next action** Complete the native Classroom ownership and roster readback. Verify the indexed replacement for each student before archiving any predecessor. Resolve the assistant generation failure and finish the matched build rollout and public acceptance.
+- **Exact next action** Complete the native Classroom ownership and roster readback. Verify the indexed replacement for each student before archiving any predecessor. Continue the full-catalogue assistant checks and promote the matched public build pair after a verified Pages asset upload.
 
 ## Execution record
 
@@ -26,3 +26,7 @@ The protected academic and knowledge/runtime inventory files parsed successfully
 The status-fix regression initially failed because provider-verified status mapping was absent. Independent source review confirmed the provider evidence gating and both render paths, found two missing Classroom cases, and identified narrow-width wrapping risk. The final change adds those cases and permits the new status text to wrap. Source exclusions preserve vector and job rows. Provider publication remains the boundary for a new PDF revision with a new source ID. Hosted readback preserved six lectures, three active grants, twelve recordings, eighteen segments and two summaries.
 
 The Kyu contract suite and TypeScript exited 0. Focused lint and nine final submission-status and provider regression checks exited 0. Azure built the candidate from the verified source patch, with both changed source hashes matching the Git index. The first private staging activation restored its predecessor on a health-check failure caused by the isolated runtime's inaccessible Next.js dependency link.
+
+GitHub main read back commit e7dd7db9376b0b36d4e812439572aefd991e3b57 containing the tested change and consolidation record. The staged publication paths excluded private artifacts, credentials and unrelated workspace edits.
+
+Azure private staging is active on demo-cleanup-9kkgkcPAUkQ6aVOhFcTxW, with the expected sign-in, auth redirect and status bundle hash. Public Kyu and CourseBridge continued to return 200. Public My Work promotion requires the matched Azure and Pages artifacts and fresh Pages upload authorization. See the [deployment proof](../docs/acceptance/KYU_HOSTED_RELEASE_CONSISTENCY.md#private-staging-deployment-and-public-release-status).

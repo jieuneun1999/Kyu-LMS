@@ -18,3 +18,11 @@ Both Kyu app processes and the timer's worker process have the same four pilot c
 ## Separate transcription setting
 
 The owner authorized enabling transcription on the public Kyu Azure service. After restart the effective setting was true with no scheduled expiry. Existing settings remain 900 seconds and $0.03 per session, with 25-second clips. Lecture AI summaries read back disabled. No browser microphone or provider transcription request was made in this run. Both public login routes were reachable after the restart.
+
+## Private staging deployment and public release status
+
+GitHub main read back the My Work change at commit e7dd7db9376b0b36d4e812439572aefd991e3b57. Azure private Kyu is serving build 9kkgkcPAUkQ6aVOhFcTxW under release demo-cleanup-9kkgkcPAUkQ6aVOhFcTxW. The changed source file hashes matched the published code. The service returned 200 for sign-in, redirected signed-out My Work to sign-in, and served the new status bundle with the expected file hash. The first attempted activation rolled back before the protected module path was repaired. The verified active release resolves Next.js from the prior immutable, matching dependency tree.
+
+An authenticated staging replay returned 200 for My Work and academic data, fetched 14 referenced client chunks and the new status bundle, and saw Student B's eight current courses. The anonymous academic request returned 401. All four Azure app listeners returned 200 on their sign-in routes. n8n and the knowledge timer stayed active, and the effective public transcription flag read back true.
+
+The public Kyu and CourseBridge sign-in pages both returned 200 after the staging update. Cloudflare still reports the two production deployments above as successful. CourseBridge requires no frontend release for its live enrolment and academic-data changes. Kyu's new public asset package must be promoted with its matching Azure public runtime. Wrangler lacked an authenticated upload session. Production Pages, the tunnel, and routing kept their verified configuration.
