@@ -1,8 +1,8 @@
 "use client";
 
-import { sourceLabel } from "@/features/academic-items/provider-label";
+import { sourceLabel, workSubmissionStatus } from "@/features/academic-items/provider-label";
 import { currentWorkItems } from "@/features/academic-items/current-work";
-import { SIMULATED_LABEL, observationLabel } from "@/features/simulated-lms/contract";
+import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,42 +25,18 @@ import { formatDistanceToNow } from "date-fns";
 import { academicDate } from "@/features/academic-items/schedule";
 import { getPastelScheme } from "@/lib/course-pastels";
 
-function renderOfficialStatus(item: AcademicItem) {
-  if (item.source === "personal") {
-    return (
-      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-medium text-textSecondary shrink-0">
-        Personal
-      </span>
-    );
-  }
-
-  if (item.source === "simulated_lms") {
-    const confirmed = !!item.simulated?.confirmedAt && !item.stale;
-    return <span className={confirmed ? "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0" : "text-[10px] text-textSecondary"}>
-      {item.stale ? "Saved · may be stale" : observationLabel(item.simulated ?? null)}</span>;
-  }
-
-  if (item.stale || !item.officialStatus || item.officialStatus === "unknown") {
-    return <span className="text-[10px] text-textSecondary">{item.stale ? "Saved · may be stale" : "Open in Classroom"}</span>;
-  }
-
-  if (item.officialStatus === "submitted") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
-        <span className="h-1.5 w-1.5 rounded-full bg-success" />
-        Turned in
-      </span>
-    );
-  }
-
-  if (item.officialStatus === "returned") {
-    return <span className="text-[10px] text-textSecondary">Returned</span>;
-  }
-
+function renderSubmissionStatus(item: AcademicItem) {
+  const { label, tone } = workSubmissionStatus(item);
+  const indicator = tone === "submitted" || tone === "assigned";
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
-      <span className="h-1.5 w-1.5 rounded-full bg-track-off" />
-      Not submitted
+    <span className={cn("text-[10px]", tone === "muted" ? "text-textSecondary" :
+      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5",
+      tone === "submitted" && "bg-success-bg font-bold text-success",
+      tone === "assigned" && "bg-button-secondary font-semibold text-textSecondary",
+      tone === "personal" && "bg-button-secondary font-medium text-textSecondary")}>
+      {indicator && <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full",
+        tone === "submitted" ? "bg-success" : "bg-track-off")} />}
+      {label}
     </span>
   );
 }
@@ -251,7 +227,7 @@ export function WorkList() {
               <th className="text-left px-4 py-3 font-bold w-[22%]">Source</th>
               <th className="text-left px-4 py-3 font-bold w-[16%]">Due</th>
               <th className="text-left px-4 py-3 font-bold w-[12%] min-w-[70px]">Personal</th>
-              <th className="text-right px-5 py-3 font-bold w-[12%]">Official</th>
+              <th className="text-right px-5 py-3 font-bold w-[12%]">Submission status</th>
             </tr>
           </thead>
 
@@ -370,9 +346,8 @@ export function WorkList() {
                     )}
                   </td>
 
-                  {/* Desktop Official Column */}
                   <td className="hidden md:table-cell py-3.5 px-5 align-middle text-right">
-                    {renderOfficialStatus(item)}
+                    {renderSubmissionStatus(item)}
                   </td>
 
                   {/* Phase 3 - Bottom Row (Status Pills): Clean Side-by-Side on Mobile */}
@@ -391,9 +366,9 @@ export function WorkList() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[10px] font-medium text-textTertiary shrink-0">Official:</span>
-                        {renderOfficialStatus(item)}
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 text-[10px] font-medium text-textTertiary">Submission status</span>
+                        {renderSubmissionStatus(item)}
                       </div>
                     </div>
                   </td>
@@ -455,7 +430,7 @@ export function WorkList() {
               Personal ≠ Official
             </h4>
             <p className="text-xs text-warning leading-relaxed font-normal">
-              To do and Done track your checklist. See Official for Classroom turn-in or CourseBridge confirmation.
+              To do and Done track your checklist. Submission status shows Classroom or simulated CourseBridge confirmation.
             </p>
           </div>
         </div>

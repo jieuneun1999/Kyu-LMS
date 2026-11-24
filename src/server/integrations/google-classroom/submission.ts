@@ -2,6 +2,7 @@ import "server-only";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import type { GoogleCapability, GoogleSubmissionView } from "@/features/submissions/google-pilot";
 import type { createClient } from "@/lib/supabase/server";
+import { isHiddenCourse, isHiddenProviderItem } from "@/server/workspace-catalogue";
 import { googleConnection } from "./connection";
 import { googleSubmissionPilot } from "./config";
 import { GoogleConnectionError } from "./oauth";
@@ -50,12 +51,12 @@ function view(inspection: SubmissionInspection, slot: Slot): GoogleSubmissionVie
 }
 
 async function submissionContext(owner: string, client: Awaited<ReturnType<typeof createClient>>, itemId: string) {
-  if (!isUuid(itemId)) throw new AcademicError("NOT_FOUND", "Assignment unavailable.", 404);
+  if (!isUuid(itemId) || isHiddenProviderItem(owner, itemId)) throw new AcademicError("NOT_FOUND", "Assignment unavailable.", 404);
   const { data: item, error } = await client.from("academic_items")
-    .select("connected_account_id,provider_metadata,external_id")
+    .select("connected_account_id,provider_metadata,external_id,course_id")
     .eq("id", itemId).eq("user_id", owner).eq("provider", "google_classroom").maybeSingle();
   if (error) throw new AcademicError("SUBMISSION_UNAVAILABLE", "Submission availability could not be verified.");
-  if (!item) throw new AcademicError("NOT_FOUND", "Assignment unavailable.", 404);
+  if (!item || (item.course_id && isHiddenCourse(owner, item.course_id))) throw new AcademicError("NOT_FOUND", "Assignment unavailable.", 404);
   const pilot = googleSubmissionPilot();
   if (!pilot || pilot.owner !== owner || !isObject(item.provider_metadata) ||
     item.provider_metadata.courseExternalId !== pilot.course) return { capability: "read_only" as const };

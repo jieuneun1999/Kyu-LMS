@@ -1,19 +1,23 @@
 import "server-only";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 
-function hiddenCourses(ownerId: string): ReadonlySet<string> {
-  const raw = process.env.KYU_HIDDEN_COURSES;
+function hiddenIds(ownerId: string, setting: "KYU_HIDDEN_COURSES" | "KYU_HIDDEN_PROVIDER_ITEMS"): ReadonlySet<string> {
+  const raw = process.env[setting];
   if (!raw) return new Set();
   const config: unknown = JSON.parse(raw);
-  if (!isObject(config)) throw new Error("Invalid hidden course configuration.");
-  const courses = config[ownerId];
-  if (courses === undefined) return new Set();
-  if (!Array.isArray(courses) || !courses.every(isUuid)) throw new Error("Invalid hidden course configuration.");
-  return new Set(courses.map(id => id.toLowerCase()));
+  if (!isObject(config)) throw new Error(`Invalid ${setting} configuration.`);
+  const ids = config[ownerId];
+  if (ids === undefined) return new Set();
+  if (!Array.isArray(ids) || !ids.every(isUuid)) throw new Error(`Invalid ${setting} configuration.`);
+  return new Set(ids.map(id => id.toLowerCase()));
 }
 
 export function isHiddenCourse(ownerId: string, courseId: string): boolean {
-  return hiddenCourses(ownerId).has(courseId.toLowerCase());
+  return hiddenIds(ownerId, "KYU_HIDDEN_COURSES").has(courseId.toLowerCase());
+}
+
+export function isHiddenProviderItem(ownerId: string, itemId: string): boolean {
+  return hiddenIds(ownerId, "KYU_HIDDEN_PROVIDER_ITEMS").has(itemId.toLowerCase());
 }
 
 function classroomStudySources(ownerId: string): Record<string, string> {
@@ -37,7 +41,8 @@ export function classroomStudySource(ownerId: string, course: { id: string; prov
 
 export function visibleCatalogue(snapshot: unknown, ownerId: string): unknown {
   if (!isObject(snapshot) || !Array.isArray(snapshot.courses) || !Array.isArray(snapshot.providerItems)) return snapshot;
-  const hidden = new Set(hiddenCourses(ownerId));
+  const hidden = new Set(hiddenIds(ownerId, "KYU_HIDDEN_COURSES"));
+  const hiddenItems = hiddenIds(ownerId, "KYU_HIDDEN_PROVIDER_ITEMS");
   const links = Object.entries(classroomStudySources(ownerId));
   if (links.length) {
     const active = new Map(snapshot.courses.flatMap(course => isObject(course) && isUuid(course.id) && course.stale === false
@@ -46,10 +51,14 @@ export function visibleCatalogue(snapshot: unknown, ownerId: string): unknown {
       if (!hidden.has(classroom) && active.get(classroom) === "google_classroom" && active.get(source) === "simulated_lms") hidden.add(source);
     }
   }
-  if (!hidden.size) return snapshot;
+  if (!hidden.size && !hiddenItems.size) return snapshot;
   return {
     ...snapshot,
     courses: snapshot.courses.filter(course => !isObject(course) || !isUuid(course.id) || !hidden.has(course.id.toLowerCase())),
-    providerItems: snapshot.providerItems.filter(item => !isObject(item) || !isUuid(item.course_id) || !hidden.has(item.course_id.toLowerCase())),
+    providerItems: snapshot.providerItems.filter(item => {
+      if (!isObject(item)) return true;
+      if (isUuid(item.course_id) && hidden.has(item.course_id.toLowerCase())) return false;
+      return !isUuid(item.id) || !hiddenItems.has(item.id.toLowerCase());
+    }),
   };
 }

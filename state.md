@@ -2,6 +2,10 @@
 
 ## Active milestone
 
+**Hosted final demo data consolidation (Nov 24): HOSTED_DEMO_DATA_PARTIAL.** The My Work status fix and exact test-item exclusions are live on Cloudflare Pages and Azure. Both public workspaces exclude the audited test courses and items. A sees nine current courses and B sees seven. Both retrieved the approved Ethics and Purposive Communication PDFs. Classroom roster and replacement verification remain open. [Active checkpoint](checkpoints/checkpoint-KYU-FINAL-DEMO-DATA.md)
+
+**Public Azure transcription (Nov 24).** The service restarted with transcription enabled, without an expiry. Existing caps are 15 minutes and $0.03 per session. [Runtime readback](docs/acceptance/KYU_HOSTED_RELEASE_CONSISTENCY.md#separate-transcription-setting)
+
 **Defense readiness (Nov 24): `DEFENSE_DEMO_BLOCKED`.** Automatic Classroom PDF indexing and the course tutor passed on the deployed app. A Gemini stall fix is live. The Lecture Companion, Meet, two-student and CourseBridge submission checks need one owner-assisted session. See the [defense report](docs/acceptance/KYU_DEFENSE_FINAL_REPORT.md).
 
 The [tutor and embedding rollout](checkpoints/checkpoint-KYU-AZURE-STAGING.md#tutor-and-embedding-rollout--november-23-2026) moved private Azure staging to Nemotron 3.5 Embed 1B. All 16 eligible PDF indexes use the new model. Course study replies retain internal grounding and render without PDF citations. The fresh CourseBridge assignment passed scheduled indexing and gave the correct teaching reply. A fresh Google Classroom assignment remains unverified. The generation relay retries one transient server error within its deadline, and the free provider can still return 503.

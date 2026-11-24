@@ -1,6 +1,7 @@
 import { authenticatedStudent } from "@/server/auth/identity";
 import { knowledge, parseDocumentSource, readDocumentSource } from "@/server/ai/knowledge";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { isHiddenProviderItem } from "@/server/workspace-catalogue";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
@@ -9,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ite
   const student = await authenticatedStudent();
   if (!student) return new Response("Sign in to open this source.", { status: 401, headers });
   const { itemId } = await params;
-  if (!isUuid(itemId)) return new Response("Source unavailable.", { status: 404, headers });
+  if (!isUuid(itemId) || isHiddenProviderItem(student.id, itemId)) return new Response("Source unavailable.", { status: 404, headers });
   try {
     const source = await knowledge("citation", student.id, { itemId });
     const document = parseDocumentSource(source);
