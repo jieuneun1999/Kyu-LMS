@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SoftFolderIcon, SoftSearchIcon, SoftSparkleIcon } from "@/components/atoms";
+import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { useUIStore } from "@/stores/ui-store";
 
 export function Header() {
@@ -13,7 +14,7 @@ export function Header() {
     if (pathname === "/home") {
       return (
         <div className="flex items-center gap-1.5 text-xs text-textSecondary">
-          <span className="font-medium text-textPrimary">Academic Hub</span>
+          <span className="font-medium text-textPrimary">Kyu</span>
           <span className="text-textTertiary">/</span>
           <span className="text-textSecondary">Home</span>
         </div>
@@ -22,7 +23,7 @@ export function Header() {
     if (pathname === "/work") {
       return (
         <div className="flex items-center gap-1.5 text-xs text-textSecondary">
-          <span className="font-medium text-textPrimary">Academic Hub</span>
+          <span className="font-medium text-textPrimary">Kyu</span>
           <span className="text-textTertiary">/</span>
           <span className="text-textSecondary">My Work</span>
         </div>
@@ -42,7 +43,7 @@ export function Header() {
     if (pathname === "/courses" || pathname === "/teaching") {
       return (
         <div className="flex items-center gap-1.5 text-xs text-textSecondary">
-          <span className="font-medium text-textPrimary">Academic Hub</span>
+          <span className="font-medium text-textPrimary">Kyu</span>
           <span className="text-textTertiary">/</span>
           <span className="text-textSecondary">{pathname === "/teaching" ? "Teaching" : "Courses"}</span>
         </div>
@@ -81,7 +82,7 @@ export function Header() {
     if (pathname === "/settings") {
       return (
         <div className="flex items-center gap-1.5 text-xs text-textSecondary">
-          <span className="font-medium text-textPrimary">Academic Hub</span>
+          <span className="font-medium text-textPrimary">Kyu</span>
           <span className="text-textTertiary">/</span>
           <span className="text-textSecondary">Settings</span>
         </div>
@@ -89,7 +90,7 @@ export function Header() {
     }
     return (
       <div className="text-xs text-textSecondary">
-        <span>Academic Hub</span>
+        <span>Kyu</span>
       </div>
     );
   };
@@ -101,12 +102,14 @@ export function Header() {
         {getBreadcrumbs()}
       </div>
 
-      {/* Mobile Brand */}
+      {/* Mobile Brand & Sync */}
       <div className="flex items-center gap-2 md:hidden min-w-0">
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-text shadow-2xs">
           <SoftFolderIcon className="h-4 w-4" />
         </div>
-        <span className="text-xs font-bold text-textPrimary truncate">QCU Academic Hub</span>
+        <span className="shrink-0 text-xs font-bold text-textPrimary">Kyu</span>
+        <span aria-hidden="true" className="w-px h-4 bg-border/80 shrink-0" />
+        <WorkspaceSyncChip variant="header" />
       </div>
 
       {/* Search Input Bar (Desktop: exact pill from Page 1) */}

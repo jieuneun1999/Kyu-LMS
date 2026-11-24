@@ -485,7 +485,7 @@ function SettingsContent() {
             {/* Footer Actions & Local Profile Disclaimer */}
             <div className="flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between transition-colors duration-300">
               <p className="text-[11px] text-textSecondary max-w-sm leading-relaxed">
-                Appearance changes only how QCU Hub looks for you. It never mutates course data or any status in Google Classroom or CourseBridge.
+                Appearance changes only how Kyu looks for you. It never mutates course data or any status in Google Classroom or CourseBridge.
               </p>
 
               <div className="flex items-center gap-3">

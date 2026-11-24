@@ -1,4 +1,4 @@
-export function AuthFrame({ title = "QCU Academic Hub", description, children }: { title?: string; description: string; children: React.ReactNode }) {
+export function AuthFrame({ title = "Kyu", description, children }: { title?: string; description: string; children: React.ReactNode }) {
   return (
     <div className="h-dvh overflow-y-auto flex flex-col items-center bg-canvas px-4 py-8 text-ink antialiased">
       <div className="my-auto w-full max-w-sm space-y-6">

@@ -53,9 +53,9 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     );
   }
 
-  if(item.source === "personal") return <PageContainer className="space-y-6 pb-16">
+  if(item.source === "personal") return <PageContainer className="space-y-6 pb-20 md:pb-16">
     <ItemDetailHeader item={item} />
-    <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+    <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-3">
       <h2 className="text-sm font-bold text-textPrimary">Notes</h2>
       <p className="whitespace-pre-wrap break-words text-sm text-textSecondary">{item.description || "No notes added."}</p>
     </section>
@@ -90,34 +90,34 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
     : "No deadline provided";
 
   return (
-    <PageContainer className="space-y-6 pt-2 pb-16">
+    <PageContainer className="space-y-6 pt-2 pb-20 md:pb-16">
       {/* 1. Top Breadcrumb & Environment Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs min-w-0">
         {/* Breadcrumb Navigation Trail */}
-        <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-textSecondary">
+        <nav aria-label="Breadcrumbs" className="flex flex-wrap items-center gap-1.5 text-textSecondary min-w-0 max-w-full">
           <Link
             href="/home"
-            className="hover:text-textPrimary transition-colors font-medium"
+            className="hover:text-textPrimary transition-colors font-medium shrink-0"
           >
             Home
           </Link>
-          <span className="text-textTertiary">/</span>
+          <span className="text-textTertiary shrink-0">/</span>
           <Link
             href={`/courses/${item.courseId}`}
-            className="hover:text-textPrimary transition-colors font-medium truncate max-w-[160px] sm:max-w-none"
+            className="hover:text-textPrimary transition-colors font-medium truncate max-w-[120px] sm:max-w-none"
           >
             {item.courseName}
           </Link>
-          <span className="text-textTertiary">/</span>
-          <span className="text-textPrimary font-semibold truncate max-w-[180px] sm:max-w-none">
+          <span className="text-textTertiary shrink-0">/</span>
+          <span className="text-textPrimary font-semibold truncate max-w-[150px] sm:max-w-none">
             {item.title}
           </span>
         </nav>
 
         {/* Top Right Actions: Sandbox Pill Badge & Mobile Submit Trigger */}
-        <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1 text-[11px] font-medium text-warning shadow-2xs">
-            <span>
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+          <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1.5 text-[11px] font-medium text-warning shadow-2xs">
+            <span className="truncate">
               {isLiveClassroom ? "Google Classroom · connected"
                 : item.source === "simulated_lms" ? "Simulated Microsoft Teams · synthetic demo"
                 : providerLabel}
@@ -128,9 +128,9 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
           <button
             type="button"
             onClick={() => mobileSheet.current?.showModal()}
-            className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-xs font-bold text-primary-text shadow-sm hover:bg-primary-hover active:scale-95 transition-all cursor-pointer"
+            className="lg:hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-sm hover:bg-primary-hover active:scale-95 transition-all cursor-pointer shrink-0"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
             <span>Submit</span>
           </button>
         </div>
@@ -141,16 +141,16 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
       </p>}
 
       {/* 2. Responsive Two-Column Layout (Left 65% / Right 35%) */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 items-start">
+      <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10 items-start">
         {/* LEFT COLUMN: Main Content Area (lg:col-span-8) */}
-        <div className="space-y-8 lg:col-span-8">
+        <div className="space-y-6 sm:space-y-8 lg:col-span-8 min-w-0">
           {/* Header Block: Course Pill, Source Tag, Large Title & Meta Row */}
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 min-w-0">
             {/* Tag row */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
               <span
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-bold tracking-tight shadow-2xs",
+                  "rounded-md px-2.5 py-1 text-xs font-bold tracking-tight shadow-2xs max-w-full truncate",
                   coursePillColor
                 )}
               >
@@ -162,16 +162,16 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             </div>
 
             {/* Assignment Title */}
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-textPrimary leading-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-textPrimary leading-tight break-words">
               {item.title}
             </h1>
 
             {/* Meta Pill & Open in LMS Row */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1 min-w-0">
               {/* Due Date Gray Pill */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-button-secondary/90 px-3.5 py-1.5 text-xs font-semibold text-textSecondary shadow-2xs">
+              <div className="inline-flex max-w-full items-center gap-2 rounded-2xl sm:rounded-full bg-button-secondary/90 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-textSecondary shadow-2xs">
                 <Calendar className="h-3.5 w-3.5 text-textSecondary shrink-0" />
-                <span>{dueFormatted}</span>
+                <span className="min-w-0 break-words">{dueFormatted}</span>
               </div>
 
               {/* Open in LMS Outlined Button */}
@@ -180,10 +180,10 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                   href={sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border/90 bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary shadow-2xs hover:bg-canvas hover:text-textPrimary hover:border-divider-dash transition-all cursor-pointer"
+                  className="inline-flex min-h-[44px] md:min-h-0 items-center justify-center gap-1.5 rounded-full border border-border/90 bg-surface px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-textSecondary shadow-2xs hover:bg-canvas hover:text-textPrimary hover:border-divider-dash transition-all cursor-pointer"
                 >
                   <span>{`Open in ${providerLabel}`}</span>
-                  <ExternalLink className="h-3 w-3 text-textTertiary" />
+                  <ExternalLink className="h-3 w-3 shrink-0 text-textTertiary" />
                 </a>
               )}
             </div>
@@ -191,8 +191,8 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
           </div>
 
           {/* Instructions Block (Free of heavy panels/borders, native typography) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-textPrimary tracking-tight">
                 Instructions
               </h2>
@@ -201,7 +201,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
               </span>
             </div>
 
-            <div className="text-sm text-textSecondary leading-relaxed space-y-3 font-normal">
+            <div className="text-sm text-textSecondary leading-relaxed space-y-3 font-normal break-words">
               <p>
                 {item.description || (isLiveClassroom ? "No description provided in Google Classroom." : "No description provided.")}
               </p>
@@ -219,9 +219,9 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                     url: `/work/${item.id}`,
                   })
                 }
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:text-primary transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1.5 py-1.5 md:py-0 text-xs font-semibold text-link hover:text-primary transition-colors cursor-pointer"
               >
-                <Sparkles className="h-3.5 w-3.5 text-link" />
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-link" />
                 <span>Explain rubric with AI</span>
               </button>
             </div>
@@ -247,18 +247,18 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
         }}
       >
           {/* Sliding sheet container with rounded-t-3xl and cubic-bezier transition */}
-          <div className="relative w-full max-h-[88vh] overflow-y-auto rounded-t-3xl bg-surface border-t border-border shadow-2xl p-5 pb-12 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-in slide-in-from-bottom">
+          <div className="relative w-full max-h-[90dvh] overflow-y-auto overscroll-contain overflow-x-hidden rounded-t-3xl bg-surface border-t border-border shadow-2xl p-4 sm:p-5 pb-8 sm:pb-12 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-in slide-in-from-bottom">
             {/* Small drag-handle indicator at top */}
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
 
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-border/60">
-              <span className="text-xs font-bold text-textPrimary tracking-tight">
+            <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-border/60">
+              <span className="text-xs font-bold text-textPrimary tracking-tight truncate">
                 Coursework Submission Engine
               </span>
               <button
                 type="button"
                 onClick={() => mobileSheet.current?.close()}
-                className="rounded-lg p-1 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer text-sm"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg p-1.5 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer text-sm"
                 aria-label="Close sheet"
               >
                 ✕

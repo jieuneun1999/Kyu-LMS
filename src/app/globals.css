@@ -288,14 +288,14 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Active only during explicit theme switches so all surfaces crossfade in lockstep */
+  /* Active only during explicit theme switches when View Transitions are unavailable */
   html.theme-transitioning,
   html.theme-transitioning *,
   html.theme-transitioning *::before,
   html.theme-transitioning *::after {
     transition-property: background-color, border-color, color, fill, stroke, outline-color, box-shadow !important;
     transition-duration: 200ms !important;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition-timing-function: ease-in-out !important;
     transition-delay: 0ms !important;
   }
 
@@ -314,6 +314,53 @@
     html.theme-transitioning *::after {
       transition-duration: 0ms !important;
     }
+  }
+}
+
+/* =========================================================
+   SOFT-EDGE DIRECTIONAL THEME WIPE (View Transitions API)
+   GPU-composited feathered diagonal mask sweep (top-left -> bottom-right)
+========================================================= */
+@keyframes theme-wipe-diagonal {
+  from {
+    -webkit-mask-position: 100% 100%;
+    mask-position: 100% 100%;
+  }
+  to {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+  }
+}
+
+html.theme-wipe-active::view-transition-old(root),
+html.theme-wipe-active::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-wipe-active::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-wipe-active::view-transition-new(root) {
+  z-index: 2;
+  -webkit-mask-image: linear-gradient(135deg, #000 0%, #000 35%, transparent 50%, transparent 100%);
+  mask-image: linear-gradient(135deg, #000 0%, #000 35%, transparent 50%, transparent 100%);
+  -webkit-mask-size: 300% 300%;
+  mask-size: 300% 300%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 100%;
+  mask-position: 100% 100%;
+  animation: theme-wipe-diagonal 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-wipe-active::view-transition-old(root),
+  html.theme-wipe-active::view-transition-new(root) {
+    animation: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 }
 

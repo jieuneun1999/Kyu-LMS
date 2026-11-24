@@ -120,10 +120,10 @@ function CourseMaterialsCard({ materials, sourceUrl, knowledge }: { materials: M
   const google = knowledge?.google ?? [];
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-surface p-5 space-y-4 text-xs shadow-2xs">
+    <div className="rounded-2xl border border-border/70 bg-surface p-4 sm:p-5 space-y-4 text-xs shadow-2xs min-w-0">
       {/* Prominent Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-0.5">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="space-y-0.5 min-w-0">
           <h3 className="font-bold text-textPrimary text-sm tracking-tight">
             Course Materials
           </h3>
@@ -148,16 +148,16 @@ function CourseMaterialsCard({ materials, sourceUrl, knowledge }: { materials: M
             : "No materials are saved for this course."}
         </p>}
         {google.map(file => (
-          <div key={file.id} className="p-3.5">
-            {file.url ? <a className="font-semibold text-link hover:underline" href={file.url} target="_blank" rel="noreferrer">{file.title}</a>
-              : <p className="font-semibold text-textPrimary">{file.title}</p>}
-            <p className="text-[10px] text-textSecondary">{file.label}</p>
+          <div key={file.id} className="p-3.5 min-w-0">
+            {file.url ? <a className="block truncate font-semibold text-link hover:underline" href={file.url} target="_blank" rel="noreferrer">{file.title}</a>
+              : <p className="font-semibold text-textPrimary truncate">{file.title}</p>}
+            <p className="text-[10px] text-textSecondary truncate">{file.label}</p>
           </div>
         ))}
         {paginatedMaterials.map((mat) => (
           <div
             key={mat.id}
-            className="group flex items-center justify-between p-3.5 hover:bg-canvas/70 transition-colors gap-2.5"
+            className="group flex items-center justify-between p-3 sm:p-3.5 hover:bg-canvas/70 transition-colors gap-2.5 min-w-0"
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
               {mat.type === "lab" ? (
@@ -180,7 +180,7 @@ function CourseMaterialsCard({ materials, sourceUrl, knowledge }: { materials: M
                 <p className="text-[10px] text-muted truncate">
                   {mat.description}
                 </p>
-                {mat.itemId && <p className="text-[10px] text-textSecondary">
+                {mat.itemId && <p className="text-[10px] text-textSecondary truncate">
                   {knowledge?.rows[mat.itemId] ?? "Not indexed"}
                 </p>}
               </div>
@@ -193,7 +193,7 @@ function CourseMaterialsCard({ materials, sourceUrl, knowledge }: { materials: M
                 type="button"
                 onClick={() => void download(mat)}
                 disabled={downloading === mat.id}
-                className="rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-wait"
+                className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center rounded-lg border border-border p-1.5 hover:bg-button-secondary text-textSecondary hover:text-textPrimary transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-wait"
                 title={`Download ${mat.title}`}
                 aria-label={`Download ${mat.title}`}
               >
@@ -356,7 +356,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
         {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
         <div
-          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-6 sm:px-7 pt-6 pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px bg-[var(--custom-front,var(--hero-folder-pocket))] text-[var(--custom-text,inherit)]"
+          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-4 sm:px-7 pt-5 pb-5 sm:pt-6 sm:pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px bg-[var(--custom-front,var(--hero-folder-pocket))] text-[var(--custom-text,inherit)]"
           style={{
             ["--hero-folder-pocket" as string]: pastel.folderPocketBg,
             ["--f-title" as string]: pastel.titleHex,
@@ -364,20 +364,20 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
           }}
         >
             {/* Breadcrumb + Provider badge */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
+              <div className="flex items-center gap-1.5 text-xs min-w-0">
                 <Link
                   href="/courses"
-                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--f-copy)] hover:text-[var(--f-title)] transition-colors group"
+                  className="inline-flex min-h-[44px] sm:min-h-0 -my-2 sm:my-0 items-center gap-1.5 font-semibold text-[var(--f-copy)] hover:text-[var(--f-title)] transition-colors group min-w-0"
                 >
-                  <SoftChevronLeftIcon className="h-3.5 w-3.5 text-[var(--f-copy)] group-hover:text-[var(--f-title)] transition-colors" />
-                  <span>Courses</span>
-                  <span className="text-[var(--f-copy)]">/</span>
-                  <span className="font-bold text-[var(--f-title)]">{course.code}</span>
+                  <SoftChevronLeftIcon className="h-3.5 w-3.5 shrink-0 text-[var(--f-copy)] group-hover:text-[var(--f-title)] transition-colors" />
+                  <span className="shrink-0">Courses</span>
+                  <span className="shrink-0 text-[var(--f-copy)]">/</span>
+                  <span className="truncate font-bold text-[var(--f-title)]">{course.code}</span>
                 </Link>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <span
                   className={cn(
                     "rounded-md px-2.5 py-0.5 text-xs font-bold transition-colors shadow-2xs",
@@ -394,20 +394,20 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
             </div>
 
             {/* Title + metadata */}
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <h1
-                className="text-2xl font-black tracking-tight sm:text-3xl text-[var(--custom-text,var(--hero-code-color))]"
+                className="text-2xl font-black tracking-tight sm:text-3xl break-words text-[var(--custom-text,var(--hero-code-color))]"
                 style={{ ["--hero-code-color" as string]: pastel.codeTextColor }}
               >
                 {course.name}
               </h1>
-              <p className="text-xs font-semibold text-[var(--f-copy)]">
+              <p className="text-xs font-semibold text-[var(--f-copy)] break-words">
                 {openTasks} open to-do{openTasks === 1 ? "" : "s"} · {materialCount} material{materialCount === 1 ? "" : "s"} · {courseEvents.length} update{courseEvents.length === 1 ? "" : "s"} · {upcomingLecturesCount} upcoming lecture{upcomingLecturesCount === 1 ? "" : "s"}
               </p>
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-black/10">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-3 border-t border-black/10">
               <a
                 href={
                   course.providerLink ?? course.sourceUrl ?? (course.provider === "google_classroom"
@@ -416,15 +416,15 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-4 py-2 text-xs font-bold text-textPrimary shadow-2xs hover:bg-canvas transition-colors border border-border/80 hover:border-divider-dash"
+                className="inline-flex min-h-[44px] md:min-h-0 items-center justify-center gap-1.5 rounded-xl bg-surface px-4 py-2 text-xs font-bold text-textPrimary shadow-2xs hover:bg-canvas transition-colors border border-border/80 hover:border-divider-dash"
               >
                 <span>Open in {providerLabel}</span>
-                <SoftExternalLinkIcon className="h-3 w-3 text-textSecondary" />
+                <SoftExternalLinkIcon className="h-3 w-3 shrink-0 text-textSecondary" />
               </a>
 
               <Link
                 href="/work"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-surface px-4 py-2 text-xs font-bold text-textSecondary hover:text-textPrimary hover:bg-canvas transition-colors shadow-2xs hover:border-divider-dash"
+                className="inline-flex min-h-[44px] md:min-h-0 items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-surface px-4 py-2 text-xs font-bold text-textSecondary hover:text-textPrimary hover:bg-canvas transition-colors shadow-2xs hover:border-divider-dash"
               >
                 <span>View in My Work</span>
               </Link>
@@ -438,9 +438,9 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                     url: `/courses/${course.id}`,
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-xs hover:bg-primary-hover transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] md:min-h-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-xs hover:bg-primary-hover transition-colors cursor-pointer"
               >
-                <SoftSparkleIcon className="h-3.5 w-3.5 text-primary-text" />
+                <SoftSparkleIcon className="h-3.5 w-3.5 shrink-0 text-primary-text" />
                 <span>Ask AI about {course.code}</span>
               </button>
             </div>
@@ -452,7 +452,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
         <div
           role="tablist"
           aria-label="Course content"
-          className="flex w-full items-center rounded-full border border-border/60 bg-segment p-1 text-xs sm:inline-flex sm:w-auto"
+          className="flex w-full items-center rounded-full border border-border/60 bg-segment p-1 text-xs sm:inline-flex sm:w-auto max-w-full"
         >
           {[
             { id: "updates" as const, label: "Updates", count: courseEvents.length },
@@ -470,16 +470,16 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className={cn(
-                  "flex flex-1 min-h-[36px] sm:min-h-0 sm:flex-initial items-center justify-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-3.5 py-1.5 font-semibold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "flex flex-1 min-w-0 min-h-[44px] md:min-h-0 sm:flex-initial items-center justify-center gap-1 sm:gap-2 rounded-full px-2 sm:px-3.5 py-1.5 font-semibold transition-all cursor-pointer whitespace-nowrap focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isSelected
                     ? "bg-segment-on text-textPrimary shadow-sm font-bold"
                     : "text-textSecondary hover:text-textPrimary"
                 )}
               >
-                <span>{tab.label}</span>
+                <span className="truncate">{tab.label}</span>
                 <span
                   className={cn(
-                    "rounded-full px-1.5 sm:px-2 py-0.5 text-[10px] font-bold",
+                    "shrink-0 rounded-full px-1.5 sm:px-2 py-0.5 text-[10px] font-bold",
                     isSelected
                       ? pastel.badgeBg + " " + pastel.badgeText
                       : "bg-pressed/80 text-textSecondary"
@@ -496,7 +496,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
       {/* Main Grid: Left Tab Content (Col 8) + Right Permanently Docked Materials Column (Col 4) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Updates, To-dos, or Lectures */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="space-y-6 lg:col-span-8 min-w-0">
           {/* Tab 1: Updates */}
           {activeTab === "updates" && (
             <CourseUpdatesFeed
@@ -536,38 +536,42 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                       key={item.id}
                       className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between text-xs hover:bg-canvas/60 transition-colors"
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
                         <button
                           type="button"
                           disabled={pendingIds.includes(item.id)}
                           aria-pressed={item.personalProgress === "done"}
                           aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark " + item.title + " done"}
                           onClick={() => handleCycleStatus(item.id, item.personalProgress)}
-                          className={cn(
-                            "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors cursor-pointer",
-                            item.personalProgress === "done"
-                              ? "border-done-border bg-done text-surface"
-                              : "border-divider-dash hover:border-textSecondary"
-                          )}
+                          className="relative -m-3.5 sm:m-0 flex h-11 w-11 sm:h-4 sm:w-4 sm:mt-0.5 shrink-0 items-center justify-center cursor-pointer"
                           title="Click to toggle personal progress: To do <-> Done"
                         >
-                          {item.personalProgress === "done" && <SoftCheckIcon className="h-2.5 w-2.5 text-surface" />}
+                          <span
+                            className={cn(
+                              "flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors",
+                              item.personalProgress === "done"
+                                ? "border-done-border bg-done text-surface"
+                                : "border-divider-dash hover:border-textSecondary"
+                            )}
+                          >
+                            {item.personalProgress === "done" && <SoftCheckIcon className="h-2.5 w-2.5 text-surface" />}
+                          </span>
                         </button>
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <Link
                             href={`/work/${item.id}`}
-                            className="font-bold text-textPrimary hover:text-link text-sm transition-colors"
+                            className="font-bold text-textPrimary hover:text-link text-sm break-words transition-colors"
                           >
                             {item.title}
                           </Link>
-                          <p className="mt-0.5 text-xs text-muted">
+                          <p className="mt-0.5 text-xs text-muted break-words">
                             {(item.source === "personal" ? "Personal task" : "Assignment") +
                               (item.dueAt ? " · Due " + academicDate(item.dueAt, { dateStyle: "medium" }) : "")}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 self-start sm:self-auto">
+                      <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                         <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
                           Personal · {item.personalProgress === "done" ? "Done" : "To do"}
                         </span>
@@ -595,7 +599,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
         </div>
 
         {/* Right Column: Permanently Docked Course Materials Dashboard */}
-        <div className="space-y-6 lg:col-span-4">
+        <div className="space-y-6 lg:col-span-4 min-w-0">
           <CourseMaterialsCard key={course.id} materials={courseMaterials} sourceUrl={course.sourceUrl} knowledge={materialKnowledge} />
         </div>
       </div>

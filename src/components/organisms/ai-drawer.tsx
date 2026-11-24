@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject, type UIEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject, type UIEvent } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
@@ -16,6 +17,7 @@ import {
   SoftArrowRightIcon,
   SoftPinIcon,
 } from "@/components/atoms";
+import { SoftDropdown, type DropdownOption } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 
 interface ActionButton {
@@ -60,6 +62,8 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const { items } = useAcademicStore();
   const [mode, setMode] = useState<Mode>("plan");
   const [courseId, setCourseId] = useState("");
+  const [messagesByContext, setMessagesByContext] = useState<Record<string, ChatMessage[]>>({});
+  const contextTokensRef = useRef<Record<string, string | undefined>>({});
   const nextSendAt = useRef(0);
   const [sendStatus, setSendStatus] = useState<SendStatus>(0);
   const countingDown = typeof sendStatus === "number" && sendStatus > 0;
@@ -68,6 +72,18 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)(?:\/lectures\/[^/]+)?$/i)?.[1];
   const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
     (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
+  const contextKey = `${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`;
+  const messages = messagesByContext[contextKey] ?? INITIAL_MESSAGES;
+
+  const updateMessages = useCallback(
+    (targetKey: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => {
+      setMessagesByContext((prev) => ({
+        ...prev,
+        [targetKey]: updater(prev[targetKey] ?? INITIAL_MESSAGES),
+      }));
+    },
+    []
+  );
 
   useEffect(() => {
     if (!aiDrawerOpen) return;
@@ -76,7 +92,10 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     // A course or mode switch can remount the conversation and its floating button.
     const returnFocus = () => (opener?.isConnected ? opener : triggerRef.current)?.focus({ preventScroll: true });
     const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAIDrawerOpen(false);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector('[aria-haspopup="listbox"][aria-expanded="true"]')) return;
+      event.stopPropagation();
+      setAIDrawerOpen(false);
     };
     window.addEventListener("keydown", dismiss);
     return () => {
@@ -105,23 +124,60 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     setSendStatus(Math.ceil(STUDY_COOLDOWN_MS / 1000));
   };
 
-  return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`}
-    studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} triggerRef={triggerRef}
-    sendStatus={sendStatus} beginSend={beginSend} finishSend={finishSend} />;
+  return (
+    <StudyConversation
+      key={contextKey}
+      contextKey={contextKey}
+      studentId={studentId}
+      mode={mode}
+      activeCourse={activeCourse}
+      setMode={setMode}
+      setCourseId={setCourseId}
+      triggerRef={triggerRef}
+      messages={messages}
+      updateMessages={updateMessages}
+      contextTokensRef={contextTokensRef}
+      sendStatus={sendStatus}
+      beginSend={beginSend}
+      finishSend={finishSend}
+    />
+  );
 }
 
-function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId, triggerRef, sendStatus, beginSend, finishSend }: {
-  studentId: string; mode: Mode; activeCourse: string; setMode: (mode: Mode) => void; setCourseId: (id: string) => void;
+function StudyConversation({
+  contextKey,
+  studentId,
+  mode,
+  activeCourse,
+  setMode,
+  setCourseId,
+  triggerRef,
+  messages,
+  updateMessages,
+  contextTokensRef,
+  sendStatus,
+  beginSend,
+  finishSend,
+}: {
+  contextKey: string;
+  studentId: string;
+  mode: Mode;
+  activeCourse: string;
+  setMode: (mode: Mode) => void;
+  setCourseId: (id: string) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  sendStatus: SendStatus; beginSend: () => boolean; finishSend: () => void;
+  messages: ChatMessage[];
+  updateMessages: (targetKey: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => void;
+  contextTokensRef: RefObject<Record<string, string | undefined>>;
+  sendStatus: SendStatus;
+  beginSend: () => boolean;
+  finishSend: () => void;
 }) {
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
   const { courses } = useAcademicStore();
   const [failure, setFailure] = useState("");
-  const contextToken = useRef<string | undefined>(undefined);
   const sendBlocked = sendStatus !== 0;
 
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [freshReply, setFreshReply] = useState<string | null>(null);
@@ -215,18 +271,19 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       return;
     }
     if (!beginSend()) return;
+    const targetKey = contextKey;
     isNearBottomRef.current = true;
     setFailure("");
     setInput("");
     setIsTyping(true);
     const messageId = crypto.randomUUID();
-    setMessages(old => [...old.slice(-11), {
+    updateMessages(targetKey, old => [...old.slice(-11), {
       id: messageId, role: "user", content: question, timestamp: new Date(),
     }]);
     try {
       const response = await workspaceApi(studentId, "/api/ai/chat", "POST", {
         mode, question, courseId: activeCourse || null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined,
-        recordingId: mode !== "plan" && aiContext?.courseId === activeCourse && aiContext?.lectureId ? aiContext?.recordingId : undefined, contextToken: mode === "plan" ? undefined : contextToken.current,
+        recordingId: mode !== "plan" && aiContext?.courseId === activeCourse && aiContext?.lectureId ? aiContext?.recordingId : undefined, contextToken: mode === "plan" ? undefined : contextTokensRef.current[targetKey],
       }, STUDY_DEADLINE_MS + 2000);
       if (!isObject(response) || typeof response.content !== "string" || !Array.isArray(response.actions)) {
         throw new Error("Kyu couldn’t read that response. Try again.");
@@ -236,12 +293,12 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href) || /^\/courses\/[0-9a-f-]+\/lectures\/[0-9a-f-]+#segment-[1-9]\d{0,2}$/.test(link.href))
         ? [{ label: link.label, href: link.href }] : []);
       const content = response.content;
-      contextToken.current = typeof response.contextToken === "string" ? response.contextToken : undefined;
+      contextTokensRef.current[targetKey] = typeof response.contextToken === "string" ? response.contextToken : undefined;
       const replyId = crypto.randomUUID();
       setFreshReply(replyId);
-      setMessages(old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
+      updateMessages(targetKey, old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
     } catch (error) {
-      setMessages(old => old.filter(message => message.id !== messageId));
+      updateMessages(targetKey, old => old.filter(message => message.id !== messageId));
       setFailure(error instanceof Error && error.name === "Error" ? error.message : "Kyu couldn’t answer. Try again.");
       setInput(draft => draft || question);
     } finally {
@@ -249,6 +306,19 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       setIsTyping(false);
     }
   };
+
+  const courseOptions: DropdownOption[] = [
+    {
+      value: "",
+      label: mode === "plan" ? "All courses" : "Choose a course",
+    },
+    ...courses
+      .filter(course => !course.isDemo && isUuid(course.id))
+      .map(course => ({
+        value: course.id,
+        label: course.name,
+      })),
+  ];
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -291,42 +361,50 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-canvas/40 px-3.5 py-2 shrink-0">
+      <div className="relative z-20 border-b border-border bg-canvas/40 px-3.5 py-2.5 shrink-0">
         <div
-          className="inline-flex items-center rounded-lg bg-segment p-0.5 border border-border/60 shrink-0"
+          className="grid grid-cols-3 w-full gap-1 p-1 rounded-xl bg-canvas/80 border border-border/70"
           aria-label="Study mode"
-          role="group"
+          role="tablist"
         >
-          {MODES.map(option => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={mode === option}
-              disabled={isTyping}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-xs capitalize transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
-                mode === option
-                  ? "bg-surface text-textPrimary shadow-2xs font-semibold"
-                  : "font-medium text-textSecondary hover:text-textPrimary"
-              )}
-              onClick={() => setMode(option)}
-            >
-              {option}
-            </button>
-          ))}
+          {MODES.map(option => {
+            const isActive = mode === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                disabled={isTyping}
+                className={cn(
+                  "min-h-[36px] flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs capitalize transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
+                  isActive
+                    ? "bg-surface text-textPrimary shadow-2xs font-semibold border border-border/50"
+                    : "font-medium text-textSecondary hover:text-textPrimary"
+                )}
+                onClick={() => setMode(option)}
+              >
+                {option}
+              </button>
+            );
+          })}
         </div>
-        <select
-          aria-label="Course context"
-          value={activeCourse}
-          disabled={isTyping}
-          className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-textPrimary focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/15 disabled:opacity-60"
-          onChange={event => { setCourseId(event.target.value); setAIContext(null); }}
-        >
-          <option value="">{mode === "plan" ? "All courses" : "Choose a course"}</option>
-          {courses.filter(course => !course.isDemo && isUuid(course.id)).map(course => (
-            <option key={course.id} value={course.id}>{course.name}</option>
-          ))}
-        </select>
+        <div className="mt-2.5">
+          <SoftDropdown
+            label="Course context"
+            ariaLabel="Course context"
+            value={activeCourse}
+            options={courseOptions}
+            disabled={isTyping}
+            fullWidth
+            variant="default"
+            compact
+            onChange={(val) => {
+              setCourseId(val);
+              setAIContext(null);
+            }}
+          />
+        </div>
       </div>
 
       {/* Pinned Context Badge */}
@@ -432,9 +510,9 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                           type="button"
                           disabled={sendBlocked}
                           onClick={() => handleSendMessage(queryText)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas/70 px-3 py-1.5 text-xs font-medium text-textPrimary hover:border-primary/60 hover:bg-today-band hover:text-link transition-all text-left enabled:cursor-pointer disabled:opacity-50 disabled:pointer-events-none group"
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-canvas/70 px-3 py-1.5 text-xs font-medium text-textPrimary hover:border-primary/60 hover:bg-today-band hover:text-link transition-all whitespace-normal text-left enabled:cursor-pointer disabled:opacity-50 disabled:pointer-events-none group"
                         >
-                          <span>{queryText}</span>
+                          <span className="min-w-0">{queryText}</span>
                           <SoftSparkleIcon className="h-3 w-3 opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
                         </button>
                       ))}
@@ -496,7 +574,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
               placeholder="Ask Kyu about coursework, rubrics..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              className="flex-1 bg-transparent text-xs text-textPrimary placeholder:text-textTertiary focus:outline-hidden"
+              className="flex-1 bg-transparent text-base md:text-xs text-textPrimary placeholder:text-textTertiary focus:outline-hidden"
             />
             <button
               type="submit"
@@ -517,66 +595,121 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   );
 
   return (
-    <>
-      {/* 1. Global Floating Action Button (FAB) for All Devices (Static footprint with tactile hover physics) */}
+    <MotionConfig reducedMotion="user">
+      {/* 1. Global Floating Action Button (FAB) for Desktop (Static footprint with tactile hover physics) */}
       <div className="fixed bottom-8 right-8 z-[60] hidden md:block">
         <button
           ref={triggerRef}
           type="button"
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
-          className="group relative flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-300 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0"
-          title={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
-          aria-label={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
+          aria-hidden={aiDrawerOpen}
+          tabIndex={aiDrawerOpen ? -1 : 0}
+          className={cn(
+            "group relative flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-200 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0",
+            aiDrawerOpen && "opacity-0 scale-90 pointer-events-none"
+          )}
+          title="Ask Kyu AI Assistant"
+          aria-label="Ask Kyu AI Assistant"
           aria-expanded={aiDrawerOpen}
         >
-          {aiDrawerOpen ? (
-            <SoftCloseIcon className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ease-out group-hover:rotate-90" />
-          ) : (
-            <SoftSparkleIcon className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ease-out group-hover:scale-110 group-hover:rotate-12" />
-          )}
+          <SoftSparkleIcon className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ease-out group-hover:scale-110 group-hover:rotate-12" />
         </button>
-
-        {/* 2. Desktop Behavior: Spacious floating chatbox card anchored to the bottom right */}
-        {aiDrawerOpen && (
-          <div className="hidden md:flex absolute bottom-16 right-0 w-96 max-w-[calc(100vw-2rem)] h-[min(36rem,calc(100dvh-7rem))] rounded-2xl shadow-2xl bg-surface border border-border flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
-            {renderChatBody(false)}
-          </div>
-        )}
       </div>
 
-      {/* 3. Mobile Behavior: Full-screen / Large Bottom-Sheet Chat Interface */}
-      {aiDrawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kyu AI Assistant"
-          className="md:hidden fixed inset-0 z-[59] flex flex-col justify-end bg-black/60 backdrop-blur-xs transition-opacity duration-300"
-          onKeyDown={event => {
-            if (event.key !== "Tab") return;
-            const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]")]
-              .filter(control => control.getClientRects().length > 0);
-            const first = controls[0];
-            const last = controls.at(-1);
-            if (event.shiftKey && event.target === first && last) {
-              event.preventDefault();
-              last.focus();
-            } else if (!event.shiftKey && event.target === last && first) {
-              event.preventDefault();
-              first.focus();
-            }
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAIDrawerOpen(false);
-          }}
-        >
-          <div className="relative w-full h-[88dvh] max-h-[calc(100dvh-1rem)] rounded-t-3xl bg-surface border-t border-border shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300">
+      {/* 2. Desktop Behavior: Floating chatbox card anchored to the bottom right */}
+      <AnimatePresence>
+        {aiDrawerOpen && (
+          <motion.div
+            key="ai-desktop-panel"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+            }}
+            exit={{
+              opacity: 0,
+              y: 10,
+              scale: 0.97,
+              transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] },
+            }}
+            className="hidden md:flex fixed bottom-5 right-5 z-[60] w-[380px] max-w-[calc(100vw-2rem)] h-[min(560px,calc(100dvh-7rem))] max-h-[min(560px,calc(100dvh-7rem))] rounded-2xl shadow-2xl bg-surface border border-border flex-col overflow-hidden"
+          >
+            {renderChatBody(false)}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 3. Mobile Behavior: Backdrop + Bottom-Sheet Card above MobileNavBar */}
+      <AnimatePresence>
+        {aiDrawerOpen && (
+          <motion.div
+            key="ai-mobile-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+            }}
+            exit={{
+              opacity: 0,
+              transition: { duration: 0.19, ease: [0.22, 1, 0.36, 1] },
+            }}
+            onClick={() => setAIDrawerOpen(false)}
+            aria-hidden="true"
+            className="md:hidden fixed inset-0 z-[59] bg-black/60 backdrop-blur-xs"
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {aiDrawerOpen && (
+          <motion.div
+            key="ai-mobile-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Kyu AI Assistant"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
+            }}
+            exit={{
+              opacity: 0,
+              y: 24,
+              transition: { duration: 0.19, ease: [0.22, 1, 0.36, 1] },
+            }}
+            onKeyDown={event => {
+              if (event.key !== "Tab") return;
+              const controls = [
+                ...event.currentTarget.querySelectorAll<HTMLElement>(
+                  'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled), a[href]'
+                ),
+              ].filter(
+                control =>
+                  control.getClientRects().length > 0 &&
+                  window.getComputedStyle(control).visibility !== "hidden"
+              );
+              const first = controls[0];
+              const last = controls.at(-1);
+              if (event.shiftKey && event.target === first && last) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && event.target === last && first) {
+                event.preventDefault();
+                first.focus();
+              }
+            }}
+            className="md:hidden fixed inset-x-3 sm:inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[60] flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl h-[min(34rem,calc(100dvh-6.5rem))] max-h-[calc(100dvh-6.5rem)]"
+          >
             {/* Top drag handle indicator */}
             <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-border/80 shrink-0" />
             {renderChatBody(true)}
-          </div>
-        </div>
-      )}
-    </>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 }
 

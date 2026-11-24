@@ -137,7 +137,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         <div className="flex h-14 items-center justify-between px-3.5 border-b border-sidebar-border shrink-0">
           <div className="flex flex-col overflow-hidden whitespace-nowrap">
             <span className="truncate text-sm font-bold tracking-tight text-sidebar-text">
-              QCU Academic Hub
+              Kyu
             </span>
             <span className="text-[11px] font-medium text-sidebar-muted">
               {canTeach ? "Academic workspace" : "Student workspace"}

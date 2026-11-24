@@ -119,12 +119,12 @@ export function WorkList() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Filter Row: Soft Pill Controls + Standardized Dropdowns */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         {/* Phase 2: Full-width Flex Container with Segmented Filter on Left and Mobile-only + Add task on Right */}
-        <div className="flex justify-between items-center gap-2 w-full md:w-auto">
-          <div className="inline-flex min-w-0 items-center rounded-full bg-segment p-1 border border-border/60 gap-0.5">
+        <div className="flex flex-wrap justify-between items-center gap-2 w-full md:w-auto min-w-0">
+          <div className="inline-flex min-w-0 max-w-full items-center rounded-full bg-segment p-1 border border-border/60 gap-0.5">
             <button
               type="button"
               onClick={() => {
@@ -132,7 +132,7 @@ export function WorkList() {
                 setCurrentPage(1);
               }}
               className={cn(
-                "rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
+                "min-h-[36px] md:min-h-0 rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                 activeFilterPill === "all"
                   ? "bg-surface text-textPrimary shadow-sm font-bold"
                   : "text-textSecondary hover:text-textPrimary"
@@ -148,7 +148,7 @@ export function WorkList() {
                 setCurrentPage(1);
               }}
               className={cn(
-                "rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
+                "min-h-[36px] md:min-h-0 rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                 activeFilterPill === "todo"
                   ? "bg-surface text-textPrimary shadow-sm font-bold"
                   : "text-textSecondary hover:text-textPrimary"
@@ -164,7 +164,7 @@ export function WorkList() {
                 setCurrentPage(1);
               }}
               className={cn(
-                "rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
+                "min-h-[36px] md:min-h-0 rounded-full px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                 activeFilterPill === "done"
                   ? "bg-surface text-textPrimary shadow-sm font-bold"
                   : "text-textSecondary hover:text-textPrimary"
@@ -178,7 +178,7 @@ export function WorkList() {
           <button
             type="button"
             onClick={() => setTaskSheetOpen(true)}
-            className="flex md:hidden items-center justify-center bg-[var(--primary)] text-white px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium min-h-[36px] whitespace-nowrap shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
+            className="flex md:hidden items-center justify-center bg-[var(--primary)] text-white px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium min-h-[44px] whitespace-nowrap shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
             aria-label="Add task"
           >
             + Add task
@@ -186,15 +186,15 @@ export function WorkList() {
         </div>
 
         {/* Standardized Drop-Down Triggers with Smooth Micro-interactions */}
-        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 sm:flex-wrap min-w-0">
           <SoftDropdown
             label="Filter by source"
             prefix="Source:"
             value={filters.source}
             options={sourceOptions}
-            containerClassName="max-w-full"
-            className="max-w-full"
-            menuClassName="max-w-[calc(100vw-2rem)]"
+            containerClassName="w-full sm:w-auto max-w-full"
+            className="w-full sm:w-auto min-h-[44px] md:min-h-0 max-w-full"
+            menuClassName="w-full sm:w-auto max-w-[calc(100vw-2rem)]"
             onChange={(val) => {
               setFilter("source", val as ItemSource | "all");
               setCurrentPage(1);
@@ -206,9 +206,9 @@ export function WorkList() {
             prefix="Course:"
             value={filters.courseId}
             options={courseOptions}
-            containerClassName="max-w-full"
-            className="max-w-full"
-            menuClassName="max-w-[calc(100vw-2rem)]"
+            containerClassName="w-full sm:w-auto max-w-full"
+            className="w-full sm:w-auto min-h-[44px] md:min-h-0 max-w-full"
+            menuClassName="w-full sm:w-auto max-w-[calc(100vw-2rem)]"
             onChange={(val) => {
               setFilter("courseId", val);
               setCurrentPage(1);
@@ -256,7 +256,7 @@ export function WorkList() {
                             e.stopPropagation();
                             handleCycleStatus(e, item.id, item.personalProgress);
                           }}
-                          className="shrink-0 mt-0.5 p-0.5 text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
+                          className="shrink-0 -my-2.5 -ml-2 p-2.5 md:m-0 md:p-0.5 md:mt-0.5 flex min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 items-center justify-center text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
                           disabled={pendingIds.includes(item.id)}
                           aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark done " + item.title}
                           aria-pressed={item.personalProgress === "done"}
@@ -273,7 +273,7 @@ export function WorkList() {
                           <Link
                             href={`/work/${item.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="font-bold text-textPrimary group-hover:text-link transition-colors text-xs sm:text-sm leading-snug truncate block"
+                            className="font-bold text-textPrimary group-hover:text-link transition-colors text-xs sm:text-sm leading-snug line-clamp-2 break-words md:line-clamp-none md:truncate block"
                           >
                             {item.title}
                           </Link>
@@ -366,7 +366,7 @@ export function WorkList() {
                         )}
                       </div>
 
-                      <div className="flex min-w-0 items-center gap-1.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <span className="shrink-0 text-[10px] font-medium text-textTertiary">Submission status</span>
                         {renderSubmissionStatus(item)}
                       </div>
@@ -379,7 +379,7 @@ export function WorkList() {
         </table>
 
         {/* Unified Universal Pagination */}
-        <div className="px-4 py-2 border-t border-border/70 bg-surface/50">
+        <div className="px-3 sm:px-4 py-2 border-t border-border/70 bg-surface/50">
           <UniversalPagination
             currentPage={safePage}
             totalPages={totalPages}
@@ -406,7 +406,7 @@ export function WorkList() {
                   : "No personal tasks yet"}
               </h4>
               <p className="text-xs text-muted leading-relaxed mt-1 max-w-sm">
-                Add reminders that don&apos;t come from an LMS. They stay in QCU Hub.
+                Add reminders that don&apos;t come from an LMS. They stay in Kyu.
               </p>
             </div>
           </div>
@@ -421,7 +421,7 @@ export function WorkList() {
         </div>
 
         {/* Card 2: Personal ≠ Official Notice (Solid Amber Wash, Borderless) */}
-        <div className="flex items-start gap-3.5 rounded-2xl bg-warning-bg p-5 text-xs shadow-2xs">
+        <div className="flex items-start gap-3.5 rounded-2xl bg-warning-bg p-4 sm:p-5 text-xs shadow-2xs">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning-bg text-warning mt-0.5">
             <SoftAlertCircleIcon className="h-4.5 w-4.5" />
           </div>

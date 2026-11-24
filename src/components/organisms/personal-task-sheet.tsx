@@ -74,7 +74,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-task-modal-title"
-      className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto p-3 sm:p-4 bg-ink/30 backdrop-blur-xs transition-opacity"
+      className="fixed inset-0 z-[70] flex flex-col items-center overflow-y-auto overscroll-contain p-3 sm:p-4 bg-ink/30 backdrop-blur-xs transition-opacity"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           handleClose();
@@ -82,7 +82,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
       }}
     >
       {/* Centered Overlay Modal Card with Soft Rounded-3XL & 2XL Drop Shadow */}
-      <div className="my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-3xl border border-hairline bg-surface shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+      <div className="my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain overflow-x-hidden rounded-3xl border border-hairline bg-surface shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         {/* 1. Modal Header (Exact Baseline Title & Subtext) */}
         <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-3.5 sm:px-6 sm:py-4 bg-canvas/30">
           <div className="min-w-0">
@@ -93,14 +93,14 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
               {item ? "Edit personal task" : "New personal task"}
             </h2>
             <p className="mt-0.5 text-xs text-muted leading-normal">
-              Stays in QCU Hub. Never sent to Google Classroom or Teams.
+              Stays in Kyu. Never sent to Google Classroom or Teams.
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleClose}
-            className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-focus-ring cursor-pointer"
+            className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 items-center justify-center rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-focus-ring cursor-pointer"
             aria-label="Close dialog"
           >
             <SoftCloseIcon className="h-4 w-4" />
@@ -128,7 +128,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
               placeholder="What do you need to do?"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15"
+              className="w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15"
             />
           </div>
 
@@ -147,7 +147,8 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
                 options={courseOptions}
                 onChange={(val) => setCourseId(val)}
                 fullWidth
-                className="py-2.5 bg-surface border-hairline"
+                className="min-h-[44px] py-2.5 bg-surface border-hairline"
+                menuClassName="max-w-full"
               />
             </div>
 
@@ -165,7 +166,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 cursor-pointer"
                 />
               </div>
             </div>
@@ -174,7 +175,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
           <p className="text-[11px] text-muted">Deadlines use 11:59:59 PM Asia/Manila.</p>
           <div className="space-y-1.5">
             <label htmlFor="task-priority" className="block font-semibold text-ink text-xs">Priority</label>
-            <select id="task-priority" value={priority} onChange={e=>{const value=e.target.value;if(value==="low" || value==="normal" || value==="high")setPriority(value);}} className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink">
+            <select id="task-priority" value={priority} onChange={e=>{const value=e.target.value;if(value==="low" || value==="normal" || value==="high")setPriority(value);}} className="w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink">
               <option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option>
             </select>
           </div>
@@ -198,7 +199,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
                     aria-pressed={isSelected}
                     onClick={() => setProgress(opt.id)}
                     className={cn(
-                      "min-h-[38px] rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                      "min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-semibold transition-all cursor-pointer",
                       isSelected
                         ? "bg-primary text-primary-text shadow-2xs font-bold"
                         : "text-muted hover:text-ink hover:bg-surface/60"
@@ -226,23 +227,23 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
               placeholder="Add details, links, or reminders..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 resize-none leading-relaxed"
+              className="w-full rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-faint transition-all focus:border-accent-primary focus:outline-hidden focus:ring-2 focus:ring-focus-ring/15 resize-none leading-relaxed"
             />
           </div>
 
           {(formError || taskError) && <p role="alert" className="text-danger">{formError || taskError}</p>}
           {item && taskErrorCode==="CONFLICT" && <div className="space-y-2 text-muted">
             <p>The saved task changed. Reloading replaces your draft with its latest saved version.</p>
-            <button type="button" className="rounded-xl border border-hairline px-3 py-2 font-semibold text-link" onClick={()=>{
+            <button type="button" className="min-h-[44px] rounded-xl border border-hairline px-3 py-2 font-semibold text-link" onClick={()=>{
               setTitle(item.title);setNotes(item.description ?? "");setCourseId(item.courseId==="personal" ? "" : item.courseId);setDueDate(item.dueAt ? manilaDate(item.dueAt.toISOString()) : "");setProgress(item.personalProgress);setPriority(item.priority ?? "normal");originalVersion.current=item.version;request.current=null;setFormError(null);clearTaskError();
             }}>Reload saved version</button>
           </div>}
           {/* 3. Action Buttons Footer */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-hairline">
+          <div className="flex flex-wrap-reverse sm:flex-row items-center justify-end gap-2.5 sm:gap-3 pt-3 border-t border-hairline">
             <button
               type="button"
               onClick={handleClose}
-              className="min-h-[44px] rounded-xl border border-hairline bg-surface px-4 py-2 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink transition-colors cursor-pointer"
+              className="min-h-[44px] flex-1 sm:flex-initial rounded-xl border border-hairline bg-surface px-4 py-2 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -250,7 +251,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
             <button
               type="submit"
               disabled={pending || !title.trim()}
-              className="min-h-[44px] rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-text shadow-xs transition-all hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              className="min-h-[44px] flex-1 sm:flex-initial rounded-xl bg-primary px-5 py-2 text-xs font-bold text-primary-text shadow-xs transition-all hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
             >
               {pending ? "Saving…" : "Save task"}
             </button>
