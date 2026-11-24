@@ -34,3 +34,11 @@ Azure private staging is active on demo-cleanup-9kkgkcPAUkQ6aVOhFcTxW, with the 
 The public rollout continuation excluded the old pilot in both public workspaces, removed one exact CourseBridge test PDF and one verified Kyu QA personal task, and preserved the approved minor-subject PDF hashes. The public-origin Azure candidate passed both authenticated workspaces with zero exact retired items. The matching Pages package preserves both build asset sets during cutover. Complete Pages authorization and upload, verify the assets, then promote the candidate Azure release and replay the public checks.
 
 Both approved students downloaded the exact indexed Ethics and Purposive Communication PDFs from public Kyu. Anonymous downloads returned 401. The public visibility changes and source fixes are on GitHub main at `8c46c9bab88bb3f8abb5d7335a39527b0eab26ac`. Wrangler's device authorization expired before upload, and both live sign-in pages returned 200. The prepared package holds 111 immutable files across the two builds. The public Azure runtime still serves the current Pages-compatible release. The exact resume point is fresh Pages device authorization.
+
+## Public cutover
+
+Owner-assisted Wrangler authorization succeeded. Cloudflare production deployment `ed7d73b3-bcb4-4693-b591-3809034aded0` and Azure public build `3dHTL-4NAv4HSMdghmI2u` are live. All 111 public asset hashes matched. Both signed-in student snapshots exclude every audited test course and item ID. The public lecture transcription setting remains enabled. The [production record](../docs/acceptance/KYU_HOSTED_RELEASE_CONSISTENCY.md#production-promotion) contains the release and access checks.
+
+The nine-course provider reconciliation remains partial. The regular Edge Classroom checks timed out before the teacher roster could be read. Preserve the working CourseBridge predecessor and indexed lesson until the Classroom replacement is available to both students.
+
+Post-cutover Plan and CourseBridge Practice passed. Classroom Learn returned `503 MODEL_UNAVAILABLE` on the initial request and on a bounded retry. The final acceptance verdict remains `HOSTED_DEMO_DATA_PARTIAL`.
