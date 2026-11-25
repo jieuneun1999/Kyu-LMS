@@ -89,7 +89,6 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     if (!aiDrawerOpen) return;
     const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
       ? document.activeElement : triggerRef.current;
-    // A course or mode switch can remount the conversation and its floating button.
     const returnFocus = () => (opener?.isConnected ? opener : triggerRef.current)?.focus({ preventScroll: true });
     const dismiss = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -126,7 +125,6 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
 
   return (
     <StudyConversation
-      key={contextKey}
       contextKey={contextKey}
       studentId={studentId}
       mode={mode}
@@ -182,6 +180,14 @@ function StudyConversation({
   const [isTyping, setIsTyping] = useState(false);
   const [freshReply, setFreshReply] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
+  const [prevContextKey, setPrevContextKey] = useState(contextKey);
+
+  if (prevContextKey !== contextKey) {
+    setPrevContextKey(contextKey);
+    setFailure("");
+    setFreshReply(null);
+  }
+
   useEffect(() => {
     if (!isTyping) return;
     const timer = window.setTimeout(() => setSlow(true), 7000);
@@ -196,6 +202,11 @@ function StudyConversation({
   const isAutoScrollingRef = useRef(false);
   const autoScrollTimerRef = useRef<number | null>(null);
   const lastScrollTopRef = useRef({ desktop: 0, mobile: 0 });
+
+  useEffect(() => {
+    isNearBottomRef.current = true;
+    lastScrollTopRef.current = { desktop: 0, mobile: 0 };
+  }, [contextKey]);
 
   useEffect(() => {
     return () => {
@@ -329,7 +340,7 @@ function StudyConversation({
     setAIContext(null);
   };
 
-  // Reusable Chat Contents Renderer (Shared between Desktop Hover Card and Mobile Bottom Sheet)
+  // Reusable Chat Contents Renderer (Shared between Desktop Hover Card and Mobile Slide-Down Panel)
   const renderChatBody = (isMobileView: boolean) => (
     <>
       {/* Header */}
@@ -377,14 +388,22 @@ function StudyConversation({
                 aria-selected={isActive}
                 disabled={isTyping}
                 className={cn(
-                  "min-h-[36px] flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs capitalize transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
+                  "relative min-h-[36px] flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs capitalize transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
                   isActive
-                    ? "bg-surface text-textPrimary shadow-2xs font-semibold border border-border/50"
+                    ? "text-textPrimary font-semibold"
                     : "font-medium text-textSecondary hover:text-textPrimary"
                 )}
                 onClick={() => setMode(option)}
               >
-                {option}
+                {isActive && (
+                  <motion.span
+                    layoutId={isMobileView ? "ai-mode-pill-mobile" : "ai-mode-pill-desktop"}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-lg bg-surface shadow-2xs border border-border/50"
+                  />
+                )}
+                <span className="relative z-10">{option}</span>
               </button>
             );
           })}
@@ -443,7 +462,7 @@ function StudyConversation({
         aria-live="polite"
         aria-relevant="additions"
         onScroll={(event) => handleMessagesScroll(isMobileView, event)}
-        className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 custom-scrollbar text-xs"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 space-y-3 custom-scrollbar text-xs"
       >
         {messages.map((m) => {
           const isUser = m.role === "user";
@@ -641,7 +660,7 @@ function StudyConversation({
         )}
       </AnimatePresence>
 
-      {/* 3. Mobile Behavior: Backdrop + Bottom-Sheet Card above MobileNavBar */}
+      {/* 3. Mobile Behavior: Backdrop + Top-Anchored Slide-Down Panel below Header */}
       <AnimatePresence>
         {aiDrawerOpen && (
           <motion.div
@@ -653,62 +672,63 @@ function StudyConversation({
             }}
             exit={{
               opacity: 0,
-              transition: { duration: 0.19, ease: [0.22, 1, 0.36, 1] },
+              transition: { duration: 0.18, ease: [0.4, 0, 1, 1] },
             }}
             onClick={() => setAIDrawerOpen(false)}
             aria-hidden="true"
-            className="md:hidden fixed inset-0 z-[59] bg-black/60 backdrop-blur-xs"
+            className="md:hidden fixed inset-x-0 top-16 bottom-0 z-[58] bg-black/35"
           />
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {aiDrawerOpen && (
-          <motion.div
-            key="ai-mobile-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Kyu AI Assistant"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
-            }}
-            exit={{
-              opacity: 0,
-              y: 24,
-              transition: { duration: 0.19, ease: [0.22, 1, 0.36, 1] },
-            }}
-            onKeyDown={event => {
-              if (event.key !== "Tab") return;
-              const controls = [
-                ...event.currentTarget.querySelectorAll<HTMLElement>(
-                  'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled), a[href]'
-                ),
-              ].filter(
-                control =>
-                  control.getClientRects().length > 0 &&
-                  window.getComputedStyle(control).visibility !== "hidden"
-              );
-              const first = controls[0];
-              const last = controls.at(-1);
-              if (event.shiftKey && event.target === first && last) {
-                event.preventDefault();
-                last.focus();
-              } else if (!event.shiftKey && event.target === last && first) {
-                event.preventDefault();
-                first.focus();
-              }
-            }}
-            className="md:hidden fixed inset-x-3 sm:inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[60] flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl h-[min(34rem,calc(100dvh-6.5rem))] max-h-[calc(100dvh-6.5rem)]"
-          >
-            {/* Top drag handle indicator */}
-            <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-border/80 shrink-0" />
-            {renderChatBody(true)}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="md:hidden fixed inset-x-0 top-16 z-[59] overflow-hidden pointer-events-none">
+        <AnimatePresence>
+          {aiDrawerOpen && (
+            <motion.div
+              key="ai-mobile-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Kyu AI Assistant"
+              style={{ transformOrigin: "top center" }}
+              initial={{ y: "-100%", opacity: 0 }}
+              animate={{
+                y: 0,
+                opacity: 1,
+                transition: { duration: 0.27, ease: [0.22, 1, 0.36, 1] },
+              }}
+              exit={{
+                y: "-100%",
+                opacity: 0,
+                transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
+              }}
+              onKeyDown={event => {
+                if (event.key !== "Tab") return;
+                const controls = [
+                  ...event.currentTarget.querySelectorAll<HTMLElement>(
+                    'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled), a[href]'
+                  ),
+                ].filter(
+                  control =>
+                    control.getClientRects().length > 0 &&
+                    window.getComputedStyle(control).visibility !== "hidden"
+                );
+                const first = controls[0];
+                const last = controls.at(-1);
+                if (event.shiftKey && event.target === first && last) {
+                  event.preventDefault();
+                  last.focus();
+                } else if (!event.shiftKey && event.target === last && first) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }}
+              className="pointer-events-auto w-full flex flex-col overflow-hidden bg-surface border-b border-border shadow-xl rounded-b-2xl h-[min(36rem,calc(100dvh-4rem))] max-h-[calc(100dvh-4rem)]"
+            >
+              {renderChatBody(true)}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </MotionConfig>
   );
 }

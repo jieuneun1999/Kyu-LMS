@@ -8,7 +8,7 @@ import { useUIStore } from "@/stores/ui-store";
 
 export function Header() {
   const pathname = usePathname();
-  const { setSearchOpen, setAIDrawerOpen } = useUIStore();
+  const { setSearchOpen, aiDrawerOpen, setAIDrawerOpen } = useUIStore();
 
   const getBreadcrumbs = () => {
     if (pathname === "/home") {
@@ -96,7 +96,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-canvas/95 text-textPrimary px-4 sm:px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
+    <header className="sticky top-0 z-50 md:z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-canvas/95 text-textPrimary px-4 sm:px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
       {/* Desktop Breadcrumb */}
       <div className="hidden md:flex items-center gap-3">
         {getBreadcrumbs()}
@@ -141,7 +141,8 @@ export function Header() {
         </button>
         <button
           type="button"
-          onClick={() => setAIDrawerOpen(true)}
+          onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
+          aria-expanded={aiDrawerOpen}
           className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-accent-primary hover:bg-canvas"
           aria-label="Ask AI Assistant"
         >

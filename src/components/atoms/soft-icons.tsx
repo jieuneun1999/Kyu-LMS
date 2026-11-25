@@ -1187,66 +1187,38 @@ export function SoftLinkIcon({ className, ...props }: IconProps) {
 }
 
 /**
- * 46. SoftCloudSyncIcon: Filled cloud silhouette with masked hollow and opposing sync arrows.
+ * 46. SoftCloudSyncIcon: Rounded cloud outline opening cleanly around opposing sync arrows.
  */
 export function SoftCloudSyncIcon({
   className,
   spinning = false,
   ...props
 }: IconProps & { spinning?: boolean }) {
-  const maskId = React.useId();
-
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       xmlns="http://www.w3.org/2000/svg"
       className={cn("shrink-0", className)}
       {...props}
     >
-      <defs>
-        <mask id={maskId}>
-          <rect x="0" y="0" width="24" height="24" fill="white" />
-          <circle cx="12" cy="14.7" r="5.35" fill="black" />
-        </mask>
-      </defs>
+      {/* Plump rounded cloud arch opening cleanly near the bottom center */}
+      <path d="M6.2 17.2C4.1 17.2 2.5 15.6 2.5 13.6C2.5 11.8 3.8 10.3 5.5 10C6.2 7 8.9 4.8 12 4.8C15.5 4.8 18.4 7.4 18.8 10.8C20.4 11.1 21.5 12.5 21.5 14.1C21.5 15.8 20.1 17.2 18.3 17.2H17.6" />
 
-      {/* Solid filled cloud with circular bottom-center cutout */}
-      <path
-        d="M4 15C2.3 15 1.4 13.9 1.4 12.5C1.4 11.2 2.4 10.2 3.7 10.1C3.8 8.3 5.2 7.1 6.9 7.3C7.7 4.7 10.2 3.5 12.1 3.8C14.2 4.1 15.7 5.5 16.2 7.4C18.2 7.3 19.9 8.7 20.1 10.5C21.5 10.7 22.6 11.7 22.6 13C22.6 14.2 21.6 15 20.2 15H4Z"
-        fill="currentColor"
-        mask={`url(#${maskId})`}
-      />
-
-      {/* Paired opposing circular sync arrows centered in cutout */}
+      {/* Paired minimalist sync arcs centered in the open bottom */}
       <g
         className={cn(
-          spinning && "origin-[12px_14.7px] animate-spin motion-reduce:animate-none"
+          spinning && "origin-[12px_16.2px] animate-spin motion-reduce:animate-none"
         )}
       >
-        {/* Upper clockwise arc + right-pointing triangle head */}
-        <path
-          d="M8.55 13.75A3.65 3.65 0 0 1 14.95 12.55"
-          stroke="currentColor"
-          strokeWidth="1.95"
-          strokeLinecap="round"
-        />
-        <path
-          d="M15.85 11.15L15.95 14.2L13.15 13.25Z"
-          fill="currentColor"
-        />
-
-        {/* Lower clockwise arc + left-pointing triangle head */}
-        <path
-          d="M15.45 15.65A3.65 3.65 0 0 1 9.05 16.85"
-          stroke="currentColor"
-          strokeWidth="1.95"
-          strokeLinecap="round"
-        />
-        <path
-          d="M8.15 18.25L8.05 15.2L10.85 16.15Z"
-          fill="currentColor"
-        />
+        <path d="M9.3 14.8A3.1 3.1 0 0 1 14.7 14.8" />
+        <path d="M13.3 15.2H15.2V13.3" />
+        <path d="M14.7 17.6A3.1 3.1 0 0 1 9.3 17.6" />
+        <path d="M10.7 17.2H8.8V19.1" />
       </g>
     </svg>
   );
