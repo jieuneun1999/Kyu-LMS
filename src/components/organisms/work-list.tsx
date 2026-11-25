@@ -29,8 +29,8 @@ function renderSubmissionStatus(item: AcademicItem) {
   const { label, tone } = workSubmissionStatus(item);
   const indicator = tone === "submitted" || tone === "assigned";
   return (
-    <span className={cn("text-[10px]", tone === "muted" ? "text-textSecondary" :
-      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5",
+    <span className={cn("min-h-5 inline-flex items-center text-[10px]", tone === "muted" ? "text-textSecondary" :
+      "gap-1.5 rounded-full px-2.5 py-0.5",
       tone === "submitted" && "bg-success-bg font-bold text-success",
       tone === "assigned" && "bg-button-secondary font-semibold text-textSecondary",
       tone === "personal" && "bg-button-secondary font-medium text-textSecondary")}>
@@ -219,15 +219,15 @@ export function WorkList() {
 
       {/* Main Table Container: Responsive Table-to-Card Architecture */}
       <div className="rounded-xl md:rounded-2xl border border-border md:border-border/70 bg-surface overflow-hidden shadow-xs md:shadow-2xs">
-        <table className="block w-full md:table border-collapse">
+        <table className="block w-full md:table md:table-fixed border-collapse">
           {/* Phase 1: Table Header (hidden on mobile, table-header-group on desktop) */}
           <thead className="hidden md:table-header-group border-b border-border/70 bg-canvas text-[11px] font-bold text-textSecondary tracking-wider">
             <tr>
-              <th className="text-left px-5 py-3 font-bold w-[38%]">Item</th>
-              <th className="text-left px-4 py-3 font-bold w-[22%]">Source</th>
-              <th className="text-left px-4 py-3 font-bold w-[16%]">Due</th>
-              <th className="text-left px-4 py-3 font-bold w-[12%] min-w-[70px]">Personal</th>
-              <th className="text-right px-5 py-3 font-bold w-[12%]">Submission status</th>
+              <th className="text-left px-4 py-3 font-bold w-[34%]">Item</th>
+              <th className="text-left px-3 py-3 font-bold w-[22%]">Source</th>
+              <th className="text-left px-3 py-3 font-bold w-[15%]">Due</th>
+              <th className="text-left px-3 py-3 font-bold w-[11%]">Personal</th>
+              <th className="text-right px-4 py-3 font-bold w-[18%] whitespace-nowrap">Submission status</th>
             </tr>
           </thead>
 
@@ -244,87 +244,159 @@ export function WorkList() {
                 <tr
                   key={item.id}
                   onClick={() => router.push(`/work/${item.id}`)}
-                  className="block md:table-row bg-surface border-b border-border/60 last:border-none md:border-b-0 p-4 md:px-0 md:py-0 hover:bg-canvas/70 transition-colors cursor-pointer group"
+                  className="block md:table-row bg-surface border-b border-border/60 last:border-none md:border-b-0 p-0 md:px-0 md:py-0 hover:bg-canvas/70 transition-colors cursor-pointer group"
                 >
-                  {/* Phase 3 - Top Row: Assignment Title & Course Pill */}
-                  <td className="block md:table-cell py-0 md:py-3.5 md:px-5 align-middle">
-                    <div className="flex justify-between items-start gap-3">
-                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                  {/* Mobile Unified 3-Column Grid Card */}
+                  <td className="block md:hidden px-3.5 py-3.5">
+                    <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] gap-x-2 gap-y-2 items-start">
+                      {/* Row 1, Col 1: Completion toggle aligned to line 1 of title */}
+                      <div className="w-6 h-5 flex items-center justify-center">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleCycleStatus(e, item.id, item.personalProgress);
                           }}
-                          className="shrink-0 -my-2.5 -ml-2 p-2.5 md:m-0 md:p-0.5 md:mt-0.5 flex min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 items-center justify-center text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
+                          className="relative flex h-6 w-6 items-center justify-center text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer after:content-[''] after:absolute after:-inset-2.5"
                           disabled={pendingIds.includes(item.id)}
                           aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark done " + item.title}
                           aria-pressed={item.personalProgress === "done"}
                           title="Toggle Personal Status"
                         >
                           {item.personalProgress === "done" ? (
-                            <SoftCheckCircleIcon className="h-4.5 w-4.5 text-success" />
+                            <SoftCheckCircleIcon className="h-[18px] w-[18px] text-success" />
                           ) : (
-                            <SoftCircleIcon className="h-4.5 w-4.5 text-textTertiary" />
+                            <SoftCircleIcon className="h-[18px] w-[18px] text-textTertiary" />
                           )}
                         </button>
-
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            href={`/work/${item.id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="font-bold text-textPrimary group-hover:text-link transition-colors text-xs sm:text-sm leading-snug line-clamp-2 break-words md:line-clamp-none md:truncate block"
-                          >
-                            {item.title}
-                          </Link>
-                          {/* Desktop Course Subtitle */}
-                          <div className="mt-0.5 hidden md:flex items-center gap-1.5 text-[11px] text-muted min-w-0">
-                            <CourseCode code={item.courseCode} courseId={item.courseId} />
-                            <span className="truncate font-medium">{item.courseName}</span>
-                          </div>
-                        </div>
                       </div>
 
-                      {/* Mobile Top Row Right: Course Pill */}
-                      <div className="md:hidden shrink-0">
-                        <CourseCode code={item.courseCode} courseId={item.courseId} />
+                      {/* Row 1, Col 2: Task title */}
+                      <div className="min-w-0">
+                        <Link
+                          href={`/work/${item.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="block font-bold text-textPrimary group-hover:text-link transition-colors text-[13px] sm:text-sm leading-5 line-clamp-2 break-words"
+                        >
+                          {item.title}
+                        </Link>
+                      </div>
+
+                      {/* Row 1, Col 3: Course pill */}
+                      <div className="justify-self-end self-start">
+                        <CourseCode code={item.courseCode} courseId={item.courseId} className="block max-w-[110px] truncate" />
+                      </div>
+
+                      {/* Row 2, Col 1: Source icon centered beneath completion circle */}
+                      <div className="w-6 flex items-center justify-center self-center">
+                        <SourceBrandBadge
+                          source={item.source}
+                          size="sm"
+                          className="w-5 h-5 p-0.5 rounded-md shrink-0"
+                        />
+                      </div>
+
+                      {/* Row 2, Col 2: Source label aligned to title left edge */}
+                      <div className="min-w-0 self-center">
+                        <p className="text-xs font-medium text-textSecondary leading-snug break-words line-clamp-2">
+                          {item.source === "personal" ? "Personal Task" : sourceLabel(item.source)}
+                        </p>
+                      </div>
+
+                      {/* Row 2, Col 3: Right-aligned due date beneath course pill */}
+                      <div className="justify-self-end text-right self-center">
+                        <p className="font-semibold text-textPrimary text-xs leading-tight whitespace-nowrap">
+                          {item.dueAt ? academicDate(item.dueAt, { weekday: "short", month: "short", day: "numeric" }) : "No date"}
+                        </p>
+                        {item.dueAt && (
+                          <p className="text-[10px] text-faint leading-tight whitespace-nowrap">
+                            {formatDistanceToNow(item.dueAt, { addSuffix: true }).replace("about ", "")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Mobile Status Row */}
+                    <div className="mt-2.5 pt-2.5 border-t border-border/50 flex items-center gap-x-3 gap-y-1.5 flex-wrap">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] font-medium text-textTertiary">Personal:</span>
+                        {item.personalProgress === "done" ? (
+                          <span className="h-5 inline-flex items-center whitespace-nowrap rounded-full bg-success-bg px-2.5 text-[10px] font-bold text-success shrink-0">
+                            Done
+                          </span>
+                        ) : (
+                          <span className="h-5 inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 text-[10px] font-semibold text-textSecondary shrink-0">
+                            To do
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="shrink-0 text-[10px] font-medium text-textTertiary">Submission status</span>
+                        {renderSubmissionStatus(item)}
                       </div>
                     </div>
                   </td>
 
-                  {/* Phase 3 - Middle Row: Stack Source & Due date on Mobile */}
-                  <td className="block md:table-cell py-0 mt-2 md:mt-0 md:py-3.5 md:px-4 align-middle">
-                    <div className="flex justify-between items-center gap-2 text-xs md:text-sm text-textSecondary">
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <SourceBrandBadge
-                          source={item.source}
-                          size="sm"
-                          className="w-5 h-5 sm:w-6 sm:h-6 p-1 rounded-md shrink-0"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-textPrimary text-xs">
-                            {item.source === "personal" ? "Personal Task" : sourceLabel(item.source)}
-                          </p>
-                          <p className="text-[10px] text-faint truncate hidden md:block">
-                            {item.source === "personal" ? "Saved in Kyu" : item.stale ? "Saved · stale" : item.source === "simulated_lms" ? "Synced · simulation" : "Synced from Google"}
-                          </p>
+                  {/* Desktop Item Column */}
+                  <td className="hidden md:table-cell py-3.5 md:px-4 align-middle">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCycleStatus(e, item.id, item.personalProgress);
+                        }}
+                        className="shrink-0 m-0 p-0.5 mt-0.5 flex items-center justify-center text-textTertiary hover:text-textSecondary focus:outline-hidden cursor-pointer"
+                        disabled={pendingIds.includes(item.id)}
+                        aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark done " + item.title}
+                        aria-pressed={item.personalProgress === "done"}
+                        title="Toggle Personal Status"
+                      >
+                        {item.personalProgress === "done" ? (
+                          <SoftCheckCircleIcon className="h-4.5 w-4.5 text-success" />
+                        ) : (
+                          <SoftCircleIcon className="h-4.5 w-4.5 text-textTertiary" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/work/${item.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-bold text-textPrimary group-hover:text-link transition-colors text-xs sm:text-sm leading-snug line-clamp-none truncate block"
+                        >
+                          {item.title}
+                        </Link>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted min-w-0">
+                          <CourseCode code={item.courseCode} courseId={item.courseId} />
+                          <span className="truncate font-medium">{item.courseName}</span>
                         </div>
                       </div>
+                    </div>
+                  </td>
 
-                      {/* Mobile Due Date (Inline with Source on mobile) */}
-                      <div className="md:hidden text-right shrink-0">
-                        <p className="font-semibold text-textPrimary text-xs">
-                          {item.dueAt ? academicDate(item.dueAt, {weekday:"short",month:"short",day:"numeric"}) : "No date"}
+                  {/* Desktop Source Column */}
+                  <td className="hidden md:table-cell py-3.5 md:px-3 align-middle">
+                    <div className="flex items-center gap-2 text-sm text-textSecondary min-w-0">
+                      <SourceBrandBadge
+                        source={item.source}
+                        size="sm"
+                        className="w-6 h-6 p-1 rounded-md shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-textPrimary text-xs">
+                          {item.source === "personal" ? "Personal Task" : sourceLabel(item.source)}
                         </p>
-                        <p className="text-[10px] text-faint">
-                          {item.dueAt ? formatDistanceToNow(item.dueAt, { addSuffix: true }).replace("about ", "") : ""}
+                        <p className="text-[10px] text-faint truncate">
+                          {item.source === "personal" ? "Saved in Kyu" : item.stale ? "Saved · stale" : item.source === "simulated_lms" ? "Synced · simulation" : "Synced from Google"}
                         </p>
                       </div>
                     </div>
                   </td>
 
                   {/* Desktop Due Column */}
-                  <td className="hidden md:table-cell py-3.5 px-4 align-middle">
+                  <td className="hidden md:table-cell py-3.5 md:px-3 align-middle">
                     <p className="font-semibold text-textPrimary truncate text-xs">
                       {item.dueAt ? academicDate(item.dueAt, {weekday:"short",month:"short",day:"numeric"}) : "No date"}
                     </p>
@@ -334,7 +406,7 @@ export function WorkList() {
                   </td>
 
                   {/* Desktop Personal Column */}
-                  <td className="hidden md:table-cell py-3.5 px-4 align-middle min-w-[70px]">
+                  <td className="hidden md:table-cell py-3.5 md:px-3 align-middle">
                     {item.personalProgress === "done" ? (
                       <span className="inline-flex items-center whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
                         Done
@@ -346,31 +418,8 @@ export function WorkList() {
                     )}
                   </td>
 
-                  <td className="hidden md:table-cell py-3.5 px-5 align-middle text-right">
+                  <td className="hidden md:table-cell py-3.5 md:px-4 align-middle text-right">
                     {renderSubmissionStatus(item)}
-                  </td>
-
-                  {/* Phase 3 - Bottom Row (Status Pills): Clean Side-by-Side on Mobile */}
-                  <td className="block md:hidden mt-3 pt-3 border-t border-border/50 md:border-none md:mt-0 md:pt-0">
-                    <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] font-medium text-textTertiary">Personal:</span>
-                        {item.personalProgress === "done" ? (
-                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-[10px] font-bold text-success shrink-0">
-                            Done
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
-                            To do
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <span className="shrink-0 text-[10px] font-medium text-textTertiary">Submission status</span>
-                        {renderSubmissionStatus(item)}
-                      </div>
-                    </div>
                   </td>
                 </tr>
               ))

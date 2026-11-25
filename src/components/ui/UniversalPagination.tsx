@@ -123,7 +123,7 @@ export function UniversalPagination({
         onClick={handlePrev}
         disabled={isPrevDisabled}
         aria-label="Previous page"
-        className="flex items-center justify-center w-8 h-8 rounded-full text-[var(--text-secondary)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+        className="flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-full text-[var(--text-secondary)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
       >
         <SoftChevronLeftIcon className="h-4 w-4" />
       </button>
@@ -175,7 +175,7 @@ export function UniversalPagination({
         onClick={handleNext}
         disabled={isNextDisabled}
         aria-label="Next page"
-        className="flex items-center justify-center w-8 h-8 rounded-full text-[var(--text-secondary)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+        className="flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-full text-[var(--text-secondary)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
       >
         <SoftChevronRightIcon className="h-4 w-4" />
       </button>
