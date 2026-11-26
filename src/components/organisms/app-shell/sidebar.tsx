@@ -111,9 +111,9 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             aria-label={`Switch to ${colorMode === "dark" ? "Light" : "Dark"} mode`}
           >
             {colorMode === "dark" ? (
-              <NavSunIcon className="h-[18px] w-[18px] text-warning" />
+              <NavSunIcon className="h-4.5 w-4.5 text-warning" />
             ) : (
-              <NavMoonIcon className="h-[18px] w-[18px]" />
+              <NavMoonIcon className="h-4.5 w-4.5" />
             )}
           </button>
           <AccountPopover
@@ -156,22 +156,20 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         </div>
 
         {/* Panel Navigation List with Branch Lines */}
-        <nav className="flex-1 space-y-1.5 px-3 py-3 overflow-y-auto no-scrollbar">
+        <nav className="flex-1 space-y-1.5 px-2.5 py-3 overflow-y-auto no-scrollbar">
           {/* Home */}
           <Link
             href="/home"
             aria-current={pathname === "/home" ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 min-h-[40px] px-3 py-2 rounded-xl text-[13px] leading-5 transition-all duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "flex items-center text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
               pathname === "/home"
-                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-md shadow-sidebar-active-bg/35 font-semibold"
-                : "text-sidebar-muted hover:bg-white/6 hover:text-sidebar-text font-medium"
+                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
+                : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
             )}
           >
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-              <NavHomeIcon className="h-[18px] w-[18px]" />
-            </span>
-            <span className="truncate">Home</span>
+            <NavHomeIcon className="h-4 w-4 shrink-0" />
+            <span className="ml-3 truncate">Home</span>
           </Link>
 
           {/* My Work */}
@@ -179,21 +177,19 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             href="/work"
             aria-current={pathname.startsWith("/work") ? "page" : undefined}
             className={cn(
-              "flex items-center justify-between min-h-[40px] px-3 py-2 rounded-xl text-[13px] leading-5 transition-all duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "flex items-center justify-between text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
               pathname.startsWith("/work")
-                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-md shadow-sidebar-active-bg/35 font-semibold"
-                : "text-sidebar-muted hover:bg-white/6 hover:text-sidebar-text font-medium"
+                ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
+                : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
             )}
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                <NavWorkIcon className="h-[18px] w-[18px]" />
-              </span>
-              <span className="truncate">My Work</span>
+            <div className="flex items-center min-w-0">
+              <NavWorkIcon className="h-4 w-4 shrink-0" />
+              <span className="ml-3 truncate">My Work</span>
             </div>
             <span
               className={cn(
-                "shrink-0 ml-2 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                "rounded px-1.5 py-0.5 text-[10px] font-bold",
                 pathname.startsWith("/work")
                   ? "bg-black/10 text-sidebar-active-text"
                   : "bg-white/10 text-sidebar-faint"
@@ -208,16 +204,14 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
               href="/teaching"
               aria-current={pathname === "/teaching" ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 min-h-[40px] px-3 py-2 rounded-xl text-[13px] leading-5 transition-all duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold",
                 pathname === "/teaching"
-                  ? "bg-sidebar-active-bg text-sidebar-active-text shadow-md shadow-sidebar-active-bg/35 font-semibold"
-                  : "text-sidebar-muted hover:bg-white/6 hover:text-sidebar-text font-medium"
+                  ? "bg-sidebar-active-bg text-sidebar-active-text"
+                  : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
               )}
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                <NavTeachingIcon className="h-[18px] w-[18px]" />
-              </span>
-              <span className="truncate">Teaching</span>
+              <NavTeachingIcon className="h-4 w-4 shrink-0" />
+              Teaching
             </Link>
           )}
 
@@ -226,24 +220,22 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             <div
               onClick={toggleCoursesOpen}
               className={cn(
-                "flex items-center justify-between min-h-[40px] px-3 py-2 rounded-xl text-[13px] leading-5 transition-all duration-200 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "flex items-center justify-between text-xs font-semibold transition-all duration-200 cursor-pointer group px-3 py-2 rounded-xl outline-none border-0 ring-0",
                 pathname === "/courses"
-                  ? "bg-sidebar-active-bg text-sidebar-active-text shadow-md shadow-sidebar-active-bg/35 font-semibold"
+                  ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
                   : pathname.startsWith("/courses")
-                  ? "text-sidebar-text hover:bg-white/6 font-medium"
-                  : "text-sidebar-muted hover:bg-white/6 hover:text-sidebar-text font-medium"
+                  ? "text-sidebar-text"
+                  : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
               )}
             >
               <Link
                 href="/courses"
                 onClick={(e) => e.stopPropagation()}
                 aria-current={pathname === "/courses" ? "page" : undefined}
-                className="flex items-center gap-3 min-w-0 flex-1 outline-none text-inherit rounded-md focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center min-w-0 flex-1 outline-none text-inherit"
               >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                  <NavCoursesIcon className="h-[18px] w-[18px]" />
-                </span>
-                <span className="truncate">Courses</span>
+                <NavCoursesIcon className="h-4 w-4 shrink-0" />
+                <span className="ml-3 truncate">Courses</span>
               </Link>
               <button
                 type="button"
@@ -251,7 +243,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
                   e.stopPropagation();
                   toggleCoursesOpen();
                 }}
-                className="p-0.5 rounded text-sidebar-muted hover:text-sidebar-text transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="p-0.5 rounded text-sidebar-muted hover:text-sidebar-text transition-colors cursor-pointer"
                 aria-label={coursesOpen ? "Collapse courses tree" : "Expand courses tree"}
               >
                 <SoftChevronDownIcon
@@ -337,8 +329,8 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         </nav>
 
         {/* 3. Refined Bottom Integration Block: Soft capsule-like container inside the dark panel */}
-        <div className="p-3 shrink-0">
-          <div className="rounded-2xl bg-sidebar-card-bg p-3.5 space-y-3 text-xs border border-sidebar-border shadow-xs backdrop-blur-xs">
+        <div className="px-2.5 pb-3 pt-3 shrink-0">
+          <div className="rounded-2xl bg-sidebar-card-bg p-3 space-y-2.5 text-xs border border-sidebar-border shadow-xs backdrop-blur-xs">
             <SidebarSyncStatus />
             <Link
               href="/settings?tab=account-connections"
@@ -358,13 +350,13 @@ function SidebarSyncStatus() {
   const phase = useWorkspaceSync(state => state.phase);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px]">
-        <span className="font-semibold text-sidebar-text tracking-tight leading-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 leading-4">
+        <span className="text-[11px] font-semibold text-sidebar-text tracking-tight">
           Connected classes
         </span>
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 text-[11px] font-medium leading-4 whitespace-nowrap",
+            "inline-flex shrink-0 items-center gap-1 text-[10px] font-medium whitespace-nowrap",
             phase === "attention" ? "text-sidebar-warn" : "text-sidebar-muted"
           )}
         >
@@ -378,13 +370,13 @@ function SidebarSyncStatus() {
         </span>
       </div>
       {providers.length > 0 && (
-        <ul className="space-y-1.5 pt-0.5 text-[11px] text-sidebar-muted">
+        <ul className="space-y-1 pt-0.5 text-[11px] text-sidebar-muted">
           {providers.map((provider) => (
-            <li key={provider.key} className="flex items-center justify-between gap-3 leading-4">
-              <span className="min-w-0 truncate">{provider.label}</span>
+            <li key={provider.key} className="flex items-center justify-between gap-2">
+              <span className="truncate">{provider.label}</span>
               <span
                 className={cn(
-                  "shrink-0 font-medium",
+                  "shrink-0 text-[11px]",
                   provider.needsAttention ? "text-sidebar-warn" : "text-sidebar-faint"
                 )}
               >
