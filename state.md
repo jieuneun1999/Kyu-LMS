@@ -2,6 +2,8 @@
 
 ## Active milestone
 
+**CourseBridge performance (Nov 27).** The optimized build is live on Azure and Cloudflare Pages. In the same-Azure-host comparison, median student dashboard response time fell from 4.09 s to 1.70 s. Student and teacher class detail improved by 27% and 30%. [Performance checkpoint](checkpoints/checkpoint-COURSEBRIDGE-PERFORMANCE.md)
+
 **Hosted final demo data consolidation (Nov 24): HOSTED_DEMO_DATA_PARTIAL.** The My Work status fix and exact test-item exclusions are live on Cloudflare Pages and Azure. Both public workspaces exclude the audited test courses and items. A sees nine current courses and B sees seven. Both retrieved the approved Ethics and Purposive Communication PDFs. Classroom roster and replacement verification remain open. [Active checkpoint](checkpoints/checkpoint-KYU-FINAL-DEMO-DATA.md)
 
 **Public Azure transcription (Nov 24).** The service restarted with transcription enabled, without an expiry. Existing caps are 15 minutes and $0.03 per session. [Runtime readback](docs/acceptance/KYU_HOSTED_RELEASE_CONSISTENCY.md#separate-transcription-setting)

@@ -4,7 +4,7 @@
 - **Baseline** — `dbc420f9dd6c5c1be6460f5b924545713734df4e`.
 - **Date** — November 27, 2026, Manila.
 - **Scope** — Improve authenticated page response times while preserving the approved layout and animations. Publish the verified CourseBridge build to the existing Azure origin and Cloudflare Pages project.
-- **Status** — Candidate verified. Public rollout pending.
+- **Status** — Live on Azure and Cloudflare Pages.
 
 ## Implementation
 
@@ -28,6 +28,14 @@ The CourseBridge suite finished with 24 passing tests and two environment-gated 
 
 ## Release and recovery
 
-The owner authorized the CourseBridge commit, push, and update of both public hosting layers. Azure build `XTOt360yQ1YNxPAYUHXEv` and Pages deployment `b0285e04-4abc-42b2-9314-638ad9e551ce` are the prior public release. The candidate Pages bundle includes both builds’ assets to support the Azure switch and a rollback. No database migration is required.
+GitHub `main` contained the performance commit `d48c65260a9651213b6bafa501e9612b395332b3` before deployment. Azure’s public CourseBridge process was read back on build `b6wFmzfjD4y3eu17FuuNU`. Its application source, package manifest, and TypeScript configuration matched the commit. The Azure build config adds a single-worker limit and webpack memory optimization for the 4 GiB VM.
 
-**Exact next action** — Publish and verify the combined Cloudflare asset bundle, then switch the public Azure CourseBridge service to the candidate and smoke-test the public routes.
+Cloudflare Pages production reported deployment `afe3039f-1851-4988-a0cf-366fd1aa023f` from the performance commit. All 147 new and retained static assets matched their SHA-256 hashes through the production domain after the switch. CourseBridge login returned 200 and both unauthenticated role routes redirected to login. The public Kyu sign-in also returned 200.
+
+The public signed-in follow-up completed 42 measured requests across the two dashboards, two class indexes, and two class detail routes. The student dashboard median was 2.09 seconds and the student and teacher class detail medians were both 2.27 seconds. The responses remained private. Isolated Edge checks at 1440 × 900 and 390 × 844 observed the same dashboard and class content, no document-wide overflow, and no failed asset requests. The existing mobile class tab strip still partially clips the Announcements label.
+
+The teacher dashboard was slower in the separate public follow-up, with a 2.48-second median compared with 1.85 seconds in the baseline. This route served as a control in a second interleaved Azure run. Its median was 1.547 seconds before and 1.532 seconds after over seven successful samples from each build. The public slowdown did not reproduce under the controlled comparison.
+
+Azure build `XTOt360yQ1YNxPAYUHXEv` and Pages deployment `b0285e04-4abc-42b2-9314-638ad9e551ce` are the prior public release. The production Pages bundle retains the old assets, so Azure can roll back by restoring the previous release symlink and restarting only the public CourseBridge service. Verify the active build ID from the process working directory because the previous release’s server runs in a nested `coursebridge` directory. No database migration is required.
+
+**Exact next action** — No remaining release steps for this performance change.
