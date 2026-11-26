@@ -7,9 +7,8 @@ import {
   SoftSparkleIcon,
 } from "@/components/atoms";
 import { JoinMeetButton } from "@/components/atoms/join-meet-button";
-import type { PastelPalette } from "@/lib/course-pastels";
+import type { CourseVisuals, PastelPalette } from "@/lib/course-pastels";
 import type { LectureSession, LectureSessionPhase } from "@/features/lectures/types";
-import { cn } from "@/lib/utils";
 import { LecturePill } from "./lecture-pill";
 
 interface LectureHeaderProps {
@@ -17,7 +16,7 @@ interface LectureHeaderProps {
   courseCode: string;
   lecture: LectureSession;
   phase: LectureSessionPhase;
-  pastel: PastelPalette;
+  pastel: PastelPalette | CourseVisuals;
   onOpenAI: () => void;
   isInstructor?: boolean;
 }
@@ -55,11 +54,12 @@ export function LectureHeader({
 
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-textSecondary">
             <span
-              className={cn(
-                "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
-                pastel.badgeBg,
-                pastel.badgeText
-              )}
+              style={{
+                backgroundColor: pastel.cardBgHex,
+                borderColor: pastel.borderHex,
+                color: pastel.textHex,
+              }}
+              className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors"
             >
               {courseCode}
             </span>

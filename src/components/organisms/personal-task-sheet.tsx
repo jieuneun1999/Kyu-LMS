@@ -6,7 +6,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { SoftCloseIcon } from "@/components/atoms";
 import { SoftDropdown, DropdownOption } from "@/components/molecules";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { manilaDate, parseTaskDraft } from "@/features/personal-tasks/contract";
 import type { TaskPriority } from "@/features/personal-tasks/contract";
 import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
@@ -23,6 +23,10 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
   const setTaskSheetOpen=useUIStore(s=>s.setTaskSheetOpen);
   const {courses,saveTask,pendingIds,taskError,taskErrorCode,clearTaskError}=useAcademicStore();
   const courseColors=useThemeStore(s=>s.courseColors);
+  const customCourseColors=useThemeStore(s=>s.customCourseColors);
+  const workspaceTheme=useThemeStore(s=>s.workspaceTheme);
+  const workspaceFrame=useThemeStore(s=>s.workspaceFrame);
+  const isDark=useResolvedDarkMode();
   const [title,setTitle]=useState(item?.title ?? "");
   const [courseId,setCourseId]=useState(item?.courseId === "personal" ? "" : item?.courseId ?? "");
   const [dueDate,setDueDate]=useState(item?.dueAt ? manilaDate(item.dueAt.toISOString()) : "");
@@ -36,7 +40,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
   const request=useRef<{body:string;id:string}|null>(null);
   const originalVersion=useRef(item?.version);
   const pending=pendingIds.includes(item?.id ?? "new");
-  const courseOptions: DropdownOption[]=[{value:"",label:"None (personal task)"},...courses.filter(c=>!c.isDemo).map(c=>({value:c.id,label:c.code+" — "+c.name,badge:<span style={{backgroundColor:getPastelScheme(courseColors[c.id] || "campus-blue").dotHex}} className="h-2 w-2 rounded-full shrink-0"/>}))];
+  const courseOptions: DropdownOption[]=[{value:"",label:"None (personal task)"},...courses.filter(c=>!c.isDemo).map(c=>({value:c.id,label:c.code+" — "+c.name,badge:<span style={{backgroundColor:resolveCourseVisuals({course:c,courseColors,customCourseColors,workspaceTheme,workspaceFrame,isDark}).dotHex}} className="h-2 w-2 rounded-full shrink-0"/>}))];
   const handleClose=useCallback(()=>{if(!submitting.current) setTaskSheetOpen(false);},[setTaskSheetOpen]);
   useEffect(()=> {
     const previous=document.activeElement;

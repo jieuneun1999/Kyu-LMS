@@ -23,7 +23,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { CourseUpdatesFeed } from "@/components/organisms/course-updates-feed";
 import { LectureList } from "@/components/lectures/lecture-list";
 import type { LectureListData } from "@/features/lectures/domain";
@@ -240,7 +240,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const queryTab = parseCourseTab(searchParams?.get("tab"));
 
   const { courses, items, updatePersonalProgress, events, pendingIds, materials } = useAcademicStore();
-  const { courseColors, customCourseColors } = useThemeStore();
+  const { courseColors, customCourseColors, workspaceTheme, workspaceFrame } = useThemeStore();
+  const isDark = useResolvedDarkMode();
   const { openAIWithContext } = useUIStore();
 
   const [prevQueryTab, setPrevQueryTab] = useState<CourseTab>(queryTab);
@@ -303,8 +304,14 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const courseLectures = lectureView?.data?.lectures.map(row => presentLecture(row, course.id)) ?? [];
   const upcomingLecturesCount = courseLectures.filter((l) => l.phase === "scheduled").length;
   const openTasks = courseItems.filter((item) => item.personalProgress === "todo").length;
-  const currentColor = courseColors[course.id] || "campus-blue";
-  const pastel = getPastelScheme(currentColor);
+  const visuals = resolveCourseVisuals({
+    course,
+    courseColors,
+    customCourseColors,
+    workspaceTheme,
+    workspaceFrame,
+    isDark,
+  });
   const tabOrder: CourseTab[] = ["updates", "todos", "lectures"];
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
@@ -331,38 +338,23 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
   const providerLabel = sourceLabel(course.provider, "Google Classroom");
 
-  // Retrieve custom 3-layer color configuration from store (keyed by id or code)
-  const storeCustom =
-    customCourseColors[course.id] ||
-    customCourseColors[course.code] ||
-    (course.code === "IM201" ? customCourseColors["course-im201"] : undefined);
-
   return (
     <PageContainer className="space-y-6">
       {/* ═══ HERO: Streamlined Folder with Tab (Paperless) ═══ */}
       <div
         className="relative"
         style={{
-          ["--custom-front" as string]: storeCustom?.layer1,
-          ["--custom-back" as string]: storeCustom?.layer2,
-          ["--custom-text" as string]: storeCustom?.layer3,
+          ["--hero-folder-back" as string]: visuals.folderBackBg,
+          ["--hero-folder-pocket" as string]: visuals.folderPocketBg,
+          ["--f-title" as string]: visuals.titleHex,
+          ["--f-copy" as string]: visuals.copyHex,
         }}
       >
         {/* Solid pastel folder tab: flush left-0, seamlessly fused with body */}
-        <div
-          className="w-40 sm:w-48 h-8 sm:h-9 rounded-t-2xl transition-colors bg-[var(--custom-back,var(--hero-folder-back))]"
-          style={{ ["--hero-folder-back" as string]: pastel.folderBackBg }}
-        />
+        <div className="w-40 sm:w-48 h-8 sm:h-9 rounded-t-2xl transition-colors bg-[var(--hero-folder-back)]" />
 
         {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
-        <div
-          className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-4 sm:px-7 pt-5 pb-5 sm:pt-6 sm:pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px bg-[var(--custom-front,var(--hero-folder-pocket))] text-[var(--custom-text,inherit)]"
-          style={{
-            ["--hero-folder-pocket" as string]: pastel.folderPocketBg,
-            ["--f-title" as string]: pastel.titleHex,
-            ["--f-copy" as string]: pastel.copyHex,
-          }}
-        >
+        <div className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-4 sm:px-7 pt-5 pb-5 sm:pt-6 sm:pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px bg-[var(--hero-folder-pocket)] text-[var(--f-title)]">
             {/* Breadcrumb + Provider badge */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex items-center gap-1.5 text-xs min-w-0">
@@ -379,15 +371,23 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
               <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <span
-                  className={cn(
-                    "rounded-md px-2.5 py-0.5 text-xs font-bold transition-colors shadow-2xs",
-                    pastel.badgeBg,
-                    pastel.badgeText
-                  )}
+                  style={{
+                    backgroundColor: visuals.badgeBgHex,
+                    color: visuals.badgeTextHex,
+                    borderColor: visuals.badgeBorderHex,
+                  }}
+                  className="rounded-md border px-2.5 py-0.5 text-xs font-bold transition-colors shadow-2xs"
                 >
                   {providerLabel}
                 </span>
-                <span className="rounded-md bg-paper/90 border border-black/10 px-2 py-0.5 text-[11px] font-medium text-[var(--f-copy)] shadow-2xs">
+                <span
+                  style={{
+                    backgroundColor: visuals.badgeBgHex,
+                    color: visuals.badgeTextHex,
+                    borderColor: visuals.badgeBorderHex,
+                  }}
+                  className="rounded-md border px-2 py-0.5 text-[11px] font-medium shadow-2xs"
+                >
                   {course.stale ? "Saved source · sync needed" : "Connected source"}
                 </span>
               </div>
@@ -395,10 +395,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
             {/* Title + metadata */}
             <div className="space-y-1 min-w-0">
-              <h1
-                className="text-2xl font-black tracking-tight sm:text-3xl break-words text-[var(--custom-text,var(--hero-code-color))]"
-                style={{ ["--hero-code-color" as string]: pastel.codeTextColor }}
-              >
+              <h1 className="text-2xl font-black tracking-tight sm:text-3xl break-words text-[var(--f-title)]">
                 {course.name}
               </h1>
               <p className="text-xs font-semibold text-[var(--f-copy)] break-words">
@@ -407,7 +404,10 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-3 border-t border-black/10">
+            <div
+              style={{ borderColor: visuals.dividerHex }}
+              className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-3 border-t"
+            >
               <a
                 href={
                   course.providerLink ?? course.sourceUrl ?? (course.provider === "google_classroom"
@@ -478,11 +478,20 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               >
                 <span className="truncate">{tab.label}</span>
                 <span
-                  className={cn(
-                    "shrink-0 rounded-full px-1.5 sm:px-2 py-0.5 text-[10px] font-bold",
+                  style={
                     isSelected
-                      ? pastel.badgeBg + " " + pastel.badgeText
-                      : "bg-pressed/80 text-textSecondary"
+                      ? {
+                          backgroundColor: visuals.cardBgHex,
+                          color: visuals.textHex,
+                          borderColor: visuals.borderHex,
+                        }
+                      : undefined
+                  }
+                  className={cn(
+                    "shrink-0 rounded-full border px-1.5 sm:px-2 py-0.5 text-[10px] font-bold transition-colors",
+                    isSelected
+                      ? ""
+                      : "border-transparent bg-pressed/80 text-textSecondary"
                   )}
                 >
                   {tab.count}

@@ -2,7 +2,7 @@
 
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { useState } from "react";
 import { useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, calendarDay, manilaDay, manilaCalendarDate } from "@/features/academic-items/schedule";
@@ -12,6 +12,10 @@ import { cn } from "@/lib/utils";
 export function WorkCalendar() {
   const { items } = useAcademicStore();
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
 
   const now=useStudentNow();
   const today=manilaCalendarDate(now);
@@ -129,27 +133,37 @@ export function WorkCalendar() {
                         : item.courseCode === "OOP201"
                         ? "OOP"
                         : item.courseCode;
-                      const colorKey = courseColors[item.courseId] || "campus-blue";
-                      const pastel = getPastelScheme(colorKey);
+                      const visuals = resolveCourseVisuals({
+                        course: {
+                          id: item.courseId,
+                          code: item.courseCode,
+                          name: item.courseName,
+                        },
+                        courseColors,
+                        customCourseColors,
+                        workspaceTheme,
+                        workspaceFrame,
+                        isDark,
+                      });
 
                       return (
                         <Link
                           key={item.id}
                           href={`/work/${item.id}`}
                           style={{
-                            backgroundColor: pastel.cardBgHex,
-                            borderColor: pastel.borderHex,
+                            backgroundColor: visuals.cardBgHex,
+                            borderColor: visuals.borderHex,
                           }}
                           className="block w-full rounded-lg border px-1.5 py-0.5 sm:py-1 text-left transition-transform hover:scale-[1.02] shadow-2xs"
                           title={item.title}
                         >
                           <div
-                            style={{ color: pastel.textHex }}
+                            style={{ color: visuals.textHex }}
                             className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider truncate leading-tight"
                           >
                             {code}
                           </div>
-                          <div style={{ color: pastel.titleHex }} className="truncate text-[10px] font-bold leading-tight overflow-hidden">
+                          <div style={{ color: visuals.titleHex }} className="truncate text-[10px] font-bold leading-tight overflow-hidden">
                             {item.title}
                           </div>
                         </Link>

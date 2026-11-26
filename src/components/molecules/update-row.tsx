@@ -38,7 +38,7 @@ export function UpdateRow({ event, className }: UpdateRowProps) {
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5 text-sm">
-          <CourseCode code={event.courseCode} />
+          <CourseCode code={event.courseCode} courseId={event.courseId} />
           <span className="text-hairline">—</span>
           <span className="truncate text-ink transition-colors group-hover:text-campus-blue">
             {event.title}

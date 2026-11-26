@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import {
   NavHomeIcon,
   NavWorkIcon,
@@ -22,10 +22,11 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { useWorkspaceSync } from "@/stores/workspace-sync-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { currentWorkItems } from "@/features/academic-items/current-work";
 
 export function Sidebar({ canTeach }: { canTeach: boolean }) {
+  const coursesTreeId = useId();
   const student = useStudent();
   const pathname = usePathname();
   const {
@@ -36,10 +37,11 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
     toggleCoursesOpen,
     setTaskSheetOpen,
   } = useUIStore();
-  const { colorMode, setColorMode, courseColors, customCourseColors } = useThemeStore();
+  const { colorMode, setColorMode, courseColors, customCourseColors, workspaceTheme, workspaceFrame } = useThemeStore();
+  const isDark = useResolvedDarkMode();
   const { items, courses } = useAcademicStore();
 
-  // Rehydrate persisted courses dropdown state and ensure it stays open if currently on a course sub-route
+  // Rehydrate persisted courses dropdown state on mount; keep user-controlled independently of route
   useEffect(() => {
     try {
       const saved = localStorage.getItem("qcu-courses-open");
@@ -48,13 +50,6 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
       }
     } catch {}
   }, [setCoursesOpen]);
-
-  useEffect(() => {
-    // If user navigates to any course page or sub-branch, ensure courses folder tree is expanded
-    if (pathname.startsWith("/courses") && !coursesOpen) {
-      setCoursesOpen(true);
-    }
-  }, [pathname, coursesOpen, setCoursesOpen]);
 
   const pendingCount = currentWorkItems(items, courses).filter((i) => i.personalProgress === "todo").length;
 
@@ -220,7 +215,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             <div
               onClick={toggleCoursesOpen}
               className={cn(
-                "flex items-center justify-between text-xs font-semibold transition-all duration-200 cursor-pointer group px-3 py-2 rounded-xl outline-none border-0 ring-0",
+                "flex items-center justify-between text-xs font-semibold transition-all duration-200 cursor-pointer group pl-3 pr-1.5 py-1 rounded-xl outline-none border-0 ring-0",
                 pathname === "/courses"
                   ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
                   : pathname.startsWith("/courses")
@@ -232,7 +227,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
                 href="/courses"
                 onClick={(e) => e.stopPropagation()}
                 aria-current={pathname === "/courses" ? "page" : undefined}
-                className="flex items-center min-w-0 flex-1 outline-none text-inherit"
+                className="flex items-center min-w-0 flex-1 py-1 outline-none text-inherit"
               >
                 <NavCoursesIcon className="h-4 w-4 shrink-0" />
                 <span className="ml-3 truncate">Courses</span>
@@ -243,12 +238,19 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
                   e.stopPropagation();
                   toggleCoursesOpen();
                 }}
-                className="p-0.5 rounded text-sidebar-muted hover:text-sidebar-text transition-colors cursor-pointer"
+                aria-expanded={coursesOpen}
+                aria-controls={coursesTreeId}
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                  pathname === "/courses"
+                    ? "text-sidebar-active-text/80 hover:bg-black/10 hover:text-sidebar-active-text"
+                    : "text-sidebar-muted hover:bg-white/10 hover:text-sidebar-text"
+                )}
                 aria-label={coursesOpen ? "Collapse courses tree" : "Expand courses tree"}
               >
                 <SoftChevronDownIcon
                   className={cn(
-                    "h-3.5 w-3.5 transition-transform duration-200",
+                    "h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none",
                     coursesOpen ? "rotate-0" : "-rotate-90"
                   )}
                 />
@@ -257,8 +259,9 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
 
             {/* Tree Branch Lines: delicate, thin gray lines mirroring refined tree structure */}
             <div
+              id={coursesTreeId}
               className={cn(
-                "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out",
+                "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none",
                 coursesOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
               )}
               inert={!coursesOpen}
@@ -266,28 +269,19 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
               <div className="overflow-hidden">
                 <div className="relative ml-5 mt-1 pl-3.5 space-y-0.5 py-0.5">
                   {courses.map((course, idx) => {
-                    const defaultColorKey =
-                      course.code === "IM201" || course.name.toLowerCase().includes("information management")
-                        ? "teal"
-                        : course.code === "DSA301" || course.code === "DSA"
-                        ? "violet"
-                        : course.code === "PM101" || course.name.toLowerCase().includes("project management")
-                        ? "clay"
-                        : course.code === "OOP201" || course.name.toLowerCase().includes("object oriented")
-                        ? "graphite"
-                        : "campus-blue";
-                    const colorKey = courseColors[course.id] || defaultColorKey;
+                    const visuals = resolveCourseVisuals({
+                      course,
+                      courseColors,
+                      customCourseColors,
+                      workspaceTheme,
+                      workspaceFrame,
+                      isDark,
+                    });
                     const isActive =
                       pathname === `/courses/${course.id}` ||
                       pathname.startsWith(`/courses/${course.id}/`);
                     const label = getCourseSidebarLabel(course);
                     const isLast = idx === courses.length - 1;
-                    const customColors = customCourseColors[course.id] || customCourseColors[course.code];
-
-                    // Course marker uses the theme's slot dot colour, as on the canvas sidebar
-                    const iconColorClass = isActive
-                      ? "text-sidebar-active-text"
-                      : getPastelScheme(colorKey).dotTextClass;
 
                     return (
                       <div key={course.id} className="relative flex items-center group">
@@ -306,16 +300,27 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
                         <Link
                           href={`/courses/${course.id}`}
                           aria-current={isActive ? "page" : undefined}
-                          className={cn(
-                            "flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
+                          style={
                             isActive
-                              ? "bg-sidebar-active-bg text-sidebar-active-text font-semibold shadow-sm"
-                              : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
+                              ? {
+                                  backgroundColor: visuals.sidebarActiveBg,
+                                  color: visuals.sidebarActiveText,
+                                  borderColor: visuals.sidebarActiveBorder,
+                                }
+                              : undefined
+                          }
+                          className={cn(
+                            "flex flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
+                            isActive
+                              ? "font-semibold shadow-sm"
+                              : "border-transparent text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
                           )}
                         >
                           <NavCoursesIcon
-                            className={cn("h-3.5 w-3.5 shrink-0", !customColors || isActive ? iconColorClass : undefined)}
-                            style={!isActive && customColors ? { color: customColors.layer1 } : undefined}
+                            className="h-3.5 w-3.5 shrink-0 transition-colors"
+                            style={{
+                              color: isActive ? visuals.sidebarActiveText : visuals.sidebarIconHex,
+                            }}
                           />
                           <span className="truncate">{label}</span>
                         </Link>

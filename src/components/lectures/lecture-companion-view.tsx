@@ -10,7 +10,7 @@ import { presentLecture } from "@/features/lectures/presentation";
 import type { CompanionView, SaveState } from "@/features/lectures/types";
 import type { Course } from "@/features/courses/types";
 import { workspaceApi } from "@/features/personal-tasks/client";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
@@ -69,7 +69,19 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
 }) {
   const { lecture, canStudy, canManage } = detail;
   const card = presentLecture(lecture, course.id);
-  const color = useThemeStore(state => state.courseColors[course.id]);
+  const courseColors = useThemeStore(state => state.courseColors);
+  const customCourseColors = useThemeStore(state => state.customCourseColors);
+  const workspaceTheme = useThemeStore(state => state.workspaceTheme);
+  const workspaceFrame = useThemeStore(state => state.workspaceFrame);
+  const isDark = useResolvedDarkMode();
+  const visuals = resolveCourseVisuals({
+    course,
+    courseColors,
+    customCourseColors,
+    workspaceTheme,
+    workspaceFrame,
+    isDark,
+  });
   const openAI = useUIStore(state => state.openAIWithContext);
   // Past lectures open on what exists: the transcript, unless the viewer has notes or is about to record.
   const [view, setView] = useState<CompanionView>(() => (typeof window !== "undefined" && window.location.hash.startsWith("#segment-"))
@@ -196,7 +208,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
     <PageContainer className="py-4 md:py-6">
       <div className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-5 xl:max-w-[1280px]">
         {(message || error) && <p role="status" className="rounded-xl border border-border bg-surface p-3 text-xs text-textPrimary">{message || error}</p>}
-        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={getPastelScheme(color ?? "campus-blue")} onOpenAI={ask} isInstructor={canManage} />
+        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={visuals} onOpenAI={ask} isInstructor={canManage} />
         {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh}
           onSelect={select} onActivity={setActivity}
           history={recording ? <LectureRecordings embedded recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} /> : undefined}

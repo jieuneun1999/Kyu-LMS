@@ -5,7 +5,7 @@ import { SoftCalendarIcon, SoftCheckCircleIcon, SoftFolderIcon } from "@/compone
 import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
 import { formatDistanceToNow, isPast } from "date-fns";
 import { academicDate } from "@/features/academic-items/schedule";
@@ -20,13 +20,18 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
   const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
   const courseColors = useThemeStore((s) => s.courseColors);
   const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
 
-  const colorKey = courseColors[item.courseId] || "campus-blue";
-  const pastel = getPastelScheme(colorKey);
-  const storeCustom =
-    customCourseColors[item.courseId] ||
-    customCourseColors[item.courseCode] ||
-    (item.courseCode?.includes("IM") ? customCourseColors["course-im201"] : undefined);
+  const visuals = resolveCourseVisuals({
+    course: { id: item.courseId, code: item.courseCode, name: item.courseName },
+    courseColors,
+    customCourseColors,
+    workspaceTheme,
+    workspaceFrame,
+    isDark,
+  });
 
   const handleCycleStatus = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -98,14 +103,11 @@ export function NextUpCard({ item, className }: NextUpCardProps) {
               <div className="mt-2 flex items-center gap-2">
                 <span
                   style={{
-                    ["--custom-front" as string]: storeCustom?.layer1,
-                    ["--custom-back" as string]: storeCustom?.layer2,
-                    ["--custom-text" as string]: storeCustom?.layer3,
-                    ["--default-bg" as string]: pastel.cardBgHex,
-                    ["--default-border" as string]: pastel.borderHex,
-                    ["--default-text" as string]: pastel.textHex,
+                    backgroundColor: visuals.cardBgHex,
+                    borderColor: visuals.borderHex,
+                    color: visuals.textHex,
                   }}
-                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-mono font-bold transition-colors bg-[var(--custom-front,var(--default-bg))] border-[var(--custom-back,var(--default-border))] text-[var(--custom-text,var(--default-text))]"
+                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-mono font-bold transition-colors"
                 >
                   <SoftFolderIcon className="h-3 w-3" />
                   {item.courseCode}

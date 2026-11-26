@@ -197,6 +197,8 @@ function StudyConversation({
   const mobileEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
+  const mobileSheetWrapperRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
   const prevDrawerOpenRef = useRef(false);
   const isAutoScrollingRef = useRef(false);
@@ -264,14 +266,59 @@ function StudyConversation({
     return () => clearTimeout(timer);
   }, [messages, isTyping, aiDrawerOpen]);
 
-  // Both responsive panels are mounted. Focus only the visible input.
+  // Both responsive panels are mounted. Focus input on desktop; on mobile focus the dialog
+  // container instead of the text input so opening the panel does not force the virtual keyboard open.
   useEffect(() => {
     if (!aiDrawerOpen) return;
     const frame = requestAnimationFrame(() => {
-      const field = [inputRef.current, mobileInputRef.current].find(input => input?.getClientRects().length);
-      field?.focus({ preventScroll: true });
+      if (inputRef.current?.getClientRects().length) {
+        inputRef.current.focus({ preventScroll: true });
+        return;
+      }
+      mobileSheetRef.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
+  }, [aiDrawerOpen]);
+
+  // Adapt mobile sheet height & bottom offset cleanly when virtual keyboard opens or in compact landscape
+  useEffect(() => {
+    if (!aiDrawerOpen || typeof window === "undefined") return;
+    const wrapper = mobileSheetWrapperRef.current;
+    const sheet = mobileSheetRef.current;
+    if (!wrapper || !sheet) return;
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      const vpHeight = vv?.height ?? window.innerHeight;
+      const bottomInset = vv
+        ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+        : 0;
+      const isCompactOrKeyboard =
+        vpHeight <= 540 || vpHeight < window.innerHeight * 0.78;
+
+      wrapper.style.bottom = `${bottomInset}px`;
+      sheet.style.setProperty("--ai-mobile-vp-height", `${vpHeight}px`);
+      if (isCompactOrKeyboard) {
+        sheet.style.setProperty(
+          "--ai-mobile-sheet-h",
+          `${Math.max(220, Math.round(vpHeight - 8))}px`
+        );
+      } else {
+        sheet.style.removeProperty("--ai-mobile-sheet-h");
+      }
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", syncViewport);
+    vv?.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+
+    return () => {
+      vv?.removeEventListener("resize", syncViewport);
+      vv?.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+    };
   }, [aiDrawerOpen]);
 
   const handleSendMessage = async (textToSend: string) => {
@@ -340,7 +387,7 @@ function StudyConversation({
     setAIContext(null);
   };
 
-  // Reusable Chat Contents Renderer (Shared between Desktop Hover Card and Mobile Slide-Down Panel)
+  // Reusable Chat Contents Renderer (Shared between Desktop Hover Card and Mobile Bottom Panel)
   const renderChatBody = (isMobileView: boolean) => (
     <>
       {/* Header */}
@@ -660,7 +707,7 @@ function StudyConversation({
         )}
       </AnimatePresence>
 
-      {/* 3. Mobile Behavior: Backdrop + Top-Anchored Slide-Down Panel below Header */}
+      {/* 3. Mobile Behavior: Backdrop + Bottom-Anchored Slide-Up Panel */}
       <AnimatePresence>
         {aiDrawerOpen && (
           <motion.div
@@ -676,28 +723,37 @@ function StudyConversation({
             }}
             onClick={() => setAIDrawerOpen(false)}
             aria-hidden="true"
-            className="md:hidden fixed inset-x-0 top-16 bottom-0 z-[58] bg-black/35"
+            className="md:hidden fixed inset-0 z-[59] bg-black/35"
           />
         )}
       </AnimatePresence>
 
-      <div className="md:hidden fixed inset-x-0 top-16 z-[59] overflow-hidden pointer-events-none">
+      <div
+        ref={mobileSheetWrapperRef}
+        className="md:hidden fixed inset-x-0 bottom-0 z-[60] flex items-end overflow-hidden pointer-events-none"
+      >
         <AnimatePresence>
           {aiDrawerOpen && (
             <motion.div
+              ref={mobileSheetRef}
               key="ai-mobile-sheet"
               role="dialog"
               aria-modal="true"
               aria-label="Kyu AI Assistant"
-              style={{ transformOrigin: "top center" }}
-              initial={{ y: "-100%", opacity: 0 }}
+              tabIndex={-1}
+              style={{
+                transformOrigin: "bottom center",
+                height: "var(--ai-mobile-sheet-h, min(82dvh, calc(100dvh - 0.5rem)))",
+                maxHeight: "calc(var(--ai-mobile-vp-height, 100dvh) - 0.5rem)",
+              }}
+              initial={{ y: "100%", opacity: 0 }}
               animate={{
                 y: 0,
                 opacity: 1,
                 transition: { duration: 0.27, ease: [0.22, 1, 0.36, 1] },
               }}
               exit={{
-                y: "-100%",
+                y: "100%",
                 opacity: 0,
                 transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
               }}
@@ -722,7 +778,7 @@ function StudyConversation({
                   first.focus();
                 }
               }}
-              className="pointer-events-auto w-full flex flex-col overflow-hidden bg-surface border-b border-border shadow-xl rounded-b-2xl h-[min(36rem,calc(100dvh-4rem))] max-h-[calc(100dvh-4rem)]"
+              className="pointer-events-auto w-full flex flex-col overflow-hidden bg-surface border-t border-border shadow-[0_-10px_30px_rgba(15,23,42,0.14)] dark:shadow-[0_-12px_32px_rgba(0,0,0,0.45)] rounded-t-2xl rounded-b-none focus:outline-hidden"
             >
               {renderChatBody(true)}
             </motion.div>

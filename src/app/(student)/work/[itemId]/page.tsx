@@ -15,14 +15,13 @@ import { SIMULATED_COPY } from "@/features/submissions/panel-copy";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import {
   Calendar,
   ExternalLink,
   Sparkles,
   ChevronLeft,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 
 interface ItemDetailPageProps {
@@ -67,6 +66,10 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
 
 function AssignmentDetail({ item }: { item: AcademicItem }) {
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
   const { openAIWithContext } = useUIStore();
   const mobileSheet = useRef<HTMLDialogElement>(null);
   const isDesktop = useIsDesktop();
@@ -81,9 +84,19 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
 
   const providerLabel = sourceLabel(item.source, "Personal Workspace");
 
-  // Course tag and resource icon use the course slot (ADR-004 §4)
-  const pastel = getPastelScheme(courseColors[item.courseId] ?? courseColors[item.courseCode]);
-  const coursePillColor = cn(pastel.pillBg, pastel.pillText);
+  // Course tag and resource icon use unified course color resolution (ADR-004 §4)
+  const visuals = resolveCourseVisuals({
+    course: {
+      id: item.courseId,
+      code: item.courseCode,
+      name: item.courseName,
+    },
+    courseColors,
+    customCourseColors,
+    workspaceTheme,
+    workspaceFrame,
+    isDark,
+  });
 
   const dueFormatted = item.dueAt
     ? "Due " + academicDate(item.dueAt, { dateStyle: "full", timeStyle: "short" }) + " · Manila"
@@ -149,10 +162,12 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             {/* Tag row */}
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
               <span
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-bold tracking-tight shadow-2xs max-w-full truncate",
-                  coursePillColor
-                )}
+                style={{
+                  backgroundColor: visuals.cardBgHex,
+                  borderColor: visuals.borderHex,
+                  color: visuals.textHex,
+                }}
+                className="rounded-md border px-2.5 py-1 text-xs font-bold tracking-tight shadow-2xs max-w-full truncate transition-colors"
               >
                 {item.courseName}
               </span>

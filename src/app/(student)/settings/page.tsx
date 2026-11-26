@@ -11,7 +11,11 @@ import {
   type CourseFolderLayers,
 } from "@/stores/theme-store";
 import { APPEARANCE_THEMES } from "@/lib/appearance-themes.generated";
-import { COURSE_KEYS } from "@/lib/course-pastels";
+import {
+  getDefaultCourseColorKey,
+  resolveCourseVisuals,
+  useResolvedDarkMode,
+} from "@/lib/course-pastels";
 import { useAcademicStore } from "@/stores/academic-store";
 import { cn } from "@/lib/utils";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
@@ -31,8 +35,6 @@ import { useStudent } from "@/components/auth/student-provider";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
   CourseColorModal,
-  calculateBackLayer,
-  calculateTextColor,
   calculateFolderIconColor,
 } from "@/components/organisms/course-color-modal";
 import type { Course } from "@/features/courses/types";
@@ -95,6 +97,7 @@ function SettingsContent() {
     setWorkspaceFrame,
     setWorkspaceTheme,
     setCustomCourseColor,
+    resetCourseColor,
     resetTheme,
   } = useThemeStore();
 
@@ -125,30 +128,32 @@ function SettingsContent() {
     setTimeout(() => setSavedBanner(null), 3500);
   };
 
-  const resolvedDark =
-    colorMode === "dark" ||
-    (colorMode === "system" &&
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const handleResetSingleCourseColor = (course: Course) => {
+    resetCourseColor(course.id);
+    setSavedBanner(`↺ Restored default folder color for ${course.name}!`);
+    setTimeout(() => setSavedBanner(null), 3500);
+  };
+
+  const resolvedDark = useResolvedDarkMode();
   const activeTheme =
     APPEARANCE_THEMES.find((t) => t.id === workspaceTheme) ?? APPEARANCE_THEMES[0];
 
-  const getCourseActiveLayers = (courseId: string, courseCode: string): CourseFolderLayers => {
-    if (customCourseColors && customCourseColors[courseId]) {
-      return customCourseColors[courseId];
+  const getCourseActiveLayers = (course: Course): CourseFolderLayers => {
+    if (customCourseColors?.[course.id]) {
+      return customCourseColors[course.id];
     }
-    if (customCourseColors && customCourseColors[courseCode]) {
-      return customCourseColors[courseCode];
-    }
-    const colorKey = courseColors[courseId] || courseColors[courseCode] || "campus-blue";
-    const slotIndex = COURSE_KEYS.indexOf(colorKey);
-    const themeCourses = activeTheme.courses || [];
-    const themeSlot = themeCourses[slotIndex >= 0 ? slotIndex : 0];
-    const frontHex = (resolvedDark ? themeSlot?.dark : themeSlot?.light) || "#C8DDF8";
+    const visuals = resolveCourseVisuals({
+      course,
+      courseColors,
+      customCourseColors,
+      workspaceTheme,
+      workspaceFrame,
+      isDark: resolvedDark,
+    });
     return {
-      layer1: frontHex,
-      layer2: calculateBackLayer(frontHex),
-      layer3: calculateTextColor(frontHex),
+      layer1: visuals.folderPocketBg,
+      layer2: visuals.folderBackBg,
+      layer3: visuals.textHex,
     };
   };
 
@@ -404,7 +409,23 @@ function SettingsContent() {
 
                 <div className="space-y-2.5 min-h-[178px]">
                   {paginatedCourses.map((course) => {
-                    const activeLayers = getCourseActiveLayers(course.id, course.code);
+                    const visuals = resolveCourseVisuals({
+                      course,
+                      courseColors,
+                      customCourseColors,
+                      workspaceTheme,
+                      workspaceFrame,
+                      isDark: resolvedDark,
+                    });
+                    const activeLayers = {
+                      layer1: visuals.folderPocketBg,
+                      layer2: visuals.folderBackBg,
+                      layer3: visuals.textHex,
+                    };
+                    const defaultKey = getDefaultCourseColorKey(course);
+                    const hasCustomColor =
+                      visuals.isCustomized ||
+                      (Boolean(courseColors[course.id]) && courseColors[course.id] !== defaultKey);
 
                     return (
                       <div
@@ -429,7 +450,7 @@ function SettingsContent() {
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-bold text-textPrimary truncate">
-                                {course.code === "IM201" ? "Information Management" : course.name}
+                                {course.name}
                               </span>
                               <span
                                 style={{
@@ -444,25 +465,40 @@ function SettingsContent() {
                             </div>
                             <p className="text-[11px] text-textSecondary truncate mt-0.5">
                               {sourceLabel(course.provider, "Google Classroom")}{" "}
-                              · Saved course
+                              · {visuals.isCustomized ? `Custom ${visuals.baseHex}` : "Theme default"}
                             </p>
                           </div>
                         </div>
 
-                        {/* Interactive Chromatic Color Wheel Button triggering Customizer Modal */}
-                        <button
-                          type="button"
-                          onClick={() => setCustomizingCourse(course)}
-                          style={{
-                            backgroundColor: activeLayers.layer1,
-                            borderColor: activeLayers.layer2,
-                          }}
-                          className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-2xs hover:scale-110 hover:shadow-xs active:scale-95 transition-all cursor-pointer ring-offset-2 ring-offset-surface hover:ring-2 hover:ring-primary/40"
-                          title={`Customize multi-layer folder colors for ${course.name}`}
-                          aria-label={`Customize multi-layer folder colors for ${course.name}`}
-                        >
-                          <SoftColorWheelIcon className="h-4.5 w-4.5 transition-transform duration-700 ease-out group-hover:rotate-[360deg] group-hover:scale-110" />
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {hasCustomColor && (
+                            <button
+                              type="button"
+                              onClick={() => handleResetSingleCourseColor(course)}
+                              title={`Reset ${course.name} to default course color`}
+                              aria-label={`Reset ${course.name} to default course color`}
+                              className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[11px] font-semibold text-textSecondary hover:text-textPrimary hover:bg-canvas transition-colors cursor-pointer"
+                            >
+                              <SoftRotateCcwIcon className="h-3 w-3 shrink-0" />
+                              <span className="hidden sm:inline">Reset</span>
+                            </button>
+                          )}
+
+                          {/* Interactive Chromatic Color Wheel Button triggering Customizer Modal */}
+                          <button
+                            type="button"
+                            onClick={() => setCustomizingCourse(course)}
+                            style={{
+                              backgroundColor: activeLayers.layer1,
+                              borderColor: activeLayers.layer2,
+                            }}
+                            className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-2xs hover:scale-110 hover:shadow-xs active:scale-95 transition-all cursor-pointer ring-offset-2 ring-offset-surface hover:ring-2 hover:ring-primary/40"
+                            title={`Customize multi-layer folder colors for ${course.name}`}
+                            aria-label={`Customize multi-layer folder colors for ${course.name}`}
+                          >
+                            <SoftColorWheelIcon className="h-4.5 w-4.5 transition-transform duration-700 ease-out group-hover:rotate-[360deg] group-hover:scale-110" />
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
@@ -644,8 +680,17 @@ function SettingsContent() {
           isOpen={Boolean(customizingCourse)}
           onClose={() => setCustomizingCourse(null)}
           course={customizingCourse}
-          initialLayers={getCourseActiveLayers(customizingCourse.id, customizingCourse.code)}
+          initialLayers={getCourseActiveLayers(customizingCourse)}
+          isDark={resolvedDark}
+          workspaceTheme={workspaceTheme}
+          workspaceFrame={workspaceFrame}
+          hasCustomColor={
+            Boolean(customCourseColors[customizingCourse.id]) ||
+            (Boolean(courseColors[customizingCourse.id]) &&
+              courseColors[customizingCourse.id] !== getDefaultCourseColorKey(customizingCourse))
+          }
           onSave={handleSaveCustomColor}
+          onResetToDefault={() => handleResetSingleCourseColor(customizingCourse)}
         />
       )}
     </PageContainer>

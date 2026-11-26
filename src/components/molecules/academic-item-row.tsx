@@ -36,7 +36,7 @@ export function AcademicItemRow({
           </span>
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-          <CourseCode code={item.courseCode} />
+          <CourseCode code={item.courseCode} courseId={item.courseId} />
           <span className="text-hairline">·</span>
           <ProviderBadge provider={item.source} />
           {item.stale && <span className="text-warning">Saved · may be stale</span>}

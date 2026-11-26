@@ -155,7 +155,7 @@ export function SearchDialog() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <CourseCode code={item.courseCode} />
+                      <CourseCode code={item.courseCode} courseId={item.courseId} />
                       <span className="text-[10px] text-faint">
                         {item.personalProgress === "done" ? "Done" : "Pending"}
                       </span>
@@ -213,7 +213,7 @@ export function SearchDialog() {
                         {evt.title}
                       </span>
                     </div>
-                    <CourseCode code={evt.courseCode} className="shrink-0" />
+                    <CourseCode code={evt.courseCode} courseId={evt.courseId} className="shrink-0" />
                   </Link>
                 ))}
               </div>

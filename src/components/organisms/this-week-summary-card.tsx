@@ -6,7 +6,7 @@ import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/s
 import { cn } from "@/lib/utils";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 
 /**
  * Custom Calendar Date Icon Component (Consuming Blueberry Sorbet tokens)
@@ -54,12 +54,20 @@ interface ThisWeekSummaryCardProps {
 
 export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardProps) {
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
   const now=useStudentNow();
   const week=manilaWeek(now);
   const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
   const deadlineRows=[...weekTasks].sort((a,b)=>(a.dueAt?.getTime() ?? 0)-(b.dueAt?.getTime() ?? 0)).slice(0,3).map(item=>({
     id:item.id,title:item.title,meta:academicDate(item.dueAt ?? now,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" · "+item.courseCode,
-    relative:item.personalProgress==="done" ? "Done" : (item.dueAt && item.dueAt<now ? "Overdue" : "To do"),courseCode:item.courseId,relativeColor:"text-textTertiary font-medium"
+    relative:item.personalProgress==="done" ? "Done" : (item.dueAt && item.dueAt<now ? "Overdue" : "To do"),
+    courseId: item.courseId,
+    courseCode: item.courseCode,
+    courseName: item.courseName,
+    relativeColor:"text-textTertiary font-medium"
   }));
 
   return (
@@ -88,7 +96,20 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
       {/* 3 Deadline Rows with Colored Vertical Indicator Bars and Dashed Separators */}
       <div className="relative z-10 flex-1 flex flex-col justify-center divide-y divide-dashed divide-border py-1 transition-colors duration-300">
         {deadlineRows.length === 0 && <p className="py-3 text-sm text-muted">No deadlines this week.</p>}
-        {deadlineRows.map((row) => (
+        {deadlineRows.map((row) => {
+          const visuals = resolveCourseVisuals({
+            course: {
+              id: row.courseId,
+              code: row.courseCode,
+              name: row.courseName,
+            },
+            courseColors,
+            customCourseColors,
+            workspaceTheme,
+            workspaceFrame,
+            isDark,
+          });
+          return (
           <Link
             key={row.id}
             href={`/work/${row.id}`}
@@ -97,10 +118,8 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               {/* Colored Vertical Indicator Line */}
               <span
-                className={cn(
-                  "w-1 h-8 rounded-full shrink-0 transition-colors duration-300",
-                  getPastelScheme(courseColors[row.courseCode]).dotClass
-                )}
+                style={{ backgroundColor: visuals.dotHex }}
+                className="w-1 h-8 rounded-full shrink-0 transition-colors duration-300"
                 aria-hidden="true"
               />
               <div className="min-w-0 flex-1">
@@ -122,7 +141,8 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
               {row.relative}
             </span>
           </Link>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { Check, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
 
 interface NextUpSectionProps {
@@ -17,6 +17,10 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
   const pendingIds = useAcademicStore(s => s.pendingIds);
   const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
 
   const displayItems = [...items]
     .sort((a,b)=>(a.dueAt?.getTime() ?? Infinity)-(b.dueAt?.getTime() ?? Infinity)).slice(0,3);
@@ -52,8 +56,18 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
         {displayItems.length === 0 && <p className="text-sm text-muted">You have no outstanding work.</p>}
         {displayItems.map((item) => {
-          const colorKey = courseColors[item.courseId] || "campus-blue";
-          const pastel = getPastelScheme(colorKey);
+          const visuals = resolveCourseVisuals({
+            course: {
+              id: item.courseId,
+              code: item.courseCode,
+              name: item.courseName,
+            },
+            courseColors,
+            customCourseColors,
+            workspaceTheme,
+            workspaceFrame,
+            isDark,
+          });
           const isDone = item.personalProgress === "done";
 
           const dueDayLabel = item.dueAt ? new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",month:"short",day:"numeric"}).format(item.dueAt) : "No due date";
@@ -75,13 +89,17 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
               {/* Top Row: Course Tag + Due Date */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
                 <span
-                  className={cn(
-                    "inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-tight transition-colors duration-300",
-                    pastel.pillBg,
-                    pastel.pillText
-                  )}
+                  style={{
+                    backgroundColor: visuals.cardBgHex,
+                    borderColor: visuals.borderHex,
+                    color: visuals.textHex,
+                  }}
+                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold tracking-tight transition-colors duration-300"
                 >
-                  <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300", pastel.dotClass)} />
+                  <span
+                    style={{ backgroundColor: visuals.dotHex }}
+                    className="h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300"
+                  />
                   <span className="truncate">{item.courseCode}</span>
                 </span>
 

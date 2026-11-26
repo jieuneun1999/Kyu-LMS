@@ -23,7 +23,7 @@ import { useUIStore } from "@/stores/ui-store";
 import type { AcademicItem, ItemSource, PersonalProgress } from "@/features/academic-items/types";
 import { formatDistanceToNow } from "date-fns";
 import { academicDate } from "@/features/academic-items/schedule";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 
 function renderSubmissionStatus(item: AcademicItem) {
   const { label, tone } = workSubmissionStatus(item);
@@ -46,6 +46,10 @@ export function WorkList() {
   const { items, courses, filters, setFilter, updatePersonalProgress, pendingIds } = useAcademicStore();
   const { setTaskSheetOpen } = useUIStore();
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
 
   const [activeFilterPill, setActiveFilterPill] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -103,14 +107,20 @@ export function WorkList() {
   const courseOptions: DropdownOption[] = [
     { value: "all", label: "Any" },
     ...courses.map((c) => {
-      const colorKey = courseColors[c.id] || "campus-blue";
-      const pastel = getPastelScheme(colorKey);
+      const visuals = resolveCourseVisuals({
+        course: c,
+        courseColors,
+        customCourseColors,
+        workspaceTheme,
+        workspaceFrame,
+        isDark,
+      });
       return {
         value: c.id,
         label: c.code,
         badge: (
           <span
-            style={{ backgroundColor: pastel.dotHex }}
+            style={{ backgroundColor: visuals.dotHex }}
             className="h-2 w-2 rounded-full shrink-0"
           />
         ),

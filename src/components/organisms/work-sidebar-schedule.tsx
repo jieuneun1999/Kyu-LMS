@@ -18,7 +18,7 @@ import { CompactCalendar } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { useUIStore } from "@/stores/ui-store";
 
 interface WorkSidebarScheduleProps {
@@ -29,6 +29,10 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
   const { items: savedItems, courses } = useAcademicStore();
   const items = currentWorkItems(savedItems, courses);
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
   const { setTaskSheetOpen } = useUIStore();
 
   // Reference date: Saturday, October 24, 2026
@@ -124,8 +128,19 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                   ? "OOP"
                   : item.courseCode;
 
-                // Course identity comes from the theme slot (ADR-004 §4).
-                const pastel = getPastelScheme(courseColors[item.courseId] ?? courseColors[item.courseCode]);
+                // Course identity comes from unified color resolution (ADR-004 §4).
+                const visuals = resolveCourseVisuals({
+                  course: {
+                    id: item.courseId,
+                    code: item.courseCode,
+                    name: item.courseName,
+                  },
+                  courseColors,
+                  customCourseColors,
+                  workspaceTheme,
+                  workspaceFrame,
+                  isDark,
+                });
 
                 const dueTimeStr = item.dueAt ? academicDate(item.dueAt,{hour:"numeric",minute:"2-digit"}) : "End of day";
 
@@ -144,7 +159,7 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                     {/* Timeline Vertical Track & Node */}
                     <div className="flex flex-col items-center self-stretch shrink-0 pt-1.5">
                       <div
-                        style={{ backgroundColor: pastel.dotHex }}
+                        style={{ backgroundColor: visuals.dotHex }}
                         className="h-2 w-2 rounded-full border border-surface ring-1.5 ring-divider-dash/80 shrink-0"
                       />
                       <div className="w-px grow bg-pressed/70 mt-1" />
@@ -153,21 +168,23 @@ export function WorkSidebarSchedule({ className }: WorkSidebarScheduleProps) {
                     {/* Right: Solid Pastel Task Card with Diffused Drop Shadow (No Outlines) */}
                     <Link
                       href={`/work/${item.id}`}
-                      className="flex-1 rounded-xl p-3 shadow-md shadow-slate-200/60 dark:shadow-black/40 hover:shadow-lg transition-all hover:scale-[1.01] block group/card min-w-0 border-none bg-[var(--f-bg)] hover:bg-[var(--f-bg)]/70"
+                      className="flex-1 rounded-xl p-3 shadow-md shadow-slate-200/60 dark:shadow-black/40 hover:shadow-lg transition-all hover:scale-[1.01] block group/card min-w-0 border-none bg-[var(--f-bg)] hover:opacity-95"
                       style={{
-                        ["--f-bg" as string]: pastel.cardBgHex,
-                        ["--f-title" as string]: pastel.titleHex,
-                        ["--f-copy" as string]: pastel.copyHex,
-                        ["--f-ink" as string]: pastel.textHex,
+                        ["--f-bg" as string]: visuals.cardBgHex,
+                        ["--f-title" as string]: visuals.titleHex,
+                        ["--f-copy" as string]: visuals.copyHex,
+                        ["--f-ink" as string]: visuals.textHex,
                       }}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         {/* Course Pill with Custom Solid Pastel SVG Folder Icon */}
                         <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-[10px] font-black uppercase tracking-wider border-none",
-                            "bg-black/5 text-[var(--f-ink)]"
-                          )}
+                          style={{
+                            backgroundColor: visuals.badgeBgHex,
+                            color: visuals.badgeTextHex,
+                            borderColor: visuals.badgeBorderHex,
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[10px] font-black uppercase tracking-wider"
                         >
                           <SoftFolderIcon
                             className="h-3 w-3 shrink-0"

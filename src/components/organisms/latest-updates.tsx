@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 import type { ActivityEvent } from "@/features/updates/types";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 
 interface LatestUpdatesProps {
   events: ActivityEvent[];
@@ -20,6 +20,9 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const courseColors = useThemeStore((s) => s.courseColors);
   const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
 
   const toggleExpand = (id: string, e?: React.MouseEvent) => {
     if (e) {
@@ -121,21 +124,18 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
               ? "course-oop201"
               : "course-net101");
 
-          const defaultColorKey = isIM
-            ? "teal"
-            : isDSA
-            ? "violet"
-            : isPM
-            ? "clay"
-            : isOOP
-            ? "graphite"
-            : "campus-blue";
-          const colorKey = courseColors[courseId] || defaultColorKey;
-          const pastel = getPastelScheme(colorKey);
-          const storeCustom =
-            customCourseColors[courseId] ||
-            customCourseColors[event.courseCode] ||
-            (isIM ? customCourseColors["course-im201"] : undefined);
+          const visuals = resolveCourseVisuals({
+            course: {
+              id: event.courseId || courseId,
+              code: event.courseCode,
+              name: event.courseName,
+            },
+            courseColors,
+            customCourseColors,
+            workspaceTheme,
+            workspaceFrame,
+            isDark,
+          });
 
           const tabLabel = isIM
             ? "Info Mgmt"
@@ -166,47 +166,31 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                 }
               }}
               style={{
-                ["--custom-front" as string]: storeCustom?.layer1,
-                ["--custom-back" as string]: storeCustom?.layer2,
-                ["--custom-text" as string]: storeCustom?.layer3,
+                ["--custom-front" as string]: visuals.folderPocketBg,
+                ["--custom-back" as string]: visuals.folderBackBg,
+                ["--f-title" as string]: visuals.titleHex,
+                ["--f-copy" as string]: visuals.copyHex,
               }}
               className="group relative block min-w-0 transition-all duration-300 hover:-translate-y-1 cursor-pointer select-none"
               aria-expanded={isExpanded}
             >
               {/* 1. Top-Left Seamless Physical Folder Tab (zero bottom border/radius) */}
               <div className="flex min-w-0">
-                <div
-                  style={{
-                    ["--update-tab-bg" as string]: pastel.folderBackBg,
-                    ["--update-tab-text" as string]: pastel.textHex,
-                  }}
-                  className="relative z-10 -mb-px inline-flex max-w-full min-w-0 items-center rounded-t-xl rounded-b-none px-4 py-1.5 text-xs font-bold tracking-wide transition-colors bg-[var(--custom-back,var(--update-tab-bg))] text-[var(--custom-text,var(--update-tab-text))]"
-                >
+                <div className="relative z-10 -mb-px inline-flex max-w-full min-w-0 items-center rounded-t-xl rounded-b-none px-4 py-1.5 text-xs font-bold tracking-wide transition-colors bg-[var(--custom-back)] text-[var(--f-title)]">
                   <span className="truncate">{tabLabel}</span>
                 </div>
               </div>
 
               {/* 2. Folder-Type Card Body: Solid Pastel Wash with Diffused Drop Shadow */}
-              <div
-                style={{
-                  ["--update-card-bg" as string]: pastel.folderPocketBg,
-                  ["--f-title" as string]: pastel.titleHex,
-                  ["--f-copy" as string]: pastel.copyHex,
-                  ["--f-ink" as string]: pastel.textHex,
-                }}
-                className="relative flex min-h-[168px] sm:min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-4 sm:p-5 shadow-md shadow-slate-200/60 dark:shadow-black/40 transition-all duration-300 hover:shadow-xl hover:shadow-slate-300/60 dark:hover:shadow-black/60 bg-[var(--custom-front,var(--update-card-bg))] text-[var(--custom-text,inherit)]"
-              >
+              <div className="relative flex min-h-[168px] sm:min-h-[180px] flex-col justify-between rounded-2xl rounded-tl-none p-4 sm:p-5 shadow-md shadow-slate-200/60 dark:shadow-black/40 transition-all duration-300 hover:shadow-xl hover:shadow-slate-300/60 dark:hover:shadow-black/60 bg-[var(--custom-front)] text-[var(--f-title)]">
                 <div className="flex items-start justify-between gap-3 sm:gap-4 min-w-0">
                   {/* Left: Metadata, Title, Description */}
                   <div className="flex-1 min-w-0">
-                    <span
-                      style={{ color: pastel.textHex }}
-                      className="text-xs font-bold tracking-tight block break-words line-clamp-2"
-                    >
+                    <span className="text-xs font-bold tracking-tight block break-words line-clamp-2 text-[var(--f-copy)]">
                       {metaHeader}
                     </span>
 
-                    <h3 className="mt-1.5 text-sm sm:text-base font-bold tracking-tight text-[var(--f-title)] leading-snug line-clamp-1 break-words group-hover:text-[var(--f-ink)] transition-colors">
+                    <h3 className="mt-1.5 text-sm sm:text-base font-bold tracking-tight text-[var(--f-title)] leading-snug line-clamp-1 break-words transition-colors">
                       {event.title}
                     </h3>
                     <p
@@ -222,7 +206,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                   {/* Right: Tactile Overlapping Paper Document Graphic */}
                   <div className="shrink-0">
                     <SoftDocumentIcon
-                      linePrimary={pastel.docLinePrimary}
+                      linePrimary={visuals.docLinePrimary}
                       lineSecondary="var(--paper-line)"
                       borderColor="transparent"
                     />
@@ -231,12 +215,12 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
 
                 {/* Card Footer: Unread Indicator (Left) & Next Navigation Redirection Link (Right) */}
                 <div
-                  style={{ borderColor: "rgba(0, 0, 0, 0.06)" }}
+                  style={{ borderColor: visuals.dividerHex }}
                   className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
                 >
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
                     <span
-                      style={{ backgroundColor: event.isRead ? "rgba(0, 0, 0, 0.25)" : pastel.dotHex }}
+                      style={{ backgroundColor: event.isRead ? "rgba(0, 0, 0, 0.25)" : visuals.dotHex }}
                       className={cn("h-2 w-2 shrink-0 rounded-full", !event.isRead && "animate-pulse")}
                     />
                     <span className="font-bold text-xs text-[var(--f-title)]">
@@ -254,9 +238,11 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       e.stopPropagation();
                     }}
                     style={{
-                      color: pastel.textHex,
+                      backgroundColor: visuals.badgeBgHex,
+                      color: visuals.badgeTextHex,
+                      borderColor: visuals.badgeBorderHex,
                     }}
-                    className="inline-flex min-h-[36px] md:min-h-0 shrink-0 items-center gap-1 rounded-full px-3 md:px-2.5 py-1.5 md:py-1 text-[11px] font-bold shadow-2xs bg-paper/90 hover:bg-paper hover:scale-105 transition-all duration-200 cursor-pointer"
+                    className="inline-flex min-h-[36px] md:min-h-0 shrink-0 items-center gap-1 rounded-full border px-3 md:px-2.5 py-1.5 md:py-1 text-[11px] font-bold shadow-2xs hover:scale-105 transition-all duration-200 cursor-pointer"
                     title="Open course updates"
                   >
                     <span>Next</span>

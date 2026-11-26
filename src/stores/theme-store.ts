@@ -7,6 +7,11 @@ import {
   DEFAULT_WORKSPACE_THEME,
   type WorkspaceTheme,
 } from "@/lib/appearance-themes.generated";
+import {
+  calculateBackLayer,
+  calculateTextColor,
+  normalizeHex,
+} from "@/lib/course-pastels";
 
 export type { WorkspaceTheme };
 
@@ -45,6 +50,7 @@ interface ThemeState {
   setDensity: (density: ListDensity) => void;
   setCourseColor: (courseId: string, color: AccentColor) => void;
   setCustomCourseColor: (courseId: string, layers: CourseFolderLayers) => void;
+  resetCourseColor: (courseId: string) => void;
   resetTheme: () => void;
   initTheme: () => void;
 }
@@ -115,59 +121,63 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 
   setCourseColor: (courseId, color) => {
+    const key = courseId.trim();
+    if (!key) return;
     set((state) => {
-      const updated = { ...state.courseColors, [courseId]: color };
-      // Map aliases for foolproof resolution
-      if (courseId === "course-net101" || courseId === "NET101") {
-        updated["course-net101"] = color;
-        updated["NET101"] = color;
-      } else if (courseId === "course-im201" || courseId === "IM201") {
-        updated["course-im201"] = color;
-        updated["IM201"] = color;
-      } else if (courseId === "course-dsa301" || courseId === "DSA301" || courseId === "DSA") {
-        updated["course-dsa301"] = color;
-        updated["DSA301"] = color;
-        updated["DSA"] = color;
-      } else if (courseId === "course-pm101" || courseId === "PM101") {
-        updated["course-pm101"] = color;
-        updated["PM101"] = color;
-      } else if (courseId === "course-oop201" || courseId === "OOP201") {
-        updated["course-oop201"] = color;
-        updated["OOP201"] = color;
-      }
+      const updated = { ...state.courseColors, [key]: color };
+      const updatedCustom = { ...state.customCourseColors };
+      delete updatedCustom[key];
 
       if (typeof window !== "undefined") {
         localStorage.setItem("qcu-course-colors", JSON.stringify(updated));
+        localStorage.setItem("qcu-custom-course-colors", JSON.stringify(updatedCustom));
       }
-      return { courseColors: updated };
+      return { courseColors: updated, customCourseColors: updatedCustom };
     });
   },
 
   setCustomCourseColor: (courseId, layers) => {
-    set((state) => {
-      const updated = { ...state.customCourseColors, [courseId]: layers };
-      if (courseId === "course-net101" || courseId === "NET101") {
-        updated["course-net101"] = layers;
-        updated["NET101"] = layers;
-      } else if (courseId === "course-im201" || courseId === "IM201") {
-        updated["course-im201"] = layers;
-        updated["IM201"] = layers;
-      } else if (courseId === "course-dsa301" || courseId === "DSA301" || courseId === "DSA") {
-        updated["course-dsa301"] = layers;
-        updated["DSA301"] = layers;
-        updated["DSA"] = layers;
-      } else if (courseId === "course-pm101" || courseId === "PM101") {
-        updated["course-pm101"] = layers;
-        updated["PM101"] = layers;
-      } else if (courseId === "course-oop201" || courseId === "OOP201") {
-        updated["course-oop201"] = layers;
-        updated["OOP201"] = layers;
-      }
+    const key = courseId.trim();
+    const layer1 = normalizeHex(layers?.layer1);
+    if (!key || !layer1) return;
 
+    const normalizedLayers: CourseFolderLayers = {
+      layer1,
+      layer2: normalizeHex(layers?.layer2) ?? calculateBackLayer(layer1),
+      layer3: normalizeHex(layers?.layer3) ?? calculateTextColor(layer1),
+    };
+
+    set((state) => {
+      const updated = { ...state.customCourseColors, [key]: normalizedLayers };
       if (typeof window !== "undefined") {
         localStorage.setItem("qcu-custom-course-colors", JSON.stringify(updated));
       }
       return { customCourseColors: updated };
+    });
+  },
+
+  resetCourseColor: (courseId) => {
+    const key = courseId.trim();
+    if (!key) return;
+    set((state) => {
+      const updatedCustom = { ...state.customCourseColors };
+      delete updatedCustom[key];
+
+      const updatedColors = { ...state.courseColors };
+      if (key in DEFAULT_COURSE_COLORS) {
+        updatedColors[key] = DEFAULT_COURSE_COLORS[key];
+      } else {
+        delete updatedColors[key];
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("qcu-course-colors", JSON.stringify(updatedColors));
+        localStorage.setItem("qcu-custom-course-colors", JSON.stringify(updatedCustom));
+      }
+      return {
+        courseColors: updatedColors,
+        customCourseColors: updatedCustom,
+      };
     });
   },
 

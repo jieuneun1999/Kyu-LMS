@@ -222,23 +222,30 @@ export function AccountPopover({
                 ease: CLOSE_EASE,
               },
             }}
+            style={
+              variant === "mobile"
+                ? { boxShadow: "var(--mobile-nav-popover-shadow)" }
+                : undefined
+            }
             className={cn(
-              "z-[55] w-[212px] max-w-[calc(100vw-24px)] rounded-xl border border-border bg-surface text-textPrimary shadow-lg shadow-black/10 dark:shadow-black/40 overflow-hidden",
+              "z-[55] max-w-[calc(100vw-24px)] rounded-xl border text-textPrimary overflow-hidden",
               variant === "desktop"
-                ? "absolute left-full bottom-0 ml-2.5"
-                : "absolute bottom-[calc(100%+26px)] right-0"
+                ? "w-[212px] border-border bg-surface shadow-lg shadow-black/10 dark:shadow-black/40 absolute left-full bottom-0 ml-2.5"
+                : "w-[168px] border-mobile-nav-popover-border bg-mobile-nav-popover-surface absolute bottom-[calc(100%+26px)] right-0"
             )}
           >
-            <div className="border-b border-border/70 px-3 py-2">
-              <p className="text-xs font-semibold text-textPrimary truncate">
-                {student.fullName}
-              </p>
-              {student.email ? (
-                <p className="text-[11px] text-textSecondary truncate">
-                  {student.email}
+            {variant === "desktop" && (
+              <div className="border-b border-border/70 px-3 py-2">
+                <p className="text-xs font-semibold text-textPrimary truncate">
+                  {student.fullName}
                 </p>
-              ) : null}
-            </div>
+                {student.email ? (
+                  <p className="text-[11px] text-textSecondary truncate">
+                    {student.email}
+                  </p>
+                ) : null}
+              </div>
+            )}
 
             <div className="p-1.5 space-y-0.5">
               <Link

@@ -106,13 +106,15 @@
   --color-sidebar-warn: var(--sidebar-warn);
   --color-rail-border: var(--rail-border);
 
-  /* Mobile Navigation Surface (Packet I) */
+  /* Mobile Navigation Surface & Popover (Phase 3 Final) */
   --color-mobile-nav-surface: var(--mobile-nav-surface);
   --color-mobile-nav-border: var(--mobile-nav-border);
   --color-mobile-nav-indicator: var(--mobile-nav-indicator);
   --color-mobile-nav-icon-active: var(--mobile-nav-icon-active);
   --color-mobile-nav-icon-inactive: var(--mobile-nav-icon-inactive);
   --color-mobile-nav-icon-hover: var(--mobile-nav-icon-hover);
+  --color-mobile-nav-popover-surface: var(--mobile-nav-popover-surface);
+  --color-mobile-nav-popover-border: var(--mobile-nav-popover-border);
 
   /* Course slots: theme-owned, assigned by course index (ADR-004 §4) */
   --color-course-1-bg: var(--course-1-bg);
@@ -205,13 +207,17 @@
   --density-row-py: 0.75rem;
   --density-card-p: 1.25rem;
 
-  --mobile-nav-surface: #354681;
-  --mobile-nav-border: rgba(255, 255, 255, 0.14);
-  --mobile-nav-indicator: #5368CA;
-  --mobile-nav-icon-active: #FFFFFF;
-  --mobile-nav-icon-inactive: #D2DAF3;
-  --mobile-nav-icon-hover: #FFFFFF;
-  --mobile-nav-shadow: drop-shadow(0 10px 22px rgba(20, 27, 46, 0.24));
+  --mobile-nav-surface: var(--surface);
+  --mobile-nav-border: var(--border);
+  --mobile-nav-indicator: var(--primary);
+  --mobile-nav-icon-active: var(--primary-text);
+  --mobile-nav-icon-inactive: var(--text-tertiary);
+  --mobile-nav-icon-hover: var(--text-secondary);
+  --mobile-nav-shadow: drop-shadow(0 8px 20px rgba(30, 41, 59, 0.14)) drop-shadow(0 2px 6px rgba(30, 41, 59, 0.06));
+  --mobile-nav-indicator-shadow: 0 6px 16px rgba(30, 41, 59, 0.18), 0 2px 5px rgba(30, 41, 59, 0.08);
+  --mobile-nav-popover-surface: var(--surface);
+  --mobile-nav-popover-border: var(--border);
+  --mobile-nav-popover-shadow: 0 8px 24px rgba(30, 41, 59, 0.14), 0 2px 6px rgba(30, 41, 59, 0.06);
 }
 
 :root[data-theme="light"] {
@@ -224,13 +230,17 @@
 
 :root:is(.dark, [data-theme="dark"]),
 body:is(.dark, [data-theme="dark"]) {
-  --mobile-nav-surface: #28354F;
-  --mobile-nav-border: rgba(165, 180, 252, 0.18);
-  --mobile-nav-indicator: #A5B4FC;
-  --mobile-nav-icon-active: #17213B;
-  --mobile-nav-icon-inactive: #AAB7D3;
-  --mobile-nav-icon-hover: #E7EBF5;
-  --mobile-nav-shadow: drop-shadow(0 12px 26px rgba(4, 6, 12, 0.55));
+  --mobile-nav-surface: var(--surface);
+  --mobile-nav-border: var(--border);
+  --mobile-nav-indicator: var(--primary);
+  --mobile-nav-icon-active: var(--primary-text);
+  --mobile-nav-icon-inactive: var(--text-tertiary);
+  --mobile-nav-icon-hover: var(--text-secondary);
+  --mobile-nav-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.36)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.20));
+  --mobile-nav-indicator-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --mobile-nav-popover-surface: var(--surface);
+  --mobile-nav-popover-border: var(--border);
+  --mobile-nav-popover-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 /* =========================================================
