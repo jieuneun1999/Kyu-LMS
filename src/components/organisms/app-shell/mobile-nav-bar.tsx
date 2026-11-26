@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  SoftHomeIcon,
-  SoftTaskIcon,
-  SoftFolderIcon,
-  SoftBookIcon,
+  NavHomeIcon,
+  NavWorkIcon,
+  NavCoursesIcon,
+  NavSettingsIcon,
+  NavTeachingIcon,
 } from "@/components/atoms";
-import { Settings } from "lucide-react";
+import { AccountPopover } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
@@ -20,15 +21,15 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Home", href: "/home", icon: SoftHomeIcon },
-  { label: "My Work", href: "/work", icon: SoftTaskIcon },
-  { label: "Courses", href: "/courses", icon: SoftFolderIcon },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Home", href: "/home", icon: NavHomeIcon },
+  { label: "My Work", href: "/work", icon: NavWorkIcon },
+  { label: "Courses", href: "/courses", icon: NavCoursesIcon },
+  { label: "Settings", href: "/settings", icon: NavSettingsIcon },
 ] as const;
 
 const INSTRUCTOR_NAV_ITEMS: readonly NavItem[] = [
   ...NAV_ITEMS,
-  { label: "Teaching", href: "/teaching", icon: SoftBookIcon },
+  { label: "Teaching", href: "/teaching", icon: NavTeachingIcon },
 ];
 
 const useIsomorphicLayoutEffect =
@@ -97,15 +98,12 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
   const navTransition = shouldReduceMotion
     ? { duration: 0 }
     : { duration: 0.32, ease: NAV_EASE };
-  const labelTransition = shouldReduceMotion
-    ? { duration: 0 }
-    : { duration: 0.16, ease: NAV_EASE };
 
   return (
     <nav
       ref={containerRef}
       aria-label="Mobile Bottom Navigation"
-      className="fixed bottom-[calc(0.875rem+env(safe-area-inset-bottom))] left-3 right-3 sm:left-4 sm:right-4 md:hidden z-50 h-16 select-none flex items-center"
+      className="fixed bottom-[calc(0.875rem+env(safe-area-inset-bottom))] left-3 right-3 sm:left-4 sm:right-4 md:hidden z-50 h-[60px] select-none flex items-center"
     >
       {/* Synchronized Curved-Cutout SVG Layer (z-0) */}
       {barWidth > 0 ? (
@@ -113,7 +111,7 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
           <div
             aria-hidden="true"
             className="absolute inset-0 z-0 overflow-hidden rounded-[22px] pointer-events-none"
-            style={{ filter: "drop-shadow(0 8px 20px rgba(15, 23, 42, 0.10))" }}
+            style={{ filter: "var(--mobile-nav-shadow)" }}
           >
             <motion.div
               initial={false}
@@ -124,18 +122,18 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
             >
               <svg
                 width={svgWidth}
-                height={64}
-                viewBox={`0 0 ${svgWidth} 64`}
+                height={60}
+                viewBox={`0 0 ${svgWidth} 60`}
                 fill="none"
                 className="block"
               >
                 <path
-                  d={`M 0 0 L ${x0 - 48} 0 C ${x0 - 30} 0, ${x0 - 28} 34, ${x0} 34 C ${x0 + 28} 34, ${x0 + 30} 0, ${x0 + 48} 0 L ${svgWidth} 0 L ${svgWidth} 64 L 0 64 Z`}
-                  fill="var(--surface)"
+                  d={`M 0 0 L ${x0 - 46} 0 C ${x0 - 30} 0, ${x0 - 27} 36, ${x0} 36 C ${x0 + 27} 36, ${x0 + 30} 0, ${x0 + 46} 0 L ${svgWidth} 0 L ${svgWidth} 60 L 0 60 Z`}
+                  fill="var(--mobile-nav-surface)"
                 />
                 <path
-                  d={`M 0 0.5 L ${x0 - 48} 0.5 C ${x0 - 30} 0.5, ${x0 - 28} 34.5, ${x0} 34.5 C ${x0 + 28} 34.5, ${x0 + 30} 0.5, ${x0 + 48} 0.5 L ${svgWidth} 0.5`}
-                  stroke="var(--border)"
+                  d={`M 0 0.5 L ${x0 - 46} 0.5 C ${x0 - 30} 0.5, ${x0 - 27} 36.5, ${x0} 36.5 C ${x0 + 27} 36.5, ${x0 + 30} 0.5, ${x0 + 46} 0.5 L ${svgWidth} 0.5`}
+                  stroke="var(--mobile-nav-border)"
                   strokeWidth="1"
                 />
               </svg>
@@ -143,13 +141,13 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
           </div>
           <div
             aria-hidden="true"
-            className="absolute inset-0 z-0 rounded-[22px] border-x border-b border-border/50 pointer-events-none"
+            className="absolute inset-0 z-0 rounded-[22px] border-x border-b border-mobile-nav-border pointer-events-none"
           />
         </>
       ) : (
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-0 rounded-[22px] bg-surface border border-border/50 pointer-events-none"
+          className="absolute inset-0 z-0 rounded-[22px] bg-mobile-nav-surface border border-mobile-nav-border pointer-events-none"
         />
       )}
 
@@ -163,9 +161,7 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
         }}
         transition={navTransition}
       >
-        <div className="w-[52px] h-[52px] rounded-full absolute -top-[22px] left-1/2 -translate-x-1/2 bg-primary shadow-lg shadow-primary/35 transition-colors duration-300">
-          <div className="absolute inset-0 rounded-full bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
-        </div>
+        <div className="w-[52px] h-[52px] rounded-full absolute -top-[22px] left-1/2 -translate-x-1/2 bg-mobile-nav-indicator shadow-md shadow-black/20 transition-colors duration-300" />
       </motion.div>
 
       {/* Navigation Tab Items (z-20) */}
@@ -173,44 +169,45 @@ export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
         {navItems.map((item, idx) => {
           const Icon = item.icon;
           const isActive = idx === safeActiveIndex;
+          const iconContent = (
+            <motion.div
+              initial={false}
+              animate={{ y: isActive ? -26 : 0 }}
+              transition={navTransition}
+              className={cn(
+                "flex items-center justify-center will-change-transform transition-colors duration-200",
+                isActive
+                  ? "text-mobile-nav-icon-active"
+                  : "text-mobile-nav-icon-inactive group-hover:text-mobile-nav-icon-hover"
+              )}
+            >
+              <Icon className="h-6 w-6 shrink-0" />
+            </motion.div>
+          );
+
+          if (item.href === "/settings") {
+            return (
+              <AccountPopover
+                key={item.href}
+                variant="mobile"
+                isRouteActive={isActive}
+                ariaLabel="Settings"
+                triggerClassName="group w-full h-full flex items-center justify-center cursor-pointer rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-mobile-nav-indicator focus-visible:ring-offset-2 focus-visible:ring-offset-mobile-nav-surface"
+                triggerContent={iconContent}
+              />
+            );
+          }
 
           return (
             <Link
               key={item.href}
               href={item.href}
               onClick={() => setActiveIndex(idx)}
-              className="group flex-1 relative flex items-center justify-center h-full cursor-pointer rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="group flex-1 relative flex items-center justify-center h-full cursor-pointer rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-mobile-nav-indicator focus-visible:ring-offset-2 focus-visible:ring-offset-mobile-nav-surface"
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
             >
-              <motion.div
-                initial={false}
-                animate={{ y: isActive ? -28 : 0 }}
-                transition={navTransition}
-                className={cn(
-                  "flex items-center justify-center will-change-transform transition-colors duration-200",
-                  isActive
-                    ? "text-primary-text"
-                    : "text-textTertiary group-hover:text-textSecondary"
-                )}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-              </motion.div>
-
-              <motion.span
-                initial={false}
-                animate={{
-                  opacity: isActive ? 1 : 0,
-                  y: isActive ? 0 : 4,
-                }}
-                transition={labelTransition}
-                className={cn(
-                  "absolute bottom-1.5 font-bold text-primary tracking-tight pointer-events-none select-none",
-                  navItems.length >= 5 ? "text-[10px] whitespace-nowrap" : "text-[11px]"
-                )}
-              >
-                {item.label}
-              </motion.span>
+              {iconContent}
             </Link>
           );
         })}
