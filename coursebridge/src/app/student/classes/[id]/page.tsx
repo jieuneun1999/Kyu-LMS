@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { IBack } from "@/components/icons";
 import { requireRole } from "@/server/session.ts";
-import { getCourse, listAnnouncements, listAssignments, listMaterials, listSubmissions } from "@/server/student.ts";
+import { readStudentClass } from "@/server/student.ts";
+import { uuidParam } from "@/server/api.ts";
 import { badge, dueRel, fileTag, fmtBytes, fmtDate, fmtDateTime, LABEL } from "@/lib/format";
 
 const TABS = ["assignments", "materials", "announcements"] as const;
@@ -14,9 +15,15 @@ export default async function StudentClass({ params, searchParams }: { params: P
   const requested = (await searchParams).tab ?? "";
   const tab: Tab = (TABS as readonly string[]).includes(requested) ? (requested as Tab) : "assignments";
   const me = await requireRole("student", `/student/classes/${id}`);
-  const course = await getCourse(me.id, id).catch(() => null);
-  if (!course) notFound();
-  const [assignments, materials, announcements, subs] = await Promise.all([listAssignments(me.id, id), listMaterials(me.id, id), listAnnouncements(me.id, id), listSubmissions(me.id)]);
+  let classId: string;
+  try {
+    classId = uuidParam(id);
+  } catch {
+    notFound();
+  }
+  const workspace = await readStudentClass(me.id, classId);
+  if (!workspace) notFound();
+  const { course, assignments, materials, announcements, submissions: subs } = workspace;
   const state = new Map(subs.map((s) => [s.assignmentId, s.status]));
   const counts: Record<Tab, number> = { assignments: assignments.length, materials: materials.length, announcements: announcements.length };
   return (

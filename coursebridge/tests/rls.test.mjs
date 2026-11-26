@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { db, rows, world } from "./helpers.mjs";
-import { listMaterials, materialContent } from "../src/server/student.ts";
+import { listMaterials, materialContent, readStudentClass, readStudentOverview } from "../src/server/student.ts";
+import { readTeacherClass } from "../src/server/teacher.ts";
 
 const w = await world();
 
@@ -23,6 +24,26 @@ test("student sees enrolled classes and published work only", async () => {
   assert.deepEqual(titles, ["Static Routing Laboratory"]);
   assert.equal((await rows(w.alex, "select 1 from cb_assignments where id = $1", [w.draft])).length, 0);
   assert.equal((await rows(w.alex, "select 1 from cb_assignments where id = $1", [w.imPublished])).length, 0);
+});
+
+test("batched student overview returns enrolled courses and their published coursework", async () => {
+  const alex = await readStudentOverview(w.alex);
+  const carlo = await readStudentOverview(w.carlo);
+  assert.deepEqual(alex.courses.map((course) => course.id), [w.net]);
+  assert.deepEqual(alex.assignments.map((assignment) => assignment.id), [w.published]);
+  assert.deepEqual(carlo.courses.map((course) => course.id), [w.im]);
+  assert.deepEqual(carlo.assignments.map((assignment) => assignment.id), [w.imPublished]);
+  assert.deepEqual(alex.submissions, []);
+});
+
+test("batched class views enforce role-specific visibility", async () => {
+  const student = await readStudentClass(w.alex, w.net);
+  const teacher = await readTeacherClass(w.t1, w.net);
+  assert.deepEqual(student.assignments.map((assignment) => assignment.id), [w.published]);
+  assert.deepEqual(new Set(teacher.assignments.map((assignment) => assignment.id)), new Set([w.published, w.draft]));
+  assert.deepEqual(teacher.enrollments.map((row) => row.student.id), [w.alex, w.bea]);
+  assert.equal(await readStudentClass(w.carlo, w.net), null);
+  await assert.rejects(readTeacherClass(w.t2, w.net), { code: "NOT_FOUND" });
 });
 
 test("teacher materials attached to draft or archived coursework stay out of student discovery and downloads", async () => {
@@ -57,6 +78,8 @@ test("student submissions are private to that student and visible to the owning 
   assert.equal((await rows(w.bea, "select 1 from cb_submissions")).length, 0);
   assert.equal((await rows(w.t1, "select 1 from cb_submissions")).length, 1);
   assert.equal((await rows(w.t2, "select 1 from cb_submissions")).length, 0);
+  assert.deepEqual((await readStudentOverview(w.alex)).submissions.map((submission) => submission.assignmentId), [w.published]);
+  assert.deepEqual((await readStudentOverview(w.bea)).submissions, []);
 });
 
 test("student cannot submit as someone else, to drafts, or to classes they are not in", async () => {

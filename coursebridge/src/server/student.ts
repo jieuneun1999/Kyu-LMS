@@ -11,14 +11,40 @@ import {
 
 // All reads run as the student under RLS: only enrolled, active classes; only published work.
 
-export const listCourses = (sid: string) =>
-  asUser(sid, async (tx) => (await many<ClassRow>(tx, "select * from cb_classes where status = 'active' order by code")).map(toCourse));
+const activeCourses = async (tx: Tx) =>
+  (await many<ClassRow>(tx, "select * from cb_classes where status = 'active' order by code")).map(toCourse);
+
+export const listCourses = (sid: string) => asUser(sid, activeCourses);
+
+export const readStudentOverview = (sid: string) =>
+  asUser(sid, async (tx) => {
+    const courses = await activeCourses(tx);
+    const assignments = (await many<AssignmentRow>(
+      tx,
+      `select a.* from cb_assignments a join cb_classes c on c.id = a.class_id
+       where c.status = 'active' and a.state = 'published'
+       order by a.due_at, c.code`,
+    )).map(toAssignment);
+    const submissions = await studentSubmissions(tx, sid);
+    return { courses, assignments, submissions };
+  });
 
 export async function getCourse(sid: string, courseId: string) {
   const row = await asUser(sid, (tx) => one<ClassRow>(tx, "select * from cb_classes where id = $1", [courseId]));
   if (!row) throw new ApiError("NOT_FOUND", "Class not found.");
   return toCourse(row);
 }
+
+export const readStudentClass = (sid: string, courseId: string) =>
+  asUser(sid, async (tx) => {
+    const row = await one<ClassRow>(tx, "select * from cb_classes where id = $1", [courseId]);
+    if (!row) return null;
+    const assignments = await classAssignments(tx, courseId);
+    const materials = await classMaterials(tx, courseId);
+    const announcements = await classAnnouncements(tx, courseId);
+    const submissions = await studentSubmissions(tx, sid);
+    return { course: toCourse(row), assignments, materials, announcements, submissions };
+  });
 
 async function requireCourse(tx: Tx, courseId: string) {
   if (!(await one(tx, "select 1 from cb_classes where id = $1", [courseId]))) throw new ApiError("NOT_FOUND", "Class not found.");
@@ -27,8 +53,11 @@ async function requireCourse(tx: Tx, courseId: string) {
 export const listAssignments = (sid: string, courseId: string) =>
   asUser(sid, async (tx) => {
     await requireCourse(tx, courseId);
-    return (await many<AssignmentRow>(tx, "select * from cb_assignments where class_id = $1 order by due_at", [courseId])).map(toAssignment);
+    return classAssignments(tx, courseId);
   });
+
+const classAssignments = async (tx: Tx, courseId: string) =>
+  (await many<AssignmentRow>(tx, "select * from cb_assignments where class_id = $1 order by due_at", [courseId])).map(toAssignment);
 
 export type Capability = {
   canSubmit: boolean;
@@ -62,8 +91,11 @@ const publishedMaterial = `(m.assignment_id is null or exists (
 export const listMaterials = (sid: string, courseId: string) =>
   asUser(sid, async (tx) => {
     await requireCourse(tx, courseId);
-    return (await many<MaterialRow>(tx, `${MATERIAL_SELECT} where m.class_id = $1 and m.deleted_at is null and ${publishedMaterial} order by m.created_at`, [courseId])).map(toMaterial);
+    return classMaterials(tx, courseId);
   });
+
+const classMaterials = async (tx: Tx, courseId: string) =>
+  (await many<MaterialRow>(tx, `${MATERIAL_SELECT} where m.class_id = $1 and m.deleted_at is null and ${publishedMaterial} order by m.created_at`, [courseId])).map(toMaterial);
 
 export async function materialContent(sid: string, materialId: string) {
   const row = await asUser(sid, (tx) =>
@@ -84,17 +116,22 @@ export async function materialContent(sid: string, materialId: string) {
 export const listAnnouncements = (sid: string, courseId: string) =>
   asUser(sid, async (tx) => {
     await requireCourse(tx, courseId);
-    return (await many<AnnouncementRow>(tx, "select * from cb_announcements where class_id = $1 order by published_at desc", [courseId])).map(toAnnouncement);
+    return classAnnouncements(tx, courseId);
   });
 
+const classAnnouncements = async (tx: Tx, courseId: string) =>
+  (await many<AnnouncementRow>(tx, "select * from cb_announcements where class_id = $1 order by published_at desc", [courseId])).map(toAnnouncement);
+
+async function studentSubmissions(tx: Tx, sid: string, assignmentId?: string) {
+  return (await many<SubmissionRow>(
+    tx,
+    `${SUBMISSION_SELECT} where s.student_id = $1 and a.state = 'published' ${assignmentId ? "and s.assignment_id = $2" : ""} order by s.updated_at desc`,
+    assignmentId ? [sid, assignmentId] : [sid],
+  )).map(toSubmission);
+}
+
 export const listSubmissions = (sid: string, assignmentId?: string) =>
-  asUser(sid, async (tx) =>
-    (await many<SubmissionRow>(
-      tx,
-      `${SUBMISSION_SELECT} where s.student_id = $1 and a.state = 'published' ${assignmentId ? "and s.assignment_id = $2" : ""} order by s.updated_at desc`,
-      assignmentId ? [sid, assignmentId] : [sid],
-    )).map(toSubmission),
-  );
+  asUser(sid, (tx) => studentSubmissions(tx, sid, assignmentId));
 
 export async function getSubmission(sid: string, submissionId: string) {
   const row = await asUser(sid, (tx) => one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1 and s.student_id = $2`, [submissionId, sid]));

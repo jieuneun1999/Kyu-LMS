@@ -56,19 +56,30 @@ export const listCourses = (tid: string, status?: string) =>
     (await many<ClassRow>(tx, `${COURSE_SELECT} ${status ? "where c.status = $1" : ""} order by c.status, c.code`, status ? [status] : [])).map(toTeacherCourse),
   );
 
+async function teacherCourse(tx: Tx, classId: string) {
+  const course = toTeacherCourse(await ownedClass(tx, classId));
+  const enrollments = await many<{ id: string; display_name: string; status: string; joined_at: string }>(
+    tx,
+    `select p.id, p.display_name, e.status, e.joined_at from cb_enrollments e join cb_people p on p.id = e.student_id
+      where e.class_id = $1 order by p.display_name`,
+    [classId],
+  );
+  return {
+    course,
+    enrollments: enrollments.map((e) => ({ student: { id: e.id, displayName: e.display_name }, status: e.status, joinedAt: new Date(e.joined_at).toISOString() })),
+  };
+}
+
 export const getCourse = (tid: string, classId: string) =>
+  asUser(tid, (tx) => teacherCourse(tx, classId));
+
+export const readTeacherClass = (tid: string, classId: string) =>
   asUser(tid, async (tx) => {
-    const course = toTeacherCourse(await ownedClass(tx, classId));
-    const enrollments = await many<{ id: string; display_name: string; status: string; joined_at: string }>(
-      tx,
-      `select p.id, p.display_name, e.status, e.joined_at from cb_enrollments e join cb_people p on p.id = e.student_id
-        where e.class_id = $1 order by p.display_name`,
-      [classId],
-    );
-    return {
-      course,
-      enrollments: enrollments.map((e) => ({ student: { id: e.id, displayName: e.display_name }, status: e.status, joinedAt: new Date(e.joined_at).toISOString() })),
-    };
+    const workspace = await teacherCourse(tx, classId);
+    const assignments = await teacherAssignments(tx, { courseId: classId });
+    const materials = await classMaterials(tx, classId);
+    const announcements = await classAnnouncements(tx, classId);
+    return { ...workspace, assignments, materials, announcements };
   });
 
 function courseInput(body: Record<string, unknown>) {
@@ -133,14 +144,18 @@ export const regenerateJoinCode = (tid: string, classId: string) =>
 
 // ── Assignments ─────────────────────────────────────────────────────────────
 
-export const listAssignments = (tid: string, filter: { courseId?: string; state?: string }) =>
-  asUser(tid, async (tx) => {
-    const where: string[] = [];
-    const params: unknown[] = [];
-    if (filter.courseId) where.push(`a.class_id = $${params.push(filter.courseId)}`);
-    if (filter.state) where.push(`a.state = $${params.push(filter.state)}`);
-    return (await many<AssignmentRow>(tx, `${ASSIGNMENT_SELECT} ${where.length ? "where " + where.join(" and ") : ""} order by a.due_at`, params)).map(toTeacherAssignment);
-  });
+type AssignmentFilter = { courseId?: string; state?: string };
+
+async function teacherAssignments(tx: Tx, filter: AssignmentFilter) {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (filter.courseId) where.push(`a.class_id = $${params.push(filter.courseId)}`);
+  if (filter.state) where.push(`a.state = $${params.push(filter.state)}`);
+  return (await many<AssignmentRow>(tx, `${ASSIGNMENT_SELECT} ${where.length ? "where " + where.join(" and ") : ""} order by a.due_at`, params)).map(toTeacherAssignment);
+}
+
+export const listAssignments = (tid: string, filter: AssignmentFilter) =>
+  asUser(tid, (tx) => teacherAssignments(tx, filter));
 
 async function ownedAssignment(tx: Tx, id: string, lock = false): Promise<AssignmentRow> {
   const row = await one<AssignmentRow>(tx, `${ASSIGNMENT_SELECT} where a.id = $1${lock ? " for update of a" : ""}`, [id]);
@@ -271,8 +286,11 @@ export const submissionFile = (tid: string, submissionId: string) =>
 export const listMaterials = (tid: string, classId: string) =>
   asUser(tid, async (tx) => {
     await ownedClass(tx, classId);
-    return (await many<MaterialRow>(tx, `${MATERIAL_SELECT} where m.class_id = $1 and m.deleted_at is null order by m.created_at`, [classId])).map(toMaterial);
+    return classMaterials(tx, classId);
   });
+
+const classMaterials = async (tx: Tx, classId: string) =>
+  (await many<MaterialRow>(tx, `${MATERIAL_SELECT} where m.class_id = $1 and m.deleted_at is null order by m.created_at`, [classId])).map(toMaterial);
 
 const CATEGORIES = ["pdf", "docx", "pptx", "syllabus", "link"];
 
@@ -390,8 +408,11 @@ export const materialFile = (tid: string, materialId: string) =>
 export const listAnnouncements = (tid: string, classId: string) =>
   asUser(tid, async (tx) => {
     await ownedClass(tx, classId);
-    return (await many<AnnouncementRow>(tx, "select * from cb_announcements where class_id = $1 order by published_at desc", [classId])).map(toAnnouncement);
+    return classAnnouncements(tx, classId);
   });
+
+const classAnnouncements = async (tx: Tx, classId: string) =>
+  (await many<AnnouncementRow>(tx, "select * from cb_announcements where class_id = $1 order by published_at desc", [classId])).map(toAnnouncement);
 
 export async function createAnnouncement(tid: string, body: Record<string, unknown>) {
   const title = str(body.title, "title");

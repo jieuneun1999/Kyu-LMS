@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { IBack } from "@/components/icons";
 import { requireRole } from "@/server/session.ts";
-import { getCourse, listAnnouncements, listAssignments, listMaterials } from "@/server/teacher.ts";
+import { readTeacherClass } from "@/server/teacher.ts";
 import { badge, dueRel, fileTag, fmtBytes, fmtDate, fmtDateTime, LABEL } from "@/lib/format";
 import { AnnouncementDrawerButton, ArchiveClassButton, AssignmentDrawerButton, ClassDrawerButton, JoinCodeBox, MaterialDrawerButton } from "../../actions";
 
@@ -15,10 +15,9 @@ export default async function ClassWorkspace({ params, searchParams }: { params:
   const requested = (await searchParams).tab ?? "";
   const tab: Tab = (TABS as readonly string[]).includes(requested) ? (requested as Tab) : "assignments";
   const me = await requireRole("teacher", `/teacher/classes/${id}`);
-  const data = await getCourse(me.id, id).catch(() => null);
+  const data = await readTeacherClass(me.id, id).catch(() => null);
   if (!data) notFound();
-  const { course, enrollments } = data;
-  const [assignments, materials, announcements] = await Promise.all([listAssignments(me.id, { courseId: id }), listMaterials(me.id, id), listAnnouncements(me.id, id)]);
+  const { course, enrollments, assignments, materials, announcements } = data;
   const counts: Record<Tab, number> = { assignments: assignments.length, materials: materials.length, announcements: announcements.length, people: enrollments.filter((e) => e.status === "active").length };
   return (
     <Shell person={me} active="classes" crumbs={["Classes", course.code]}>

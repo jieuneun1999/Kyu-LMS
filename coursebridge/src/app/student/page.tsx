@@ -2,17 +2,22 @@ import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { IArrowGo, IChevron, ICheck } from "@/components/icons";
 import { requireRole } from "@/server/session.ts";
-import { listAssignments, listCourses, listSubmissions } from "@/server/student.ts";
+import { readStudentOverview } from "@/server/student.ts";
 import { badge, dueRel, fmtDate, fmtToday, LABEL } from "@/lib/format";
 
 export default async function StudentOverview() {
   const me = await requireRole("student", "/student");
-  const courses = await listCourses(me.id);
-  const [assignmentLists, subs] = await Promise.all([Promise.all(courses.map((c) => listAssignments(me.id, c.id))), listSubmissions(me.id)]);
+  const { courses, assignments, submissions: subs } = await readStudentOverview(me.id);
   const code = new Map(courses.map((c) => [c.id, c.code]));
   const state = new Map(subs.map((s) => [s.assignmentId, s.status]));
-  const all = assignmentLists.flat().sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const upcoming = all.filter((a) => (state.get(a.id) ?? "assigned") === "assigned");
+  const assignmentById = new Map(assignments.map((assignment) => [assignment.id, assignment]));
+  const upcoming = assignments.filter((a) => (state.get(a.id) ?? "assigned") === "assigned");
+  const upcomingByCourse = new Map<string, typeof upcoming>();
+  for (const assignment of upcoming) {
+    const list = upcomingByCourse.get(assignment.courseId) ?? [];
+    list.push(assignment);
+    upcomingByCourse.set(assignment.courseId, list);
+  }
   return (
     <Shell person={me} active="overview" crumbs={["Overview"]}>
       <div className="ph"><div><h1>Welcome back, {me.displayName.split(" ")[0]}</h1><p className="sub">{fmtToday()} · {upcoming.length ? `${upcoming.length} to turn in` : "Nothing to turn in"}</p></div></div>
@@ -34,8 +39,8 @@ export default async function StudentOverview() {
           <div>
             <div className="sec-h"><h2>My classes</h2><Link className="btn-link" href="/student/classes">Join a class<IChevron /></Link></div>
             <div className="grid-cards">
-              {courses.map((c, i) => {
-                const list = assignmentLists[i].filter((a) => (state.get(a.id) ?? "assigned") === "assigned");
+              {courses.map((c) => {
+                const list = upcomingByCourse.get(c.id) ?? [];
                 return (
                   <Link key={c.id} href={`/student/classes/${c.id}`} className="card ccard">
                     <span className="ccard-top"><span className="chip">{c.code}</span><span className="td-s">{c.section}</span></span>
@@ -50,7 +55,7 @@ export default async function StudentOverview() {
         <div className="card">
           <div className="card-h"><h2>Recent work</h2></div>
           {subs.filter((s) => s.status !== "assigned").slice(0, 6).map((s) => {
-            const a = all.find((x) => x.id === s.assignmentId);
+            const a = assignmentById.get(s.assignmentId);
             return (
               <div key={s.id} className="lrow">
                 <div className="cell"><Link className="link" href={`/student/assignments/${s.assignmentId}`}>{a?.title ?? "Assignment"}</Link><span className="td-s">{a ? code.get(a.courseId) : ""}</span></div>
