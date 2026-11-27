@@ -115,3 +115,105 @@ test('overlapping workspace refreshes keep a loaded detail mounted and ignore th
     assert.equal(store().items[0].title, 'Newer coursework');
   } finally { globalThis.fetch = original; store().resetSession(); }
 });
+
+test('Classroom topics, activities, announcements, resources, freshness, and receipt fields project backward-compatibly', () => {
+  const topicId = 'a5000000-1111-4000-8000-000000000001';
+  const workActivityId = 'a4000000-1111-4000-8000-000000000002';
+  const matId = 'a4000000-1111-4000-8000-000000000003';
+  const annId = 'a4000000-1111-4000-8000-000000000004';
+  const accId = 'a2000000-1111-4000-8000-000000000001';
+  const snap = taskSnapshot({
+    tasks: [],
+    providerReady: true,
+    courses: [{
+      ...course,
+      code: null,
+      section: 'BSIT 2A',
+      course_state: 'ACTIVE',
+      classroom_role: 'student',
+      lecture_role: 'student',
+      resource_families: {
+        course_work: { status: 'complete', synced_at: '2026-11-10T02:00:00Z', error_code: null },
+        materials: { status: 'missing_scope', error_code: 'MISSING_SCOPE' },
+      },
+      topics: [{ id: topicId, course_id: course.id, external_topic_id: 'top_1', name: 'Week 1', stale: false }],
+    }],
+    providerItems: [
+      {
+        ...item,
+        id: workActivityId,
+        type: 'activity',
+        subtype: 'SHORT_ANSWER_QUESTION',
+        topic_id: topicId,
+        topic_name: 'Week 1',
+        max_points: 10,
+        attachments: [{ kind: 'youtube', externalId: 'yt1', title: 'Intro Video', url: 'https://www.youtube.com/watch?v=yt1' }],
+        provider_metadata: { workType: 'SHORT_ANSWER_QUESTION', submission: null },
+      },
+      {
+        ...item,
+        id: matId,
+        type: 'resource',
+        title: 'Syllabus PDF',
+        due_at: null,
+        attachments: [{ kind: 'drive_file', externalId: 'drv1', title: 'Syllabus.pdf', url: 'https://drive.google.com/file/d/drv1/view' }],
+        provider_metadata: {},
+      },
+      {
+        ...item,
+        id: annId,
+        type: 'announcement',
+        title: '',
+        description: 'Class starts at 9:00 AM Manila time.\nBring your laptops.',
+        due_at: null,
+        provider_metadata: { authorName: 'Prof. Santos' },
+      },
+    ],
+    submissionReceipts: [{
+      item_id: workActivityId,
+      google_state: 'RETURNED',
+      last_verified_at: '2026-11-10T04:00:00Z',
+      provider_submission_id: 'sub_1',
+      submitted_at: '2026-11-10T01:30:00Z',
+      late: false,
+      assigned_grade: 9.5,
+      draft_grade: 9,
+      alternate_link: 'https://classroom.google.com/c/abc/a/def/submissions/sub_1',
+    }],
+    freshness: [{
+      provider: 'google_classroom',
+      accountId: accId,
+      syncState: 'partial',
+      lastSyncAt: '2026-11-10T02:00:00Z',
+      lastAttemptAt: '2026-11-10T02:00:00Z',
+      lastError: 'PARTIAL',
+      grantedScopes: ['openid', 'https://www.googleapis.com/auth/classroom.courses.readonly'],
+    }],
+  });
+
+  assert.equal(snap.courses[0].code, 'COURSE');
+  assert.equal(snap.courses[0].section, 'BSIT 2A');
+  assert.equal(snap.courses[0].classroomRole, 'student');
+  assert.equal(snap.courses[0].lectureRole, 'student');
+  assert.equal(snap.courses[0].resourceFamilies.materials.status, 'missing_scope');
+  assert.equal(snap.courses[0].topics[0].name, 'Week 1');
+
+  assert.equal(snap.tasks.length, 1);
+  assert.equal(snap.tasks[0].type, 'activity');
+  assert.equal(snap.tasks[0].workType, 'SHORT_ANSWER_QUESTION');
+  assert.equal(snap.tasks[0].topicName, 'Week 1');
+  assert.equal(snap.tasks[0].maxPoints, 10);
+  assert.equal(snap.tasks[0].attachments[0].kind, 'youtube');
+  assert.equal(snap.tasks[0].providerCompletion, 'done');
+  assert.equal(snap.tasks[0].submittedAt.toISOString(), '2026-11-10T01:30:00.000Z');
+  assert.equal(snap.tasks[0].submissionReceipt.assignedGrade, 9.5);
+
+  assert.equal(snap.materials.length, 0, 'store.materials stays reserved for simulated_lms');
+  assert.equal(snap.classroomMaterials.length, 1);
+  assert.equal(snap.classroomMaterials[0].attachments[0].externalId, 'drv1');
+
+  assert.equal(snap.events.length, 1);
+  assert.equal(snap.events[0].title, 'Class starts at 9:00 AM Manila time.');
+  assert.equal(snap.events[0].author, 'Prof. Santos');
+  assert.equal(snap.freshness[0].syncState, 'partial');
+});

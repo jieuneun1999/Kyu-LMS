@@ -1,21 +1,76 @@
-import { classroomPdfPosts, googleAttachments, type ClassroomPdfPostKind, type GoogleDiscovery } from "./material-discovery";
+import {
+  classroomPdfPosts,
+  googleAttachments,
+  normalizeGoogleAttachments,
+  type ClassroomPdfPostKind,
+  type GoogleDiscovery,
+  type GoogleNormalizedAttachment,
+} from "./material-discovery";
 
 export type GoogleCourse = {
   externalId: string; name: string; section: string; state: string;
   ownerId: string | null; description: string;
   sourceUrl: string | null; createdAt: string | null; updatedAt: string | null;
 };
+export type GoogleWorkType = "ASSIGNMENT" | "SHORT_ANSWER_QUESTION" | "MULTIPLE_CHOICE_QUESTION";
+export type GoogleSubmission = {
+  id: string; state: string; updatedAt: string | null; late: boolean;
+  observedAt?: string; submittedAt?: string | null;
+  assignedGrade?: number | null; draftGrade?: number | null; alternateLink?: string | null;
+};
 export type GoogleWork = {
   externalId: string; courseExternalId: string; workId: string;
-  title: string; description: string; workType: string; dueAt: string | null;
+  title: string; description: string; workType: GoogleWorkType; dueAt: string | null;
+  topicId: string | null; maxPoints: number | null;
+  attachments: GoogleNormalizedAttachment[];
   sourceUrl: string | null; createdAt: string; updatedAt: string;
-  submission: { id: string; state: string; updatedAt: string | null; late: boolean; observedAt?: string; submittedAt?: string | null } | null;
+  submission?: GoogleSubmission | null;
+};
+export type GoogleTopic = {
+  externalId: string; courseExternalId: string; topicId: string;
+  name: string; updatedAt: string | null;
+};
+export type GoogleMaterialPost = {
+  externalId: string; courseExternalId: string; materialId: string;
+  title: string; description: string; topicId: string | null;
+  attachments: GoogleNormalizedAttachment[];
+  sourceUrl: string | null; createdAt: string; updatedAt: string;
+};
+export type GoogleAnnouncementPost = {
+  externalId: string; courseExternalId: string; announcementId: string;
+  text: string; creatorUserId: string | null;
+  attachments: GoogleNormalizedAttachment[];
+  sourceUrl: string | null; createdAt: string; updatedAt: string;
+};
+export type GoogleResourceFamily = "course_work" | "student_submissions" | "materials" | "announcements" | "topics";
+export type GoogleFamilyCompletionStatus = "complete" | "partial" | "missing_scope" | "failed" | "skipped";
+export type CourseFamilyStatus = {
+  courseExternalId: string;
+  family: GoogleResourceFamily;
+  status: GoogleFamilyCompletionStatus;
+  errorCode: GoogleReadError["code"] | "MISSING_SCOPE" | null;
 };
 export type GoogleSnapshot = {
   courses: (GoogleCourse & { classroomRole: "student" | "teacher" })[];
-  items: GoogleWork[]; completedCourseIds: string[];
+  items: GoogleWork[];
+  materials: GoogleMaterialPost[];
+  announcements: GoogleAnnouncementPost[];
+  topics: GoogleTopic[];
+  familyStatuses: CourseFamilyStatus[];
+  completedCourseIds: string[];
   issues: { courseId: string | null; code: GoogleReadError["code"] }[];
 };
+
+const SCOPE_MATERIALS = "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly";
+const SCOPE_ANNOUNCEMENTS = "https://www.googleapis.com/auth/classroom.announcements.readonly";
+const SCOPE_TOPICS = "https://www.googleapis.com/auth/classroom.topics.readonly";
+const SCOPE_TEACHER_WORK = [
+  "https://www.googleapis.com/auth/classroom.coursework.students.readonly",
+  "https://www.googleapis.com/auth/classroom.coursework.students",
+];
+const ALL_FAMILIES: readonly GoogleResourceFamily[] = [
+  "course_work", "student_submissions", "materials", "announcements", "topics",
+];
 
 export class GoogleReadError extends Error {
   readonly code: "RECONNECT_REQUIRED" | "FORBIDDEN" | "NOT_FOUND" | "RATE_LIMITED" | "UNAVAILABLE" | "INVALID_PROVIDER_DATA" | "LIMIT_EXCEEDED";
@@ -80,10 +135,16 @@ export function googleDueAt(date: unknown, time: unknown): string | null {
   return result.toISOString();
 }
 
+function optionalGrade(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  return value;
+}
+
 export function parseGoogleCourse(value: unknown): GoogleCourse {
   const data = record(value);
   const state = text(data.courseState, 40);
   if (!["ACTIVE", "ARCHIVED", "PROVISIONED", "DECLINED", "SUSPENDED"].includes(state)) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  // Explicitly omit confidential enrollmentCode and never map section into a course code.
   return { externalId: id(data.id), name: text(data.name, 750), section: text(data.section, 2800, true), state,
     ownerId: data.ownerId === undefined ? null : id(data.ownerId), description: text(data.description, 30000, true),
     sourceUrl: sourceUrl(data.alternateLink), createdAt: timestamp(data.creationTime, true), updatedAt: timestamp(data.updateTime, true) };
@@ -96,11 +157,79 @@ export function parseGoogleWork(value: unknown, courseId: string): GoogleWork | 
   if (id(data.courseId) !== courseId) throw new GoogleReadError("INVALID_PROVIDER_DATA");
   const workId = id(data.id);
   const workType = text(data.workType, 40);
-  if (!["ASSIGNMENT", "SHORT_ANSWER_QUESTION", "MULTIPLE_CHOICE_QUESTION"].includes(workType)) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-  return { externalId: googleWorkKey(courseId, workId), courseExternalId: courseId, workId,
-    title: text(data.title, 3000), description: text(data.description, 30000, true), workType,
-    dueAt: googleDueAt(data.dueDate, data.dueTime), sourceUrl: sourceUrl(data.alternateLink),
-    createdAt: timestamp(data.creationTime)!, updatedAt: timestamp(data.updateTime)!, submission: null };
+  if (workType !== "ASSIGNMENT" && workType !== "SHORT_ANSWER_QUESTION" && workType !== "MULTIPLE_CHOICE_QUESTION") {
+    throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  }
+  return {
+    externalId: googleWorkKey(courseId, workId),
+    courseExternalId: courseId,
+    workId,
+    title: text(data.title, 3000),
+    description: text(data.description, 30000, true),
+    workType,
+    dueAt: googleDueAt(data.dueDate, data.dueTime),
+    topicId: data.topicId === undefined ? null : id(data.topicId),
+    maxPoints: data.maxPoints === undefined ? null : optionalGrade(data.maxPoints),
+    attachments: normalizeGoogleAttachments(data, courseId),
+    sourceUrl: sourceUrl(data.alternateLink),
+    createdAt: timestamp(data.creationTime)!,
+    updatedAt: timestamp(data.updateTime)!,
+  };
+}
+
+export function parseGoogleMaterialPost(value: unknown, courseId: string): GoogleMaterialPost | null {
+  const data = record(value);
+  if (data.state === "DRAFT" || data.state === "DELETED") return null;
+  if (data.state !== "PUBLISHED") throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  if (id(data.courseId) !== courseId) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  const materialId = id(data.id);
+  return {
+    externalId: `material:${courseId}:${materialId}`,
+    courseExternalId: courseId,
+    materialId,
+    title: text(data.title, 3000),
+    description: text(data.description, 30000, true),
+    topicId: data.topicId === undefined ? null : id(data.topicId),
+    attachments: normalizeGoogleAttachments(data, courseId),
+    sourceUrl: sourceUrl(data.alternateLink),
+    createdAt: timestamp(data.creationTime)!,
+    updatedAt: timestamp(data.updateTime)!,
+  };
+}
+
+export function parseGoogleAnnouncementPost(value: unknown, courseId: string): GoogleAnnouncementPost | null {
+  const data = record(value);
+  if (data.state === "DRAFT" || data.state === "DELETED") return null;
+  if (data.state !== "PUBLISHED") throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  if (id(data.courseId) !== courseId) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  const announcementId = id(data.id);
+  const body = text(data.text, 30000, true);
+  const attachments = normalizeGoogleAttachments(data, courseId);
+  if (!body.trim() && attachments.length === 0) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  return {
+    externalId: `announcement:${courseId}:${announcementId}`,
+    courseExternalId: courseId,
+    announcementId,
+    text: body,
+    creatorUserId: data.creatorUserId === undefined ? null : id(data.creatorUserId),
+    attachments,
+    sourceUrl: sourceUrl(data.alternateLink),
+    createdAt: timestamp(data.creationTime)!,
+    updatedAt: timestamp(data.updateTime)!,
+  };
+}
+
+export function parseGoogleTopic(value: unknown, courseId: string): GoogleTopic {
+  const data = record(value);
+  if (id(data.courseId) !== courseId) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  const topicId = id(data.topicId);
+  return {
+    externalId: googleWorkKey(courseId, topicId),
+    courseExternalId: courseId,
+    topicId,
+    name: text(data.name, 500),
+    updatedAt: timestamp(data.updateTime, true),
+  };
 }
 
 function transitionTime(value: unknown) {
@@ -145,13 +274,16 @@ function parseSubmission(value: unknown, courseId: string, observedAt: string) {
   if (id(data.courseId) !== courseId) throw new GoogleReadError("INVALID_PROVIDER_DATA");
   const state = text(data.state, 40);
   if (!["NEW", "CREATED", "TURNED_IN", "RETURNED", "RECLAIMED_BY_STUDENT"].includes(state) || (data.late !== undefined && typeof data.late !== "boolean")) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-  const submission: NonNullable<GoogleWork["submission"]> = {
+  const submission: GoogleSubmission = {
     id: id(data.id), state, updatedAt: timestamp(data.updateTime, true), late: data.late === true,
   };
   if (state === "TURNED_IN" || state === "RETURNED") {
     submission.observedAt = observedAt;
     submission.submittedAt = submissionTurnInTime(data.submissionHistory);
   }
+  if (data.assignedGrade !== undefined) submission.assignedGrade = optionalGrade(data.assignedGrade);
+  if (data.draftGrade !== undefined) submission.draftGrade = optionalGrade(data.draftGrade);
+  if (data.alternateLink !== undefined) submission.alternateLink = sourceUrl(data.alternateLink);
   return { workId: id(data.courseWorkId), submission };
 }
 
@@ -159,13 +291,20 @@ export class GoogleClassroomReader {
   private token: string;
   private transport: typeof fetch;
   private pause: (ms: number) => Promise<void>;
+  private scopes?: readonly string[];
   private deadline: number;
   private requests = 0;
 
-  constructor(token: string, transport: typeof fetch = fetch, pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))) {
+  constructor(
+    token: string,
+    transport: typeof fetch = fetch,
+    pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)),
+    scopes?: readonly string[],
+  ) {
     this.token = token;
     this.transport = transport;
     this.pause = pause;
+    this.scopes = scopes;
     this.deadline = Date.now() + 90000;
   }
 
@@ -231,52 +370,150 @@ export class GoogleClassroomReader {
     return posted.flatMap(value => googleAttachments(value, courseId, kind));
   }
 
-  async snapshot(discovery?: GoogleDiscovery): Promise<GoogleSnapshot> {
+  private async readCourseResources(
+    course: GoogleCourse,
+    role: "student" | "teacher",
+    scopes: readonly string[],
+    result: GoogleSnapshot,
+    discovery?: GoogleDiscovery,
+  ) {
+    const courseExternalId = course.externalId;
+    if (course.state !== "ACTIVE") {
+      for (const family of ALL_FAMILIES) {
+        result.familyStatuses.push({ courseExternalId, family, status: "skipped", errorCode: null });
+      }
+      return;
+    }
+
+    const path = `courses/${encodeURIComponent(courseExternalId)}`;
+    const recordFailure = (family: GoogleResourceFamily, error: unknown) => {
+      if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
+      result.issues.push({ courseId: courseExternalId, code: error.code });
+      result.familyStatuses.push({
+        courseExternalId,
+        family,
+        status: error.code === "FORBIDDEN" ? "missing_scope" : "failed",
+        errorCode: error.code,
+      });
+    };
+
+    const hasTeacherWorkScope = role === "student" || SCOPE_TEACHER_WORK.some(scope => scopes.includes(scope));
+    if (!hasTeacherWorkScope) {
+      result.familyStatuses.push({ courseExternalId, family: "course_work", status: "missing_scope", errorCode: "MISSING_SCOPE" });
+      result.familyStatuses.push({ courseExternalId, family: "student_submissions", status: "skipped", errorCode: null });
+      result.completedCourseIds.push(courseExternalId);
+    } else {
+      let workCompleted = false;
+      try {
+        const records = await this.pages(`${path}/courseWork`, "courseWork", { courseWorkStates: "PUBLISHED" });
+        const items = records.map(value => parseGoogleWork(value, courseExternalId)).filter((value): value is GoogleWork => value !== null);
+        if (new Set(items.map(i => i.externalId)).size !== items.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+        if (role === "student") {
+          try {
+            const observedAt = new Date().toISOString();
+            const submissions = (await this.pages(`${path}/courseWork/-/studentSubmissions`, "studentSubmissions", { userId: "me" }))
+              .map(value => parseSubmission(value, courseExternalId, observedAt));
+            const byWork = new Map(submissions.map(s => [s.workId, s.submission]));
+            if (byWork.size !== submissions.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+            for (const item of items) item.submission = byWork.get(item.workId) ?? null;
+            result.familyStatuses.push({ courseExternalId, family: "student_submissions", status: "complete", errorCode: null });
+          } catch (error) {
+            // Leave item.submission undefined when submission read fails so prior submission evidence is retained.
+            recordFailure("student_submissions", error);
+          }
+        } else {
+          result.familyStatuses.push({ courseExternalId, family: "student_submissions", status: "skipped", errorCode: null });
+        }
+        if (result.items.length + items.length > 10000) throw new GoogleReadError("LIMIT_EXCEEDED");
+        result.items.push(...items);
+        result.completedCourseIds.push(courseExternalId);
+        result.familyStatuses.push({ courseExternalId, family: "course_work", status: "complete", errorCode: null });
+        workCompleted = true;
+        if (discovery) {
+          discovery.materials.push(...records.flatMap(value => googleAttachments(value, courseExternalId, "assignment")));
+          discovery.completed.push({ courseId: courseExternalId, kind: "assignment" });
+        }
+      } catch (error) {
+        recordFailure("course_work", error);
+        if (!workCompleted) {
+          result.familyStatuses.push({ courseExternalId, family: "student_submissions", status: "skipped", errorCode: null });
+        }
+      }
+    }
+
+    if (!scopes.includes(SCOPE_MATERIALS)) {
+      result.familyStatuses.push({ courseExternalId, family: "materials", status: "missing_scope", errorCode: "MISSING_SCOPE" });
+    } else {
+      try {
+        const posted = await this.pages(`${path}/courseWorkMaterials`, "courseWorkMaterial", { courseWorkMaterialStates: "PUBLISHED" });
+        const materials = posted.map(value => parseGoogleMaterialPost(value, courseExternalId))
+          .filter((value): value is GoogleMaterialPost => value !== null);
+        if (new Set(materials.map(m => m.externalId)).size !== materials.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+        if (result.materials.length + materials.length > 10000) throw new GoogleReadError("LIMIT_EXCEEDED");
+        result.materials.push(...materials);
+        result.familyStatuses.push({ courseExternalId, family: "materials", status: "complete", errorCode: null });
+        if (discovery) {
+          discovery.materials.push(...posted.flatMap(value => googleAttachments(value, courseExternalId, "material")));
+          discovery.completed.push({ courseId: courseExternalId, kind: "material" });
+        }
+      } catch (error) {
+        recordFailure("materials", error);
+      }
+    }
+
+    if (!scopes.includes(SCOPE_ANNOUNCEMENTS)) {
+      result.familyStatuses.push({ courseExternalId, family: "announcements", status: "missing_scope", errorCode: "MISSING_SCOPE" });
+    } else {
+      try {
+        const posted = await this.pages(`${path}/announcements`, "announcements", { announcementStates: "PUBLISHED" });
+        const announcements = posted.map(value => parseGoogleAnnouncementPost(value, courseExternalId))
+          .filter((value): value is GoogleAnnouncementPost => value !== null);
+        if (new Set(announcements.map(a => a.externalId)).size !== announcements.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+        if (result.announcements.length + announcements.length > 10000) throw new GoogleReadError("LIMIT_EXCEEDED");
+        result.announcements.push(...announcements);
+        result.familyStatuses.push({ courseExternalId, family: "announcements", status: "complete", errorCode: null });
+        if (discovery) {
+          discovery.materials.push(...posted.flatMap(value => googleAttachments(value, courseExternalId, "announcement")));
+          discovery.completed.push({ courseId: courseExternalId, kind: "announcement" });
+        }
+      } catch (error) {
+        recordFailure("announcements", error);
+      }
+    }
+
+    if (!scopes.includes(SCOPE_TOPICS)) {
+      result.familyStatuses.push({ courseExternalId, family: "topics", status: "missing_scope", errorCode: "MISSING_SCOPE" });
+    } else {
+      try {
+        const rawTopics = await this.pages(`${path}/topics`, "topic", {});
+        const topics = rawTopics.map(value => parseGoogleTopic(value, courseExternalId));
+        if (new Set(topics.map(t => t.externalId)).size !== topics.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+        if (result.topics.length + topics.length > 10000) throw new GoogleReadError("LIMIT_EXCEEDED");
+        result.topics.push(...topics);
+        result.familyStatuses.push({ courseExternalId, family: "topics", status: "complete", errorCode: null });
+      } catch (error) {
+        recordFailure("topics", error);
+      }
+    }
+  }
+
+  async snapshot(discovery?: GoogleDiscovery, options?: { scopes?: readonly string[] }): Promise<GoogleSnapshot> {
+    const scopes = options?.scopes ?? discovery?.scopes ?? this.scopes ?? [];
     const courses = (await this.pages("courses", "courses", { studentId: "me" })).map(parseGoogleCourse);
     const studentIds = new Set(courses.map(course => course.externalId));
     if (studentIds.size !== courses.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
     const result: GoogleSnapshot = {
       courses: courses.map(course => ({ ...course, classroomRole: "student" })),
-      items: [], issues: [], completedCourseIds: [],
+      items: [],
+      materials: [],
+      announcements: [],
+      topics: [],
+      familyStatuses: [],
+      issues: [],
+      completedCourseIds: [],
     };
     for (const course of courses) {
-      if (course.state !== "ACTIVE") continue;
-      try {
-        const path = `courses/${encodeURIComponent(course.externalId)}`;
-        const records = await this.pages(`${path}/courseWork`, "courseWork", { courseWorkStates: "PUBLISHED" });
-        const items = records.map(value => parseGoogleWork(value, course.externalId)).filter((value): value is GoogleWork => value !== null);
-        if (new Set(items.map(i => i.externalId)).size !== items.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-        try {
-          const observedAt = new Date().toISOString();
-          const submissions = (await this.pages(`courses/${encodeURIComponent(course.externalId)}/courseWork/-/studentSubmissions`, "studentSubmissions", { userId: "me" })).map(value => parseSubmission(value, course.externalId, observedAt));
-          const byWork = new Map(submissions.map(s => [s.workId, s.submission]));
-          if (byWork.size !== submissions.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-          for (const item of items) item.submission = byWork.get(item.workId) ?? null;
-        } catch (error) {
-          if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
-          result.issues.push({ courseId: course.externalId, code: error.code });
-        }
-        if (result.items.length + items.length > 10000) throw new GoogleReadError("LIMIT_EXCEEDED");
-        result.items.push(...items);
-        result.completedCourseIds.push(course.externalId);
-        if (discovery) {
-          discovery.materials.push(...records.flatMap(value => googleAttachments(value, course.externalId, "assignment")));
-          discovery.completed.push({ courseId: course.externalId, kind: "assignment" });
-          for (const [requiredScope, endpoint, field, stateParam, kind] of [
-            ["classroom.courseworkmaterials.readonly", "courseWorkMaterials", "courseWorkMaterial", "courseWorkMaterialStates", "material"],
-            ["classroom.announcements.readonly", "announcements", "announcements", "announcementStates", "announcement"],
-          ] as const) {
-            if (!discovery.scopes.includes(`https://www.googleapis.com/auth/${requiredScope}`)) continue;
-            const posted = await this.pages(`${path}/${endpoint}`, field, { [stateParam]: "PUBLISHED" }).catch(() => null);
-            if (!posted) continue;
-            discovery.materials.push(...posted.flatMap(value => googleAttachments(value, course.externalId, kind)));
-            discovery.completed.push({ courseId: course.externalId, kind });
-          }
-        }
-      } catch (error) {
-        if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
-        result.issues.push({ courseId: course.externalId, code: error.code });
-      }
+      await this.readCourseResources(course, "student", scopes, result, discovery);
     }
     try {
       const teaching = (await this.pages("courses", "courses", { teacherId: "me" })).map(parseGoogleCourse);
@@ -284,7 +521,7 @@ export class GoogleClassroomReader {
       for (const course of teaching) {
         if (studentIds.has(course.externalId)) continue;
         result.courses.push({ ...course, classroomRole: "teacher" });
-        if (course.state === "ACTIVE") result.completedCourseIds.push(course.externalId);
+        await this.readCourseResources(course, "teacher", scopes, result, discovery);
       }
     } catch (error) {
       if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
