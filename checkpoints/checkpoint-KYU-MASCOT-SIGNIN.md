@@ -3,7 +3,7 @@
 - **Project & Workspace:** Kyu (`Projects/LMS`), isolated worktree `LMS-mascot`, branch `claude/kyu-mascot-signin`, merged to `main`.
 - **Baseline Commit:** `ee6e2a7` (main before this work). Mae's `refinement/ui-ux-polish` (`b861014`) is merged in the same push.
 - **Active Milestone:** Sticker mascot, sign-in redesign and Mae's UI/UX polish, shipped together.
-- **Status:** VERIFYING until the Azure and Cloudflare readback below is recorded.
+- **Status:** DEMO_READY. Live on private Azure staging, the public Azure runtime and Cloudflare Pages production.
 
 ## What changed
 
@@ -43,6 +43,18 @@ Each claim below lists the exact command or observation behind it.
 - Push to `main`, plus deploys to Azure staging and Cloudflare Pages, were authorized by the owner in this session.
 - No database migration, credential change or firewall change is part of this work.
 
+## Deployment readback · November 27, 2026
+
+The source archive was taken from `a434ddd`. It was built on the existing VM against the unchanged dependency tree, which shares the same `package.json` and `pnpm-lock.yaml` as release `ca18427`.
+
+| Surface | Readback |
+| --- | --- |
+| Private Azure (`kyu-app@kyu`, :3445) | Release `mascot-a434ddd-5kQN-QoILKBUAzCYCYeib`. The process working directory matches. Sign-in 200, anonymous academic-data 401, `/kyu/wave.webp` 200, signed-out Home 307. The sign-in HTML contains the new entrance. |
+| Public Azure (`kyu-app@kyu-pages`, :3447) | Release `mascot-a434ddd-vznkRv2QnDEFhUCb5punb`. The process working directory matches. Sign-in 200, academic-data 401, mascot image 200. Public transcription stayed enabled and the hidden-item map is still loaded. The previous release `3dHTL-4NAv4HSMdghmI2u` is kept for rollback. |
+| Cloudflare Pages | Production deployment `cfac4b28` from source `a434ddd`. The package is the deployed `3dHTL` asset set plus 94 new build assets, 195 files in total, with unchanged `_headers`, `_worker.js` and `_routes.json`. All 94 new asset URLs matched their SHA-256. A sample of 10 prior assets still matched. Production sign-in 200, academic-data 401, signed-out My Work 307. The production sign-in rendered the new entrance at 390 px. |
+
+The order followed the existing runbook: upload and verify Pages first, then switch the public Azure runtime. The activation script's health loop exited early on the first refused connection during the restart. The follow-up readback above confirmed that both services were active and healthy, so no rollback was needed. Rollback means pointing `current` back at the previous release and restarting only that unit.
+
 ## Exact next action
 
-Read back the deployed build IDs on Azure (private and public Kyu services) and the Cloudflare Pages deployment, then sign in once on desktop and phone width to watch the entrance.
+Owner: sign in on the public Pages URL on desktop and phone to see the in-app placements (empty states, assistant, sidebar perch, loading skeleton), which need a signed-in session.
