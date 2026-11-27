@@ -31,7 +31,6 @@ import {
   SoftColorWheelIcon,
 } from "@/components/atoms";
 import { useStudent } from "@/components/auth/student-provider";
-import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
   CourseColorModal,
   calculateFolderIconColor,
@@ -563,7 +562,7 @@ function SettingsContent() {
                 </div>
 
                 {/* User Profile Card */}
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 space-y-4 shadow-2xs">
+                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 shadow-2xs">
                   <div className="flex items-start gap-3.5">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-sm font-black text-primary-text shadow-xs shrink-0">
                       {student.initials}
@@ -579,10 +578,6 @@ function SettingsContent() {
                         <span className="text-[11px] text-textTertiary">{student.timezone}</span>
                       </div>
                     </div>
-                  </div>
-                  <div className="border-t border-border/70 pt-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-xs text-textSecondary">Signed in to Kyu</span>
-                    <SignOutButton />
                   </div>
                 </div>
 
