@@ -1,77 +1,77 @@
 import { setTimeout as pause } from 'node:timers/promises';
-import { knowledge, parseClaim, readDocumentSource, documentSourceAllowed, courseBridgePdfCourses } from '../src/server/ai/knowledge.ts';
-import { nvidiaEmbedder } from '../src/server/ai/embeddings.ts';
+import {
+  knowledge,
+  knowledgeEnabled,
+  parseClaim,
+  readDocumentSource,
+  revokeGoogleAccess,
+  documentSourceAllowed,
+  courseBridgePdfCourses,
+} from '../src/server/ai/knowledge.ts';
+import { CANONICAL_EMBEDDING_IDENTITY, nvidiaEmbedder } from '../src/server/ai/embeddings.ts';
 import { indexDocument, embedChunks } from '../src/server/ai/index-document.ts';
-import { syncSimulatedLms } from '../src/server/integrations/simulated-lms/sync.ts';
-import { syncClassroomPdfMaterials } from '../src/server/integrations/google-classroom/sync.ts';
-import { classroomPdfCourses, classroomPdfOwner } from '../src/server/integrations/google-classroom/pdf-policy.ts';
 
 const embedder = nvidiaEmbedder();
 if (!embedder) throw new Error('Configure the disabled-by-default NVIDIA provider before starting ingestion.');
+
 const ownerIds = (process.env.KYU_AI_SYNTHETIC_OWNER_IDS ?? '').split(',').map(id => id.trim()).filter(Boolean);
 const hashes = (process.env.KYU_AI_SYNTHETIC_FILE_HASHES ?? '').split(',').map(hash => hash.trim()).filter(Boolean);
-const googleOwners = [...new Set((process.env.KYU_GOOGLE_PDF_OWNER_IDS ?? '').split(',').map(id => id.trim()).filter(classroomPdfOwner))];
-const googleCourses = classroomPdfCourses();
 const courseBridgeCourses = courseBridgePdfCourses();
+
+if ([courseBridgeCourses, ownerIds, hashes].some(values => values.length > 100) ||
+    !ownerIds.every(id => /^[0-9a-f-]{36}$/i.test(id)) || !hashes.every(hash => /^[0-9a-f]{64}$/.test(hash))) {
+  throw new Error('Invalid CourseBridge indexing configuration.');
+}
+
 const queues = [
   ...(ownerIds.length && hashes.length ? [['claim', { ownerIds, hashes }]] : []),
   ...(ownerIds.length && courseBridgeCourses.length ? [['claim_coursebridge_pdf', { ownerIds, courseIds: courseBridgeCourses }]] : []),
-  ...(googleOwners.length && googleCourses.length ? [['claim_google', { ownerIds: googleOwners, courseIds: googleCourses }]] : []),
+  ...(knowledgeEnabled() ? [['claim_google', {}]] : []),
 ];
-if (!queues.length || [googleOwners, googleCourses, courseBridgeCourses, ownerIds, hashes].some(values => values.length > 100) ||
-    !ownerIds.every(id => /^[0-9a-f-]{36}$/i.test(id)) || !hashes.every(hash => /^[0-9a-f]{64}$/.test(hash))) {
-  throw new Error('Configure approved indexing accounts and course or file lists before starting ingestion.');
+if (!queues.length) {
+  throw new Error('Enable KYU_AI_KNOWLEDGE_ENABLED=true or configure CourseBridge indexing lists before starting ingestion.');
 }
+
 const once = process.argv.includes('--once');
-const syncFirst = process.argv.includes('--sync-first');
 const backfill = process.argv.includes('--enqueue-embedding-backfill');
-if (syncFirst && !once) throw new Error('Scheduled discovery requires --once.');
-if (backfill && (!once || embedder.identity !== 'nvidia:nvidia/nemotron-3.5-embed-1b:2048')) {
+if (backfill && (!once || embedder.identity !== CANONICAL_EMBEDDING_IDENTITY)) {
   throw new Error('Run the one-time backfill with --once and the 2,048-dimensional NVIDIA 3.5 model.');
 }
+
 const shutdown = new AbortController();
 process.on('SIGINT', () => shutdown.abort());
 process.on('SIGTERM', () => shutdown.abort());
 
-if (syncFirst) {
-  for (const ownerId of new Set(ownerIds)) {
-    if (shutdown.signal.aborted) break;
-    try {
-      await syncSimulatedLms(ownerId);
-    } catch (error) {
-      if (error?.code !== 'PROVIDER_REJECTED' || error?.status !== 409) {
-        console.error('CourseBridge automatic discovery did not complete for an approved account.');
-        process.exitCode = 1;
-      }
-    }
-  }
-  for (const ownerId of googleCourses.length ? googleOwners : []) {
-    if (shutdown.signal.aborted) break;
-    try {
-      await syncClassroomPdfMaterials(ownerId);
-    } catch (error) {
-      const reconnect = error?.code === 'RECONNECT_REQUIRED' || error?.message === 'RECONNECT_REQUIRED';
-      console.error(reconnect ? 'An approved Classroom account needs to reconnect for PDF access.' : 'Classroom PDF discovery did not complete.');
-      process.exitCode = 1;
-    }
-  }
-}
-
 if (backfill) {
-  const targets = [
-    { provider: 'simulated_lms', ownerIds, courseIds: courseBridgeCourses, hashes },
-    { provider: 'google_classroom', ownerIds: googleOwners, courseIds: googleCourses },
-  ];
-  for (const target of targets) {
-    if (!target.ownerIds.length) continue;
+  if (ownerIds.length) {
     const result = await knowledge('enqueue_embedding_space', null, {
-      ...target, model: embedder.identity, dimensions: embedder.dimensions,
+      provider: 'simulated_lms',
+      ownerIds,
+      courseIds: courseBridgeCourses,
+      hashes,
+      model: embedder.identity,
+      dimensions: embedder.dimensions,
     });
-    console.log(JSON.stringify({ provider: target.provider, backfill: result }));
+    console.log(JSON.stringify({ provider: 'simulated_lms', backfill: result }));
+  }
+  if (knowledgeEnabled()) {
+    const result = await knowledge('enqueue_embedding_space', null, {
+      provider: 'google_classroom',
+      model: embedder.identity,
+      dimensions: embedder.dimensions,
+    });
+    console.log(JSON.stringify({ provider: 'google_classroom', backfill: result }));
   }
 }
 
 const batchDeadline = once ? Date.now() + 180_000 : Infinity;
+
+const REVOCATION_MAP = {
+  ACCESS_REQUIRED: 'inaccessible',
+  AWAITING_PERMISSION: 'awaiting_permission',
+  SOURCE_CHANGED: 'superseded',
+  UNSUPPORTED: 'unsupported',
+};
 
 async function processQueue(action, args) {
   try {
@@ -93,6 +93,14 @@ async function processQueue(action, args) {
       console.log(JSON.stringify({ jobId: job.jobId, chunks: indexed.chunks.length, model: indexed.model, promptTokens: indexed.promptTokens }));
     } catch (error) {
       const failure = String(error?.message ?? 'RETRY').match(/^[A-Z_]{1,40}$/)?.[0] ?? 'RETRY';
+      if (job.provider === 'google_classroom' && Object.hasOwn(REVOCATION_MAP, failure)) {
+        await revokeGoogleAccess(job.ownerId, {
+          itemId: job.itemId,
+          accountId: job.accountId,
+          state: REVOCATION_MAP[failure],
+          failureCode: failure,
+        }).catch(() => {});
+      }
       await knowledge('fail', null, { ...keys, failure });
       console.error(`Course knowledge job ${job.jobId}: ${failure}`);
       if (once) process.exitCode = 1;

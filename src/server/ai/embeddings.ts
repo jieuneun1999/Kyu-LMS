@@ -5,6 +5,9 @@ import { isObject } from "@/features/personal-tasks/contract";
 const BASE = "https://integrate.api.nvidia.com/v1";
 const MODEL = "nvidia/nemotron-3-embed-1b";
 const PREVIEW = "nvidia/nemotron-3.5-embed-1b";
+export const DEFAULT_EMBEDDING_MODEL = PREVIEW;
+export const DEFAULT_EMBEDDING_DIMENSIONS = 2048;
+export const CANONICAL_EMBEDDING_IDENTITY = `nvidia:${DEFAULT_EMBEDDING_MODEL}:${DEFAULT_EMBEDDING_DIMENSIONS}`;
 export const EMBEDDING_BATCH = 16;
 export const MAX_EMBED_INPUT_BYTES = 4_000;
 type InputType = "query" | "passage";
@@ -72,6 +75,10 @@ export function nvidiaEmbedder() {
     } catch { return null; }
   }
   if (!apiKey && !relay) return null;
-  return createNvidiaEmbedder({ baseUrl: process.env.NVIDIA_EMBEDDING_BASE_URL ?? BASE,
-    model: process.env.NVIDIA_EMBEDDING_MODEL ?? MODEL, dimensions: Number(process.env.NVIDIA_EMBEDDING_DIMENSIONS), apiKey }, fetch, relay);
+  return createNvidiaEmbedder({
+    baseUrl: process.env.NVIDIA_EMBEDDING_BASE_URL || BASE,
+    model: process.env.NVIDIA_EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODEL,
+    dimensions: Number(process.env.NVIDIA_EMBEDDING_DIMENSIONS || DEFAULT_EMBEDDING_DIMENSIONS),
+    apiKey,
+  }, fetch, relay);
 }
