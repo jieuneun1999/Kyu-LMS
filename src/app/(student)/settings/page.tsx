@@ -29,7 +29,6 @@ import {
   SoftThemePreviewDark,
   SoftThemePreviewSystem,
   SoftColorWheelIcon,
-  SoftChevronDownIcon,
 } from "@/components/atoms";
 import { useStudent } from "@/components/auth/student-provider";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -595,12 +594,9 @@ function SettingsContent() {
                   </p>
                 </div>
 
-                {/* Section: What each status means (Relocated to balance columns and fill empty left space) */}
-                <details className="group space-y-3 pt-1">
-                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border bg-canvas/60 dark:bg-surface/40 px-4 text-xs font-bold text-textPrimary hover:bg-hover transition-colors [&::-webkit-details-marker]:hidden">
-                    <span>What each connection status means</span>
-                    <SoftChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-textSecondary transition-transform group-open:rotate-180" />
-                  </summary>
+                {/* Section: What each status means */}
+                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 space-y-3.5 shadow-2xs">
+                  <h3 className="text-xs font-bold text-textPrimary">What each connection status means</h3>
 
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {CONNECTION_STATUS_LEGEND.map((item) => (
@@ -615,7 +611,7 @@ function SettingsContent() {
                       </div>
                     ))}
                   </div>
-                </details>
+                </div>
               </div>
 
               {/* Right Column: Connected LMS Platforms (first on phones, where sync is the reason to open Settings) */}
