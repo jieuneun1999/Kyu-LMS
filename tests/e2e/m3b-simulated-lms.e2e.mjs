@@ -266,12 +266,12 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [OWNER]);
       await pg.exec('set role authenticated');
       await assert.rejects(
-        pg.query('select public.m3a_set_provider_progress($1, $2)', [itemId, 'done']),
-        /permission denied|42501/i,
+        pg.query('select public.m3a_set_provider_progress($1, 1, $2)', [itemId, 'done']),
+        { code: '42501' },
       );
       await assert.rejects(
-        pg.query('insert into public.personal_task_states(user_id, item_id, status) values ($1, $2, $3) on conflict (user_id, item_id) do update set status = excluded.status', [OWNER, itemId, 'done']),
-        /42501|read-only|row-level security/i,
+        pg.query('insert into public.personal_task_states(user_id, item_id, progress) values ($1, $2, $3) on conflict (user_id, item_id) do update set progress = excluded.progress', [OWNER, itemId, 'done']),
+        { code: '42501' },
       );
       await pg.exec('reset role');
 
