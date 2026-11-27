@@ -10,12 +10,14 @@ export function googleSubmissionPilot() {
   return { owner, course, sub };
 }
 
+const SITE_URL_ENV = "NEXT_PUBLIC_SITE_URL";
+
 export function googleConfig() {
   const clientId = process.env.GOOGLE_CLASSROOM_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLASSROOM_CLIENT_SECRET;
   const encodedKey = process.env.GOOGLE_CLASSROOM_TOKEN_KEY;
   const redirectUri = process.env.GOOGLE_CLASSROOM_REDIRECT_URI;
-  const origin = process.env.NEXT_PUBLIC_SITE_URL;
+  const origin = process.env[SITE_URL_ENV];
   const serviceKey = process.env.SUPABASE_SECRET_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!clientId || !clientId.endsWith(".apps.googleusercontent.com") || !clientSecret ||

@@ -1,7 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { authorizationRequest, validateCallback, seal, unseal, GoogleOAuth, GoogleConnectionError, STUDENT_READ_SCOPES, requireSameOrigin, requireRequestOrigin, parseStoredTokens } from "../../src/server/integrations/google-classroom/oauth.ts";
+import {
+  authorizationRequest,
+  validateCallback,
+  seal,
+  unseal,
+  GoogleOAuth,
+  GoogleConnectionError,
+  STUDENT_READ_SCOPES,
+  TEACHER_READ_SCOPES,
+  hasClassroomReadScopes,
+  hasStudentReadScopes,
+  hasTeacherReadScopes,
+  requireSameOrigin,
+  requireRequestOrigin,
+  parseStoredTokens,
+} from "../../src/server/integrations/google-classroom/oauth.ts";
+import {
+  CLASSROOM_ANNOUNCEMENTS_READ_SCOPE,
+  CLASSROOM_COURSES_READ_SCOPE,
+  CLASSROOM_MATERIALS_READ_SCOPE,
+  CLASSROOM_OPTIONAL_READ_SCOPES,
+  CLASSROOM_TEACHER_WORK_READ_SCOPE,
+  CLASSROOM_TOPICS_READ_SCOPE,
+  GOOGLE_DRIVE_READ_SCOPE,
+  classroomCapabilities,
+  mergeGrantedScopes,
+  missingOptionalClassroomScopes,
+} from "../../src/server/integrations/google-classroom/scopes.ts";
 
 const config = {
   clientId: "test-client.apps.googleusercontent.com",
@@ -11,7 +38,7 @@ const config = {
 const reply = (data, status = 200) => new Response(JSON.stringify(data), { status });
 const token = { access_token: "synthetic-access", refresh_token: "synthetic-refresh", expires_in: 3600, token_type: "Bearer", scope: STUDENT_READ_SCOPES.join(" ") };
 
-test("authorization uses separate Google consent, offline access, and S256 PKCE", () => {
+test("authorization uses separate Google consent, offline access, incremental scopes, and S256 PKCE", () => {
   const a = authorizationRequest(config);
   const b = authorizationRequest(config);
   const url = new URL(a.url);
@@ -20,13 +47,11 @@ test("authorization uses separate Google consent, offline access, and S256 PKCE"
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.equal(url.searchParams.get("access_type"), "offline");
   assert.equal(url.searchParams.get("prompt"), "consent select_account");
-  assert.equal(url.searchParams.get("include_granted_scopes"), "false");
+  assert.equal(url.searchParams.get("include_granted_scopes"), "true");
   assert.deepEqual(url.searchParams.get("scope").split(" "), [
     ...STUDENT_READ_SCOPES,
-    "https://www.googleapis.com/auth/classroom.announcements.readonly",
-    "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly",
-    "https://www.googleapis.com/auth/classroom.topics.readonly",
-    "https://www.googleapis.com/auth/drive.readonly",
+    ...CLASSROOM_OPTIONAL_READ_SCOPES,
+    "profile",
   ]);
   assert.notEqual(a.state, b.state);
   assert.notEqual(a.verifier, b.verifier);
@@ -35,6 +60,36 @@ test("authorization uses separate Google consent, offline access, and S256 PKCE"
   assert.ok(!url.href.includes("supabase"));
   assert.ok(!url.href.includes("coursework.students"));
   assert.ok(!url.href.includes("drive.file"));
+});
+
+test("incremental authorization modes support drive, optional, teacher, and login_hint without dropping incremental grant flag", () => {
+  const driveUrl = new URL(authorizationRequest(config, "drive", { loginHint: "student@example.edu" }).url);
+  assert.equal(driveUrl.searchParams.get("include_granted_scopes"), "true");
+  assert.equal(driveUrl.searchParams.get("login_hint"), "student@example.edu");
+  assert.equal(driveUrl.searchParams.get("prompt"), "consent");
+  assert.deepEqual(driveUrl.searchParams.get("scope").split(" "), [
+    "openid",
+    CLASSROOM_MATERIALS_READ_SCOPE,
+    GOOGLE_DRIVE_READ_SCOPE,
+    "profile",
+  ]);
+
+  const teacherUrl = new URL(authorizationRequest(config, "teacher").url);
+  assert.deepEqual(teacherUrl.searchParams.get("scope").split(" "), [
+    "openid",
+    CLASSROOM_COURSES_READ_SCOPE,
+    CLASSROOM_TEACHER_WORK_READ_SCOPE,
+    ...CLASSROOM_OPTIONAL_READ_SCOPES,
+    "profile",
+  ]);
+
+  const optionalUrl = new URL(authorizationRequest(config, "optional").url);
+  assert.deepEqual(optionalUrl.searchParams.get("scope").split(" "), [
+    "openid",
+    CLASSROOM_COURSES_READ_SCOPE,
+    ...CLASSROOM_OPTIONAL_READ_SCOPES,
+    "profile",
+  ]);
 });
 
 test("callbacks reject missing, unequal, duplicate, and denied authorization", () => {
@@ -89,6 +144,27 @@ test("callback authority rejects a loopback alias, wrong port, scheme or forward
     ["http://localhost:3444", { host: "127.0.0.1:3445" }],
     ["https://localhost:3444", { host: "127.0.0.1:3444" }],
   ]) assert.throws(() => requireRequestOrigin(new Request(url, { headers }), origin), GoogleConnectionError);
+});
+
+test("HTTPS reverse proxy requests with matching Host and X-Forwarded-Proto pass origin checks", () => {
+  const origin = "https://kyu.example.edu";
+  requireRequestOrigin(new Request("http://127.0.0.1:3444/api/connections/google/callback", {
+    headers: { host: "kyu.example.edu", "x-forwarded-proto": "https, http" },
+  }), origin);
+  requireSameOrigin(new Request("http://127.0.0.1:3444/api/connections/google/authorize", {
+    method: "POST",
+    headers: { origin, host: "kyu.example.edu", "x-forwarded-proto": "https" },
+  }), origin);
+  for (const headers of [
+    { host: "kyu.example.edu", "x-forwarded-proto": "http" },
+    { host: "kyu.example.edu" },
+    { host: "evil.invalid", "x-forwarded-proto": "https" },
+  ]) {
+    assert.throws(
+      () => requireRequestOrigin(new Request("http://127.0.0.1:3444/api/connections/google/callback", { headers }), origin),
+      GoogleConnectionError,
+    );
+  }
 });
 
 test("code exchange accepts core coursework access when optional scopes are declined", async () => {
@@ -188,4 +264,38 @@ test("disconnect retries distinguish already-invalid tokens from successful revo
   assert.deepEqual(await alreadyInvalid.revoke("synthetic-refresh"), { status: "already_invalid" });
   const invalidRequest = new GoogleOAuth(config, async () => reply({ error: "invalid_request" }, 400));
   await assert.rejects(invalidRequest.revoke("synthetic-refresh"), GoogleConnectionError);
+});
+
+test("teacher-read grants validate cleanly and capability helpers preserve incremental grants", async () => {
+  const teacherScopes = [...TEACHER_READ_SCOPES, CLASSROOM_ANNOUNCEMENTS_READ_SCOPE];
+  assert.equal(hasStudentReadScopes(teacherScopes), false);
+  assert.equal(hasTeacherReadScopes(teacherScopes), true);
+  assert.equal(hasClassroomReadScopes(teacherScopes), true);
+
+  const oauth = new GoogleOAuth(config, async url => url.endsWith("/token")
+    ? reply({ ...token, scope: teacherScopes.join(" ") })
+    : reply({ sub: "google-teacher-one", name: "Prof. Cruz", email: "cruz@example.edu" }));
+  const grant = await oauth.exchange({ code: "synthetic-code", verifier: "synthetic-verifier" });
+  assert.equal(grant.identity.email, "cruz@example.edu");
+  assert.deepEqual(parseStoredTokens({ ...grant.tokens, loginHint: grant.identity.email }).scopes, teacherScopes);
+
+  const incremental = await new GoogleOAuth(config, async url => url.endsWith("/token")
+    ? reply({ ...token, refresh_token: undefined, scope: `openid ${GOOGLE_DRIVE_READ_SCOPE}` })
+    : reply({ sub: "google-teacher-one" }))
+    .exchange({ code: "inc-code", verifier: "inc-verifier" }, { allowPartialScopes: true, previousRefreshToken: "prior-refresh" });
+  const merged = mergeGrantedScopes(teacherScopes, incremental.tokens.scopes);
+  assert.equal(incremental.tokens.refreshToken, "prior-refresh");
+  assert.deepEqual(classroomCapabilities(merged), {
+    courses: true,
+    studentWork: false,
+    teacherWork: true,
+    announcements: true,
+    materials: false,
+    topics: false,
+    driveRead: true,
+  });
+  assert.deepEqual(missingOptionalClassroomScopes(merged), [
+    CLASSROOM_MATERIALS_READ_SCOPE,
+    CLASSROOM_TOPICS_READ_SCOPE,
+  ]);
 });
