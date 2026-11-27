@@ -7,6 +7,50 @@ import { safeReturnPath } from "@/lib/auth/redirect";
 import { siteUrl } from "@/lib/auth/site-url";
 import { readCredentials, signupIntent, validNewPassword, type AuthFormState } from "@/lib/auth/validation";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_MS = 60_000;
+const resendCooldowns = new Map<string, number>();
+
+type AuthLikeError = { status?: number; code?: string; message?: string };
+
+function normalizeEmail(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 254 || !EMAIL_PATTERN.test(trimmed)) return null;
+  return trimmed.toLowerCase();
+}
+
+function isRateLimitError(error: AuthLikeError): boolean {
+  const code = (error.code ?? "").toLowerCase();
+  const message = (error.message ?? "").toLowerCase();
+  return error.status === 429 || code.includes("rate_limit") || message.includes("rate limit");
+}
+
+function isEmailDeliveryError(error: AuthLikeError): boolean {
+  const code = (error.code ?? "").toLowerCase();
+  const message = (error.message ?? "").toLowerCase();
+  return (
+    (typeof error.status === "number" && error.status >= 500) ||
+    code === "unexpected_failure" ||
+    /smtp|mail|sending.*email|confirmation email|email.*send/.test(message)
+  );
+}
+
+function checkAndRecordResendCooldown(email: string, now = Date.now()): boolean {
+  const last = resendCooldowns.get(email);
+  if (last !== undefined && now - last < RESEND_COOLDOWN_MS) return false;
+  if (resendCooldowns.size >= 500) {
+    for (const [key, timestamp] of resendCooldowns) {
+      if (now - timestamp >= RESEND_COOLDOWN_MS || resendCooldowns.size >= 500) {
+        resendCooldowns.delete(key);
+        if (resendCooldowns.size < 450) break;
+      }
+    }
+  }
+  resendCooldowns.set(email, now);
+  return true;
+}
+
 export async function signIn(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
   const input = readCredentials(form);
   if (!input.ok) return { status: "error", message: input.error };
@@ -37,26 +81,74 @@ export async function register(_previous: AuthFormState, form: FormData): Promis
       password: input.password,
       options: { data: { full_name: fullName.trim(), signup_intent: intent }, emailRedirectTo: `${siteUrl()}/auth/callback?next=/connect` },
     });
-    if (error) return { status: "error", message: "Registration could not be completed. Try again later or sign in if you already have an account." };
+    if (error) {
+      if (isRateLimitError(error)) {
+        return { status: "error", message: "Too many confirmation emails were requested. Wait a minute before trying again." };
+      }
+      if (isEmailDeliveryError(error)) {
+        return { status: "error", message: "Your account could not be verified because confirmation email delivery is currently unavailable. Please try again later." };
+      }
+      return { status: "error", message: "Registration could not be completed. Try again later or sign in if you already have an account." };
+    }
+    if (!data.user) {
+      return { status: "error", message: "Registration could not be verified. Please try again later." };
+    }
     signedIn = !!data.session;
   } catch {
     return { status: "error", message: "Registration is unavailable. Check your connection and try again." };
   }
   if (signedIn) redirect("/connect");
-  return { status: "success", message: "If registration is available for this email, check your inbox and confirm your email in this browser before signing in." };
+  return { status: "success", message: "If registration is available for this email, check your inbox for a confirmation link before signing in. If it does not arrive, request a new confirmation email." };
+}
+
+export async function resendConfirmation(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const email = normalizeEmail(form.get("email"));
+  if (!email) return { status: "error", message: "Enter a valid email address." };
+  if (!checkAndRecordResendCooldown(email)) {
+    return { status: "error", message: "Please wait a minute before requesting another confirmation email." };
+  }
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: `${siteUrl()}/auth/callback?next=/connect` },
+    });
+    if (error) {
+      if (isRateLimitError(error)) {
+        return { status: "error", message: "Please wait a minute before requesting another confirmation email." };
+      }
+      if (isEmailDeliveryError(error)) {
+        return { status: "error", message: "Confirmation email delivery is currently unavailable. Try again later." };
+      }
+    }
+  } catch {
+    return { status: "error", message: "Confirmation resend is unavailable. Check your connection and try again." };
+  }
+  return { status: "success", message: "If an unconfirmed account exists for this email, a new confirmation link has been sent." };
 }
 
 export async function recoverPassword(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
-  const email = form.get("email");
-  if (typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return { status: "error", message: "Enter a valid email address." };
+  const email = normalizeEmail(form.get("email"));
+  if (!email) return { status: "error", message: "Enter a valid email address." };
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${siteUrl()}/auth/callback?next=/update-password` });
-    if (error && error.status !== 400 && error.status !== 404) return { status: "error", message: "Recovery email is unavailable or rate limited. Try again later." };
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/update-password` });
+    if (error) {
+      if (isRateLimitError(error)) {
+        return { status: "error", message: "Recovery email is rate limited. Wait a minute and try again." };
+      }
+      if (isEmailDeliveryError(error)) {
+        return { status: "error", message: "Recovery email delivery is currently unavailable. Try again later." };
+      }
+      if (error.status !== 400 && error.status !== 404) {
+        return { status: "error", message: "Recovery email is unavailable or rate limited. Try again later." };
+      }
+    }
   } catch {
     return { status: "error", message: "Recovery is unavailable. Check your connection and try again." };
   }
-  return { status: "success", message: "If this account exists, a recovery link has been requested. Open it in this browser to choose a new password." };
+  return { status: "success", message: "If this account exists, a recovery link has been requested. Open it to choose a new password." };
 }
 
 export async function updatePassword(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
