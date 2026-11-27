@@ -77,7 +77,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             type="button"
             onClick={toggleSidebar}
             className={cn(
-              "flex h-10 w-10 aspect-square items-center justify-center rounded-xl transition-all duration-300 cursor-pointer shadow-sm hover:scale-105 active:scale-95",
+              "group flex h-10 w-10 aspect-square items-center justify-center rounded-xl transition-all duration-300 cursor-pointer shadow-sm hover:scale-105 active:scale-95",
               sidebarOpen
                 ? "bg-primary text-primary-text shadow-spot/30"
                 : "bg-surface text-link border border-rail-border hover:bg-hover"
@@ -145,7 +145,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
           <button
             type="button"
             onClick={toggleSidebar}
-            className="rounded-lg p-1.5 text-sidebar-muted hover:bg-white/10 hover:text-sidebar-text transition-colors cursor-pointer shrink-0"
+            className="group rounded-lg p-1.5 text-sidebar-muted hover:bg-white/10 hover:text-sidebar-text transition-colors cursor-pointer shrink-0"
             title="Collapse drawer"
             aria-label="Collapse drawer"
           >
@@ -202,7 +202,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
               href="/teaching"
               aria-current={pathname === "/teaching" ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold",
+                "group flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-200",
                 pathname === "/teaching"
                   ? "bg-sidebar-active-bg text-sidebar-active-text"
                   : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
@@ -313,14 +313,14 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
                               : undefined
                           }
                           className={cn(
-                            "flex flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
+                            "group flex flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
                             isActive
                               ? "font-semibold shadow-sm"
                               : "border-transparent text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
                           )}
                         >
                           <NavCoursesIcon
-                            className="h-3.5 w-3.5 shrink-0 transition-colors"
+                            className="h-3.5 w-3.5 shrink-0 transition-[transform,color] duration-200"
                             style={{
                               color: isActive ? visuals.sidebarActiveText : visuals.sidebarIconHex,
                             }}

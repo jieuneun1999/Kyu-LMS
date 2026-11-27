@@ -127,7 +127,7 @@ export function Header() {
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="flex w-80 items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs text-textTertiary transition-all hover:border-textSecondary hover:text-textSecondary focus-visible:outline-hidden"
+          className="group flex w-80 items-center justify-between rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs text-textTertiary transition-all hover:border-textSecondary hover:text-textSecondary focus-visible:outline-hidden"
         >
           <div className="flex items-center gap-2">
             <SoftSearchIcon className="h-3.5 w-3.5 text-textTertiary" />
@@ -144,7 +144,7 @@ export function Header() {
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-textSecondary hover:bg-canvas hover:text-textPrimary cursor-pointer"
+          className="group min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-textSecondary hover:bg-canvas hover:text-textPrimary cursor-pointer"
           aria-label="Search"
         >
           <SoftSearchIcon className="h-4 w-4" />
@@ -152,7 +152,7 @@ export function Header() {
         <button
           type="button"
           onClick={() => setColorMode(isDark ? "light" : "dark")}
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer"
+          className="group min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer"
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
         >
@@ -166,7 +166,7 @@ export function Header() {
           type="button"
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
           aria-expanded={aiDrawerOpen}
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-accent-primary hover:bg-canvas cursor-pointer"
+          className="group min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-accent-primary hover:bg-canvas cursor-pointer"
           aria-label="Ask AI Assistant"
         >
           <SoftSparkleIcon className="h-4 w-4" />

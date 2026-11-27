@@ -286,7 +286,10 @@ export function SoftSunIcon({ className, ...props }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0", className)}
+      className={cn(
+        "shrink-0 transition-transform duration-300 ease-out group-hover:rotate-45 group-hover:scale-110 motion-reduce:transition-none",
+        className
+      )}
       {...props}
     >
       <circle cx="12" cy="12" r="4.5" fill="currentColor" fillOpacity="0.2" />
@@ -316,7 +319,10 @@ export function SoftMoonIcon({ className, ...props }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0", className)}
+      className={cn(
+        "shrink-0 transition-transform duration-300 ease-out group-hover:-rotate-12 group-hover:scale-105 motion-reduce:transition-none",
+        className
+      )}
       {...props}
     >
       <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
@@ -337,7 +343,10 @@ export function SoftSearchIcon({ className, ...props }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0", className)}
+      className={cn(
+        "shrink-0 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none",
+        className
+      )}
       {...props}
     >
       <circle cx="11" cy="11" r="7" />
@@ -1237,7 +1246,10 @@ export function SoftMenuIcon({ className, ...props }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0", className)}
+      className={cn(
+        "shrink-0 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none",
+        className
+      )}
       {...props}
     >
       <line x1="4" y1="6" x2="20" y2="6" />

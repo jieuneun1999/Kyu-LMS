@@ -252,7 +252,7 @@ export function AccountPopover({
                 href="/settings"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex w-full min-h-[40px] md:min-h-[36px] items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-textPrimary hover:bg-hover focus-visible:outline-none focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+                className="group flex w-full min-h-[40px] md:min-h-[36px] items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-textPrimary hover:bg-hover focus-visible:outline-none focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-primary transition-colors"
               >
                 <NavSettingsIcon className="h-[18px] w-[18px] shrink-0" />
                 <span>Settings</span>
@@ -263,7 +263,7 @@ export function AccountPopover({
                   type="submit"
                   role="menuitem"
                   disabled={pending}
-                  className="flex w-full min-h-[40px] md:min-h-[36px] items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-danger hover:bg-danger-bg focus-visible:outline-none focus-visible:bg-danger-bg focus-visible:ring-2 focus-visible:ring-danger transition-colors disabled:opacity-60 cursor-pointer"
+                  className="group flex w-full min-h-[40px] md:min-h-[36px] items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-danger hover:bg-danger-bg focus-visible:outline-none focus-visible:bg-danger-bg focus-visible:ring-2 focus-visible:ring-danger transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   <NavSignOutIcon className="h-[18px] w-[18px] shrink-0" />
                   <span>{pending ? "Signing out..." : "Sign out"}</span>

@@ -242,11 +242,11 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
                       color: visuals.badgeTextHex,
                       borderColor: visuals.badgeBorderHex,
                     }}
-                    className="inline-flex min-h-[36px] md:min-h-0 shrink-0 items-center gap-1 rounded-full border px-3 md:px-2.5 py-1.5 md:py-1 text-[11px] font-bold shadow-2xs hover:scale-105 transition-all duration-200 cursor-pointer"
+                    className="group/next inline-flex min-h-[36px] md:min-h-0 shrink-0 items-center gap-1 rounded-full border px-3 md:px-2.5 py-1.5 md:py-1 text-[11px] font-bold shadow-2xs hover:scale-105 transition-all duration-200 cursor-pointer"
                     title="Open course updates"
                   >
                     <span>Next</span>
-                    <SoftArrowRightIcon className="h-3 w-3 transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
+                    <SoftArrowRightIcon className="h-3 w-3 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover/next:translate-x-1" />
                   </Link>
                 </div>
               </div>
