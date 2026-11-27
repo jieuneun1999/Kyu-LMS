@@ -9,6 +9,6 @@ export async function GET(request: Request) {
     if (snapshot.error.code !== "PGRST202") throw new AcademicError("UNAVAILABLE", "Your workspace could not be loaded. Saved data has been retained.");
     const [tasks, courses] = await Promise.all([client.rpc("m2_list_personal_tasks"), client.from("courses").select("id,name,code,provider").eq("user_id", ownerId)]);
     if (tasks.error || courses.error) throw new AcademicError("UNAVAILABLE", "Your saved tasks could not be loaded.");
-    return visibleCatalogue({ tasks: tasks.data, courses: courses.data, providerItems: [], providerReady: false }, ownerId);
+    return visibleCatalogue({ tasks: tasks.data, courses: courses.data, providerItems: [], freshness: [], topics: [], providerReady: false }, ownerId);
   });
 }

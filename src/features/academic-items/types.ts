@@ -5,6 +5,29 @@ export type ItemSource = Provider | "personal" | "imported";
 export type AcademicItemType = "assignment" | "activity" | "announcement" | "resource" | "personal_task";
 export type PersonalProgress = "todo" | "done";
 export type OfficialSubmissionState = "not_submitted" | "submitted" | "returned" | "unknown";
+export type GoogleWorkType = "ASSIGNMENT" | "SHORT_ANSWER_QUESTION" | "MULTIPLE_CHOICE_QUESTION";
+export type ClassroomAttachmentKind = "drive_file" | "youtube" | "link" | "form" | "unknown";
+
+export interface ClassroomAttachment {
+  kind: ClassroomAttachmentKind;
+  externalId?: string;
+  title: string;
+  url: string | null;
+  mimeType?: string | null;
+  thumbnailUrl?: string | null;
+}
+
+export interface SubmissionReceipt {
+  submissionId?: string;
+  googleState: string;
+  officialStatus: OfficialSubmissionState;
+  late?: boolean;
+  submittedAt?: Date;
+  observedAt: Date;
+  assignedGrade?: number | null;
+  draftGrade?: number | null;
+  alternateLink?: string | null;
+}
 
 export interface AcademicItem {
   id: string;
@@ -31,6 +54,14 @@ export interface AcademicItem {
   version?: number;
   stale?: boolean;
   googleSubmissionState?: string;
+  workType?: GoogleWorkType;
+  subtype?: string;
+  topicId?: string;
+  topicName?: string;
+  maxPoints?: number;
+  authorName?: string;
+  attachments?: ClassroomAttachment[];
+  submissionReceipt?: SubmissionReceipt | null;
   /** simulated_lms only: what Kyu last observed in CourseBridge. Never an official state. */
   simulated?: SimulatedObservation | null;
   /** simulated_lms only: local deep link into CourseBridge (may be http on localhost, so never sourceUrl). */
