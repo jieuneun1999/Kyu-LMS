@@ -609,8 +609,8 @@ function SettingsContent() {
                 </div>
               </div>
 
-              {/* Right Column: Connected LMS Platforms (first on phones, where sync is the reason to open Settings) */}
-              <div className="order-first flex flex-col gap-6 lg:order-none">
+              {/* Right Column: Connected LMS Platforms */}
+              <div className="flex flex-col gap-6">
                 <div className="space-y-1">
                   <h2 className="text-sm font-bold text-textPrimary tracking-tight">Connected Platforms</h2>
                   <p className="text-xs text-textSecondary">
