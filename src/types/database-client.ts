@@ -28,6 +28,25 @@ export type Database = Omit<GeneratedDatabase,"public"> & {
     Functions: Omit<Functions,TaskWrites> & NullableTaskWrites & LectureFunctions & {
       m3a_academic_snapshot: {Args: Record<never,never>;Returns:Json};
       m3a_set_provider_progress: {Args:{p_item_id:string;p_version:number;p_progress:string};Returns:Json};
+      m2_add_personal_task_attachment: {
+        Args: {
+          p_item_id: string;
+          p_request_id: string;
+          p_file_name: string;
+          p_mime_type: string;
+          p_size_bytes: number;
+          p_content_base64: string;
+        };
+        Returns: Json;
+      };
+      m2_get_personal_task_attachment: {
+        Args: { p_item_id: string; p_attachment_id: string };
+        Returns: Json;
+      };
+      m2_delete_personal_task_attachment: {
+        Args: { p_item_id: string; p_attachment_id: string };
+        Returns: Json;
+      };
     }
   }
 };

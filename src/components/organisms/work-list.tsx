@@ -576,6 +576,14 @@ export function WorkList() {
                             <span className="truncate font-medium">
                               {item.courseName}
                             </span>
+                            {isPersonal && item.attachments && item.attachments.length > 0 && (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-textSecondary border border-border/80"
+                                title={`${item.attachments.length} attachment${item.attachments.length === 1 ? "" : "s"}`}
+                              >
+                                {item.attachments.length} file{item.attachments.length === 1 ? "" : "s"}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>

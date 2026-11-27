@@ -7,7 +7,7 @@ import { requireSameOrigin, GoogleConnectionError } from "@/server/integrations/
 import { taskOwnerMatches } from "@/features/personal-tasks/contract";
 
 export class TaskError extends Error {
-  constructor(public code: "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT" | "UNAVAILABLE", message: string, public status: 400 | 404 | 409 | 503) { super(message); }
+  constructor(public code: "INVALID_INPUT" | "NOT_FOUND" | "CONFLICT" | "UNAVAILABLE", message: string, public status: 400 | 404 | 409 | 413 | 503) { super(message); }
 }
 export async function readTaskJson(request: Request): Promise<unknown> {
   if (!request.headers.get("content-type")?.startsWith("application/json") || !request.body) throw new TaskError("INVALID_INPUT", "Send a JSON task request.", 400);

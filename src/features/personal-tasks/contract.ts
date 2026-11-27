@@ -1,5 +1,41 @@
 export type PersonalProgress = "todo" | "done";
 export type TaskPriority = "low" | "normal" | "high";
+export const PERSONAL_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
+export const PERSONAL_ATTACHMENT_MAX_COUNT = 10;
+export const PERSONAL_IMAGE_MIME_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+] as const;
+export const PERSONAL_ATTACHMENT_MIME_TYPES = [
+  ...PERSONAL_IMAGE_MIME_TYPES,
+  "application/pdf",
+  "text/plain",
+  "text/markdown",
+  "text/csv",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+] as const;
+export const PERSONAL_ATTACHMENT_ACCEPT =
+  "image/png,image/jpeg,image/gif,image/webp,.png,.jpg,.jpeg,.gif,.webp,.pdf,.docx,.pptx,.xlsx,.txt,.md,.csv";
+export interface TaskAttachment {
+  id: string;
+  item_id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+export function isImageAttachment(mimeType: string): boolean {
+  return (PERSONAL_IMAGE_MIME_TYPES as readonly string[]).includes(mimeType);
+}
+export function formatAttachmentSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 export interface TaskDraft {
   title: string;
   description: string;
@@ -22,6 +58,7 @@ export interface SavedTask {
   course_id: string | null;
   course_name: string | null;
   course_code: string | null;
+  attachments: TaskAttachment[];
 }
 export type TaskMutation = { kind: "edit"; draft: TaskDraft; expectedVersion: number }
   | { kind: "progress"; progress: PersonalProgress; expectedVersion: number };
@@ -67,6 +104,30 @@ export function parseTaskMutation(input: unknown): Parsed<TaskMutation> {
   return {ok:false,message:"Invalid task change."};
 }
 function isTimestamp(value: unknown): value is string { return typeof value === "string" && Number.isFinite(Date.parse(value)); }
+export function parseTaskAttachment(input: unknown): TaskAttachment {
+  if (
+    !isObject(input) ||
+    !isUuid(input.id) ||
+    !isUuid(input.item_id) ||
+    typeof input.file_name !== "string" ||
+    !input.file_name.trim() ||
+    typeof input.mime_type !== "string" ||
+    typeof input.size_bytes !== "number" ||
+    !Number.isSafeInteger(input.size_bytes) ||
+    input.size_bytes < 1 ||
+    !isTimestamp(input.created_at)
+  ) {
+    throw new Error("The saved task attachment could not be read. Reload and try again.");
+  }
+  return {
+    id: input.id,
+    item_id: input.item_id,
+    file_name: input.file_name,
+    mime_type: input.mime_type,
+    size_bytes: input.size_bytes,
+    created_at: input.created_at,
+  };
+}
 export function parseSavedTask(input: unknown): SavedTask {
   if (!isObject(input) || !isUuid(input.id) || typeof input.title !== "string" || typeof input.description !== "string"
     || !isTimestamp(input.created_at) || !isTimestamp(input.updated_at) || !isVersion(input.version)
@@ -77,7 +138,10 @@ export function parseSavedTask(input: unknown): SavedTask {
     || !(input.course_id === null || isUuid(input.course_id))
     || !(input.course_name === null || typeof input.course_name === "string")
     || !(input.course_code === null || typeof input.course_code === "string")) throw new Error("The saved task could not be read. Reload and try again.");
-  return {id:input.id,title:input.title,description:input.description,due_at:input.due_at,created_at:input.created_at,updated_at:input.updated_at,progress:input.progress,priority:input.priority,completed_at:input.completed_at,version:input.version,course_id:input.course_id,course_name:input.course_name,course_code:input.course_code};
+  const rawAttachments = input.attachments ?? [];
+  if (!Array.isArray(rawAttachments)) throw new Error("The saved task attachments could not be read. Reload and try again.");
+  const attachments = rawAttachments.map(parseTaskAttachment);
+  return {id:input.id,title:input.title,description:input.description,due_at:input.due_at,created_at:input.created_at,updated_at:input.updated_at,progress:input.progress,priority:input.priority,completed_at:input.completed_at,version:input.version,course_id:input.course_id,course_name:input.course_name,course_code:input.course_code,attachments};
 }
 
 export function taskOwnerMatches(expected: unknown, authenticatedId: string): boolean {

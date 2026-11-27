@@ -22,8 +22,57 @@ export async function workspaceApi(ownerId: string, path: string, method = "GET"
   if(payload.ownerId !== ownerId) throw new TaskApiError("Your account changed. Reopen the workspace before saving tasks.","SESSION_CHANGED");
   return payload.data;
 }
+export async function uploadTaskAttachment(
+  ownerId: string,
+  itemId: string,
+  file: File,
+  requestId: string,
+  timeout = 30000
+): Promise<unknown> {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("requestId", requestId);
+  const response = await fetch(`/api/personal-tasks/${encodeURIComponent(itemId)}/attachments`, {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    signal: AbortSignal.timeout(timeout),
+    headers: { "X-Kyu-Student": ownerId, Accept: "application/json" },
+    body: form,
+  });
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok || !isObject(payload) || payload.ok !== true) {
+    const error = isObject(payload) && isObject(payload.error) ? payload.error : null;
+    throw new TaskApiError(
+      typeof error?.message === "string"
+        ? error.message
+        : "Your attachment could not be uploaded. Try again.",
+      typeof error?.code === "string" ? error.code : "UNAVAILABLE"
+    );
+  }
+  if (payload.ownerId !== ownerId) {
+    throw new TaskApiError(
+      "Your account changed. Reopen the workspace before saving attachments.",
+      "SESSION_CHANGED"
+    );
+  }
+  return payload.data;
+}
+
+export async function deleteTaskAttachment(
+  ownerId: string,
+  itemId: string,
+  attachmentId: string
+): Promise<unknown> {
+  return taskApi(
+    ownerId,
+    `/${encodeURIComponent(itemId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    "DELETE"
+  );
+}
+
 export function taskItem(task: SavedTask): AcademicItem {
-  return {id:task.id,type:"personal_task",title:task.title,description:task.description,source:"personal",courseId:task.course_id ?? "personal",courseName:task.course_name ?? "Personal Planning",courseCode:task.course_code ?? "PLAN",dueAt:task.due_at ? new Date(task.due_at) : undefined,createdAt:new Date(task.created_at),updatedAt:new Date(task.updated_at),personalProgress:task.progress,priority:task.priority,completedAt:task.completed_at ? new Date(task.completed_at) : undefined,version:task.version,isDemo:false};
+  return {id:task.id,type:"personal_task",title:task.title,description:task.description,source:"personal",courseId:task.course_id ?? "personal",courseName:task.course_name ?? "Personal Planning",courseCode:task.course_code ?? "PLAN",dueAt:task.due_at ? new Date(task.due_at) : undefined,createdAt:new Date(task.created_at),updatedAt:new Date(task.updated_at),personalProgress:task.progress,priority:task.priority,completedAt:task.completed_at ? new Date(task.completed_at) : undefined,version:task.version,isDemo:false,attachments:task.attachments};
 }
 export function taskSnapshot(input: unknown) {
   if (!isObject(input) || !Array.isArray(input.tasks) || !Array.isArray(input.courses)) throw new Error("Your tasks could not be loaded. Try again.");

@@ -1,8 +1,9 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import { parseSavedTask } from "@/features/personal-tasks/contract";
+import { parseSavedTask, isObject, isUuid } from "@/features/personal-tasks/contract";
 import type { TaskDraft, TaskMutation } from "@/features/personal-tasks/contract";
 import { TaskError } from "./http";
+import { AttachmentFileError, validatePersonalAttachmentFile } from "./attachment-file";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 function databaseError(error: {code: string} | null) {
@@ -43,4 +44,80 @@ export async function deleteTask(client: Client, itemId: string, version: number
   databaseError(error);
   if (!data) throw new TaskError("NOT_FOUND", "This personal task is unavailable.", 404);
   return {id:itemId};
+}
+
+export interface StoredAttachmentPayload {
+  id: string;
+  item_id: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  bytes: Buffer;
+}
+
+export async function addTaskAttachment(
+  client: Client,
+  itemId: string,
+  requestId: string,
+  file: { name: string; type: string; bytes: Buffer }
+) {
+  try {
+    const validated = validatePersonalAttachmentFile(file.name, file.type, file.bytes);
+    const { data, error } = await client.rpc("m2_add_personal_task_attachment", {
+      p_item_id: itemId,
+      p_request_id: requestId,
+      p_file_name: validated.fileName,
+      p_mime_type: validated.mimeType,
+      p_size_bytes: validated.sizeBytes,
+      p_content_base64: validated.contentBase64,
+    });
+    if (error?.message?.includes("Maximum attachments reached")) {
+      throw new TaskError("INVALID_INPUT", "Each personal task can have up to 10 attachments.", 400);
+    }
+    databaseError(error);
+    return saved(data);
+  } catch (err) {
+    if (err instanceof AttachmentFileError) {
+      throw new TaskError("INVALID_INPUT", err.message, err.status);
+    }
+    throw err;
+  }
+}
+
+export async function removeTaskAttachment(client: Client, itemId: string, attachmentId: string) {
+  const { data, error } = await client.rpc("m2_delete_personal_task_attachment", {
+    p_item_id: itemId,
+    p_attachment_id: attachmentId,
+  });
+  databaseError(error);
+  return saved(data);
+}
+
+export async function getTaskAttachment(
+  client: Client,
+  itemId: string,
+  attachmentId: string
+): Promise<StoredAttachmentPayload | null> {
+  const { data, error } = await client.rpc("m2_get_personal_task_attachment", {
+    p_item_id: itemId,
+    p_attachment_id: attachmentId,
+  });
+  databaseError(error);
+  if (!isObject(data) || !isUuid(data.id) || !isUuid(data.item_id)) return null;
+  if (
+    typeof data.file_name !== "string" ||
+    typeof data.mime_type !== "string" ||
+    typeof data.size_bytes !== "number" ||
+    typeof data.content_base64 !== "string"
+  ) {
+    return null;
+  }
+  return {
+    id: data.id,
+    item_id: data.item_id,
+    file_name: data.file_name,
+    mime_type: data.mime_type,
+    size_bytes: data.size_bytes,
+    bytes: Buffer.from(data.content_base64, "base64"),
+  };
 }

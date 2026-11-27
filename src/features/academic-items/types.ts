@@ -1,4 +1,5 @@
 import type { SimulatedObservation } from "@/features/simulated-lms/contract";
+import type { TaskAttachment } from "@/features/personal-tasks/contract";
 
 export type Provider = "google_classroom" | "microsoft_teams" | "simulated_lms";
 export type ItemSource = Provider | "personal" | "imported";
@@ -36,4 +37,6 @@ export interface AcademicItem {
   providerLink?: string;
   /** simulated_lms resources only. */
   material?: { materialId: string; assignmentId: string | null; category: string; fileName: string | null; version: number };
+  /** Personal task attachments only. */
+  attachments?: TaskAttachment[];
 }

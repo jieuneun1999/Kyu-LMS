@@ -19,7 +19,10 @@ import { useThemeStore } from "@/stores/theme-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import {
   Calendar,
+  Download,
   ExternalLink,
+  FileText,
+  Paperclip,
   Sparkles,
   ChevronLeft,
   MoreVertical,
@@ -28,6 +31,10 @@ import {
 } from "lucide-react";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 import { isPersonalTask } from "@/features/academic-items/work-status";
+import {
+  formatAttachmentSize,
+  isImageAttachment,
+} from "@/features/personal-tasks/contract";
 
 interface ItemDetailPageProps {
   params: Promise<{ itemId: string }>;
@@ -181,6 +188,115 @@ function PersonalTaskMenu({ item }: { item: AcademicItem }) {
   );
 }
 
+function PersonalTaskAttachmentsSection({ item }: { item: AcademicItem }) {
+  const editTask = useUIStore((s) => s.editTask);
+  const deleteTaskAttachment = useAcademicStore((s) => s.deleteTaskAttachment);
+  const pending = useAcademicStore((s) => s.pendingIds.includes(item.id));
+  const attachments = item.attachments ?? [];
+
+  return (
+    <section
+      aria-label="Attachments"
+      className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-bold text-textPrimary">Attachments</h2>
+          {attachments.length > 0 && (
+            <span className="inline-flex items-center rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-textSecondary border border-border">
+              {attachments.length}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => editTask(item.id)}
+          className="inline-flex min-h-[36px] sm:min-h-0 items-center gap-1.5 rounded-xl border border-border bg-canvas/50 px-3 py-1.5 text-xs font-semibold text-textPrimary hover:bg-hover transition-colors cursor-pointer"
+        >
+          <Paperclip className="h-3.5 w-3.5 text-textSecondary" />
+          <span>{attachments.length > 0 ? "Manage attachments" : "Add attachment"}</span>
+        </button>
+      </div>
+
+      {attachments.length === 0 ? (
+        <p className="text-sm text-textSecondary">No attachments added yet.</p>
+      ) : (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {attachments.map((att) => {
+            const baseUrl = `/api/personal-tasks/${encodeURIComponent(item.id)}/attachments/${encodeURIComponent(att.id)}`;
+            const inlineUrl = `${baseUrl}?disposition=inline`;
+            const extLabel = att.file_name.split(".").pop()?.toUpperCase() || "FILE";
+            const isImage = isImageAttachment(att.mime_type);
+
+            return (
+              <li
+                key={att.id}
+                className="overflow-hidden rounded-xl border border-border bg-canvas/40 flex flex-col justify-between"
+              >
+                {isImage ? (
+                  <a
+                    href={inlineUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block border-b border-border bg-canvas focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={inlineUrl}
+                      alt={att.file_name}
+                      className="h-40 w-full object-cover"
+                    />
+                  </a>
+                ) : null}
+
+                <div className="flex items-center justify-between gap-2.5 p-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {!isImage && (
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-link">
+                        <FileText className="h-4 w-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-textPrimary">
+                        {att.file_name}
+                      </p>
+                      <p className="text-[11px] text-textSecondary">
+                        {extLabel} · {formatAttachmentSize(att.size_bytes)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <a
+                      href={baseUrl}
+                      download={att.file_name}
+                      aria-label={`Download ${att.file_name}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-textSecondary hover:bg-surface hover:text-textPrimary transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </a>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      aria-label={`Delete ${att.file_name}`}
+                      onClick={() => {
+                        void deleteTaskAttachment(item.id, att.id);
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-danger hover:bg-danger-bg transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function ItemDetailContent({ params }: ItemDetailPageProps) {
   const resolvedParams = use(params);
   const { items } = useAcademicStore();
@@ -215,6 +331,7 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
             {item.description || "No notes added."}
           </p>
         </section>
+        <PersonalTaskAttachmentsSection item={item} />
         <p className="text-xs text-muted">
           Saved locally in Kyu. Personal completion never submits institutional coursework.
         </p>

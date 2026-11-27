@@ -5,7 +5,15 @@ import type { Course } from "@/features/courses/types";
 import type { ActivityEvent } from "@/features/updates/types";
 import type { TaskDraft } from "@/features/personal-tasks/contract";
 import { parseSavedTask } from "@/features/personal-tasks/contract";
-import { TaskApiError, taskApi, taskItem, taskSnapshot, workspaceApi } from "@/features/personal-tasks/client";
+import {
+  TaskApiError,
+  deleteTaskAttachment as deleteTaskAttachmentApi,
+  taskApi,
+  taskItem,
+  taskSnapshot,
+  uploadTaskAttachment as uploadTaskAttachmentApi,
+  workspaceApi,
+} from "@/features/personal-tasks/client";
 const defaultFilters={source:"all",personalStatus:"all",courseId:"all"} as const;
 interface AcademicFilters {source:ItemSource|"all";personalStatus:PersonalProgress|"all";courseId:string;}
 interface AcademicStore {
@@ -30,6 +38,8 @@ interface AcademicStore {
   loadTasks:()=>Promise<void>;
   saveTask:(draft:TaskDraft,requestId:string,itemId?:string,expectedVersion?:number)=>Promise<AcademicItem|null>;
   deleteTask:(itemId:string)=>Promise<boolean>;
+  uploadTaskAttachment:(itemId:string,file:File,requestId:string)=>Promise<AcademicItem|null>;
+  deleteTaskAttachment:(itemId:string,attachmentId:string)=>Promise<AcademicItem|null>;
   updatePersonalProgress:(itemId:string,status:PersonalProgress)=>Promise<boolean>;
   clearTaskError:()=>void;
   setFilter:<K extends keyof AcademicFilters>(key:K,value:AcademicFilters[K])=>void;
@@ -103,6 +113,16 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
       let confirmed=false;
       await writeTask(itemId,async ownerId=>{const result=await taskApi(ownerId,"/"+itemId,"DELETE",{expectedVersion:item.version});confirmed=true;return result;},true);
       return confirmed && get().ownerId===ownerId && get().epoch===epoch && !get().items.some(i=>i.id===itemId);
+    },
+    uploadTaskAttachment:async(itemId,file,requestId)=> {
+      const item=get().items.find(i=>i.id===itemId);
+      if(!item || item.isDemo || item.source!=="personal") return null;
+      return writeTask(itemId,ownerId=>uploadTaskAttachmentApi(ownerId,itemId,file,requestId));
+    },
+    deleteTaskAttachment:async(itemId,attachmentId)=> {
+      const item=get().items.find(i=>i.id===itemId);
+      if(!item || item.isDemo || item.source!=="personal") return null;
+      return writeTask(itemId,ownerId=>deleteTaskAttachmentApi(ownerId,itemId,attachmentId));
     },
     updatePersonalProgress:async(itemId,status)=> {
       const item=get().items.find(i=>i.id===itemId);
