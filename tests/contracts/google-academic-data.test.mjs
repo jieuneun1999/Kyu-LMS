@@ -48,14 +48,14 @@ test('live store only shows saved items, retains confirmed data on failure and p
     await store().loadTasks(); assert.equal(store().items.length, 1); assert.equal(store().items.some(i => i.isDemo), false);
     assert.deepEqual(store().events, []);
     globalThis.fetch = async () => { throw new Error('offline'); }; await store().loadTasks(); assert.equal(store().items[0].id, item.id); assert.equal(store().items.some(i => i.isDemo), false);
-    let finish; const pending = new Promise(resolve => { finish = resolve; }); let writes = 0;
-    globalThis.fetch = async (url, options) => {
-      assert.equal(options.headers['X-Kyu-Student'], 'A');
-      if (options.method === 'POST') { writes++; assert.equal(url, '/api/academic-items/' + item.id + '/progress'); assert.deepEqual(JSON.parse(options.body), { progress: 'done', expectedVersion: 1 }); return pending; }
-      return response(data({ providerItems: [{ ...item, progress: 'done', version: 2, completed_at: '2026-11-10T03:00:00Z' }] }));
+    let writes = 0;
+    globalThis.fetch = async (_url, options) => {
+      if (options?.method === 'POST') writes++;
+      throw new Error('Unexpected fetch for disallowed LMS manual progress write');
     };
-    const write = store().updatePersonalProgress(item.id, 'done'); assert.equal(store().items[0].personalProgress, 'todo'); assert.equal(await store().updatePersonalProgress(item.id, 'done'), false);
-    finish(response({ id: item.id, progress: 'done', version: 2 })); assert.equal(await write, true); assert.equal(writes, 1); assert.equal(store().items[0].personalProgress, 'done');
+    assert.equal(await store().updatePersonalProgress(item.id, 'done'), false);
+    assert.equal(store().items[0].personalProgress, 'todo');
+    assert.equal(writes, 0);
     store().startSession('B'); assert.deepEqual(store().items, []); assert.deepEqual(store().events, []);
   } finally { globalThis.fetch = original; store().resetSession(); }
 });

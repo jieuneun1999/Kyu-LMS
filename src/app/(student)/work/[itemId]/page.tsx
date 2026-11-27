@@ -1,15 +1,15 @@
 "use client";
 
-import { use, Suspense, useEffect, useRef } from "react";
+import { use, Suspense, useEffect, useRef, useState } from "react";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useGoogleSubmission } from "@/hooks/use-google-submission";
 import { academicDate } from "@/features/academic-items/schedule";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { PageContainer } from "@/components/layouts/page-container";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
-import { ItemDetailHeader, ItemPersonalProgress } from "@/components/organisms/item-detail-header";
-import { PersonalTaskActions } from "@/components/organisms/personal-task-actions";
+import { ItemDetailHeader } from "@/components/organisms/item-detail-header";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
 import { useSimulatedSubmission } from "@/hooks/use-simulated-submission";
 import { SIMULATED_COPY } from "@/features/submissions/panel-copy";
@@ -22,11 +22,163 @@ import {
   ExternalLink,
   Sparkles,
   ChevronLeft,
+  MoreVertical,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { sourceLabel } from "@/features/academic-items/provider-label";
+import { isPersonalTask } from "@/features/academic-items/work-status";
 
 interface ItemDetailPageProps {
   params: Promise<{ itemId: string }>;
+}
+
+function PersonalTaskMenu({ item }: { item: AcademicItem }) {
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+  const pending = useAcademicStore((s) => s.pendingIds.includes(item.id));
+  const deleteTask = useAcademicStore((s) => s.deleteTask);
+  const editTask = useUIStore((s) => s.editTask);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!confirmOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !pending) {
+        setConfirmOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [confirmOpen, pending]);
+
+  return (
+    <>
+      <div ref={menuContainerRef} className="relative">
+        <button
+          type="button"
+          disabled={pending}
+          aria-label="Task actions"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-textSecondary transition-colors hover:bg-button-secondary hover:text-textPrimary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 cursor-pointer"
+        >
+          <MoreVertical className="h-4 w-4" />
+        </button>
+
+        {menuOpen && (
+          <div
+            role="menu"
+            aria-label="Task actions"
+            className="absolute right-0 top-full z-30 mt-1.5 w-44 rounded-xl border border-border bg-surface p-1 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              disabled={pending}
+              onClick={() => {
+                setMenuOpen(false);
+                editTask(item.id);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-textPrimary transition-colors hover:bg-canvas disabled:opacity-50 cursor-pointer"
+            >
+              <Pencil className="h-3.5 w-3.5 text-textSecondary" />
+              <span>Edit task</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={pending}
+              onClick={() => {
+                setMenuOpen(false);
+                setConfirmOpen(true);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-danger transition-colors hover:bg-canvas disabled:opacity-50 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete task</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {confirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-task-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !pending) {
+              setConfirmOpen(false);
+            }
+          }}
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl space-y-4">
+            <div className="space-y-1.5">
+              <h2
+                id="delete-task-dialog-title"
+                className="text-sm font-bold text-textPrimary"
+              >
+                Delete personal task?
+              </h2>
+              <p className="text-xs text-textSecondary leading-relaxed break-words">
+                Delete “{item.title}”? This removes the saved task and its personal progress.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setConfirmOpen(false)}
+                className="rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-textSecondary transition-colors hover:bg-canvas hover:text-textPrimary disabled:opacity-50 cursor-pointer"
+              >
+                Keep task
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={async () => {
+                  if (await deleteTask(item.id)) {
+                    setConfirmOpen(false);
+                    router.replace("/work");
+                  }
+                }}
+                className="rounded-xl bg-danger px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {pending ? "Deleting…" : "Confirm delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 
 function ItemDetailContent({ params }: ItemDetailPageProps) {
@@ -53,14 +205,22 @@ function ItemDetailContent({ params }: ItemDetailPageProps) {
     );
   }
 
-  if(item.source === "personal") return <PageContainer className="space-y-6 pb-20 md:pb-16">
-    <ItemDetailHeader item={item} />
-    <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-3">
-      <h2 className="text-sm font-bold text-textPrimary">Notes</h2>
-      <p className="whitespace-pre-wrap break-words text-sm text-textSecondary">{item.description || "No notes added."}</p>
-    </section>
-    <PersonalTaskActions item={item} />
-  </PageContainer>;
+  if (isPersonalTask(item)) {
+    return (
+      <PageContainer className="space-y-6 pb-20 md:pb-16">
+        <ItemDetailHeader item={item} actions={<PersonalTaskMenu item={item} />} />
+        <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-3">
+          <h2 className="text-sm font-bold text-textPrimary">Notes</h2>
+          <p className="whitespace-pre-wrap break-words text-sm text-textSecondary">
+            {item.description || "No notes added."}
+          </p>
+        </section>
+        <p className="text-xs text-muted">
+          Saved locally in Kyu. Personal completion never submits institutional coursework.
+        </p>
+      </PageContainer>
+    );
+  }
 
   return <AssignmentDetail key={item.id} item={item} />;
 }
@@ -204,7 +364,6 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                 </a>
               )}
             </div>
-            {(isLiveClassroom || isSimulated) && <ItemPersonalProgress item={item} />}
           </div>
 
           {/* Instructions Block (Free of heavy panels/borders, native typography) */}

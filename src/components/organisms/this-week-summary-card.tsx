@@ -6,6 +6,7 @@ import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/s
 import { cn } from "@/lib/utils";
 import { KyuEmptyState, KyuMascot } from "@/components/mascot/kyu-mascot";
 import type { AcademicItem } from "@/features/academic-items/types";
+import { isWorkItemDone } from "@/features/academic-items/work-status";
 import { useThemeStore } from "@/stores/theme-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 
@@ -67,7 +68,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
   const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
   const deadlineRows=[...weekTasks].sort((a,b)=>(a.dueAt?.getTime() ?? 0)-(b.dueAt?.getTime() ?? 0)).slice(0,3).map(item=>({
     id:item.id,title:item.title,meta:academicDate(item.dueAt ?? now,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" · "+item.courseCode,
-    relative:item.personalProgress==="done" ? "Done" : (item.dueAt && item.dueAt<now ? "Overdue" : "To do"),
+    relative:isWorkItemDone(item) ? "Done" : (item.dueAt && item.dueAt<now ? "Overdue" : "To do"),
     courseId: item.courseId,
     courseCode: item.courseCode,
     courseName: item.courseName,

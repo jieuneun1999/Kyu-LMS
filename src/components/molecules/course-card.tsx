@@ -93,7 +93,7 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
         className
       )}
     >
-      <div className="relative overflow-visible">
+      <div className="relative isolate overflow-visible">
         {/* ─── LAYER 1: FOLDER TAB (flush left, seamlessly connected to body) ─── */}
         <div className="w-24 sm:w-32 md:w-36 h-[28px] sm:h-[34px] md:h-[38px] rounded-t-xl transition-colors bg-[var(--f-back)]" />
 
@@ -121,7 +121,7 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
           </div>
 
           {/* ─── LAYER 3: SOLID FRONT POCKET (floating 3D effect with deeply diffused drop shadow) ─── */}
-          <div className="relative z-20 w-full rounded-2xl -mt-4 p-3.5 sm:p-5 md:p-6 flex flex-col justify-between min-h-[148px] sm:min-h-[160px] md:min-h-[168px] shadow-md shadow-slate-200/50 dark:shadow-none dark:border dark:border-white/10 transition-all duration-300 group-hover:shadow-lg group-hover:shadow-slate-300/60 bg-[var(--f-front)] text-[var(--f-title)]">
+          <div className="relative z-10 w-full rounded-2xl -mt-4 p-3.5 sm:p-5 md:p-6 flex flex-col justify-between min-h-[148px] sm:min-h-[160px] md:min-h-[168px] shadow-md shadow-slate-200/50 dark:shadow-none dark:border dark:border-white/10 transition-all duration-300 group-hover:shadow-lg group-hover:shadow-slate-300/60 bg-[var(--f-front)] text-[var(--f-title)]">
             <div className="min-w-0">
               {/* Top Row: Source Label & Menu */}
               <div className="flex items-center justify-between text-xs gap-1.5 min-w-0">

@@ -10,6 +10,7 @@ import { SoftPlusIcon, SoftBookIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 import { currentWorkItems } from "@/features/academic-items/current-work";
+import { isWorkItemDone } from "@/features/academic-items/work-status";
 
 export default function CoursesPage() {
   const { courses, items: savedItems } = useAcademicStore();
@@ -125,7 +126,7 @@ export default function CoursesPage() {
           <CourseCard
             key={course.id}
             course={course}
-            stats={{dueText: `${items.filter(i=>i.courseId===course.id && i.personalProgress==="todo").length} to do`,updatesText: `${items.filter(i=>i.courseId===course.id).length} saved`}}
+            stats={{dueText: `${items.filter(i=>i.courseId===course.id && !isWorkItemDone(i)).length} to do`,updatesText: `${items.filter(i=>i.courseId===course.id).length} saved`}}
           />
         ))}
 

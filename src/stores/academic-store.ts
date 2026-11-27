@@ -106,25 +106,7 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
     },
     updatePersonalProgress:async(itemId,status)=> {
       const item=get().items.find(i=>i.id===itemId);
-      if(!item) return false;
-      if((item.source==="google_classroom" || item.source==="simulated_lms") && item.version) {
-        const {ownerId,epoch,pendingIds}=get();
-        if(!ownerId || pendingIds.includes(itemId))return false;
-        set({pendingIds:[...pendingIds,itemId],taskError:null,taskErrorCode:null});
-        try {
-          const result=await workspaceApi(ownerId,"/api/academic-items/"+itemId+"/progress","POST",{progress:status,expectedVersion:item.version});
-          if(get().ownerId!==ownerId || get().epoch!==epoch)return false;
-          if(!result || typeof result!=="object" || !("progress" in result) || result.progress!==status)throw new Error("Progress was not confirmed.");
-          await get().loadTasks();broadcast();return true;
-        } catch(error) {
-          if(get().ownerId===ownerId && get().epoch===epoch) {
-            if(error instanceof TaskApiError && ["UNAUTHENTICATED","SESSION_CHANGED"].includes(error.code))expireSession();
-            else {if(error instanceof TaskApiError && error.code==="CONFLICT")await get().loadTasks();set({taskError:error instanceof Error?error.message:"Progress could not be saved.",taskErrorCode:error instanceof TaskApiError?error.code:"UNAVAILABLE"});}
-          }
-          return false;
-        } finally {if(get().ownerId===ownerId && get().epoch===epoch)set(state=>({pendingIds:state.pendingIds.filter(id=>id!==itemId)}));}
-      }
-      if(item.source!=="personal" || !item.version) return false;
+      if(!item || item.source!=="personal" || !item.version) return false;
       return !!await writeTask(itemId,ownerId=>taskApi(ownerId,"/"+itemId,"PATCH",{kind:"progress",progress:status,expectedVersion:item.version}));
     },
     clearTaskError:()=>set({taskError:null,taskErrorCode:null}),

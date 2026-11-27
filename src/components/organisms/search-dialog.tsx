@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
+import { useStudent } from "@/components/auth/student-provider";
+import { isWorkItemDone } from "@/features/academic-items/work-status";
 import {
   SoftSearchIcon,
   SoftCloseIcon,
+  SoftClockIcon,
   SoftBookIcon,
   SoftCheckCircleIcon,
   SoftSparkleIcon,
@@ -15,11 +18,88 @@ import {
 import Link from "next/link";
 import { CourseCode } from "@/components/atoms/course-code";
 
+const MAX_SEARCH_HISTORY = 8;
+const MIN_SEARCH_HISTORY_LENGTH = 2;
+const SEARCH_HISTORY_CHANGE_EVENT = "kyu-search-history-change";
+
+function getSearchHistoryKey(studentId: string): string {
+  return `kyu-search-history:${studentId}`;
+}
+
+function normalizeHistoryEntries(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string") continue;
+    const trimmed = entry.trim();
+    if (trimmed.length < MIN_SEARCH_HISTORY_LENGTH) continue;
+    const lowered = trimmed.toLowerCase();
+    if (seen.has(lowered)) continue;
+    seen.add(lowered);
+    result.push(trimmed);
+    if (result.length >= MAX_SEARCH_HISTORY) break;
+  }
+  return result;
+}
+
+function readSearchHistory(studentId: string): string[] {
+  try {
+    if (typeof window === "undefined") return [];
+    const raw = window.localStorage.getItem(getSearchHistoryKey(studentId));
+    if (!raw) return [];
+    return normalizeHistoryEntries(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+function readSearchHistorySnapshot(studentId: string): string {
+  return JSON.stringify(readSearchHistory(studentId));
+}
+
+function subscribeToSearchHistory(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(SEARCH_HISTORY_CHANGE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(SEARCH_HISTORY_CHANGE_EVENT, onStoreChange);
+  };
+}
+
+function writeSearchHistory(studentId: string, entries: string[]): void {
+  try {
+    if (typeof window === "undefined") return;
+    const key = getSearchHistoryKey(studentId);
+    if (entries.length === 0) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(entries));
+    }
+    window.dispatchEvent(new Event(SEARCH_HISTORY_CHANGE_EVENT));
+  } catch {
+    // Ignore storage errors in SSR, restricted, or private browsing contexts.
+  }
+}
+
 export function SearchDialog() {
   const { searchOpen, setSearchOpen, openAIWithContext } = useUIStore();
   const { items, courses, events } = useAcademicStore();
+  const student = useStudent();
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const historySnapshot = useSyncExternalStore(
+    subscribeToSearchHistory,
+    () => readSearchHistorySnapshot(student.id),
+    () => "[]"
+  );
+  const history = useMemo(
+    () => normalizeHistoryEntries(JSON.parse(historySnapshot)),
+    [historySnapshot]
+  );
 
   // Keyboard shortcut Ctrl+K
   useEffect(() => {
@@ -76,6 +156,46 @@ export function SearchDialog() {
       )
     : [];
 
+  const saveSearchTerm = (rawTerm: string) => {
+    const trimmed = rawTerm.trim();
+    if (trimmed.length < MIN_SEARCH_HISTORY_LENGTH) return;
+    const prev = readSearchHistory(student.id);
+    const lowered = trimmed.toLowerCase();
+    const next = [
+      trimmed,
+      ...prev.filter((entry) => entry.toLowerCase() !== lowered),
+    ].slice(0, MAX_SEARCH_HISTORY);
+    writeSearchHistory(student.id, next);
+  };
+
+  const removeHistoryItem = (termToRemove: string) => {
+    const prev = readSearchHistory(student.id);
+    const next = prev.filter((entry) => entry !== termToRemove);
+    writeSearchHistory(student.id, next);
+  };
+
+  const clearHistory = () => {
+    writeSearchHistory(student.id, []);
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && query.trim().length >= MIN_SEARCH_HISTORY_LENGTH) {
+      saveSearchTerm(query);
+    }
+  };
+
+  const handleSelectHistoryTerm = (term: string) => {
+    setQuery(term);
+    inputRef.current?.focus();
+  };
+
+  const handleResultNavigate = () => {
+    if (query.trim().length >= MIN_SEARCH_HISTORY_LENGTH) {
+      saveSearchTerm(query);
+    }
+    setSearchOpen(false);
+  };
+
   const handleAskAI = () => {
     setSearchOpen(false);
     openAIWithContext({
@@ -93,10 +213,12 @@ export function SearchDialog() {
         <div className="flex items-center gap-2.5 sm:gap-3 border-b border-hairline px-4 py-3 sm:px-5 sm:py-4 bg-canvas/40">
           <SoftSearchIcon className="h-4 w-4 shrink-0 text-link" />
           <input
+            ref={inputRef}
             type="text"
             placeholder="Search courses, work, updates..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleInputKeyDown}
             autoFocus
             className="min-w-0 flex-1 bg-transparent text-base sm:text-sm text-ink placeholder:text-faint focus:outline-hidden"
           />
@@ -134,6 +256,52 @@ export function SearchDialog() {
             </button>
           )}
 
+          {/* Recent searches (when query is empty and history exists) */}
+          {query.trim() === "" && history.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between px-2 py-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Recent searches
+                </p>
+                <button
+                  type="button"
+                  onClick={clearHistory}
+                  className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-canvas hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+                >
+                  Clear history
+                </button>
+              </div>
+              <div className="mt-1 space-y-1">
+                {history.map((term) => (
+                  <div
+                    key={term}
+                    className="flex min-h-[44px] items-center gap-1 rounded-lg px-1.5 py-1 transition-colors hover:bg-canvas"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSelectHistoryTerm(term)}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-xs text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+                    >
+                      <SoftClockIcon className="h-3.5 w-3.5 shrink-0 text-muted" />
+                      <span className="font-medium truncate">{term}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove "${term}" from search history`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeHistoryItem(term);
+                      }}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-faint transition-colors hover:bg-surface hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+                    >
+                      <SoftCloseIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Academic items */}
           {filteredItems.length > 0 && (
             <div>
@@ -145,7 +313,7 @@ export function SearchDialog() {
                   <Link
                     key={item.id}
                     href={`/work/${item.id}`}
-                    onClick={() => setSearchOpen(false)}
+                    onClick={handleResultNavigate}
                     className="flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -157,7 +325,7 @@ export function SearchDialog() {
                     <div className="flex items-center gap-2 shrink-0">
                       <CourseCode code={item.courseCode} courseId={item.courseId} />
                       <span className="text-[10px] text-faint">
-                        {item.personalProgress === "done" ? "Done" : "Pending"}
+                        {isWorkItemDone(item) ? "Done" : "To do"}
                       </span>
                     </div>
                   </Link>
@@ -177,7 +345,7 @@ export function SearchDialog() {
                   <Link
                     key={course.id}
                     href={`/courses/${course.id}`}
-                    onClick={() => setSearchOpen(false)}
+                    onClick={handleResultNavigate}
                     className="flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -204,7 +372,7 @@ export function SearchDialog() {
                   <Link
                     key={evt.id}
                     href={evt.courseId ? `/courses/${evt.courseId}?tab=updates` : "/courses"}
-                    onClick={() => setSearchOpen(false)}
+                    onClick={handleResultNavigate}
                     className="flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">

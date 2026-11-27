@@ -3,6 +3,7 @@ import type { SavedTask } from "./contract";
 import type { AcademicItem } from "@/features/academic-items/types";
 import type { Course } from "@/features/courses/types";
 import { providerItems } from "@/features/academic-items/live-data";
+import { isWorkItemDone } from "@/features/academic-items/work-status";
 import type { ActivityEvent } from "@/features/updates/types";
 export class TaskApiError extends Error {
   readonly code: string;
@@ -42,6 +43,6 @@ export function taskSnapshot(input: unknown) {
   const events: ActivityEvent[]=provider.filter(i=>i.type==="announcement").map(i=>({id:i.id,title:i.title,content:i.description,author:"Course instructor",
     courseCode:i.courseCode,courseName:i.courseName,courseId:i.courseId,source:i.source,timestamp:i.createdAt,isRead:false,isDemo:false}))
     .sort((a,b)=>b.timestamp.getTime()-a.timestamp.getTime());
-  for(const course of courses) { course.itemCount=items.filter(i=>i.courseId===course.id).length;course.upcomingCount=items.filter(i=>i.courseId===course.id && i.personalProgress==="todo").length; }
+  for(const course of courses) { course.itemCount=items.filter(i=>i.courseId===course.id).length;course.upcomingCount=items.filter(i=>i.courseId===course.id && !isWorkItemDone(i)).length; }
   return {tasks:items,courses,materials,events,providerReady:input.providerReady!==false};
 }

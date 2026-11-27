@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import type { AcademicItem } from "@/features/academic-items/types";
+import { isWorkItemDone } from "@/features/academic-items/work-status";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
@@ -90,7 +91,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
   const week=manilaWeek(now);
   const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
   const totalTasks=weekTasks.length;
-  const doneTasks=weekTasks.filter(item=>item.personalProgress==="done").length;
+  const doneTasks=weekTasks.filter(isWorkItemDone).length;
   const dueTasks=totalTasks-doneTasks;
   const courseColors=useThemeStore(s=>s.courseColors);
   const customCourseColors=useThemeStore(s=>s.customCourseColors);
@@ -280,7 +281,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                 {dueTasks} left this week
               </h4>
               <p className="text-xs sm:text-sm text-textTertiary font-normal mt-1 leading-normal transition-colors duration-300">
-                Personal checklist only
+                Synced work &amp; personal tasks
               </p>
             </div>
           </div>

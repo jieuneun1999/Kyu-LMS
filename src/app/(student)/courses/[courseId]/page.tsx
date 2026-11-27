@@ -31,7 +31,8 @@ import { LectureList } from "@/components/lectures/lecture-list";
 import type { LectureListData } from "@/features/lectures/domain";
 import { presentLecture } from "@/features/lectures/presentation";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
-import { sourceLabel } from "@/features/academic-items/provider-label";
+import { sourceLabel, workSubmissionStatus } from "@/features/academic-items/provider-label";
+import { isPersonalTask, isWorkItemDone } from "@/features/academic-items/work-status";
 import { observationLabel } from "@/features/simulated-lms/contract";
 import { openSimulatedMaterial } from "@/features/simulated-lms/client";
 import type { AcademicItem } from "@/features/academic-items/types";
@@ -305,7 +306,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const lectureView = lectureResult?.courseId === course.id && lectureResult?.owner === lectureOwner ? lectureResult : undefined;
   const courseLectures = lectureView?.data?.lectures.map(row => presentLecture(row, course.id)) ?? [];
   const upcomingLecturesCount = courseLectures.filter((l) => l.phase === "scheduled").length;
-  const openTasks = courseItems.filter((item) => item.personalProgress === "todo").length;
+  const openTasks = courseItems.filter((item) => !isWorkItemDone(item)).length;
   const visuals = resolveCourseVisuals({
     course,
     courseColors,
@@ -358,18 +359,19 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
 
         {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
         <div className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-4 sm:px-7 pt-5 pb-5 sm:pt-6 sm:pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px bg-[var(--hero-folder-pocket)] text-[var(--f-title)]">
-            {/* Breadcrumb + Provider badge */}
+            {/* Course code badge + Provider badge */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex items-center gap-1.5 text-xs min-w-0">
-                <Link
-                  href="/courses"
-                  className="inline-flex min-h-[44px] sm:min-h-0 -my-2 sm:my-0 items-center gap-1.5 font-semibold text-[var(--f-copy)] hover:text-[var(--f-title)] transition-colors group min-w-0"
+                <span
+                  style={{
+                    backgroundColor: visuals.badgeBgHex,
+                    color: visuals.badgeTextHex,
+                    borderColor: visuals.badgeBorderHex,
+                  }}
+                  className="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold tracking-tight shadow-2xs truncate max-w-full"
                 >
-                  <SoftChevronLeftIcon className="h-3.5 w-3.5 shrink-0 text-[var(--f-copy)] group-hover:text-[var(--f-title)] transition-colors" />
-                  <span className="shrink-0">Courses</span>
-                  <span className="shrink-0 text-[var(--f-copy)]">/</span>
-                  <span className="truncate font-bold text-[var(--f-title)]">{course.code}</span>
-                </Link>
+                  {course.code}
+                </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -549,26 +551,28 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                       className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between text-xs hover:bg-canvas/60 transition-colors"
                     >
                       <div className="flex items-start gap-3 min-w-0">
-                        <button
-                          type="button"
-                          disabled={pendingIds.includes(item.id)}
-                          aria-pressed={item.personalProgress === "done"}
-                          aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark " + item.title + " done"}
-                          onClick={() => handleCycleStatus(item.id, item.personalProgress)}
-                          className="relative -m-3.5 sm:m-0 flex h-11 w-11 sm:h-4 sm:w-4 sm:mt-0.5 shrink-0 items-center justify-center cursor-pointer"
-                          title="Click to toggle personal progress: To do <-> Done"
-                        >
-                          <span
-                            className={cn(
-                              "flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors",
-                              item.personalProgress === "done"
-                                ? "border-done-border bg-done text-surface"
-                                : "border-divider-dash hover:border-textSecondary"
-                            )}
+                        {isPersonalTask(item) && (
+                          <button
+                            type="button"
+                            disabled={pendingIds.includes(item.id)}
+                            aria-pressed={item.personalProgress === "done"}
+                            aria-label={item.personalProgress === "done" ? "Reopen " + item.title : "Mark " + item.title + " done"}
+                            onClick={() => handleCycleStatus(item.id, item.personalProgress)}
+                            className="relative -m-3.5 sm:m-0 flex h-11 w-11 sm:h-4 sm:w-4 sm:mt-0.5 shrink-0 items-center justify-center cursor-pointer"
+                            title="Click to toggle personal progress: To do <-> Done"
                           >
-                            {item.personalProgress === "done" && <SoftCheckIcon className="h-2.5 w-2.5 text-surface" />}
-                          </span>
-                        </button>
+                            <span
+                              className={cn(
+                                "flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors",
+                                item.personalProgress === "done"
+                                  ? "border-done-border bg-done text-surface"
+                                  : "border-divider-dash hover:border-textSecondary"
+                              )}
+                            >
+                              {item.personalProgress === "done" && <SoftCheckIcon className="h-2.5 w-2.5 text-surface" />}
+                            </span>
+                          </button>
+                        )}
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/work/${item.id}`}
@@ -584,9 +588,15 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                        <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
-                          Personal · {item.personalProgress === "done" ? "Done" : "To do"}
-                        </span>
+                        {isPersonalTask(item) ? (
+                          <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
+                            Personal · {item.personalProgress === "done" ? "Done" : "To do"}
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-button-secondary border border-border/60 px-2.5 py-0.5 text-[11px] font-semibold text-textSecondary">
+                            {sourceLabel(item.source)} · {workSubmissionStatus(item).label}
+                          </span>
+                        )}
                         {item.source === "simulated_lms" ? (
                           <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", item.simulated?.confirmedAt ? "bg-success-bg text-success font-bold" : "bg-button-secondary text-textSecondary")}>{observationLabel(item.simulated ?? null)}</span>
                          ) : (item.source !== "personal" && (item.officialStatus === "submitted" && !item.stale ? (

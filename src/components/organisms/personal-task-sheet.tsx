@@ -8,9 +8,7 @@ import { SoftCloseIcon } from "@/components/atoms";
 import { SoftDropdown, DropdownOption } from "@/components/molecules";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { manilaDate, parseTaskDraft } from "@/features/personal-tasks/contract";
-import type { TaskPriority } from "@/features/personal-tasks/contract";
-import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
-import { cn } from "@/lib/utils";
+import type { AcademicItem } from "@/features/academic-items/types";
 
 export function PersonalTaskSheet() {
   const {taskSheetOpen, editingTaskId}=useUIStore();
@@ -30,8 +28,6 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
   const [title,setTitle]=useState(item?.title ?? "");
   const [courseId,setCourseId]=useState(item?.courseId === "personal" ? "" : item?.courseId ?? "");
   const [dueDate,setDueDate]=useState(item?.dueAt ? manilaDate(item.dueAt.toISOString()) : "");
-  const [progress,setProgress]=useState<PersonalProgress>(item?.personalProgress ?? "todo");
-  const [priority,setPriority]=useState<TaskPriority>(item?.priority ?? "normal");
   const [notes,setNotes]=useState(item?.description ?? "");
   const [formError,setFormError]=useState<string|null>(null);
   const inputRef=useRef<HTMLInputElement>(null);
@@ -61,6 +57,8 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
   const handleSubmit=async(e:React.FormEvent)=> {
     e.preventDefault();
     if(submitting.current) return;
+    const priority=item ? (item.priority ?? "normal") : "normal";
+    const progress=item ? item.personalProgress : "todo";
     const parsed=parseTaskDraft({title,description:notes,dueDate:dueDate || null,courseId:courseId || null,priority,progress});
     if(!parsed.ok){setFormError(parsed.message);return;}
     const body=JSON.stringify(parsed.value);
@@ -177,44 +175,6 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
           </div>
 
           <p className="text-[11px] text-muted">Deadlines use 11:59:59 PM Asia/Manila.</p>
-          <div className="space-y-1.5">
-            <label htmlFor="task-priority" className="block font-semibold text-ink text-xs">Priority</label>
-            <select id="task-priority" value={priority} onChange={e=>{const value=e.target.value;if(value==="low" || value==="normal" || value==="high")setPriority(value);}} className="w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-base sm:text-sm text-ink">
-              <option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option>
-            </select>
-          </div>
-          {/* Progress Segmented Control Toggle */}
-          <div className="space-y-1.5">
-            <label className="block font-semibold text-ink text-xs">
-              Progress
-            </label>
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-hairline bg-canvas/70 p-1">
-              {(
-                [
-                  { id: "todo", label: "To do" },
-                  { id: "done", label: "Done" },
-                ] as const
-              ).map((opt) => {
-                const isSelected = progress === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setProgress(opt.id)}
-                    className={cn(
-                      "min-h-[44px] sm:min-h-[38px] rounded-lg text-xs font-semibold transition-all cursor-pointer",
-                      isSelected
-                        ? "bg-primary text-primary-text shadow-2xs font-bold"
-                        : "text-muted hover:text-ink hover:bg-surface/60"
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
           {/* Notes (optional) Textarea */}
           <div className="space-y-1.5">
@@ -239,7 +199,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
           {item && taskErrorCode==="CONFLICT" && <div className="space-y-2 text-muted">
             <p>The saved task changed. Reloading replaces your draft with its latest saved version.</p>
             <button type="button" className="min-h-[44px] rounded-xl border border-hairline px-3 py-2 font-semibold text-link" onClick={()=>{
-              setTitle(item.title);setNotes(item.description ?? "");setCourseId(item.courseId==="personal" ? "" : item.courseId);setDueDate(item.dueAt ? manilaDate(item.dueAt.toISOString()) : "");setProgress(item.personalProgress);setPriority(item.priority ?? "normal");originalVersion.current=item.version;request.current=null;setFormError(null);clearTaskError();
+              setTitle(item.title);setNotes(item.description ?? "");setCourseId(item.courseId==="personal" ? "" : item.courseId);setDueDate(item.dueAt ? manilaDate(item.dueAt.toISOString()) : "");originalVersion.current=item.version;request.current=null;setFormError(null);clearTaskError();
             }}>Reload saved version</button>
           </div>}
           {/* 3. Action Buttons Footer */}

@@ -1,34 +1,34 @@
 "use client";
 
-import Link from "next/link";
-import { SoftChevronLeftIcon } from "@/components/atoms";
+import type { ReactNode } from "react";
 import { CourseCode } from "@/components/atoms/course-code";
 import { ProviderBadge } from "@/components/atoms/provider-badge";
 import { DueDate } from "@/components/atoms/due-date";
 import { SyncFreshness } from "@/components/atoms/sync-freshness";
 import { useAcademicStore } from "@/stores/academic-store";
 import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
+import { workSubmissionStatus } from "@/features/academic-items/provider-label";
+import {
+  formatDateSubmitted,
+  getWorkItemSubmittedAt,
+  isPersonalTask,
+} from "@/features/academic-items/work-status";
 import { cn } from "@/lib/utils";
 
 interface ItemDetailHeaderProps {
   item: AcademicItem;
+  actions?: ReactNode;
   className?: string;
 }
 
-export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
+export function ItemDetailHeader({ item, actions, className }: ItemDetailHeaderProps) {
+  const status = workSubmissionStatus(item);
+  const submittedDate = formatDateSubmitted(getWorkItemSubmittedAt(item));
+
   return (
     <div className={className}>
-      {/* Back button navigation */}
-      <Link
-        href="/work"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-textSecondary transition-colors hover:text-textPrimary"
-      >
-        <SoftChevronLeftIcon className="h-3.5 w-3.5" />
-        <span>Back to My Work</span>
-      </Link>
-
       {/* Main Title Block */}
-      <div className="mt-3 space-y-2 border-b border-border/70 pb-4">
+      <div className="space-y-2 border-b border-border/70 pb-4">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <CourseCode code={item.courseCode} courseId={item.courseId} />
           <span className="text-textTertiary">·</span>
@@ -36,12 +36,15 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
           <span className="text-textTertiary">·</span>
           <ProviderBadge provider={item.source} />
           <span className="text-textTertiary">·</span>
-          {item.source === "personal" ? <span className="text-muted">Saved personal task</span> : <SyncFreshness lastSyncedAt={item.lastSyncedAt} />}
+          {isPersonalTask(item) ? <span className="text-muted">Saved personal task</span> : <SyncFreshness lastSyncedAt={item.lastSyncedAt} />}
         </div>
 
-        <h1 className="text-xl font-bold break-words tracking-tight text-textPrimary md:text-2xl">
-          {item.title}
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="min-w-0 flex-1 text-xl font-bold break-words tracking-tight text-textPrimary md:text-2xl">
+            {item.title}
+          </h1>
+          {actions && <div className="shrink-0">{actions}</div>}
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           {item.dueAt && (
@@ -51,7 +54,35 @@ export function ItemDetailHeader({ item, className }: ItemDetailHeaderProps) {
             </div>
           )}
 
-          <ItemPersonalProgress item={item} />
+          {isPersonalTask(item) ? (
+            <ItemPersonalProgress item={item} />
+          ) : (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px]",
+                  status.tone === "submitted" && "bg-success-bg font-bold text-success",
+                  status.tone === "assigned" && "bg-button-secondary font-semibold text-textSecondary",
+                  (status.tone === "muted" || status.tone === "personal") &&
+                    "bg-button-secondary font-medium text-textSecondary"
+                )}
+              >
+                {(status.tone === "submitted" || status.tone === "assigned") && (
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 shrink-0 rounded-full",
+                      status.tone === "submitted" ? "bg-success" : "bg-track-off"
+                    )}
+                  />
+                )}
+                {status.label}
+              </span>
+              <span className="text-muted">
+                Date Submitted:{" "}
+                <span className="font-semibold text-textPrimary">{submittedDate ?? "—"}</span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>

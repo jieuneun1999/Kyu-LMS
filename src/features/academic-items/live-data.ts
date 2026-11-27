@@ -51,10 +51,18 @@ export function providerItems(input: unknown, courses: Course[], receiptInput: u
     // Sync completion can occur after a newer detail read. Compare the provider's state-change time.
     const observation = receipt && (!syncedState || !(syncedChange > receipt.verifiedAt.getTime()))
       ? receipt : { state: syncedState, verifiedAt: syncedState ? syncedAt : undefined };
+    const stateStatus = officialStatus(observation.state);
+    const submittedAt =
+      (stateStatus === "submitted" || stateStatus === "returned") &&
+      isObject(submission) &&
+      typeof submission.updatedAt === "string" &&
+      Number.isFinite(Date.parse(submission.updatedAt))
+        ? new Date(submission.updatedAt)
+        : undefined;
     return { id: row.id, courseId: course.id, courseName: course.name, courseCode: course.code, type: "assignment", source: "google_classroom", title: row.title,
       description: row.description, dueAt: date(row.due_at), sourceUrl, createdAt: date(row.created_at, true)!, updatedAt: date(row.updated_at, true)!,
       personalProgress: row.progress, completedAt: date(row.completed_at), version: Number(row.version), isDemo: false,
-      lastSyncedAt: syncedAt, stale: row.stale, officialStatus: officialStatus(observation.state), googleSubmissionState: observation.state,
+      lastSyncedAt: syncedAt, stale: row.stale, officialStatus: stateStatus, submittedAt, googleSubmissionState: observation.state,
       lastVerifiedAt: observation.verifiedAt };
   });
 }
@@ -80,6 +88,8 @@ function simulatedItem(row: Record<string, unknown>, courses: Course[]): Academi
   return { id: row.id, courseId: course.id, courseName: course.name, courseCode: course.code, type, source: "simulated_lms", title: row.title,
     description: row.description, dueAt: date(row.due_at), createdAt: date(row.created_at, true)!, updatedAt: date(row.updated_at, true)!,
     personalProgress: row.progress, completedAt: date(row.completed_at), version: Number(row.version), isDemo: false,
-    lastSyncedAt: date(row.synced_at), stale: row.stale, officialStatus: "unknown", simulated, providerLink: link, material,
+    lastSyncedAt: date(row.synced_at), stale: row.stale, officialStatus: "unknown", simulated,
+    submittedAt: (simulated?.state === "turned_in" || simulated?.state === "returned") && simulated.confirmedAt ? date(simulated.confirmedAt) : undefined,
+    providerLink: link, material,
     lastVerifiedAt: simulated?.verifiedAt ? new Date(simulated.verifiedAt) : undefined };
 }

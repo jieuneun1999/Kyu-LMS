@@ -3,22 +3,22 @@
 import { PageContainer } from "@/components/layouts/page-container";
 import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { ThisWeekSummaryCard } from "@/components/organisms/this-week-summary-card";
-import { NextUpSection } from "@/components/organisms/next-up-section";
 import { ThisWeekSection } from "@/components/organisms/this-week-section";
 import { LatestUpdates } from "@/components/organisms/latest-updates";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, manilaDay } from "@/features/academic-items/schedule";
 import { currentWorkItems } from "@/features/academic-items/current-work";
+import { isWorkItemDone } from "@/features/academic-items/work-status";
 import { useAcademicStore } from "@/stores/academic-store";
 
 export default function HomePage() {
-  const { items: savedItems, courses, events } = useAcademicStore();
+  const { items: savedItems, courses } = useAcademicStore();
   const items = currentWorkItems(savedItems, courses);
   const student=useStudent();
   const now=useStudentNow();
   const today=manilaDay(now);
-  const dueToday=items.filter(item=>item.personalProgress!=="done" && item.dueAt && manilaDay(item.dueAt)===today).length;
-  const next=[...items].filter(item=>item.personalProgress!=="done" && item.dueAt && item.dueAt>=now).sort((a,b)=>a.dueAt!.getTime()-b.dueAt!.getTime())[0];
+  const dueToday=items.filter(item=>!isWorkItemDone(item) && item.dueAt && manilaDay(item.dueAt)===today).length;
+  const next=[...items].filter(item=>!isWorkItemDone(item) && item.dueAt && item.dueAt>=now).sort((a,b)=>a.dueAt!.getTime()-b.dueAt!.getTime())[0];
   const hour=Number(academicDate(now,{hour:"numeric",hourCycle:"h23"}));
   const greeting=hour<12 ? "Good morning" : hour<18 ? "Good afternoon" : "Good evening";
 
@@ -83,19 +83,14 @@ export default function HomePage() {
       </div>
 
       {/* ============================================================== */}
-      {/* SECTION 2: NEXT UP (FULL WIDTH, 3-CARD HORIZONTAL GRID)        */}
+      {/* SECTION 2: LATEST UPDATES                                      */}
       {/* ============================================================== */}
-      <NextUpSection items={items} />
+      <LatestUpdates />
 
       {/* ============================================================== */}
       {/* SECTION 3: CALENDAR & MOMENTUM (LEFT CALENDAR + RIGHT MOMENTUM) */}
       {/* ============================================================== */}
       <ThisWeekSection items={items} />
-
-      {/* ============================================================== */}
-      {/* SECTION 4: LATEST UPDATES (FULL WIDTH FOLDERS GRID)            */}
-      {/* ============================================================== */}
-      <LatestUpdates events={events} />
     </PageContainer>
   );
 }

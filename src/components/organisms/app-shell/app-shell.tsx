@@ -32,21 +32,14 @@ export function AppShell({ children, canTeach }: AppShellProps) {
           "md:h-[calc(100vh-24px)] md:my-3 md:mr-3",
           "bg-canvas text-textPrimary rounded-none md:rounded-2xl shadow-none md:shadow-sm border-0 md:border md:border-border",
           sidebarOpen ? "md:ml-[302px]" : "md:ml-[68px]",
-          "overflow-y-auto custom-scrollbar",
-          "[&::-webkit-scrollbar]:w-2",
-          "[&::-webkit-scrollbar-track]:bg-transparent",
-          "[&::-webkit-scrollbar-thumb]:bg-slate-300/50",
-          "dark:[&::-webkit-scrollbar-thumb]:bg-slate-600/50",
-          "[&::-webkit-scrollbar-thumb]:rounded-full",
-          "hover:[&::-webkit-scrollbar-thumb]:bg-slate-400/80",
-          "dark:hover:[&::-webkit-scrollbar-thumb]:bg-slate-500/80"
+          "overflow-y-auto custom-scrollbar"
         )}
       >
         {/* Top Header inside Master Card */}
         <Header />
 
         {/* Scrollable Content Region inside Master Card */}
-        <main className="flex-1 bg-canvas text-textPrimary pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-8">
+        <main className="relative z-0 isolate flex-1 bg-canvas text-textPrimary pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-8">
           <TaskStatusBanner />
           {children}
         </main>

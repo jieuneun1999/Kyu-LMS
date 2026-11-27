@@ -25,6 +25,7 @@ import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { useWorkspaceSync } from "@/stores/workspace-sync-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { currentWorkItems } from "@/features/academic-items/current-work";
+import { isWorkItemDone } from "@/features/academic-items/work-status";
 
 export function Sidebar({ canTeach }: { canTeach: boolean }) {
   const coursesTreeId = useId();
@@ -52,7 +53,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
     } catch {}
   }, [setCoursesOpen]);
 
-  const pendingCount = currentWorkItems(items, courses).filter((i) => i.personalProgress === "todo").length;
+  const pendingCount = currentWorkItems(items, courses).filter((i) => !isWorkItemDone(i)).length;
 
   const toggleColorMode = () => {
     setColorMode(colorMode === "dark" ? "light" : "dark");
@@ -152,7 +153,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         </div>
 
         {/* Panel Navigation List with Branch Lines */}
-        <nav className="flex-1 space-y-1.5 px-2.5 py-3 overflow-y-auto no-scrollbar">
+        <nav className="flex-1 space-y-1.5 px-2.5 py-3 overflow-y-auto custom-scrollbar custom-scrollbar-sidebar">
           {/* Home */}
           <Link
             href="/home"

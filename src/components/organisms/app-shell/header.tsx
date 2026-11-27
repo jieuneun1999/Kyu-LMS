@@ -106,7 +106,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 md:z-20 flex h-16 shrink-0 items-center justify-between gap-1.5 sm:gap-2 border-b border-border bg-canvas/95 text-textPrimary px-2.5 sm:px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
+    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-1.5 sm:gap-2 border-b border-border bg-canvas/95 text-textPrimary px-2.5 sm:px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
       {/* Desktop Breadcrumb */}
       <div className="hidden md:flex items-center gap-3">
         {getBreadcrumbs()}
