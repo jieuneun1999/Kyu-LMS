@@ -161,7 +161,7 @@ export function SoftDropdown({
           menuClassName
         )}
       >
-        <div className="space-y-0.5 max-h-60 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-pressed [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="space-y-0.5 max-h-60 overflow-y-auto custom-scrollbar">
           {options.map((option, index) => {
             const isSelected = option.value === value;
             return (

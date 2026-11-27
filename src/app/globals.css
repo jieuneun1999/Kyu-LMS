@@ -490,48 +490,83 @@ html.theme-wipe-active::view-transition-new(root) {
 }
 
 /* =========================================================
-   CUSTOM SCROLLBAR STYLES (Slim, rounded, theme-harmonized)
+   STANDARDIZED SCROLLBAR STYLES (Rounded, minimal, global)
+   Applied globally to all scrolling content while preserving
+   `.custom-scrollbar-sidebar` dark-frame contrast and `.no-scrollbar`.
+   Note: Chromium 121+ suppresses `::-webkit-scrollbar*` whenever
+   `scrollbar-width` / `scrollbar-color` is non-auto, so standard
+   scrollbar properties stay scoped behind Firefox-only fallback.
 ========================================================= */
+html,
+body,
+*,
 .custom-scrollbar,
 .custom-scrollbar-sidebar {
-  scrollbar-width: thin;
+  scrollbar-gutter: auto;
 }
 
-.custom-scrollbar {
-  scrollbar-color: color-mix(in srgb, var(--text-tertiary) 36%, transparent) transparent;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-.custom-scrollbar-sidebar {
-  scrollbar-color: color-mix(in srgb, var(--sidebar-faint) 38%, transparent) transparent;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar,
 .custom-scrollbar::-webkit-scrollbar,
 .custom-scrollbar-sidebar::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
 }
 
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-track,
 .custom-scrollbar::-webkit-scrollbar-track,
 .custom-scrollbar-sidebar::-webkit-scrollbar-track {
   background: transparent;
 }
 
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-button,
+.custom-scrollbar::-webkit-scrollbar-button,
+.custom-scrollbar-sidebar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-corner,
+.custom-scrollbar::-webkit-scrollbar-corner,
+.custom-scrollbar-sidebar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-thumb,
 .custom-scrollbar::-webkit-scrollbar-thumb,
 .custom-scrollbar-sidebar::-webkit-scrollbar-thumb {
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-height: 28px;
+  min-width: 28px;
   transition: background-color 0.2s ease;
 }
 
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-thumb,
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--text-tertiary) 34%, transparent);
+  background-color: color-mix(in srgb, var(--text-tertiary) 32%, transparent);
 }
 
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-thumb:hover,
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, var(--text-tertiary) 54%, transparent);
 }
 
+:where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-thumb:active,
 .custom-scrollbar::-webkit-scrollbar-thumb:active {
-  background-color: color-mix(in srgb, var(--text-tertiary) 70%, transparent);
+  background-color: color-mix(in srgb, var(--text-tertiary) 72%, transparent);
 }
 
 .custom-scrollbar-sidebar::-webkit-scrollbar-thumb {
@@ -546,17 +581,33 @@ html.theme-wipe-active::view-transition-new(root) {
   background-color: color-mix(in srgb, var(--sidebar-muted) 72%, transparent);
 }
 
+@supports not selector(::-webkit-scrollbar) {
+  :where(html, body, *:not(.no-scrollbar)),
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-tertiary) 36%, transparent) transparent;
+  }
+
+  .custom-scrollbar-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--sidebar-faint) 38%, transparent) transparent;
+  }
+}
+
 @media (forced-colors: active) {
+  :where(html, body, *:not(.no-scrollbar)),
   .custom-scrollbar,
   .custom-scrollbar-sidebar {
     scrollbar-color: auto;
   }
 
+  :where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-thumb,
   .custom-scrollbar::-webkit-scrollbar-thumb,
   .custom-scrollbar-sidebar::-webkit-scrollbar-thumb {
     background-color: ButtonText;
   }
 
+  :where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-thumb:hover,
   .custom-scrollbar::-webkit-scrollbar-thumb:hover,
   .custom-scrollbar-sidebar::-webkit-scrollbar-thumb:hover {
     background-color: Highlight;
