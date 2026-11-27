@@ -228,9 +228,9 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
       }}
     >
       {/* Centered Overlay Modal Card with Soft Rounded-3XL & 2XL Drop Shadow */}
-      <div className="my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain overflow-x-hidden rounded-3xl border border-hairline bg-surface shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+      <div className="my-auto flex w-full max-w-lg max-h-[90dvh] flex-col overflow-hidden rounded-3xl border border-hairline bg-surface shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         {/* 1. Modal Header (Exact Baseline Title & Subtext) */}
-        <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-3.5 sm:px-6 sm:py-4 bg-canvas/30">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-4 py-3.5 sm:px-6 sm:py-4 bg-canvas/30">
           <div className="min-w-0">
             <h2
               id="new-task-modal-title"
@@ -254,7 +254,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
         </div>
 
         {/* 2. Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 text-xs" aria-busy={pending}>
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-4 sm:p-6 text-xs" aria-busy={pending}>
           <fieldset disabled={pending} className="space-y-4">
           {/* Title Input Field */}
           <div className="space-y-1.5">

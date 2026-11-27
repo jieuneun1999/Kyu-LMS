@@ -30,19 +30,20 @@ export function AppShell({ children, canTeach }: AppShellProps) {
         className={cn(
           "flex-1 flex flex-col h-full min-w-0 transition-[margin-left,background-color,border-color] duration-300 ease-in-out will-change-[margin-left]",
           "md:h-[calc(100vh-24px)] md:my-3 md:mr-3",
-          "bg-canvas text-textPrimary rounded-none md:rounded-2xl shadow-none md:shadow-sm border-0 md:border md:border-border",
-          sidebarOpen ? "md:ml-[302px]" : "md:ml-[68px]",
-          "overflow-y-auto custom-scrollbar"
+          "bg-canvas text-textPrimary rounded-none md:rounded-2xl shadow-none md:shadow-sm border-0 md:border md:border-border overflow-hidden",
+          sidebarOpen ? "md:ml-[302px]" : "md:ml-[68px]"
         )}
       >
         {/* Top Header inside Master Card */}
         <Header />
 
         {/* Scrollable Content Region inside Master Card */}
-        <main className="relative z-0 isolate flex-1 bg-canvas text-textPrimary pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-8">
-          <TaskStatusBanner />
-          {children}
-        </main>
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+          <main className="relative z-0 isolate min-h-full bg-canvas text-textPrimary pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:pb-8">
+            <TaskStatusBanner />
+            {children}
+          </main>
+        </div>
       </div>
 
       {/* Mobile Navigation */}

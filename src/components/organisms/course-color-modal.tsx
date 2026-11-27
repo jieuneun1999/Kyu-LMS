@@ -324,9 +324,9 @@ export function CourseColorModal({
       aria-labelledby="color-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
     >
-      <div className="relative w-full max-w-sm sm:max-w-md rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 my-auto">
+      <div className="relative flex w-full max-w-sm sm:max-w-md max-h-[90dvh] flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-2xl animate-in zoom-in-95 duration-200 my-auto">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-5 py-4 sm:px-6">
           <div>
             <h3 id="color-modal-title" className="text-base font-bold text-textPrimary tracking-tight">
               Course Folder Customizer
@@ -347,6 +347,7 @@ export function CourseColorModal({
         </div>
 
         {/* Quick Theme Preset Swatches */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-5 sm:p-6 space-y-4">
         <div className="space-y-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-textTertiary block">
             Theme Presets
@@ -724,6 +725,7 @@ export function CourseColorModal({
               <span>Confirm & Apply Color</span>
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>

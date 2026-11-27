@@ -540,26 +540,30 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
         }}
       >
           {/* Sliding sheet container with rounded-t-3xl and cubic-bezier transition */}
-          <div className="relative w-full max-h-[90dvh] overflow-y-auto overscroll-contain overflow-x-hidden rounded-t-3xl bg-surface border-t border-border shadow-2xl p-4 sm:p-5 pb-8 sm:pb-12 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-in slide-in-from-bottom">
-            {/* Small drag-handle indicator at top */}
-            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
+          <div className="relative flex w-full max-h-[90dvh] flex-col overflow-hidden rounded-t-3xl bg-surface border-t border-border shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-in slide-in-from-bottom">
+            <div className="shrink-0 px-4 pt-4 sm:px-5">
+              {/* Small drag-handle indicator at top */}
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
 
-            <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-border/60">
-              <span className="text-xs font-bold text-textPrimary tracking-tight truncate">
-                Coursework Submission Engine
-              </span>
-              <button
-                type="button"
-                onClick={() => mobileSheet.current?.close()}
-                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg p-1.5 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer text-sm"
-                aria-label="Close sheet"
-              >
-                ✕
-              </button>
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60">
+                <span className="text-xs font-bold text-textPrimary tracking-tight truncate">
+                  Coursework Submission Engine
+                </span>
+                <button
+                  type="button"
+                  onClick={() => mobileSheet.current?.close()}
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg p-1.5 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer text-sm"
+                  aria-label="Close sheet"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             {/* Submission State Machine UI inside Sheet */}
-            <SubmissionPanel key={`mobile-${item.id}`} item={item} live={live} copy={panelCopy} />
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-4 sm:p-5 pb-8 sm:pb-12">
+              <SubmissionPanel key={`mobile-${item.id}`} item={item} live={live} copy={panelCopy} />
+            </div>
           </div>
       </dialog>
     </PageContainer>

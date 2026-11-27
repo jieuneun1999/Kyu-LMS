@@ -519,14 +519,16 @@ body,
 :where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar,
 .custom-scrollbar::-webkit-scrollbar,
 .custom-scrollbar-sidebar::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
 }
 
 :where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-track,
 .custom-scrollbar::-webkit-scrollbar-track,
 .custom-scrollbar-sidebar::-webkit-scrollbar-track {
   background: transparent;
+  margin-block: 10px;
+  margin-inline: 10px;
 }
 
 :where(html, body, *:not(.no-scrollbar))::-webkit-scrollbar-button,
@@ -547,7 +549,7 @@ body,
 .custom-scrollbar::-webkit-scrollbar-thumb,
 .custom-scrollbar-sidebar::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   background-clip: padding-box;
   min-height: 28px;
   min-width: 28px;
