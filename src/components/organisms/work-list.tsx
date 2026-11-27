@@ -359,7 +359,6 @@ export function WorkList() {
             ) : (
               paginatedItems.map((item) => {
                 const isPersonal = isPersonalTask(item);
-                const itemDone = isWorkItemDone(item);
                 const statusMeta = workSubmissionStatus(item);
                 const submittedAt = getWorkItemSubmittedAt(item);
                 const formattedSubmitted = formatDateSubmitted(submittedAt);
@@ -384,7 +383,7 @@ export function WorkList() {
                       >
                         <div className="px-3.5 py-3.5">
                           <div className="grid grid-cols-[24px_minmax(0,1fr)_auto] gap-x-2 gap-y-2 items-start">
-                            {/* Row 1, Col 1: Personal completion button OR non-interactive status dot */}
+                            {/* Row 1, Col 1: Personal completion button OR corresponding LMS badge */}
                             <div className="w-6 h-5 flex items-center justify-center">
                               {isPersonal ? (
                                 <button
@@ -414,12 +413,10 @@ export function WorkList() {
                                   )}
                                 </button>
                               ) : (
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(
-                                    "h-2 w-2 rounded-full",
-                                    itemDone ? "bg-success" : "bg-track-off"
-                                  )}
+                                <SourceBrandBadge
+                                  source={item.source}
+                                  size="sm"
+                                  className="w-5 h-5 p-0.5 rounded-md shrink-0"
                                 />
                               )}
                             </div>
@@ -444,17 +441,19 @@ export function WorkList() {
                               />
                             </div>
 
-                            {/* Row 2, Col 1: Source icon */}
-                            <div className="w-6 flex items-center justify-center self-center">
-                              <SourceBrandBadge
-                                source={item.source}
-                                size="sm"
-                                className="w-5 h-5 p-0.5 rounded-md shrink-0"
-                              />
-                            </div>
+                            {/* Row 2, Col 1: Source icon (Personal tasks only; LMS items show logo in Row 1) */}
+                            {isPersonal && (
+                              <div className="w-6 flex items-center justify-center self-center">
+                                <SourceBrandBadge
+                                  source={item.source}
+                                  size="sm"
+                                  className="w-5 h-5 p-0.5 rounded-md shrink-0"
+                                />
+                              </div>
+                            )}
 
                             {/* Row 2, Col 2: Source label + concise LMS status hint */}
-                            <div className="min-w-0 self-center">
+                            <div className="col-start-2 min-w-0 self-center">
                               <p className="text-xs font-medium text-textSecondary leading-snug truncate">
                                 {isPersonal
                                   ? "Personal Task"
@@ -523,7 +522,7 @@ export function WorkList() {
                     {/* Desktop Items Column */}
                     <td className="hidden lg:table-cell py-3.5 px-4 align-middle">
                       <div className="flex items-start gap-2.5 w-0 min-w-full">
-                        {isPersonal ? (
+                        {isPersonal && (
                           <button
                             type="button"
                             onClick={(e) => {
@@ -546,18 +545,6 @@ export function WorkList() {
                               <SoftCircleIcon className="h-4.5 w-4.5 text-textTertiary" />
                             )}
                           </button>
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="shrink-0 mt-1.5 w-4.5 flex items-center justify-center"
-                          >
-                            <span
-                              className={cn(
-                                "h-2 w-2 rounded-full",
-                                itemDone ? "bg-success" : "bg-track-off"
-                              )}
-                            />
-                          </span>
                         )}
 
                         <div className="min-w-0 flex-1">
