@@ -22,7 +22,6 @@ import { cn } from "@/lib/utils";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
 import {
   SoftRotateCcwIcon,
-  SoftFileTextIcon,
   SoftFolderIcon,
   SoftCheckCircleIcon,
   SoftAnimatedCheckmark,
@@ -635,39 +634,6 @@ function SettingsContent() {
                 <p className="text-[11px] leading-relaxed text-textSecondary">
                   Kyu AI can only use indexed course materials you have access to; connecting a provider does not grant access to every file.
                 </p>
-              </div>
-            </div>
-
-            {/* Secondary Actions: Import & File Storage note */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-6 sm:pt-8">
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-4 text-xs shadow-2xs">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface text-textSecondary">
-                    <SoftFileTextIcon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="font-bold text-textPrimary">Import from a file</h4>
-                    <p className="text-[11px] text-textSecondary">Add deadlines from a CSV as personal tasks.</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="min-h-[40px] shrink-0 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-textPrimary hover:bg-hover shadow-2xs transition-colors cursor-pointer"
-                >
-                  Import
-                </button>
-              </div>
-
-              <div className="flex items-start gap-3 rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-4 text-xs shadow-2xs">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-surface text-textSecondary">
-                  <SoftFolderIcon className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="font-bold text-textPrimary">Your files stay where they are</h4>
-                  <p className="mt-0.5 text-[11px] text-textSecondary leading-relaxed">
-                    Submitted files live in Google Drive or SharePoint. Kyu keeps records and status only.
-                  </p>
-                </div>
               </div>
             </div>
           </div>
