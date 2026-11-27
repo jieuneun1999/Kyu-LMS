@@ -18,7 +18,7 @@ const batch = (runId, changes = {}) => ({ runId, courses: [course], items: [item
 test('G2 forward migration, atomic service-only sync and separate student progress', async t => {
   try {
     await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
-    for (const file of ['20261107143000_m1_foundation.sql','20261108110000_m3a_google_oauth.sql','20261110120000_m2_personal_tasks.sql','20261110130000_m2_nonretryable_conflicts.sql','20261110150000_m3a_google_read_sync.sql','20261111120000_m3a_google_submission_pilot.sql','20261112120000_m3b_simulated_lms_provider.sql','20261128090000_classroom_partial_snapshot_freshness.sql','20261128100000_kyu_stabilization_wave1_resources_and_progress.sql']) await pg.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
+    for (const file of ['20261107143000_m1_foundation.sql','20261108110000_m3a_google_oauth.sql','20261110120000_m2_personal_tasks.sql','20261110130000_m2_nonretryable_conflicts.sql','20261110150000_m3a_google_read_sync.sql','20261111120000_m3a_google_submission_pilot.sql','20261112120000_m3b_simulated_lms_provider.sql','20261128090000_classroom_partial_snapshot_freshness.sql','20261128100000_kyu_stabilization_wave1_resources_and_progress.sql','20261128110000_kyu_stabilization_wave2_sync_and_entitlement.sql']) await pg.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
     for (const [owner, account] of [[A, accountA], [B, accountB]]) {
       await pg.query('insert into auth.users(id) values($1)', [owner]);
       await pg.query("insert into public.connected_accounts(id,user_id,provider,provider_user_id,connection_status) values($1,$2,'google_classroom',$3,'read_only')", [account, owner, owner]);
@@ -229,6 +229,74 @@ test('G2 forward migration, atomic service-only sync and separate student progre
       assert.equal(preservedAnn.stale, false, 'missing_scope announcements read must not mark prior announcements stale');
       const preservedTopic = (await pg.query("select stale from public.course_topics where connected_account_id=$1", [accountA])).rows[0];
       assert.equal(preservedTopic.stale, false, 'failed topics read must not mark prior topics stale');
+    });
+    await t.test('Wave 2: topicId support, null submitted_at on TURNED_IN without history, leaseId decoupling, heartbeat, and skip-locked due claim', async () => {
+      await root();
+      // 1. TURNED_IN without submittedAt + GoogleTopic shape { externalId: '["c1","t2"]', topicId: 't2' }
+      const lease = await begin();
+      assert.ok(lease.leaseId);
+      const hb = await rpc('heartbeat', A, accountA, { runId: lease.runId, leaseId: lease.leaseId, leaseSeconds: 240 });
+      assert.equal(hb.ok, true);
+      // Rotate credential version mid-sync: leaseId caller MUST still succeed!
+      const nextVer = randomUUID();
+      versions.set(A, nextVer);
+      await root();
+      await pg.query('update kyu_private.google_connections set version=$1 where user_id=$2', [nextVer, A]);
+      await pg.exec('set role service_role');
+      const done = await rpc('finish', A, accountA, {
+        runId: lease.runId,
+        leaseId: lease.leaseId,
+        trigger: 'manual',
+        syncWatermark: { lastCourseWorkAt: '2026-11-28T01:00:00Z' },
+        courses: [{ ...course, classroomRole: 'student' }],
+        topics: [{ externalId: '["c1","t2"]', courseExternalId: 'c1', topicId: 't2', name: 'Week 2: Joins', updatedAt: '2026-11-12T00:00:00Z' }],
+        items: [{
+          ...item, topicId: 't2',
+          submission: { id: 'sub-no-history', state: 'TURNED_IN', late: false, observedAt: new Date(Date.now() + 10000).toISOString(), submittedAt: null },
+        }],
+        familyStatuses: [
+          { courseExternalId: 'c1', family: 'course_work', status: 'complete' },
+          { courseExternalId: 'c1', family: 'student_submissions', status: 'complete' },
+          { courseExternalId: 'c1', family: 'topics', status: 'complete' },
+        ],
+        completedCourseIds: ['c1'],
+        issues: [],
+      });
+      assert.equal(done.status, 'succeeded');
+
+      await root();
+      const subRow = (await pg.query("select official_state, google_state, submitted_at from public.provider_submissions where item_id=$1", [canonical])).rows[0];
+      assert.equal(subRow.official_state, 'submitted');
+      assert.equal(subRow.google_state, 'TURNED_IN');
+      assert.equal(subRow.submitted_at, null, 'TURNED_IN without submissionHistory must keep submitted_at null instead of faking sync time');
+      const topicRow = (await pg.query("select external_topic_id from public.course_topics where connected_account_id=$1 and external_topic_id='t2'", [accountA])).rows[0];
+      assert.equal(topicRow.external_topic_id, 't2');
+
+      // 2. Wrong/expired leaseId returns structured rejection object.
+      await pg.exec('set role service_role');
+      assert.deepEqual(await rpc('heartbeat', A, accountA, { runId: lease.runId, leaseId: randomUUID() }), { rejected: 'LEASE_EXPIRED' });
+
+      // 3. kyu_sync_claim_due_account claims due accounts in LRU order and respects next_sync_at.
+      await root();
+      await pg.query("update public.connected_accounts set next_sync_at = now() + interval '1 hour', last_attempt_at = now() where id=$1", [accountA]);
+      await pg.query("update public.connected_accounts set next_sync_at = now() - interval '1 minute', last_attempt_at = null where id=$1", [accountB]);
+      await pg.exec('set role service_role');
+      const claimed1 = (await pg.query("select public.kyu_sync_claim_due_account('worker-1', 180, array['google_classroom']) as v")).rows[0].v;
+      assert.equal(claimed1.accountId, accountB);
+      assert.ok(claimed1.runId);
+      assert.ok(claimed1.leaseId);
+      assert.equal((await pg.query("select public.kyu_sync_claim_due_account('worker-2', 180, array['google_classroom']) as v")).rows[0].v, null);
+
+      // 4. Fail with preserveFreshness + expireConnection updates consecutive_failures & expires connection cleanly.
+      const failRes = await rpc('fail', B, accountB, {
+        runId: claimed1.runId, leaseId: claimed1.leaseId, code: 'RECONNECT_REQUIRED', expireConnection: true, preserveFreshness: true,
+      });
+      assert.equal(failRes.status, 'failed');
+      await root();
+      const bAcc = (await pg.query('select connection_status, consecutive_failures, next_sync_at from public.connected_accounts where id=$1', [accountB])).rows[0];
+      assert.equal(bAcc.connection_status, 'expired');
+      assert.equal(bAcc.consecutive_failures, 1);
+      assert.equal(bAcc.next_sync_at, null);
     });
   } finally { await pg.close(); }
 });

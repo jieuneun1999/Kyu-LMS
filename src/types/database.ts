@@ -180,38 +180,50 @@ export type Database = {
       connected_accounts: {
         Row: {
           connection_status: string
+          consecutive_failures: number
           created_at: string
           display_name: string | null
           environment: string
           id: string
           last_sync_at: string | null
+          last_sync_trigger: string | null
+          next_sync_at: string | null
           provider: string
           provider_user_id: string
           scopes: string[]
+          sync_watermark: Json
           user_id: string
         }
         Insert: {
           connection_status?: string
+          consecutive_failures?: number
           created_at?: string
           display_name?: string | null
           environment?: string
           id?: string
           last_sync_at?: string | null
+          last_sync_trigger?: string | null
+          next_sync_at?: string | null
           provider: string
           provider_user_id: string
           scopes?: string[]
+          sync_watermark?: Json
           user_id: string
         }
         Update: {
           connection_status?: string
+          consecutive_failures?: number
           created_at?: string
           display_name?: string | null
           environment?: string
           id?: string
           last_sync_at?: string | null
+          last_sync_trigger?: string | null
+          next_sync_at?: string | null
           provider?: string
           provider_user_id?: string
           scopes?: string[]
+          sync_watermark?: Json
           user_id?: string
         }
         Relationships: [
@@ -710,6 +722,7 @@ export type Database = {
           provider: string
           started_at: string
           status: string
+          trigger: string
           user_id: string
         }
         Insert: {
@@ -720,6 +733,7 @@ export type Database = {
           provider: string
           started_at?: string
           status: string
+          trigger?: string
           user_id: string
         }
         Update: {
@@ -730,6 +744,7 @@ export type Database = {
           provider?: string
           started_at?: string
           status?: string
+          trigger?: string
           user_id?: string
         }
         Relationships: [
@@ -756,6 +771,14 @@ export type Database = {
     Functions: {
       kyu_google_connection: {
         Args: { p_action: string; p_args?: Json; p_user_id: string }
+        Returns: Json
+      }
+      kyu_sync_claim_due_account: {
+        Args: {
+          p_lease_seconds?: number
+          p_providers?: string[]
+          p_worker_id: string
+        }
         Returns: Json
       }
       m2_create_personal_task: {
