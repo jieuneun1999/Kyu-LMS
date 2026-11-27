@@ -221,7 +221,7 @@ function PersonalTaskAttachmentsSection({ item }: { item: AcademicItem }) {
       {attachments.length === 0 ? (
         <p className="text-sm text-textSecondary">No attachments added yet.</p>
       ) : (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
           {attachments.map((att) => {
             const baseUrl = `/api/personal-tasks/${encodeURIComponent(item.id)}/attachments/${encodeURIComponent(att.id)}`;
             const inlineUrl = `${baseUrl}?disposition=inline`;
