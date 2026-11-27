@@ -64,8 +64,8 @@ The owner asked for Kyu to be more visible on the student side, without the masc
   - Empty-state stickers are 48 px, and lecture/announcement stickers replace their icons at the same size.
   - The sign-in card only gains its top margin when Kyu hops onto its edge.
 - **New placements**, each inside space the layout already had:
-  - Home hero: Kyu leans on the date numeral. Its pose follows the day: coffee in the morning, laptop in the afternoon, reading in the evening, asleep late, cheering when nothing is due.
-  - Weekly Momentum: Kyu sits in the corner, with the done pose when nothing is left.
+  - This-week card: Kyu sits in the empty right end of the header row. Its pose follows the day: coffee in the morning, laptop in the afternoon, reading in the evening, asleep late. The first version leaned on the hero date numeral and covered it, so it was moved after owner review.
+  - Weekly Momentum: Kyu sits in the top-right corner, away from the floating assistant button, with the done pose when nothing is left.
   - Courses, My Work and Settings: a Kyu beside each title, sized to the title block.
   - Course folder: Kyu perches on the pocket edge beside the tab.
   - Assignment page: Kyu with a calendar closes the due-date row.

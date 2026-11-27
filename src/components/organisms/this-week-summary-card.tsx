@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/schedule";
 import { cn } from "@/lib/utils";
-import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
+import { KyuEmptyState, KyuMascot } from "@/components/mascot/kyu-mascot";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { useThemeStore } from "@/stores/theme-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
@@ -61,6 +61,9 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
   const isDark = useResolvedDarkMode();
   const now=useStudentNow();
   const week=manilaWeek(now);
+  const hour=Number(academicDate(now,{hour:"numeric",hourCycle:"h23"}));
+  // Kyu keeps the student's hours: coffee in the morning, laptop in the afternoon, reading at night.
+  const dayPose=hour<12 ? "coffee" : hour<18 ? "laptop" : hour<22 ? "reading" : "sleep";
   const weekTasks=items.filter(item=>item.dueAt && week.includes(manilaDay(item.dueAt)));
   const deadlineRows=[...weekTasks].sort((a,b)=>(a.dueAt?.getTime() ?? 0)-(b.dueAt?.getTime() ?? 0)).slice(0,3).map(item=>({
     id:item.id,title:item.title,meta:academicDate(item.dueAt ?? now,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" · "+item.courseCode,
@@ -91,7 +94,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
             </span>
           </div>
         </div>
-
+        {deadlineRows.length > 0 && <KyuMascot pose={dayPose} size={64} className="kyu-peek -my-3 shrink-0" />}
       </div>
 
       {/* 3 Deadline Rows with Colored Vertical Indicator Bars and Dashed Separators */}

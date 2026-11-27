@@ -263,7 +263,7 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
 
         {/* Right Column: Weekly Momentum Card (Exact match to Reference Image 1 & Image 3 Box 4) */}
         <div className="relative lg:col-span-4 2xl:col-span-3 rounded-3xl bg-surface border border-border shadow-sm p-6 flex flex-col justify-between transition-colors duration-300">
-          <KyuMascot pose={dueTasks === 0 ? "done" : "clipboard"} size={60} className="kyu-peek absolute bottom-3 right-3" />
+          <KyuMascot pose={dueTasks === 0 ? "done" : "clipboard"} size={52} className="kyu-peek absolute right-4 top-3" />
           {/* Card Header */}
           <span className="text-[11px] font-mono font-bold text-textTertiary uppercase tracking-widest block transition-colors duration-300">
             WEEKLY MOMENTUM
