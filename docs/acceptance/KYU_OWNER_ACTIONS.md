@@ -1,0 +1,7 @@
+# Owner actions for hosted acceptance
+
+- Approve an isolated hosted candidate rollout covering the four database migrations, Azure application and worker updates, private n8n workflow, and corresponding Cloudflare routing after review of the [deployment manifest](KYU_STABILIZATION_DEPLOYMENT_MANIFEST.md). The public app currently serves the prior build.
+- Use a fresh Auth environment for the Briautomates address so the onboarding test preserves its existing student data. The current hosted account has 17 course rows, 53 items, nine submission records and two connection records. The authorized reset was deferred because it would remove those records while the public app is still on its previous build.
+- Confirm that the candidate's signup delivers a usable email and that the browser lands on the candidate's domain after confirmation. Hosted logs showed older SMTP rejection events and later successful signup HTTP responses. Mailbox delivery and the fresh confirmation click are still open.
+- Reconnect the selected Google teacher and Briautomates on the hosted candidate to obtain current course, work, Materials, Topics, Announcements and Drive grants as applicable. The fresh test should use actual authorized OOP enrollment and prove access to that class's published lesson.
+- Have Mae apply the existing component bindings after backend review. Then verify a new PDF published by the designated teacher, automatic sync and indexing, a content-specific answer and follow-up, and denial from a permitted control identity outside the course.

@@ -12,6 +12,7 @@ import { promisify } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { docx, pdf } from '../../coursebridge/scripts/fixtures.mjs';
+import { setupLectureRealtime } from '../helpers/lecture-realtime-sandbox.mjs';
 
 const CB = process.env.COURSEBRIDGE_URL ?? 'http://127.0.0.1:3555';
 const SERVICE_KEY = 'sb_secret_e2e_' + randomBytes(8).toString('hex');
@@ -42,7 +43,9 @@ const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'applicatio
 test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in through Kyu, teacher returns and edits the deadline', async (t) => {
   // --- Kyu database (all migrations) and a minimal Supabase RPC stand-in ---------------------------------------------
   const pg = new PGlite({ extensions: { vector } });
+  t.after(() => pg.close());
   await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
+  await setupLectureRealtime(pg);
   const dir = new URL('../../supabase/migrations/', import.meta.url);
   for (const f of (await readdir(dir)).filter((n) => n.endsWith('.sql')).sort()) await pg.exec(await readFile(new URL(f, dir), 'utf8'));
   await pg.query('insert into auth.users(id) values($1)', [OWNER]);
@@ -155,7 +158,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.ok(!JSON.stringify(parsed).includes('Microsoft'), 'no Microsoft naming anywhere in the snapshot');
     });
 
-    if (testAssistantControl) await t.test('Learn and Practice receive only authorized PDF excerpts and return anchored citations (provider doubles)', async () => {
+    if (testAssistantControl) await t.test('Learn and Practice use authorized PDF excerpts and keep grounding markers out of the reply (provider doubles)', async () => {
       const { indexDocument } = await import('../../src/server/ai/index-document.ts');
       const { nvidiaEmbedder } = await import('../../src/server/ai/embeddings.ts');
       const { grounded } = await import('../../src/server/ai/assistant.ts');
@@ -198,7 +201,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
         return Promise.resolve(Response.json({ model, data: input.map((_, index) => ({ index, embedding: [1, ...Array(2047).fill(0)] })) }));
       };
       try {
-        const job = await knowledge('claim_coursebridge_pdf', null, {});
+        const job = await knowledge('claim_coursebridge_pdf', null, { courseIds: [course.id] });
         assert.equal(job.materialId, material.id);
         assert.equal(job.accountId, account);
         const bytes = await fetchCourseBridgeDocument(OWNER, account, job.materialId, job.hash, job.mimeType);
@@ -206,8 +209,10 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
         assert.deepEqual(await knowledge('finish', null, { ...indexed, jobId: job.jobId, leaseId: job.leaseId, itemId: job.itemId }), { accepted: true });
         const learn = await grounded(OWNER, 'learn', courseId, 'How does a critical path dependency affect the schedule?', undefined, undefined, undefined, { provider: 'simulated_lms' });
         const practice = await grounded(OWNER, 'practice', courseId, 'Give me a practice question about project dependencies.', undefined, undefined, undefined, { provider: 'simulated_lms' });
+        assert.equal(learn.content, 'A delayed dependency may move its successor.');
+        assert.equal(practice.content, 'Which activity should move if its prerequisite slips?');
         for (const answer of [learn, practice]) {
-          assert.match(answer.content, /\[1\]/);
+          assert.doesNotMatch(answer.content, /\[\d+\]/);
           assert.equal(answer.status, 'grounded_answer');
           assert.ok(answer.sources.includes(`${job.itemId}:${job.hash}`));
         }
@@ -436,6 +441,5 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
     });
   } finally {
     server.close();
-    await pg.close();
   }
 });
