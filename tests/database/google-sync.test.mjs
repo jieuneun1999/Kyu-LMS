@@ -18,7 +18,7 @@ const batch = (runId, changes = {}) => ({ runId, courses: [course], items: [item
 test('G2 forward migration, atomic service-only sync and separate student progress', async t => {
   try {
     await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
-    for (const file of ['20261107143000_m1_foundation.sql','20261108110000_m3a_google_oauth.sql','20261110120000_m2_personal_tasks.sql','20261110130000_m2_nonretryable_conflicts.sql','20261110150000_m3a_google_read_sync.sql','20261111120000_m3a_google_submission_pilot.sql','20261112120000_m3b_simulated_lms_provider.sql','20261128090000_classroom_partial_snapshot_freshness.sql']) await pg.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
+    for (const file of ['20261107143000_m1_foundation.sql','20261108110000_m3a_google_oauth.sql','20261110120000_m2_personal_tasks.sql','20261110130000_m2_nonretryable_conflicts.sql','20261110150000_m3a_google_read_sync.sql','20261111120000_m3a_google_submission_pilot.sql','20261112120000_m3b_simulated_lms_provider.sql','20261128090000_classroom_partial_snapshot_freshness.sql','20261128100000_kyu_stabilization_wave1_resources_and_progress.sql']) await pg.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
     for (const [owner, account] of [[A, accountA], [B, accountB]]) {
       await pg.query('insert into auth.users(id) values($1)', [owner]);
       await pg.query("insert into public.connected_accounts(id,user_id,provider,provider_user_id,connection_status) values($1,$2,'google_classroom',$3,'read_only')", [account, owner, owner]);
@@ -36,25 +36,26 @@ test('G2 forward migration, atomic service-only sync and separate student progre
       await root(); canonical = (await pg.query('select id from public.academic_items where connected_account_id=$1', [accountA])).rows[0].id;
       realCourse = (await pg.query('select id from public.courses where connected_account_id=$1', [accountA])).rows[0].id;
     });
-    await t.test('student progress persists independently, personal task course links survive teacher updates, same ID without duplicates', async () => {
+    await t.test('historical student progress survives syncs, provider progress RPC is blocked, personal task course links survive updates', async () => {
+      await root();
+      const historicalDoneAt = '2026-11-11T08:00:00.000Z';
+      await pg.query("update public.personal_task_states set progress='done', completed_at=$2, progress_version=2 where item_id=$1", [canonical, historicalDoneAt]);
       await role(A);
       personal = (await pg.query("select public.m2_create_personal_task($1,'Review lab','Private notes','2026-11-18','high','todo',$2) as value", [randomUUID(), realCourse])).rows[0].value;
-      const done = (await pg.query("select public.m3a_set_provider_progress($1,1,'done') as value", [canonical])).rows[0].value;
-      assert.equal(done.progress, 'done'); assert.equal(done.version, 2);
+      await assert.rejects(pg.query("select public.m3a_set_provider_progress($1,2,'todo')", [canonical]), { code: '42501' });
       const lease = await begin(); await rpc('finish', A, accountA, batch(lease.runId, { items: [{ ...item, title: '🎓'.repeat(3000), description: 'd'.repeat(30000), dueAt: '2026-11-20T15:59:00Z' }] }));
       await role(A);
       const rows = (await pg.query('select a.id,a.title,s.progress,s.completed_at,s.progress_version from public.academic_items a join public.personal_task_states s on s.item_id=a.id where a.connected_account_id=$1', [accountA])).rows;
-      assert.equal(rows.length, 1); assert.equal(rows[0].id, canonical); assert.equal(Array.from(rows[0].title).length, 3000); assert.equal(rows[0].progress, 'done'); assert.equal(rows[0].progress_version, 2); assert.equal(new Date(rows[0].completed_at).getTime(), new Date(done.completed_at).getTime());
+      assert.equal(rows.length, 1); assert.equal(rows[0].id, canonical); assert.equal(Array.from(rows[0].title).length, 3000); assert.equal(rows[0].progress, 'done'); assert.equal(rows[0].progress_version, 2); assert.equal(new Date(rows[0].completed_at).getTime(), new Date(historicalDoneAt).getTime());
       assert.equal((await pg.query('select public.m2_task_json($1) as value', [personal.id])).rows[0].value.course_id, realCourse);
       const snapshot = (await pg.query('select public.m3a_academic_snapshot() as value')).rows[0].value;
       assert.equal(snapshot.providerItems[0].id, canonical); assert.equal(snapshot.providerItems[0].progress, 'done'); assert.equal(snapshot.tasks[0].id, personal.id);
-      await assert.rejects(pg.query("select public.m3a_set_provider_progress($1,1,'todo')", [canonical]), { code: 'PT409' });
       await assert.rejects(pg.query("update public.academic_items set title=repeat('x',301) where id=$1", [personal.id]), { code: '23514' });
     });
     await t.test('B and anonymous cannot call privileged sync or inspect A; provider content remains student read-only', async () => {
       await role(B); assert.equal((await pg.query('select id from public.academic_items where id=$1', [canonical])).rows.length, 0);
       assert.deepEqual((await pg.query('select public.m3a_academic_snapshot() as value')).rows[0].value.providerItems, []);
-      assert.equal((await pg.query("select public.m3a_set_provider_progress($1,1,'done') as value", [canonical])).rows[0].value, null);
+      await assert.rejects(pg.query("select public.m3a_set_provider_progress($1,1,'done')", [canonical]), { code: '42501' });
       await assert.rejects(rpc('begin'), { code: '42501' });
       await role(A); assert.equal((await pg.query("update public.academic_items set title='Tamper' where id=$1 returning id", [canonical])).rows.length, 0);
       await assert.rejects(pg.query("insert into public.academic_items(user_id,course_id,connected_account_id,provider,external_id,type,title) values($1,$2,$3,'google_classroom','forged','assignment','Forged')", [A, realCourse, accountA]), { code: '42501' });
@@ -109,6 +110,125 @@ test('G2 forward migration, atomic service-only sync and separate student progre
       const lease = await begin(); await root(); await pg.query('update kyu_private.google_connections set version=$1 where user_id=$2', [randomUUID(), A]);
       await pg.exec('set role service_role'); assert.equal(await rpc('finish', A, accountA, batch(lease.runId)), null);
       await root(); await pg.query("update public.connected_accounts set connection_status='not_connected' where id=$1", [accountA]); await pg.exec('set role service_role'); assert.equal(await rpc('finish', A, accountA, batch(lease.runId)), null);
+    });
+    await t.test('Wave 1: course section/role, enrollmentCode strip, topics/materials/announcements, per-family completeness, and submission preservation', async () => {
+      await root();
+      const restoredVersion = randomUUID();
+      versions.set(A, restoredVersion);
+      await pg.query("update public.connected_accounts set connection_status='read_only' where id=$1", [accountA]);
+      await pg.query('update kyu_private.google_connections set version=$1 where user_id=$2', [restoredVersion, A]);
+      await pg.query('delete from kyu_private.google_sync_leases where account_id=$1', [accountA]);
+      const lease = await begin();
+      const submittedAt = '2026-11-12T04:30:00.000Z';
+      const observedAt = new Date(Date.now() + 5000).toISOString();
+      const richBatch = {
+        runId: lease.runId,
+        courses: [
+          { ...course, classroomRole: 'student', enrollmentCode: 'SECRET123' },
+          { externalId: 'c2', name: 'Taught Course', section: 'BSCS 3-B', state: 'ACTIVE', classroomRole: 'teacher', sourceUrl: 'https://classroom.google.com/c/taught', createdAt: null, updatedAt: null },
+        ],
+        topics: [{ externalId: 't1', courseExternalId: 'c1', name: 'Week 1: Relational Model', updatedAt: '2026-11-10T01:00:00Z' }],
+        items: [
+          {
+            ...item,
+            topicId: 't1',
+            maxPoints: 100,
+            attachments: [{ kind: 'drive_file', externalId: 'df1', title: 'Lab Spec.pdf', url: 'https://drive.google.com/file/d/df1/view' }],
+            submission: { id: 'sub1', state: 'TURNED_IN', late: false, submittedAt, observedAt, assignedGrade: 95, alternateLink: 'https://classroom.google.com/c/abc/a/def/submissions/sub1' },
+          },
+          {
+            externalId: '["c1","q1"]', courseExternalId: 'c1', workId: 'q1', topicId: 't1',
+            title: 'Quick check-in', description: 'Pick one normal form.', workType: 'MULTIPLE_CHOICE_QUESTION',
+            dueAt: null, sourceUrl: 'https://classroom.google.com/c/abc/a/q1/details',
+            createdAt: '2026-11-10T03:00:00Z', updatedAt: '2026-11-10T03:00:00Z', submission: null,
+          },
+        ],
+        materials: [
+          {
+            materialId: 'm1', courseExternalId: 'c1', topicId: 't1', title: 'Normalization Slides',
+            description: 'Lecture deck', sourceUrl: 'https://classroom.google.com/c/abc/m/m1/details',
+            attachments: [{ kind: 'link', title: 'External reference', url: 'https://example.edu/norm' }],
+            createdAt: '2026-11-10T04:00:00Z', updatedAt: '2026-11-10T04:00:00Z',
+          },
+        ],
+        announcements: [
+          {
+            announcementId: 'a1', courseExternalId: 'c1', description: 'Midterm review on Friday\nBring notes.',
+            sourceUrl: 'https://classroom.google.com/c/abc/p/a1',
+            attachments: [{ kind: 'youtube', title: 'Review video', url: 'https://www.youtube.com/watch?v=123' }],
+            createdAt: '2026-11-10T05:00:00Z', updatedAt: '2026-11-10T05:00:00Z',
+          },
+        ],
+        familyStatuses: [
+          { courseExternalId: 'c1', family: 'course_work', status: 'complete' },
+          { courseExternalId: 'c1', family: 'student_submissions', status: 'complete' },
+          { courseExternalId: 'c1', family: 'materials', status: 'complete' },
+          { courseExternalId: 'c1', family: 'announcements', status: 'complete' },
+          { courseExternalId: 'c1', family: 'topics', status: 'complete' },
+          { courseExternalId: 'c2', family: 'course_work', status: 'missing_scope', errorCode: 'FORBIDDEN' },
+        ],
+        completedCourseIds: ['c1', 'c2'],
+        issues: [],
+      };
+      const done = await rpc('finish', A, accountA, richBatch);
+      assert.equal(done.status, 'succeeded');
+
+      await root();
+      const c1Row = (await pg.query("select code, section, course_state, classroom_role, provider_metadata from public.courses where connected_account_id=$1 and external_course_id='c1'", [accountA])).rows[0];
+      assert.equal(c1Row.code, null, 'raw Classroom section is not stuffed into courses.code');
+      assert.equal(c1Row.section, 'BSIT 2A');
+      assert.equal(c1Row.course_state, 'ACTIVE');
+      assert.equal(c1Row.classroom_role, 'student');
+      assert.equal('enrollmentCode' in c1Row.provider_metadata, false, 'enrollmentCode must be stripped');
+
+      const subRow = (await pg.query("select official_state, google_state, submitted_at, late, assigned_grade from public.provider_submissions where item_id=$1", [canonical])).rows[0];
+      assert.equal(subRow.official_state, 'submitted');
+      assert.equal(subRow.google_state, 'TURNED_IN');
+      assert.equal(new Date(subRow.submitted_at).toISOString(), submittedAt);
+      assert.equal(subRow.late, false);
+      assert.equal(Number(subRow.assigned_grade), 95);
+
+      await role(A);
+      const snap = (await pg.query('select public.m3a_academic_snapshot() as value')).rows[0].value;
+      const c1Snap = snap.courses.find(c => c.external_course_id === 'c1' || c.section === 'BSIT 2A');
+      assert.equal(c1Snap.topics.length, 1);
+      assert.equal(c1Snap.resource_families.materials.status, 'complete');
+      assert.ok(snap.providerItems.some(i => i.type === 'activity' && i.subtype === 'MULTIPLE_CHOICE_QUESTION' && i.topic_name === 'Week 1: Relational Model'));
+      assert.ok(snap.providerItems.some(i => i.type === 'resource' && i.attachments.length === 1));
+      assert.ok(snap.providerItems.some(i => i.type === 'announcement' && i.title === 'Midterm review on Friday'));
+
+      // Now simulate failed student_submissions + failed materials/announcements: prior evidence & resources stay preserved and fresh.
+      const lease2 = await begin();
+      const partialRes = await rpc('finish', A, accountA, {
+        runId: lease2.runId,
+        courses: [{ ...course, classroomRole: 'student' }],
+        topics: [],
+        items: [{ ...item, topicId: 't1', submission: null }],
+        materials: [],
+        announcements: [],
+        familyStatuses: [
+          { courseExternalId: 'c1', family: 'course_work', status: 'complete' },
+          { courseExternalId: 'c1', family: 'student_submissions', status: 'failed', errorCode: 'UNAVAILABLE' },
+          { courseExternalId: 'c1', family: 'materials', status: 'failed', errorCode: 'UNAVAILABLE' },
+          { courseExternalId: 'c1', family: 'announcements', status: 'missing_scope', errorCode: 'FORBIDDEN' },
+          { courseExternalId: 'c1', family: 'topics', status: 'failed', errorCode: 'UNAVAILABLE' },
+        ],
+        completedCourseIds: ['c1'],
+        issues: [{ courseId: 'c1', code: 'UNAVAILABLE' }],
+      });
+      assert.equal(partialRes.status, 'partial');
+
+      await root();
+      const preservedItem = (await pg.query("select provider_metadata from public.academic_items where id=$1", [canonical])).rows[0];
+      assert.equal(preservedItem.provider_metadata.submission.state, 'TURNED_IN', 'failed studentSubmissions must not erase prior submission metadata');
+      const preservedSub = (await pg.query("select google_state, submitted_at from public.provider_submissions where item_id=$1", [canonical])).rows[0];
+      assert.equal(preservedSub.google_state, 'TURNED_IN');
+      const preservedMat = (await pg.query("select stale from public.academic_items where connected_account_id=$1 and type='resource'", [accountA])).rows[0];
+      assert.equal(preservedMat.stale, false, 'failed materials read must not mark prior materials stale');
+      const preservedAnn = (await pg.query("select stale from public.academic_items where connected_account_id=$1 and type='announcement'", [accountA])).rows[0];
+      assert.equal(preservedAnn.stale, false, 'missing_scope announcements read must not mark prior announcements stale');
+      const preservedTopic = (await pg.query("select stale from public.course_topics where connected_account_id=$1", [accountA])).rows[0];
+      assert.equal(preservedTopic.stale, false, 'failed topics read must not mark prior topics stale');
     });
   } finally { await pg.close(); }
 });

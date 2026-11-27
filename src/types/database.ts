@@ -16,55 +16,73 @@ export type Database = {
     Tables: {
       academic_items: {
         Row: {
+          attachments: Json
           connected_account_id: string | null
           course_id: string | null
           created_at: string
           description: string
           due_at: string | null
           external_id: string | null
+          external_post_id: string | null
           id: string
+          max_points: number | null
           personal_request_hash: string | null
           personal_request_id: string | null
           personal_version: number
           provider: string
+          provider_updated_at: string | null
           source_url: string | null
+          subtype: string | null
           title: string
+          topic_id: string | null
           type: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          attachments?: Json
           connected_account_id?: string | null
           course_id?: string | null
           created_at?: string
           description?: string
           due_at?: string | null
           external_id?: string | null
+          external_post_id?: string | null
           id?: string
+          max_points?: number | null
           personal_request_hash?: string | null
           personal_request_id?: string | null
           personal_version?: number
           provider: string
+          provider_updated_at?: string | null
           source_url?: string | null
+          subtype?: string | null
           title: string
+          topic_id?: string | null
           type: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          attachments?: Json
           connected_account_id?: string | null
           course_id?: string | null
           created_at?: string
           description?: string
           due_at?: string | null
           external_id?: string | null
+          external_post_id?: string | null
           id?: string
+          max_points?: number | null
           personal_request_hash?: string | null
           personal_request_id?: string | null
           personal_version?: number
           provider?: string
+          provider_updated_at?: string | null
           source_url?: string | null
+          subtype?: string | null
           title?: string
+          topic_id?: string | null
           type?: string
           updated_at?: string
           user_id?: string
@@ -206,35 +224,145 @@ export type Database = {
           },
         ]
       }
+      course_sync_families: {
+        Row: {
+          connected_account_id: string
+          course_id: string
+          error_code: string | null
+          family: string
+          status: string
+          synced_at: string | null
+          user_id: string
+        }
+        Insert: {
+          connected_account_id: string
+          course_id: string
+          error_code?: string | null
+          family: string
+          status: string
+          synced_at?: string | null
+          user_id: string
+        }
+        Update: {
+          connected_account_id?: string
+          course_id?: string
+          error_code?: string | null
+          family?: string
+          status?: string
+          synced_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_sync_families_course_id_user_id_fkey"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      course_topics: {
+        Row: {
+          connected_account_id: string
+          course_id: string
+          created_at: string
+          external_topic_id: string
+          id: string
+          name: string
+          provider: string
+          provider_metadata: Json
+          provider_updated_at: string | null
+          stale: boolean
+          synced_at: string | null
+          user_id: string
+        }
+        Insert: {
+          connected_account_id: string
+          course_id: string
+          created_at?: string
+          external_topic_id: string
+          id?: string
+          name: string
+          provider: string
+          provider_metadata?: Json
+          provider_updated_at?: string | null
+          stale?: boolean
+          synced_at?: string | null
+          user_id: string
+        }
+        Update: {
+          connected_account_id?: string
+          course_id?: string
+          created_at?: string
+          external_topic_id?: string
+          id?: string
+          name?: string
+          provider?: string
+          provider_metadata?: Json
+          provider_updated_at?: string | null
+          stale?: boolean
+          synced_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_topics_course_id_user_id_provider_connected_account__fkey"
+            columns: [
+              "course_id",
+              "user_id",
+              "provider",
+              "connected_account_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: [
+              "id",
+              "user_id",
+              "provider",
+              "connected_account_id",
+            ]
+          },
+        ]
+      }
       courses: {
         Row: {
+          classroom_role: string | null
           code: string | null
           connected_account_id: string
+          course_state: string | null
           created_at: string
           external_course_id: string
           id: string
           name: string
           provider: string
+          section: string | null
           user_id: string
         }
         Insert: {
+          classroom_role?: string | null
           code?: string | null
           connected_account_id: string
+          course_state?: string | null
           created_at?: string
           external_course_id: string
           id?: string
           name: string
           provider: string
+          section?: string | null
           user_id: string
         }
         Update: {
+          classroom_role?: string | null
           code?: string | null
           connected_account_id?: string
+          course_state?: string | null
           created_at?: string
           external_course_id?: string
           id?: string
           name?: string
           provider?: string
+          section?: string | null
           user_id?: string
         }
         Relationships: [
@@ -361,9 +489,13 @@ export type Database = {
       }
       provider_submissions: {
         Row: {
+          alternate_link: string | null
+          assigned_grade: number | null
+          draft_grade: number | null
           id: string
           item_id: string
           last_verified_at: string
+          late: boolean | null
           official_state: string
           provider: string
           provider_submission_id: string
@@ -371,9 +503,13 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          alternate_link?: string | null
+          assigned_grade?: number | null
+          draft_grade?: number | null
           id?: string
           item_id: string
           last_verified_at: string
+          late?: boolean | null
           official_state: string
           provider: string
           provider_submission_id: string
@@ -381,9 +517,13 @@ export type Database = {
           user_id: string
         }
         Update: {
+          alternate_link?: string | null
+          assigned_grade?: number | null
+          draft_grade?: number | null
           id?: string
           item_id?: string
           last_verified_at?: string
+          late?: boolean | null
           official_state?: string
           provider?: string
           provider_submission_id?: string

@@ -22,7 +22,7 @@ const batch = (runId, changes = {}) => ({ runId, courses: [course], items: [assi
 
 test('M3B simulated_lms provider: additive schema, private connection, atomic sync and honest receipts', async t => {
   await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
-  for (const file of ['20261107143000_m1_foundation.sql', '20261108110000_m3a_google_oauth.sql', '20261110120000_m2_personal_tasks.sql', '20261110130000_m2_nonretryable_conflicts.sql', '20261110150000_m3a_google_read_sync.sql', '20261111120000_m3a_google_submission_pilot.sql', '20261112120000_m3b_simulated_lms_provider.sql']) {
+  for (const file of ['20261107143000_m1_foundation.sql', '20261108110000_m3a_google_oauth.sql', '20261110120000_m2_personal_tasks.sql', '20261110130000_m2_nonretryable_conflicts.sql', '20261110150000_m3a_google_read_sync.sql', '20261111120000_m3a_google_submission_pilot.sql', '20261112120000_m3b_simulated_lms_provider.sql', '20261128090000_classroom_partial_snapshot_freshness.sql', '20261128100000_kyu_stabilization_wave1_resources_and_progress.sql']) {
     await pg.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
   for (const owner of [A, B]) await pg.query('insert into auth.users(id) values($1)', [owner]);
@@ -128,13 +128,12 @@ test('M3B simulated_lms provider: additive schema, private connection, atomic sy
     const mine = snap.providerItems.find((i) => i.id === item1);
     assert.equal(mine.provider, 'simulated_lms'); assert.equal(mine.type, 'assignment'); assert.equal(mine.simulated.state, 'assigned'); assert.equal(mine.simulated.officialState, 'unknown');
     assert.ok(snap.courses.some((c) => c.provider === 'simulated_lms' && c.provider_metadata.style === 'teams_style'));
-    const done = (await pg.query("select public.m3a_set_provider_progress($1,1,'done') as v", [item1])).rows[0].v;
-    assert.equal(done.progress, 'done');
+    await assert.rejects(pg.query("select public.m3a_set_provider_progress($1,1,'done')", [item1]), { code: '42501' });
     await assert.rejects(pg.query('select public.kyu_simulated_lms_sync($1,$2,$3,$4)', ['begin', A, account, {}]), { code: '42501' });
     await role(B);
     const other = (await pg.query('select public.m3a_academic_snapshot() as v')).rows[0].v;
     assert.deepEqual(other.providerItems, []); assert.deepEqual(other.courses, []);
-    assert.equal((await pg.query("select public.m3a_set_provider_progress($1,2,'todo') as v", [item1])).rows[0].v, null);
+    await assert.rejects(pg.query("select public.m3a_set_provider_progress($1,2,'todo')", [item1]), { code: '42501' });
     await role(null);
     await assert.rejects(pg.query('select public.kyu_simulated_lms_submission($1,$2,$3,$4)', ['context', A, item1, {}]), { code: '42501' });
   });
