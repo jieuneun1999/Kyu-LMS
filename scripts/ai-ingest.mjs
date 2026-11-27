@@ -23,10 +23,14 @@ if ([courseBridgeCourses, ownerIds, hashes].some(values => values.length > 100) 
   throw new Error('Invalid CourseBridge indexing configuration.');
 }
 
+const courseBridgePdfArgs = {
+  ...(ownerIds.length ? { ownerIds } : {}),
+  ...(courseBridgeCourses.length ? { courseIds: courseBridgeCourses } : {}),
+};
+
 const queues = [
   ...(ownerIds.length && hashes.length ? [['claim', { ownerIds, hashes }]] : []),
-  ...(ownerIds.length && courseBridgeCourses.length ? [['claim_coursebridge_pdf', { ownerIds, courseIds: courseBridgeCourses }]] : []),
-  ...(knowledgeEnabled() ? [['claim_google', {}]] : []),
+  ...(knowledgeEnabled() ? [['claim_coursebridge_pdf', courseBridgePdfArgs], ['claim_google', {}]] : []),
 ];
 if (!queues.length) {
   throw new Error('Enable KYU_AI_KNOWLEDGE_ENABLED=true or configure CourseBridge indexing lists before starting ingestion.');
@@ -42,26 +46,22 @@ const shutdown = new AbortController();
 process.on('SIGINT', () => shutdown.abort());
 process.on('SIGTERM', () => shutdown.abort());
 
-if (backfill) {
-  if (ownerIds.length) {
-    const result = await knowledge('enqueue_embedding_space', null, {
-      provider: 'simulated_lms',
-      ownerIds,
-      courseIds: courseBridgeCourses,
-      hashes,
-      model: embedder.identity,
-      dimensions: embedder.dimensions,
-    });
-    console.log(JSON.stringify({ provider: 'simulated_lms', backfill: result }));
-  }
-  if (knowledgeEnabled()) {
-    const result = await knowledge('enqueue_embedding_space', null, {
-      provider: 'google_classroom',
-      model: embedder.identity,
-      dimensions: embedder.dimensions,
-    });
-    console.log(JSON.stringify({ provider: 'google_classroom', backfill: result }));
-  }
+if (backfill && knowledgeEnabled()) {
+  const simResult = await knowledge('enqueue_embedding_space', null, {
+    provider: 'simulated_lms',
+    ...(ownerIds.length ? { ownerIds } : {}),
+    ...(courseBridgeCourses.length ? { courseIds: courseBridgeCourses } : {}),
+    ...(hashes.length ? { hashes } : {}),
+    model: embedder.identity,
+    dimensions: embedder.dimensions,
+  });
+  console.log(JSON.stringify({ provider: 'simulated_lms', backfill: simResult }));
+  const googleResult = await knowledge('enqueue_embedding_space', null, {
+    provider: 'google_classroom',
+    model: embedder.identity,
+    dimensions: embedder.dimensions,
+  });
+  console.log(JSON.stringify({ provider: 'google_classroom', backfill: googleResult }));
 }
 
 const batchDeadline = once ? Date.now() + 180_000 : Infinity;

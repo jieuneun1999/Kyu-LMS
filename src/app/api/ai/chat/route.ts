@@ -79,7 +79,9 @@ export async function POST(request: Request) {
           }
         }
 
-        const previous = readStudyContext(contextToken, scope, { allowFreeform: effectiveProvider === "google_classroom" });
+        const previous = readStudyContext(contextToken, scope, {
+          allowFreeform: effectiveProvider === "google_classroom" || effectiveProvider === "simulated_lms",
+        });
         const { sources, ...result } = await grounded(
           ownerId,
           scope.mode,

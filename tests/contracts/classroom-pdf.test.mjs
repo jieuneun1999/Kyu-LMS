@@ -175,11 +175,12 @@ test('provider-backed authorization works for arbitrary new users without pilot 
     assert.equal(claimed.classroom.courseId, '99');
     assert.equal(claimed.classroom.postId, 'post_b');
 
-    // CourseBridge M3 pilot safeguard stays intact until Wave 4.
+    // Wave 4: CourseBridge provider-backed PDF authorization works for arbitrary users without pilot env lists.
     const simSource = parseDocumentSource({
       provider: 'simulated_lms', accountId, materialId: randomUUID(), externalCourse: randomUUID(), hash, mimeType: 'application/pdf',
     });
-    assert.equal(documentSourceAllowed(freshOwner, simSource), false);
+    assert.equal(documentSourceAllowed(freshOwner, simSource), true);
+    assert.equal(documentSourceAllowed('not-a-uuid', simSource), false);
   } finally {
     for (const [k, v] of Object.entries(savedEnv)) {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;

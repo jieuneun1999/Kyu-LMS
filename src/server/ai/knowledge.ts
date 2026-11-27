@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { SimulatedLmsError } from "@/server/integrations/simulated-lms/config";
 import { simulatedLmsConnection } from "@/server/integrations/simulated-lms/connection";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { AcademicError } from "@/server/integrations/google-classroom/request";
@@ -8,8 +9,6 @@ import { buildClassroomPdfSource, ClassroomPdfReader } from "@/server/integratio
 import { hasClassroomPdfScopes } from "@/server/integrations/google-classroom/pdf-policy";
 
 export const knowledgeEnabled = () => process.env.KYU_AI_KNOWLEDGE_ENABLED === "true";
-export const syntheticOwner = (id: string) => (process.env.KYU_AI_SYNTHETIC_OWNER_IDS ?? "").split(",").some(value => value.trim() === id);
-export const syntheticFile = (sha256: string) => (process.env.KYU_AI_SYNTHETIC_FILE_HASHES ?? "").split(",").some(value => value.trim() === sha256);
 export const courseBridgePdfCourses = () => (process.env.KYU_COURSEBRIDGE_PDF_COURSE_IDS ?? "").split(",").map(id => id.trim()).filter(isUuid);
 
 export function isKnowledgeAdmin(owner: string) {
@@ -57,7 +56,8 @@ export async function fetchCourseBridgeDocument(ownerId: string, accountId: stri
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000),
     redirect: "manual", cache: "no-store",
   });
-  if ([401, 403, 404].includes(response.status)) throw new Error("ACCESS_REQUIRED");
+  if (response.status === 401) throw new SimulatedLmsError("RECONNECT_REQUIRED");
+  if ([403, 404].includes(response.status)) throw new Error("ACCESS_REQUIRED");
   if (!response.ok || response.headers.get("content-type")?.split(";")[0] !== mime || !response.body) throw new Error("SOURCE_UNAVAILABLE");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -97,9 +97,9 @@ export function parseDocumentSource(value: unknown) {
 export type DocumentSource = NonNullable<ReturnType<typeof parseDocumentSource>>;
 
 export function documentSourceAllowed(ownerId: string, source: DocumentSource) {
-  if (source.provider === "google_classroom") return isUuid(ownerId);
-  return syntheticOwner(ownerId) && (syntheticFile(source.hash) ||
-    (source.mimeType === "application/pdf" && source.externalCourse !== null && courseBridgePdfCourses().includes(source.externalCourse)));
+  if (!isUuid(ownerId)) return false;
+  if (source.provider === "google_classroom") return true;
+  return isUuid(source.materialId) && /^[0-9a-f]{64}$/.test(source.hash);
 }
 
 async function classroomPdfGrant(ownerId: string, source: Extract<DocumentSource, { provider: "google_classroom" }>, signal?: AbortSignal) {
