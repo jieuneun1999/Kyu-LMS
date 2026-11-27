@@ -320,7 +320,7 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
                 <button
                   type="button"
                   onClick={clearHistory}
-                  className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-canvas hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+                  className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-danger transition-colors hover:bg-danger-bg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-danger/40 cursor-pointer"
                 >
                   Clear history
                 </button>
@@ -346,7 +346,7 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
                         e.stopPropagation();
                         removeHistoryItem(term);
                       }}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-textSecondary transition-colors hover:bg-surface hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-danger transition-colors hover:bg-danger-bg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-danger/40 cursor-pointer"
                     >
                       <SoftCloseIcon className="h-3.5 w-3.5" />
                     </button>
