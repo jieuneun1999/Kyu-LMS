@@ -4,7 +4,7 @@ import { authenticatedStudent } from "@/server/auth/identity";
 import { siteUrl } from "@/lib/auth/site-url";
 import { SIMULATED_STATE_COOKIE, SimulatedLmsError } from "@/server/integrations/simulated-lms/config";
 import { simulatedLmsConnection } from "@/server/integrations/simulated-lms/connection";
-import { syncSimulatedLms } from "@/server/integrations/simulated-lms/sync";
+import { syncConnectedAccount } from "@/server/sync/service";
 
 export const runtime = "nodejs";
 
@@ -26,7 +26,16 @@ export async function GET(request: NextRequest) {
       const code = params.get("code");
       if (!code || params.getAll("code").length !== 1) throw new SimulatedLmsError("INVALID_INPUT");
       await simulatedLmsConnection().callback(student.id, state!, code);
-      try { await syncSimulatedLms(student.id); } catch { outcome = "connected_sync_failed"; }
+      try {
+        await syncConnectedAccount({
+          userId: student.id,
+          provider: "simulated_lms",
+          trigger: "oauth_callback",
+          signal: AbortSignal.timeout(20_000),
+        });
+      } catch {
+        outcome = "connected_sync_failed";
+      }
     }
   } catch (error) {
     outcome = error instanceof SimulatedLmsError ? error.code.toLowerCase() : "unavailable";
