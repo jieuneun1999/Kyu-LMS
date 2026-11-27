@@ -6,9 +6,13 @@ import { parseStudyTurn, STUDY_CONTEXT_ANSWER_LIMIT, STUDY_CONTEXT_TOKEN_LIMIT, 
 type Scope = { ownerId: string; courseId: string; mode: "learn" | "practice" };
 export type VerifiedStudyTurn = StudyTurn & { sources: string[] };
 
+export function validFreeformStudyQuestion(question: string) {
+  return question.trim().length > 0 && question.length <= 1500;
+}
+
 // Free-form questions are opt-in for the owner-approved synthetic-material demo.
 export function syntheticStudyQuestion(question: string) {
-  if (process.env.KYU_AI_DEMO_FREEFORM === "true") return question.trim().length > 0 && question.length <= 1500;
+  if (process.env.KYU_AI_DEMO_FREEFORM === "true") return validFreeformStudyQuestion(question);
   try {
     const allowed: unknown = JSON.parse(process.env.KYU_AI_SYNTHETIC_QUESTIONS_JSON ?? "[]");
     return Array.isArray(allowed) && allowed.includes(question);
@@ -32,7 +36,7 @@ export function signStudyContext(scope: Scope, question: string, answer: string,
   return `${payload}.${signature(payload, secret).toString("base64url")}`;
 }
 
-export function readStudyContext(token: unknown, scope: Scope): VerifiedStudyTurn | null {
+export function readStudyContext(token: unknown, scope: Scope, options?: { allowFreeform?: boolean }): VerifiedStudyTurn | null {
   const secret = signingSecret();
   if (!secret || typeof token !== "string" || token.length > STUDY_CONTEXT_TOKEN_LIMIT ||
       !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(token)) return null;
@@ -42,9 +46,14 @@ export function readStudyContext(token: unknown, scope: Scope): VerifiedStudyTur
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
   try {
     const info: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    const questionValid = typeof info === "object" && info !== null && typeof (info as Record<string, unknown>).question === "string"
+      ? (options?.allowFreeform
+          ? validFreeformStudyQuestion((info as Record<string, unknown>).question as string)
+          : syntheticStudyQuestion((info as Record<string, unknown>).question as string))
+      : false;
     if (!isObject(info) || info.ownerId !== scope.ownerId || info.courseId !== scope.courseId || info.mode !== scope.mode ||
       typeof info.expiresAt !== "number" || info.expiresAt <= Date.now() ||
-      typeof info.question !== "string" || !syntheticStudyQuestion(info.question) ||
+      !questionValid ||
       !Array.isArray(info.sources) || !info.sources.length || info.sources.length > 5 ||
       !info.sources.every((source: unknown) => typeof source === "string" && /^[0-9a-f-]{36}:[0-9a-f]{64}$/.test(source))) return null;
     const turn = parseStudyTurn(info);

@@ -1,14 +1,13 @@
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { taskSnapshot } from "@/features/personal-tasks/client";
 import { academicRequest, AcademicError } from "@/server/integrations/google-classroom/request";
-import { grounded, planning } from "@/server/ai/assistant";
+import { grounded, parseCourseDiagnostics, planning, totalDiagnosticsSources } from "@/server/ai/assistant";
 import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import { STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
 import { readStudyContext, signStudyContext } from "@/server/ai/study-context";
 import { withStudyCooldown } from "@/server/ai/study-cooldown";
 import { n8nPlan } from "@/server/ai/n8n-answer";
 import { classroomStudySource, isHiddenCourse } from "@/server/workspace-catalogue";
-import { classroomPdfAllowed } from "@/server/integrations/google-classroom/pdf-policy";
 import { readWorkspaceSnapshot } from "@/server/academic-snapshot";
 
 import { askLecture } from "@/server/lectures/study";
@@ -36,15 +35,13 @@ export async function POST(request: Request) {
         (body.courseId !== null && !isUuid(body.courseId)) || (body.lectureId !== undefined && !isUuid(body.lectureId)) ||
         (body.recordingId !== undefined && (!isUuid(body.recordingId) || body.lectureId === undefined))) throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
 
-    let studyCourseId = body.courseId;
+    let courseMeta: { id: string; provider: string; stale: boolean; external_course_id: string } | null = null;
     if (body.courseId) {
       if (isHiddenCourse(ownerId, body.courseId)) throw new AcademicError("NOT_FOUND", "That course is unavailable.", 404);
       const course = await client.from("courses").select("id,provider,stale,external_course_id").eq("user_id", ownerId).eq("id", body.courseId).maybeSingle();
       if (course.error) throw new AcademicError("UNAVAILABLE", "Your course could not be read.");
       if (!course.data) throw new AcademicError("NOT_FOUND", "That course is unavailable.", 404);
-      if (body.mode !== "plan" && !body.lectureId && !classroomPdfAllowed(ownerId, course.data.external_course_id)) {
-        studyCourseId = classroomStudySource(ownerId, course.data) ?? body.courseId;
-      }
+      courseMeta = course.data;
     }
     if (body.mode === "plan") {
       const result = await client.rpc("m3a_academic_snapshot");
@@ -52,9 +49,9 @@ export async function POST(request: Request) {
       const snapshot = taskSnapshot(await readWorkspaceSnapshot(result.data, ownerId, client, signal));
       const { counts, lines, actions } = planning(snapshot, body.courseId, new Date());
       const summary = await n8nPlan(counts, signal);
-      return { content: [...summary, ...lines].join("\n"), actions, basis: "Saved coursework and personal tasks" };
+      return { status: "grounded_answer" as const, content: [...summary, ...lines].join("\n"), actions, basis: "Saved coursework and personal tasks" };
     }
-    if (!body.courseId || !studyCourseId) throw new AcademicError("COURSE_REQUIRED", "Choose a course to use its materials.", 400);
+    if (!body.courseId || !courseMeta) throw new AcademicError("COURSE_REQUIRED", "Choose a course to use its materials.", 400);
     const scope = { ownerId, courseId: body.courseId, mode: body.mode } as const;
     const question = body.question.trim();
     const lectureId = body.lectureId;
@@ -66,12 +63,41 @@ export async function POST(request: Request) {
           const limit = await knowledge("rate", ownerId, {}, signal);
           if (!isObject(limit) || !limit.allowed) throw new AcademicError("RATE_LIMITED", "You’ve reached the question limit. Try again in a few minutes.", 429);
         }
-        const previous = readStudyContext(contextToken, scope);
-        const { sources, ...result } = await grounded(ownerId, scope.mode, studyCourseId, question, signal, previous ?? undefined, deadline);
+
+        let studyCourseId = courseMeta.id;
+        let effectiveProvider = courseMeta.provider;
+        if (courseMeta.provider === "google_classroom") {
+          const legacyStudyCourseId = classroomStudySource(ownerId, courseMeta);
+          if (legacyStudyCourseId && knowledgeEnabled()) {
+            const nativeDiagnostics = parseCourseDiagnostics(
+              await knowledge("course_diagnostics", ownerId, { courseId: courseMeta.id }, signal).catch(() => null),
+            );
+            if (!nativeDiagnostics || totalDiagnosticsSources(nativeDiagnostics.counts) === 0) {
+              studyCourseId = legacyStudyCourseId;
+              effectiveProvider = "simulated_lms";
+            }
+          }
+        }
+
+        const previous = readStudyContext(contextToken, scope, { allowFreeform: effectiveProvider === "google_classroom" });
+        const { sources, ...result } = await grounded(
+          ownerId,
+          scope.mode,
+          studyCourseId,
+          question,
+          signal,
+          previous ?? undefined,
+          deadline,
+          { provider: effectiveProvider, externalCourseId: courseMeta.external_course_id, stale: courseMeta.stale },
+        );
         return { ...result, contextToken: sources.length ? signStudyContext(scope, question, result.content, sources) : undefined };
       });
     } catch (error) {
-      if (signal.aborted) throw new AcademicError("STUDY_TIMEOUT", "Kyu ran out of time. Try sending your question again.");
+      if (signal.aborted) {
+        throw new AcademicError("STUDY_TIMEOUT", "Kyu ran out of time. Try sending your question again.", 503, {
+          aiStatus: "model_unavailable",
+        });
+      }
       throw error;
     }
   });
