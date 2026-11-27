@@ -586,14 +586,6 @@ function SettingsContent() {
                   </div>
                 </div>
 
-                {/* Personal Data Retention Card */}
-                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 space-y-1.5 shadow-2xs">
-                  <h3 className="text-xs font-bold text-textPrimary">Personal Data Retention</h3>
-                  <p className="text-xs leading-relaxed text-textSecondary">
-                    Personal tasks stay saved to your Kyu account across sessions. Appearance preferences stay on this browser, and synced coursework is saved after each successful sync.
-                  </p>
-                </div>
-
                 {/* Section: What each status means */}
                 <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 space-y-3.5 shadow-2xs">
                   <h3 className="text-xs font-bold text-textPrimary">What each connection status means</h3>
@@ -626,6 +618,14 @@ function SettingsContent() {
                 <GoogleConnectionCard key={student.id} />
 
                 <SimulatedLmsConnectionCard key={`simulated-${student.id}`} />
+
+                {/* Personal Data Retention Card */}
+                <div className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/40 p-5 space-y-1.5 shadow-2xs">
+                  <h3 className="text-xs font-bold text-textPrimary">Personal Data Retention</h3>
+                  <p className="text-xs leading-relaxed text-textSecondary">
+                    Personal tasks stay saved to your Kyu account across sessions. Appearance preferences stay on this browser, and synced coursework is saved after each successful sync.
+                  </p>
+                </div>
 
                 <p className="text-[11px] leading-relaxed text-textSecondary">
                   Kyu AI can only use indexed course materials you have access to; connecting a provider does not grant access to every file.
