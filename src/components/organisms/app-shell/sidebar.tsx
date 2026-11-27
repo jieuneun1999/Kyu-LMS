@@ -12,7 +12,7 @@ import {
   NavMoonIcon,
   SoftPlusIcon,
   SoftChevronDownIcon,
-  SoftChevronsLeftIcon,
+  SoftMenuIcon,
 } from "@/components/atoms";
 import { AccountPopover } from "@/components/molecules";
 import { cn } from "@/lib/utils";
@@ -147,8 +147,9 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             onClick={toggleSidebar}
             className="rounded-lg p-1.5 text-sidebar-muted hover:bg-white/10 hover:text-sidebar-text transition-colors cursor-pointer shrink-0"
             title="Collapse drawer"
+            aria-label="Collapse drawer"
           >
-            <SoftChevronsLeftIcon className="h-4 w-4" />
+            <SoftMenuIcon className="h-4 w-4" />
           </button>
         </div>
 

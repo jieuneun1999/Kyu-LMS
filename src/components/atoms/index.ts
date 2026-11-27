@@ -68,6 +68,7 @@ export {
   SoftCopyIcon,
   SoftLinkIcon,
   SoftCloudSyncIcon,
+  SoftMenuIcon,
 } from "./soft-icons";
 export {
   MaterialLabManualIcon,
