@@ -7,6 +7,7 @@ import { useGoogleSubmission } from "@/hooks/use-google-submission";
 import { academicDate } from "@/features/academic-items/schedule";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { PageContainer } from "@/components/layouts/page-container";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { ItemDetailHeader, ItemPersonalProgress } from "@/components/organisms/item-detail-header";
 import { PersonalTaskActions } from "@/components/organisms/personal-task-actions";
 import { SubmissionPanel } from "@/components/organisms/submission-panel";
@@ -183,6 +184,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
 
             {/* Meta Pill & Open in LMS Row */}
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1 min-w-0">
+              <KyuMascot pose="calendar" size={46} className="kyu-peek order-last -my-2 ml-auto" />
               {/* Due Date Gray Pill */}
               <div className="inline-flex max-w-full items-center gap-2 rounded-2xl sm:rounded-full bg-button-secondary/90 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-textSecondary shadow-2xs">
                 <Calendar className="h-3.5 w-3.5 text-textSecondary shrink-0" />

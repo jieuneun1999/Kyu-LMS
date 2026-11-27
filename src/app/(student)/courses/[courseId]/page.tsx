@@ -23,6 +23,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { CourseUpdatesFeed } from "@/components/organisms/course-updates-feed";
@@ -146,7 +147,7 @@ function CourseMaterialsCard({ materials, sourceUrl, knowledge }: { materials: M
       >
         {!materials.length && !google.length && <p className="p-3.5 text-muted">
           {sourceUrl ? <a className="font-semibold text-link hover:underline" href={sourceUrl} target="_blank" rel="noopener noreferrer">View materials in Google Classroom</a>
-            : <KyuEmptyState pose="magnifier" size={56} className="py-0" title="No materials are saved for this course.">Files your teacher shares will show up here.</KyuEmptyState>}
+            : <KyuEmptyState pose="magnifier" title="No materials are saved for this course.">Files your teacher shares will show up here.</KyuEmptyState>}
         </p>}
         {google.map(file => (
           <div key={file.id} className="p-3.5 min-w-0">
@@ -353,6 +354,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
       >
         {/* Solid pastel folder tab: flush left-0, seamlessly fused with body */}
         <div className="w-40 sm:w-48 h-8 sm:h-9 rounded-t-2xl transition-colors bg-[var(--hero-folder-back)]" />
+        <KyuMascot pose="perch" size={64} className="kyu-peek absolute left-[172px] top-0 z-20 -mt-5 sm:left-[212px] sm:-mt-4" />
 
         {/* Main solid front pocket hero container: seamlessly fused to tab (-mt-px), rounded-tl-none, with diffused drop shadow */}
         <div className="relative z-10 w-full rounded-b-2xl rounded-tr-2xl rounded-tl-none px-4 sm:px-7 pt-5 pb-5 sm:pt-6 sm:pb-6 space-y-4 shadow-xl shadow-slate-200/70 dark:shadow-black/40 transition-colors -mt-px bg-[var(--hero-folder-pocket)] text-[var(--f-title)]">

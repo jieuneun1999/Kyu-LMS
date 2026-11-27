@@ -96,7 +96,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
 
       {/* 3 Deadline Rows with Colored Vertical Indicator Bars and Dashed Separators */}
       <div className="relative z-10 flex-1 flex flex-col justify-center divide-y divide-dashed divide-border py-1 transition-colors duration-300">
-        {deadlineRows.length === 0 && <KyuEmptyState pose="coffee" size={64} title="No deadlines this week.">A quiet stretch. Kyu is having a coffee.</KyuEmptyState>}
+        {deadlineRows.length === 0 && <KyuEmptyState pose="coffee" className="py-3" title="No deadlines this week.">A quiet stretch. Kyu is having a coffee.</KyuEmptyState>}
         {deadlineRows.map((row) => {
           const visuals = resolveCourseVisuals({
             course: {

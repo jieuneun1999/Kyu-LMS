@@ -1,6 +1,7 @@
 "use client";
 
 import { PageContainer } from "@/components/layouts/page-container";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { ThisWeekSummaryCard } from "@/components/organisms/this-week-summary-card";
 import { NextUpSection } from "@/components/organisms/next-up-section";
@@ -21,6 +22,7 @@ export default function HomePage() {
   const next=[...items].filter(item=>item.personalProgress!=="done" && item.dueAt && item.dueAt>=now).sort((a,b)=>a.dueAt!.getTime()-b.dueAt!.getTime())[0];
   const hour=Number(academicDate(now,{hour:"numeric",hourCycle:"h23"}));
   const greeting=hour<12 ? "Good morning" : hour<18 ? "Good afternoon" : "Good evening";
+  const heroPose=dueToday===0 && !next ? "cheer" : hour<12 ? "coffee" : hour<18 ? "laptop" : hour<22 ? "reading" : "sleep";
 
 
   return (
@@ -66,6 +68,10 @@ export default function HomePage() {
               {next ? <>Next: <span className="font-semibold text-hero-text break-words">{next.title}</span></> : "No upcoming deadlines."}
             </p>
           </div>
+
+          {/* Kyu leans on the date, in the space the greeting already keeps clear on the right. */}
+          <KyuMascot pose={heroPose} size={150} priority className="kyu-peek absolute bottom-0 right-3 z-[5] hidden drop-shadow-[0_10px_16px_rgba(0,0,0,0.18)] md:block lg:right-10" />
+          <KyuMascot pose={heroPose} size={88} priority className="kyu-peek absolute bottom-0 right-1 z-[5] drop-shadow-[0_8px_12px_rgba(0,0,0,0.18)] md:hidden" />
 
           {/* Giant Cropped "24" Watermark on the Right Edge */}
           <div

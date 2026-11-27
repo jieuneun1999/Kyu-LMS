@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { GoogleConnectionCard } from "@/components/molecules/google-connection-card";
 import { SimulatedLmsConnectionCard } from "@/components/molecules/simulated-lms-connection-card";
 import { PageContainer } from "@/components/layouts/page-container";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import {
   useThemeStore,
   WorkspaceFrame,
@@ -161,7 +162,8 @@ function SettingsContent() {
     <PageContainer className="w-full">
       <div className="max-w-5xl xl:max-w-6xl mx-auto space-y-6 w-full">
         {/* Top Header */}
-      <div>
+      <div className="relative w-fit pr-[68px]">
+        <KyuMascot pose="laptop" size={60} className="kyu-peek absolute bottom-0 right-0" />
         <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
           Settings
         </h1>

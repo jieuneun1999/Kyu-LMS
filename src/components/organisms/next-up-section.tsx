@@ -55,7 +55,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
 
       {/* Horizontal Grid of 3 Task Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
-        {displayItems.length === 0 && <KyuEmptyState pose="confetti" size={64} className="md:col-span-3" title="You have no outstanding work.">Everything is turned in. Nice.</KyuEmptyState>}
+        {displayItems.length === 0 && <KyuEmptyState pose="confetti" className="md:col-span-3" title="You have no outstanding work.">Everything is turned in. Nice.</KyuEmptyState>}
         {displayItems.map((item) => {
           const visuals = resolveCourseVisuals({
             course: {

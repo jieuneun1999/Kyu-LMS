@@ -83,7 +83,7 @@ export function LectureTranscript({ recordingKey, segments, live, transcribing, 
         {live && <LecturePill label={connected ? "Live" : "Checking for updates"} tone="info" dot />}
       </div>
       {segments.length === 0 && !live ? (
-        <KyuEmptyState pose="headphones" size={64} className="px-5 py-6" title="No transcript is available for this recording." />
+        <KyuEmptyState pose="headphones" className="px-5 py-8" title="No transcript is available for this recording." />
       ) : (
         <ol className="divide-y divide-border" aria-live={live ? "polite" : undefined} aria-relevant="additions">
           {segments.map(segment => {

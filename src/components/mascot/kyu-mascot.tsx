@@ -28,11 +28,11 @@ export function KyuMascot({ pose, size = 96, className, priority = false }: {
 }
 
 // An empty or quiet state: a small Kyu beside a short line, never louder than the content it replaces.
-export function KyuEmptyState({ pose, title, children, className, size = 72 }: {
+export function KyuEmptyState({ pose, title, children, className, size = 48 }: {
   pose: KyuPose; title: string; children?: React.ReactNode; className?: string; size?: number;
 }) {
   return (
-    <div className={cn("flex items-center gap-3.5 py-2", className)}>
+    <div className={cn("flex items-center gap-3", className)}>
       <KyuMascot pose={pose} size={size} className="shrink-0 drop-shadow-[0_6px_10px_rgba(20,27,46,0.10)]" />
       <div className="min-w-0 space-y-0.5">
         <p className="text-sm font-semibold text-textPrimary">{title}</p>

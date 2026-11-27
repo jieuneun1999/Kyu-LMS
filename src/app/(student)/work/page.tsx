@@ -1,6 +1,7 @@
 "use client";
 
 import { PageContainer } from "@/components/layouts/page-container";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { WorkList } from "@/components/organisms/work-list";
 import { WorkSidebarSchedule } from "@/components/organisms/work-sidebar-schedule";
 
@@ -8,7 +9,8 @@ export default function MyWorkPage() {
   return (
     <PageContainer className="space-y-6">
       {/* Top Header Row: Title */}
-      <div>
+      <div className="relative w-fit pr-[68px]">
+        <KyuMascot pose="clipboard" size={60} className="kyu-peek absolute bottom-0 right-0" />
         <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
           My Work
         </h1>

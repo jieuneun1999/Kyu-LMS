@@ -88,7 +88,7 @@ export function LectureList({ owner, courseId, courseCode, data, onChange }: {
       )}
       {sessions.length === 0 && (
         <div className="space-y-2.5 rounded-2xl border border-border/70 bg-surface p-8 text-center shadow-2xs">
-          <KyuMascot pose="calendar" size={84} className="mx-auto" />
+          <KyuMascot pose="calendar" size={48} className="mx-auto" />
           <p className="text-sm font-bold text-textPrimary">No lectures scheduled for {courseCode}</p>
           <p className="text-xs text-muted">Lectures appear here when your instructor publishes them.</p>
         </div>

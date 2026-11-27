@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PageContainer } from "@/components/layouts/page-container";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { CourseCard } from "@/components/molecules/course-card";
 import { SoftPlusIcon, SoftBookIcon } from "@/components/atoms";
@@ -31,7 +32,8 @@ export default function CoursesPage() {
     <PageContainer className="space-y-6">
       {/* 1. Header & Navigation: Balanced Layout (Title on Left, Filter Tabs on Right) */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b border-hairline pb-4">
-        <div>
+        <div className="relative w-fit pr-[68px]">
+          <KyuMascot pose="reading" size={60} className="kyu-peek absolute bottom-0 right-0" />
           <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
             Courses
           </h1>

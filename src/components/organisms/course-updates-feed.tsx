@@ -205,7 +205,7 @@ export function CourseUpdatesFeed({
         </div>
       ) : (
         <div className="rounded-2xl border border-border/70 bg-surface p-10 text-center space-y-2 shadow-2xs">
-          <KyuMascot pose="bell" size={76} className="mx-auto" />
+          <KyuMascot pose="bell" size={48} className="mx-auto" />
           <p className="text-xs font-semibold text-textPrimary">
             {filterMode === "unread"
               ? "No unread announcements"

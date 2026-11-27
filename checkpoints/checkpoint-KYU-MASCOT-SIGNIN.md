@@ -55,6 +55,21 @@ The source archive was taken from `a434ddd`. It was built on the existing VM aga
 
 The order followed the existing runbook: upload and verify Pages first, then switch the public Azure runtime. The activation script's health loop exited early on the first refused connection during the restart. The follow-up readback above confirmed that both services were active and healthy, so no rollback was needed. Rollback means pointing `current` back at the previous release and restarting only that unit.
 
+## Student-page spread · November 27, 2026
+
+The owner asked for Kyu to be more visible on the student side, without the mascot adding height. Changes:
+
+- **Height taken back.**
+  - The sidebar card keeps Mae's original top padding, and the perched Kyu overlaps the space above it instead.
+  - Empty-state stickers are 48 px, and lecture/announcement stickers replace their icons at the same size.
+  - The sign-in card only gains its top margin when Kyu hops onto its edge.
+- **New placements**, each inside space the layout already had:
+  - Home hero: Kyu leans on the date numeral. Its pose follows the day: coffee in the morning, laptop in the afternoon, reading in the evening, asleep late, cheering when nothing is due.
+  - Weekly Momentum: Kyu sits in the corner, with the done pose when nothing is left.
+  - Courses, My Work and Settings: a Kyu beside each title, sized to the title block.
+  - Course folder: Kyu perches on the pocket edge beside the tab.
+  - Assignment page: Kyu with a calendar closes the due-date row.
+
 ## Exact next action
 
 Owner: sign in on the public Pages URL on desktop and phone to see the in-app placements (empty states, assistant, sidebar perch, loading skeleton), which need a signed-in session.

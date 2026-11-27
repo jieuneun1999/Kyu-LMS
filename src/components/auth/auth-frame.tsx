@@ -215,7 +215,9 @@ export function AuthFrame({ title = "Sign in to Kyu", description, pose = "idle"
           </div>
 
           <main ref={stageRef} data-phase={phase} data-filled={filled ? "" : undefined} aria-label={title}
-            className={cn("kyu-card relative mx-auto mt-[118px] w-full max-w-[440px] rounded-[28px] bg-surface shadow-[0_40px_80px_-48px_rgba(20,27,46,0.45),0_2px_6px_-2px_rgba(20,27,46,0.06)] ring-1 ring-hairline lg:mt-[132px]",
+            className={cn("kyu-card relative mx-auto w-full max-w-[440px] rounded-[28px] bg-surface shadow-[0_40px_80px_-48px_rgba(20,27,46,0.45),0_2px_6px_-2px_rgba(20,27,46,0.06)] ring-1 ring-hairline transition-[margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              // Room above the card is only needed once Kyu sits on its edge.
+              entering ? "mt-2" : "mt-[118px] lg:mt-[132px]",
               (entering || phase === "filing") && "min-h-[520px]")}>
 
             {entering && (
