@@ -11,5 +11,5 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const notice = params.auth_error
     ? "This email link is invalid, expired, or was opened in another browser. Request a fresh link and open it in the browser where you started."
     : params.password_updated ? "Your password was updated. Sign in with your new password." : undefined;
-  return <AuthFrame description="Sign in to your student academic workspace"><AuthForm mode="sign-in" next={next} notice={notice} /></AuthFrame>;
+  return <AuthFrame intro description="Use your school account to open your workspace."><AuthForm mode="sign-in" next={next} notice={notice} /></AuthFrame>;
 }

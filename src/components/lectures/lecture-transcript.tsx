@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SoftArrowRightIcon, SoftBookmarkIcon, SoftCopyIcon } from "@/components/atoms";
 import { elapsedTime, type LectureSegment } from "@/features/lectures/domain";
 import { cn } from "@/lib/utils";
+import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { LecturePill } from "./lecture-pill";
 
 const REVEAL_MS = 1400;
@@ -82,7 +83,7 @@ export function LectureTranscript({ recordingKey, segments, live, transcribing, 
         {live && <LecturePill label={connected ? "Live" : "Checking for updates"} tone="info" dot />}
       </div>
       {segments.length === 0 && !live ? (
-        <p className="px-5 py-8 text-sm text-textSecondary">No transcript is available for this recording.</p>
+        <KyuEmptyState pose="headphones" size={64} className="px-5 py-6" title="No transcript is available for this recording." />
       ) : (
         <ol className="divide-y divide-border" aria-live={live ? "polite" : undefined} aria-relevant="additions">
           {segments.map(segment => {

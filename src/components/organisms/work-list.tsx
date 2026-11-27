@@ -17,6 +17,7 @@ import {
 import { SoftDropdown, DropdownOption } from "@/components/molecules/soft-dropdown";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
 import { cn } from "@/lib/utils";
+import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -229,8 +230,8 @@ export function WorkList() {
           <tbody className="block md:table-row-group md:divide-y md:divide-border/70">
             {paginatedItems.length === 0 ? (
               <tr className="block md:table-row">
-                <td colSpan={5} className="block md:table-cell py-12 text-center text-xs text-muted">
-                  No tasks match the selected filter.
+                <td colSpan={5} className="block md:table-cell py-10">
+                  <KyuEmptyState pose="clipboard" size={64} className="justify-center" title="No tasks match the selected filter.">Try another filter, or add a personal task.</KyuEmptyState>
                 </td>
               </tr>
             ) : (

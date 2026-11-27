@@ -6,13 +6,13 @@ import { format } from "date-fns";
 import { useAcademicStore } from "@/stores/academic-store";
 import { ProviderBadge } from "@/components/atoms/provider-badge";
 import {
-  SoftBellIcon,
   SoftCheckIcon,
   SoftArrowRightIcon,
   SoftShieldCheckIcon,
   SoftMailIcon,
 } from "@/components/atoms";
 import { cn } from "@/lib/utils";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 
 import type { Provider } from "@/features/academic-items/types";
 
@@ -205,7 +205,7 @@ export function CourseUpdatesFeed({
         </div>
       ) : (
         <div className="rounded-2xl border border-border/70 bg-surface p-10 text-center space-y-2 shadow-2xs">
-          <SoftBellIcon className="h-6 w-6 text-faint mx-auto" />
+          <KyuMascot pose="bell" size={76} className="mx-auto" />
           <p className="text-xs font-semibold text-textPrimary">
             {filterMode === "unread"
               ? "No unread announcements"

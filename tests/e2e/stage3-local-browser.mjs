@@ -20,9 +20,11 @@ async function signIn(account) {
   const page = await context.newPage();
   page.setDefaultTimeout(timeout);
   await page.goto(`${app}/sign-in`, { waitUntil: 'domcontentloaded' });
+  const openFolder = page.getByRole('button', { name: 'Open your folder' });
+  if (await openFolder.count()) await openFolder.click();
   await page.locator('#email').fill(account.email);
   await page.locator('#password').fill('Stage3SandboxOnly');
-  await page.getByRole('button', { name: 'Sign In to Hub' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL(`${app}/home`);
   return { page, course: `${app}/courses/${account.course}?tab=lectures`, account };
 }

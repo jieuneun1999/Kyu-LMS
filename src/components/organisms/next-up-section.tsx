@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
@@ -50,7 +51,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
 
       {/* Horizontal Grid of 3 Task Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {displayItems.length === 0 && <p className="text-sm text-muted">You have no outstanding work.</p>}
+        {displayItems.length === 0 && <KyuEmptyState pose="confetti" size={64} title="You have no outstanding work.">Everything is turned in. Nice.</KyuEmptyState>}
         {displayItems.map((item) => {
           const colorKey = courseColors[item.courseId] || "campus-blue";
           const pastel = getPastelScheme(colorKey);

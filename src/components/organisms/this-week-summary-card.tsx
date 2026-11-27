@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/schedule";
 import { cn } from "@/lib/utils";
+import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { useThemeStore } from "@/stores/theme-store";
 import { getPastelScheme } from "@/lib/course-pastels";
@@ -87,7 +88,7 @@ export function ThisWeekSummaryCard({ items, className }: ThisWeekSummaryCardPro
 
       {/* 3 Deadline Rows with Colored Vertical Indicator Bars and Dashed Separators */}
       <div className="relative z-10 flex-1 flex flex-col justify-center divide-y divide-dashed divide-border py-1 transition-colors duration-300">
-        {deadlineRows.length === 0 && <p className="py-3 text-sm text-muted">No deadlines this week.</p>}
+        {deadlineRows.length === 0 && <KyuEmptyState pose="coffee" size={64} title="No deadlines this week.">A quiet stretch. Kyu is having a coffee.</KyuEmptyState>}
         {deadlineRows.map((row) => (
           <Link
             key={row.id}

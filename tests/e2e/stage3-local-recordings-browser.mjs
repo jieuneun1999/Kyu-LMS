@@ -27,9 +27,11 @@ async function signIn(account, viewport) {
   page.on("response", response => { if (response.request().method() === "POST" && response.url().includes("/api/lectures/")) log.push("POST " + new URL(response.url()).pathname.split("/").slice(-1)[0] + " " + response.status()); });
   pages.push(page);
   await page.goto(app + "/sign-in", { waitUntil: "domcontentloaded" });
+  const openFolder = page.getByRole('button', { name: 'Open your folder' });
+  if (await openFolder.count()) await openFolder.click();
   await page.locator("#email").fill(account.email);
   await page.locator("#password").fill("Stage3SandboxOnly");
-  await page.getByRole("button", { name: "Sign In to Hub" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(app + "/home");
   return page;
 }

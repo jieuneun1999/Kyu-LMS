@@ -23,6 +23,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
+import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { getPastelScheme } from "@/lib/course-pastels";
 import { CourseUpdatesFeed } from "@/components/organisms/course-updates-feed";
 import { LectureList } from "@/components/lectures/lecture-list";
@@ -145,7 +146,7 @@ function CourseMaterialsCard({ materials, sourceUrl, knowledge }: { materials: M
       >
         {!materials.length && !google.length && <p className="p-3.5 text-muted">
           {sourceUrl ? <a className="font-semibold text-link hover:underline" href={sourceUrl} target="_blank" rel="noopener noreferrer">View materials in Google Classroom</a>
-            : "No materials are saved for this course."}
+            : <KyuEmptyState pose="magnifier" size={56} className="py-0" title="No materials are saved for this course.">Files your teacher shares will show up here.</KyuEmptyState>}
         </p>}
         {google.map(file => (
           <div key={file.id} className="p-3.5">

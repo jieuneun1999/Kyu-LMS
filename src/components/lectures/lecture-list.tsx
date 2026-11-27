@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SoftVideoIcon } from "@/components/atoms";
 import { lectureFormValues, presentLecture } from "@/features/lectures/presentation";
 import type { Lecture, LectureListData } from "@/features/lectures/domain";
 import { workspaceApi } from "@/features/personal-tasks/client";
 import { LectureRow } from "./lecture-row";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 
 const field = "w-full min-h-[40px] rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-textPrimary";
 const action = "rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text disabled:opacity-50";
@@ -88,7 +88,7 @@ export function LectureList({ owner, courseId, courseCode, data, onChange }: {
       )}
       {sessions.length === 0 && (
         <div className="space-y-2.5 rounded-2xl border border-border/70 bg-surface p-8 text-center shadow-2xs">
-          <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl border border-border bg-button-secondary text-textSecondary"><SoftVideoIcon className="h-5 w-5" /></div>
+          <KyuMascot pose="calendar" size={84} className="mx-auto" />
           <p className="text-sm font-bold text-textPrimary">No lectures scheduled for {courseCode}</p>
           <p className="text-xs text-muted">Lectures appear here when your instructor publishes them.</p>
         </div>

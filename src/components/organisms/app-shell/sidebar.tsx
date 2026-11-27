@@ -15,6 +15,7 @@ import {
   SoftMoonIcon,
 } from "@/components/atoms";
 import { cn } from "@/lib/utils";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { useUIStore } from "@/stores/ui-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useAcademicStore } from "@/stores/academic-store";
@@ -312,8 +313,10 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         </nav>
 
         {/* 3. Refined Bottom Integration Block: Soft capsule-like container inside the dark panel */}
-        <div className="p-3 shrink-0">
-          <div className="rounded-2xl bg-sidebar-card-bg p-3 space-y-2.5 text-xs border border-sidebar-border shadow-xs backdrop-blur-xs">
+        <div className="p-3 pt-9 shrink-0">
+          <div className="relative rounded-2xl bg-sidebar-card-bg p-3 space-y-2.5 text-xs border border-sidebar-border shadow-xs backdrop-blur-xs">
+            {/* Kyu sits on the card edge: the one place the mascot lives in the shell. */}
+            <KyuMascot pose="perch" size={62} className="kyu-peek absolute -top-[42px] right-3" />
             <SidebarSyncStatus />
             <Link
               href="/settings?tab=account-connections"

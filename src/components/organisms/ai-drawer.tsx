@@ -17,6 +17,7 @@ import {
   SoftPinIcon,
 } from "@/components/atoms";
 import { cn } from "@/lib/utils";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 
 interface ActionButton {
   label: string;
@@ -219,8 +220,10 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 bg-canvas/60">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-text shadow-2xs">
-            <SoftSparkleIcon className="h-4 w-4" />
+          <div className="relative grid h-9 w-9 shrink-0 place-items-end overflow-hidden rounded-xl bg-kyu-gold-soft">
+            {/* Both poses stay mounted so the avatar crossfades instead of popping while Kyu works. */}
+            <KyuMascot pose="wave" size={36} priority className={cn("absolute bottom-0 left-0 translate-y-[3px] transition-opacity duration-200", isTyping && "opacity-0")} />
+            <KyuMascot pose="laptop" size={36} priority className={cn("absolute bottom-0 left-0 translate-y-[3px] transition-opacity duration-200", !isTyping && "opacity-0")} />
           </div>
           <div>
             <h2 className="text-xs sm:text-sm font-bold tracking-tight text-textPrimary flex items-center gap-1.5">
@@ -230,7 +233,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
               </span>
             </h2>
             <p className="text-[10px] text-textSecondary leading-tight">
-              Read-only study help
+              {isTyping ? "Kyu is on it…" : "Read-only study help"}
             </p>
           </div>
         </div>
@@ -304,6 +307,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
               key={m.id}
               className={cn("flex flex-col", isUser ? "items-end" : "items-start")}
             >
+              {m.id === "m-welcome" && <KyuMascot pose="wave" size={76} className="kyu-hop -mb-2 ml-3" />}
               {isUser && m.contextTag && (
                 <span className="mb-1 text-[10px] text-faint flex items-center gap-1">
                   <SoftPinIcon className="h-2.5 w-2.5" />
@@ -374,11 +378,12 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
         {isTyping && (
           <div className="flex items-start gap-2" role="status">
-            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-link">
-              <SoftSparkleIcon className="h-3 w-3" />
-            </div>
+            <KyuMascot pose="thinking" size={40} className="kyu-ponder -mt-1.5 shrink-0" />
             <div className="w-[70%] space-y-2 rounded-2xl rounded-bl-xs border border-border bg-surface p-3 shadow-2xs">
-              <p className="text-[11px] font-semibold text-textSecondary">{slow ? "Still working on it…" : "Kyu is thinking…"}</p>
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-textSecondary">
+                {slow ? "Still working on it" : "Kyu is thinking"}
+                <span aria-hidden="true" className="kyu-dots flex gap-0.5"><i /><i /><i /></span>
+              </p>
               <span aria-hidden="true" className="kyu-shimmer block h-2 w-[92%] rounded-full" />
               <span aria-hidden="true" className="kyu-shimmer block h-2 w-[68%] rounded-full" />
             </div>
@@ -437,7 +442,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
           ref={triggerRef}
           type="button"
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
-          className="group relative flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-300 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0"
+          className="group relative flex h-10 w-10 md:h-14 md:w-14 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-300 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0"
           title={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
           aria-label={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
           aria-expanded={aiDrawerOpen}
@@ -445,7 +450,9 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
           {aiDrawerOpen ? (
             <SoftCloseIcon className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ease-out group-hover:rotate-90" />
           ) : (
-            <SoftSparkleIcon className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ease-out group-hover:scale-110 group-hover:rotate-12" />
+            <span className="absolute inset-0 flex items-end justify-center overflow-hidden rounded-full bg-kyu-gold-soft ring-2 ring-primary">
+              <KyuMascot pose="idle" size={54} priority className="translate-y-[6px] transition-transform duration-300 ease-out group-hover:translate-y-[2px] motion-reduce:transition-none" />
+            </span>
           )}
         </button>
 

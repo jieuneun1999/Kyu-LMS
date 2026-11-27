@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { useEffect } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
@@ -54,6 +55,12 @@ function WorkspaceSkeleton() {
       </div>
     </div>
     <div aria-hidden="true" className="fixed bottom-6 left-4 right-4 h-16 rounded-full border border-border/40 bg-surface md:hidden" />
+    <div aria-hidden="true" className="kyu-peek pointer-events-none fixed inset-0 grid place-items-center md:pl-[280px]">
+      <div className="flex flex-col items-center gap-1.5 rounded-3xl bg-surface/85 px-6 pb-4 pt-3 shadow-[0_24px_48px_-28px_rgba(20,27,46,0.35)] ring-1 ring-hairline backdrop-blur-sm">
+        <KyuMascot pose="laptop" size={92} priority />
+        <p className="text-xs font-semibold text-muted">Opening your folder…</p>
+      </div>
+    </div>
   </div>;
 }
 

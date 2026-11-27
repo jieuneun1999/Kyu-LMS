@@ -4,5 +4,5 @@ import { requireStudent } from "@/server/auth/identity";
 
 export default async function UpdatePasswordPage() {
   await requireStudent();
-  return <AuthFrame title="Choose a new password" description="Save a new password, then sign in again"><AuthForm mode="update-password" /></AuthFrame>;
+  return <AuthFrame title="Choose a new password" description="Save a new password, then sign in again." pose="shy"><AuthForm mode="update-password" /></AuthFrame>;
 }
