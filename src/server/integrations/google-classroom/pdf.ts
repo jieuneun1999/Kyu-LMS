@@ -5,10 +5,7 @@ import { classroomPdfPosts, googleAttachments, type ClassroomPdfPostKind } from 
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const PDF_SOURCE = /^([A-Za-z0-9_-]{1,256}):(material|assignment):([A-Za-z0-9_-]{1,256}):([A-Za-z0-9_-]{1,256})$/;
-export const CLASSROOM_PDF_SCOPES = [
-  "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly",
-  "https://www.googleapis.com/auth/drive.readonly",
-] as const;
+export { CLASSROOM_PDF_SCOPES } from "./scopes";
 
 type ClassroomPdfSource = { courseId: string; kind: ClassroomPdfPostKind; postId: string; fileId: string };
 

@@ -18,7 +18,7 @@ const batch = (runId, changes = {}) => ({ runId, courses: [course], items: [item
 test('G2 forward migration, atomic service-only sync and separate student progress', async t => {
   try {
     await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
-    for (const file of ['20261107143000_m1_foundation.sql','20261108110000_m3a_google_oauth.sql','20261110120000_m2_personal_tasks.sql','20261110130000_m2_nonretryable_conflicts.sql','20261110150000_m3a_google_read_sync.sql']) await pg.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
+    for (const file of ['20261107143000_m1_foundation.sql','20261108110000_m3a_google_oauth.sql','20261110120000_m2_personal_tasks.sql','20261110130000_m2_nonretryable_conflicts.sql','20261110150000_m3a_google_read_sync.sql','20261111120000_m3a_google_submission_pilot.sql','20261112120000_m3b_simulated_lms_provider.sql','20261128090000_classroom_partial_snapshot_freshness.sql']) await pg.exec(await readFile(new URL('../../supabase/migrations/' + file, import.meta.url), 'utf8'));
     for (const [owner, account] of [[A, accountA], [B, accountB]]) {
       await pg.query('insert into auth.users(id) values($1)', [owner]);
       await pg.query("insert into public.connected_accounts(id,user_id,provider,provider_user_id,connection_status) values($1,$2,'google_classroom',$3,'read_only')", [account, owner, owner]);
@@ -76,6 +76,28 @@ test('G2 forward migration, atomic service-only sync and separate student progre
       lease = await begin(); await rpc('finish', A, accountA, batch(lease.runId, { courses: [{ ...course, state: 'ARCHIVED' }], items: [], completedCourseIds: [] }));
       await root(); assert.equal((await pg.query('select progress from public.personal_task_states where item_id=$1', [canonical])).rows[0].progress, 'done');
       assert.equal((await pg.query('select stale from public.courses where id=$1', [realCourse])).rows[0].stale, true);
+    });
+    await t.test('a failed teaching-course read does not make successfully refreshed student rows stale', async () => {
+      const lease = await begin();
+      const submittedAt = '2026-11-10T01:15:00.000Z';
+      const result = await rpc('finish', A, accountA, batch(lease.runId, {
+        courses: [{ ...course, classroomRole: 'student', ownerId: 'owner-1' }],
+        items: [{ ...item, submission: { id: 's1', state: 'RETURNED', submittedAt } }],
+        issues: [{ courseId: null, code: 'FORBIDDEN' }],
+      }));
+      assert.equal(result.status, 'partial');
+      await role(A);
+      const snapshot = (await pg.query('select public.m3a_academic_snapshot() as value')).rows[0].value;
+      assert.equal(snapshot.courses[0].stale, false);
+      assert.equal(snapshot.providerItems[0].stale, false);
+      assert.equal(snapshot.courses[0].provider_metadata.ownerId, 'owner-1');
+      assert.equal(snapshot.providerItems[0].provider_metadata.submission.submittedAt, submittedAt);
+      const disconnected = await begin();
+      await rpc('fail', A, accountA, { runId: disconnected.runId });
+      await role(A);
+      const afterFailure = (await pg.query('select public.m3a_academic_snapshot() as value')).rows[0].value;
+      assert.equal(afterFailure.courses[0].stale, true);
+      assert.equal(afterFailure.providerItems[0].stale, true);
     });
     await t.test('invalid later row rolls back earlier writes and timestamps atomically', async () => {
       const lease = await begin();

@@ -40,6 +40,38 @@ test('a verified receipt updates official status without changing due date or pe
   assert.equal(unavailable.personalProgress, 'done');
 });
 
+test('Classroom completion and submitted time are separate from checklist and verification time', () => {
+  const submittedAt = '2026-11-10T01:15:00.000Z';
+  const project = submission => taskSnapshot(data({ providerItems: [{ ...item, provider_metadata: { submission } }] })).tasks[0];
+  const returned = project({ state: 'RETURNED', submittedAt });
+  assert.equal(returned.providerCompletion, 'done');
+  assert.equal(returned.submittedAt.toISOString(), submittedAt);
+  assert.equal(returned.personalProgress, 'todo');
+  assert.equal(returned.completedAt, undefined);
+  assert.equal(project({ state: 'RETURNED' }).providerCompletion, 'unknown');
+  assert.equal(project({ state: 'TURNED_IN' }).providerCompletion, 'done');
+  assert.equal(project({ state: 'TURNED_IN' }).submittedAt, undefined);
+  const reclaimed = project({ state: 'RECLAIMED_BY_STUDENT', submittedAt });
+  assert.equal(reclaimed.providerCompletion, 'todo');
+  assert.equal(reclaimed.submittedAt, undefined);
+});
+
+test('matching verified receipts retain turn-in evidence from a later sync observation', () => {
+  const syncedAt = '2026-11-10T05:00:00.000Z';
+  const submittedAt = '2026-11-10T01:15:00.000Z';
+  const providerItems = [{ ...item, synced_at: syncedAt, provider_metadata: {
+    submission: { id: 's1', state: 'RETURNED', updatedAt: '2026-11-10T03:00:00.000Z', observedAt: syncedAt, submittedAt },
+  } }];
+  const receipt = { item_id: item.id, provider_submission_id: 's1', google_state: 'RETURNED', last_verified_at: '2026-11-10T04:00:00.000Z' };
+  const matching = taskSnapshot(data({ providerItems, submissionReceipts: [receipt] })).tasks[0];
+  assert.equal(matching.providerCompletion, 'done');
+  assert.equal(matching.submittedAt.toISOString(), submittedAt);
+
+  const otherSubmission = taskSnapshot(data({ providerItems, submissionReceipts: [{ ...receipt, provider_submission_id: 'other' }] })).tasks[0];
+  assert.equal(otherSubmission.providerCompletion, 'unknown');
+  assert.equal(otherSubmission.submittedAt, undefined);
+});
+
 test('live store only shows saved items, retains confirmed data on failure and persists imported progress', async () => {
   const original = globalThis.fetch;
   try {

@@ -6,7 +6,6 @@ import { object } from "./oauth";
 import { AcademicError } from "./request";
 import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import type { GoogleDiscovery } from "./material-discovery";
-import { instructorCourses } from "@/server/lectures/repository";
 import { ClassroomPdfReader, CLASSROOM_PDF_SCOPES, parseClassroomPdf } from "./pdf";
 import { classroomPdfAllowed, classroomPdfCourses, classroomPdfOwner } from "./pdf-policy";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
@@ -70,9 +69,6 @@ export async function syncClassroomPdfMaterials(ownerId: string) {
 export async function syncGoogleClassroom(ownerId: string) {
   const connection = googleConnection();
   const grant = await connection.accessGrant(ownerId);
-  const teachingCourseIds = (await instructorCourses(ownerId, true))
-    .filter(course => course.provider === "google_classroom" && course.connected_account_id === grant.accountId)
-    .map(course => course.external_course_id);
   async function command(action: "begin" | "finish" | "fail", args: Record<string, unknown>) {
     const config = connection.config;
     const response = await fetch(new URL("/rest/v1/rpc/kyu_google_sync", config.supabaseUrl), {
@@ -94,7 +90,7 @@ export async function syncGoogleClassroom(ownerId: string) {
     const discover = knowledgeEnabled();
     const scanId = discover && classroomPdfOwner(ownerId) && classroomPdfCourses().length
       ? await beginPdfDiscovery(ownerId, grant.accountId).catch(() => undefined) : undefined;
-    const snapshot = await new GoogleClassroomReader(grant.accessToken).snapshot(discover ? discovery : undefined, teachingCourseIds);
+    const snapshot = await new GoogleClassroomReader(grant.accessToken).snapshot(discover ? discovery : undefined);
     const result = await command("finish", { ...snapshot, runId: lease.runId });
     if (discover) await saveDiscoveredMaterials(ownerId, grant.accountId, discovery, grant.accessToken, scanId)
       .catch(() => console.error("Kyu Google material discovery failed after sync"));

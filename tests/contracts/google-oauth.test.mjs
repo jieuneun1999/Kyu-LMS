@@ -21,14 +21,20 @@ test("authorization uses separate Google consent, offline access, and S256 PKCE"
   assert.equal(url.searchParams.get("access_type"), "offline");
   assert.equal(url.searchParams.get("prompt"), "consent select_account");
   assert.equal(url.searchParams.get("include_granted_scopes"), "false");
-  assert.deepEqual(url.searchParams.get("scope").split(" "), STUDENT_READ_SCOPES);
+  assert.deepEqual(url.searchParams.get("scope").split(" "), [
+    ...STUDENT_READ_SCOPES,
+    "https://www.googleapis.com/auth/classroom.announcements.readonly",
+    "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly",
+    "https://www.googleapis.com/auth/classroom.topics.readonly",
+    "https://www.googleapis.com/auth/drive.readonly",
+  ]);
   assert.notEqual(a.state, b.state);
   assert.notEqual(a.verifier, b.verifier);
   assert.ok(!url.href.includes(a.verifier));
   assert.ok(!url.href.includes(config.clientSecret));
   assert.ok(!url.href.includes("supabase"));
-  assert.ok(!url.href.includes("drive"));
   assert.ok(!url.href.includes("coursework.students"));
+  assert.ok(!url.href.includes("drive.file"));
 });
 
 test("callbacks reject missing, unequal, duplicate, and denied authorization", () => {
@@ -85,7 +91,7 @@ test("callback authority rejects a loopback alias, wrong port, scheme or forward
   ]) assert.throws(() => requireRequestOrigin(new Request(url, { headers }), origin), GoogleConnectionError);
 });
 
-test("code exchange sends verifier only to Google and uses authoritative userinfo sub", async () => {
+test("code exchange accepts core coursework access when optional scopes are declined", async () => {
   const calls = [];
   const oauth = new GoogleOAuth(config, async (url, options) => {
     calls.push({ url, options });
@@ -93,6 +99,7 @@ test("code exchange sends verifier only to Google and uses authoritative userinf
   });
   const grant = await oauth.exchange({ code: "synthetic-code", verifier: "synthetic-verifier" });
   assert.equal(grant.identity.sub, "google-student-one");
+  assert.deepEqual(grant.tokens.scopes, STUDENT_READ_SCOPES);
   assert.equal(calls[0].url, "https://oauth2.googleapis.com/token");
   assert.equal(calls[0].options.body.get("code_verifier"), "synthetic-verifier");
   assert.equal(calls[0].options.body.get("client_id"), config.clientId);

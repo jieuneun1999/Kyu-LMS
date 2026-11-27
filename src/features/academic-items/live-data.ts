@@ -20,6 +20,12 @@ function officialStatus(state: ReturnType<typeof googleState>): OfficialSubmissi
   return state ? "not_submitted" : "unknown";
 }
 
+function googleCompletion(state: ReturnType<typeof googleState>, submittedAt: Date | undefined): AcademicItem["providerCompletion"] {
+  if (state === "TURNED_IN") return "done";
+  if (state === "RETURNED") return submittedAt ? "done" : "unknown";
+  return state ? "todo" : "unknown";
+}
+
 export function providerItems(input: unknown, courses: Course[], receiptInput: unknown = []): AcademicItem[] {
   if (!Array.isArray(input)) throw new Error("Your Google coursework could not be loaded.");
   const availableReceipts = receiptInput ?? [];
@@ -28,7 +34,8 @@ export function providerItems(input: unknown, courses: Course[], receiptInput: u
     if (!isObject(receipt) || !isUuid(receipt.item_id)) throw new Error("Classroom status could not be read.");
     const state = googleState(receipt.google_state);
     if (!state) throw new Error("Classroom status could not be read.");
-    return [receipt.item_id, { state, verifiedAt: date(receipt.last_verified_at, true)! }] as const;
+    return [receipt.item_id, { state, verifiedAt: date(receipt.last_verified_at, true)!,
+      submissionId: typeof receipt.provider_submission_id === "string" ? receipt.provider_submission_id : undefined }] as const;
   }));
   return input.map(row => {
     if (isObject(row) && row.provider === "simulated_lms") return simulatedItem(row, courses);
@@ -48,13 +55,21 @@ export function providerItems(input: unknown, courses: Course[], receiptInput: u
     const syncedState = receiptInput !== null && isObject(submission) && syncedAt ? googleState(submission.state) : undefined;
     const syncedChange = isObject(submission) && typeof submission.updatedAt === "string" ? Date.parse(submission.updatedAt) : NaN;
     const receipt = receipts.get(row.id);
+    const syncedSubmittedAt = (syncedState === "TURNED_IN" || syncedState === "RETURNED") &&
+      isObject(submission) && typeof submission.submittedAt === "string" && Number.isFinite(Date.parse(submission.submittedAt))
+      ? new Date(submission.submittedAt) : undefined;
+    const matchingHistory = receipt && receipt.state === syncedState && receipt.submissionId &&
+      isObject(submission) && submission.id === receipt.submissionId &&
+      typeof submission.observedAt === "string" && Date.parse(submission.observedAt) >= receipt.verifiedAt.getTime();
     // Sync completion can occur after a newer detail read. Compare the provider's state-change time.
     const observation = receipt && (!syncedState || !(syncedChange > receipt.verifiedAt.getTime()))
-      ? receipt : { state: syncedState, verifiedAt: syncedState ? syncedAt : undefined };
+      ? { ...receipt, submittedAt: matchingHistory ? syncedSubmittedAt : undefined }
+      : { state: syncedState, verifiedAt: syncedState ? syncedAt : undefined, submittedAt: syncedSubmittedAt };
     return { id: row.id, courseId: course.id, courseName: course.name, courseCode: course.code, type: "assignment", source: "google_classroom", title: row.title,
       description: row.description, dueAt: date(row.due_at), sourceUrl, createdAt: date(row.created_at, true)!, updatedAt: date(row.updated_at, true)!,
       personalProgress: row.progress, completedAt: date(row.completed_at), version: Number(row.version), isDemo: false,
       lastSyncedAt: syncedAt, stale: row.stale, officialStatus: officialStatus(observation.state), googleSubmissionState: observation.state,
+      providerCompletion: googleCompletion(observation.state, observation.submittedAt), submittedAt: observation.submittedAt,
       lastVerifiedAt: observation.verifiedAt };
   });
 }

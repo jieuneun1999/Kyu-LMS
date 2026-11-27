@@ -38,14 +38,18 @@ test('all three resources paginate with student-only queries; NEW submission is 
     const url = new URL(input); calls.push(url);
     assert.equal(options.method, 'GET'); assert.equal(options.redirect, 'error'); assert.equal(options.headers.Authorization, 'Bearer private-test-token');
     assert.equal(url.origin, 'https://classroom.googleapis.com'); assert.equal(url.searchParams.has('access_token'), false);
-    if (url.pathname === '/v1/courses') { assert.equal(url.searchParams.get('studentId'), 'me'); return json(url.searchParams.has('pageToken') ? { courses: [course('c2')] } : { courses: [course('c1')], nextPageToken: 'page2' }); }
+    if (url.pathname === '/v1/courses') {
+      if (url.searchParams.get('teacherId') === 'me') return json({});
+      assert.equal(url.searchParams.get('studentId'), 'me');
+      return json(url.searchParams.has('pageToken') ? { courses: [course('c2')] } : { courses: [course('c1')], nextPageToken: 'page2' });
+    }
     const courseId = url.pathname.split('/')[3];
     if (url.pathname.endsWith('/studentSubmissions')) { assert.equal(url.searchParams.get('userId'), 'me'); return json(url.searchParams.has('pageToken') ? {} : { studentSubmissions: [{ courseId, courseWorkId: 'w1', id: 's1', state: 'NEW' }], nextPageToken: 's2' }); }
     assert.equal(url.searchParams.get('courseWorkStates'), 'PUBLISHED');
     return json(url.searchParams.has('pageToken') ? { courseWork: [work(courseId, 'w2')] } : { courseWork: [work(courseId)], nextPageToken: 'w2' });
   });
   const result = await reader.snapshot();
-  assert.equal(calls.length, 10); assert.equal(result.items.length, 4); assert.equal(result.issues.length, 0);
+  assert.equal(calls.length, 11); assert.equal(result.items.length, 4); assert.equal(result.issues.length, 0);
   assert.deepEqual(result.items[0].submission, { id: 's1', state: 'NEW', updatedAt: null, late: false });
   assert.equal(result.items[1].submission, null);
 });
@@ -57,7 +61,34 @@ test('empty courses are successful; repeated page tokens and duplicate coursewor
   assert.equal(result.items.length, 0); assert.equal(result.issues[0].code, 'INVALID_PROVIDER_DATA');
 });
 
-test('sync refreshes metadata for already granted teaching courses without importing their coursework', async () => {
+test('submission dates come from the latest turn-in transition after any reclaim', async () => {
+  const transition = (state, hour) => ({ stateHistory: { state, stateTimestamp: `2026-11-10T0${hour}:00:00Z` } });
+  const cases = [
+    { current: 'RETURNED', history: [transition('RETURNED', 6), transition('TURNED_IN', 4), transition('RECLAIMED_BY_STUDENT', 3), transition('TURNED_IN', 2)], expected: '2026-11-10T04:00:00.000Z' },
+    { current: 'RETURNED', history: [transition('TURNED_IN', 2), transition('RECLAIMED_BY_STUDENT', 3), transition('RETURNED', 4)], expected: null },
+    { current: 'RETURNED', history: [transition('CREATED', 2), transition('RETURNED', 4)], expected: null },
+    { current: 'TURNED_IN', history: [], expected: null },
+    { current: 'RETURNED', history: [
+      { stateHistory: { state: 'RECLAIMED_BY_STUDENT', stateTimestamp: '2026-11-10T03:00:00.000001Z' } },
+      { stateHistory: { state: 'TURNED_IN', stateTimestamp: '2026-11-10T03:00:00.000002Z' } },
+    ], expected: '2026-11-10T03:00:00.000Z' },
+  ];
+  for (const { current, history, expected } of cases) {
+    const reader = new GoogleClassroomReader('t', async input => {
+      const path = new URL(input).pathname;
+      if (path === '/v1/courses') return json({ courses: [course('c1')] });
+      if (!path.endsWith('/studentSubmissions')) return json({ courseWork: [work()] });
+      return json({ studentSubmissions: [{ courseId: 'c1', courseWorkId: 'w1', id: 's1', state: current,
+        updateTime: '2026-11-10T09:00:00Z', submissionHistory: history }] });
+    });
+    const { items, issues } = await reader.snapshot();
+    assert.deepEqual(issues, []);
+    assert.equal(items[0].submission.state, current);
+    assert.equal(items[0].submission.submittedAt, expected);
+  }
+});
+
+test('sync discovers new teaching courses and provider owners without assuming recording access', async () => {
   const courseQueries = [];
   const reader = new GoogleClassroomReader('t', async input => {
     const url = new URL(input);
@@ -68,13 +99,31 @@ test('sync refreshes metadata for already granted teaching courses without impor
     }
     assert.equal(url.searchParams.get('teacherId'), 'me');
     courseQueries.push('teacher');
-    return json({ courses: [course('discrete'), course('ungranted')] });
+    return json({ courses: [{ ...course('discrete'), ownerId: 'teacher-1' }, { ...course('new-course'), ownerId: 'another-teacher' }] });
   });
-  const snapshot = await reader.snapshot(undefined, ['discrete', 'former']);
+  const snapshot = await reader.snapshot();
   assert.deepEqual(courseQueries, ['student', 'teacher']);
-  assert.deepEqual(snapshot.courses.map(c => c.externalId), ['discrete']);
-  assert.deepEqual(snapshot.completedCourseIds, ['discrete']);
+  assert.deepEqual(snapshot.courses.map(c => [c.externalId, c.classroomRole, c.ownerId]),
+    [['discrete', 'teacher', 'teacher-1'], ['new-course', 'teacher', 'another-teacher']]);
+  assert.deepEqual(snapshot.completedCourseIds, ['discrete', 'new-course']);
   assert.deepEqual(snapshot.items, []);
+});
+
+test('failure to read teaching memberships keeps the student snapshot partial and usable', async () => {
+  const calls = [];
+  const reader = new GoogleClassroomReader('t', async input => {
+    const url = new URL(input);
+    calls.push(url.searchParams.has('teacherId') ? 'teacher' : url.pathname);
+    if (url.searchParams.has('teacherId')) return new Response('', { status: 403 });
+    if (url.searchParams.has('studentId')) return json({ courses: [course('c1')] });
+    if (url.pathname.endsWith('/studentSubmissions')) return json({});
+    return json({ courseWork: [work()] });
+  });
+  const result = await reader.snapshot();
+  assert.equal(result.courses[0].classroomRole, 'student');
+  assert.equal(result.items.length, 1);
+  assert.deepEqual(result.issues, [{ courseId: null, code: 'FORBIDDEN' }]);
+  assert.deepEqual(calls, ['/v1/courses', '/v1/courses/c1/courseWork', '/v1/courses/c1/courseWork/-/studentSubmissions', 'teacher']);
 });
 
 test('bounded retries honor backoff and unavailable metadata stays unknown/partial', async () => {

@@ -21,6 +21,8 @@ export interface AcademicItem {
   updatedAt: Date;
   personalProgress: PersonalProgress;
   officialStatus?: OfficialSubmissionState;
+  providerCompletion?: "todo" | "done" | "unknown";
+  submittedAt?: Date;
   lastVerifiedAt?: Date;
   lastSyncedAt?: Date;
   isDemo: boolean;

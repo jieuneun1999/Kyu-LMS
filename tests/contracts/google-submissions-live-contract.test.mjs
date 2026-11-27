@@ -62,12 +62,14 @@ function withProvider(overrides = {}, requests = []) {
   });
 }
 
-test('student read grant defaults are preserved and opt-in requests only the necessary write scopes', async () => {
+test('Classroom consent requests write scopes only for the authorized submission upgrade', async () => {
   const config = { clientId: 'local', clientSecret: 'local', redirectUri: 'http://127.0.0.1/callback' };
   const params = purpose => new URL(authorizationRequest(config, purpose).url).searchParams;
-  assert.deepEqual(params().get('scope').split(' '), STUDENT_READ_SCOPES);
+  const readScopes = params().get('scope').split(' ');
+  assert.deepEqual(readScopes.slice(0, STUDENT_READ_SCOPES.length), STUDENT_READ_SCOPES);
+  assert.ok(STUDENT_WRITE_SCOPES.every(scope => !readScopes.includes(scope)));
   const upgraded = params('submission');
-  assert.deepEqual(upgraded.get('scope').split(' '), [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES]);
+  assert.deepEqual(upgraded.get('scope').split(' '), [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES, ...readScopes.slice(STUDENT_READ_SCOPES.length)]);
   assert.equal(upgraded.get('code_challenge_method'), 'S256');
   const transport = async url => url.includes('userinfo') ? Response.json({ sub: target.sub })
     : Response.json({ access_token: 'test', refresh_token: 'test', token_type: 'Bearer', expires_in: 300,

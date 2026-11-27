@@ -3,8 +3,6 @@ import { googleConfig, googleSubmissionPilot } from "./config";
 import { GoogleCredentialStorage } from "./storage";
 import { authorizationRequest, GoogleConnectionError, GoogleOAuth, hashState, object, parseStoredTokens, seal, unseal } from "./oauth";
 import { STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
-import { CLASSROOM_PDF_SCOPES } from "./pdf";
-import { classroomPdfCourses, classroomPdfOwner } from "./pdf-policy";
 
 export function googleConnection() {
   const config = googleConfig();
@@ -25,8 +23,7 @@ export function googleConnection() {
     config,
     async begin(userId: string, purpose: "read" | "submission" = "read") {
       if (purpose === "submission" && googleSubmissionPilot()?.owner !== userId) throw new GoogleConnectionError("UNAVAILABLE");
-      const request = authorizationRequest(config, purpose,
-        classroomPdfOwner(userId) && classroomPdfCourses().length ? CLASSROOM_PDF_SCOPES : []);
+      const request = authorizationRequest(config, purpose);
       const result = await storage.command(userId, { action: "begin", args: {
         state_hash: hashState(request.state), ciphertext: encrypt(userId, "flow", { verifier: request.verifier, purpose }),
       } });

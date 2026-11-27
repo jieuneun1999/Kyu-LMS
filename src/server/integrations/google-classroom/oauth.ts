@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { STUDENT_WRITE_SCOPE, STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
+import { CLASSROOM_OPTIONAL_READ_SCOPES } from "./scopes";
 
 const STUDENT_READ_SCOPE_GROUPS: readonly (readonly [string, ...string[]])[] = [
   ["openid"],
@@ -37,15 +38,16 @@ export function hashState(state: string) {
   return createHash("sha256").update(state).digest("hex");
 }
 
-export function authorizationRequest(config: OAuthConfig, purpose: "read" | "submission" = "read", additionalReadScopes: readonly string[] = []) {
+export function authorizationRequest(config: OAuthConfig, purpose: "read" | "submission" = "read") {
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  const requiredScopes = purpose === "submission" ? [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES] : STUDENT_READ_SCOPES;
   url.search = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: [...new Set([...(purpose === "submission" ? [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES] : STUDENT_READ_SCOPES), ...additionalReadScopes])].join(" "),
+    scope: [...requiredScopes, ...CLASSROOM_OPTIONAL_READ_SCOPES].join(" "),
     access_type: "offline",
     prompt: "consent select_account",
     include_granted_scopes: "false",

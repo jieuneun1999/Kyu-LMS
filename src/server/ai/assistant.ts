@@ -15,7 +15,7 @@ export function planning(snapshot: ReturnType<typeof taskSnapshot>, courseId: st
   const today = manilaDate(now.toISOString());
   const next = manilaDate(new Date(now.getTime() + 6 * 86_400_000).toISOString());
   const pending = snapshot.tasks.filter(item => !item.stale && (item.source !== "personal" || item.personalProgress !== "done") &&
-    !["submitted", "returned"].includes(item.officialStatus ?? "unknown") &&
+    (item.source === "google_classroom" ? item.providerCompletion !== "done" : !["submitted", "returned"].includes(item.officialStatus ?? "unknown")) &&
     !["turned_in", "returned"].includes(item.simulated?.state ?? "") && (!courseId || item.courseId === courseId));
   const due = pending.filter(item => item.dueAt && manilaDate(item.dueAt.toISOString()) <= next)
     .sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime());

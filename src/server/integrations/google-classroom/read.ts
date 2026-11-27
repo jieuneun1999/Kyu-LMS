@@ -2,17 +2,19 @@ import { classroomPdfPosts, googleAttachments, type ClassroomPdfPostKind, type G
 
 export type GoogleCourse = {
   externalId: string; name: string; section: string; state: string;
+  ownerId: string | null; description: string;
   sourceUrl: string | null; createdAt: string | null; updatedAt: string | null;
 };
 export type GoogleWork = {
   externalId: string; courseExternalId: string; workId: string;
   title: string; description: string; workType: string; dueAt: string | null;
   sourceUrl: string | null; createdAt: string; updatedAt: string;
-  submission: { id: string; state: string; updatedAt: string | null; late: boolean } | null;
+  submission: { id: string; state: string; updatedAt: string | null; late: boolean; observedAt?: string; submittedAt?: string | null } | null;
 };
 export type GoogleSnapshot = {
-  courses: GoogleCourse[]; items: GoogleWork[]; completedCourseIds: string[];
-  issues: { courseId: string; code: GoogleReadError["code"] }[];
+  courses: (GoogleCourse & { classroomRole: "student" | "teacher" })[];
+  items: GoogleWork[]; completedCourseIds: string[];
+  issues: { courseId: string | null; code: GoogleReadError["code"] }[];
 };
 
 export class GoogleReadError extends Error {
@@ -83,6 +85,7 @@ export function parseGoogleCourse(value: unknown): GoogleCourse {
   const state = text(data.courseState, 40);
   if (!["ACTIVE", "ARCHIVED", "PROVISIONED", "DECLINED", "SUSPENDED"].includes(state)) throw new GoogleReadError("INVALID_PROVIDER_DATA");
   return { externalId: id(data.id), name: text(data.name, 750), section: text(data.section, 2800, true), state,
+    ownerId: data.ownerId === undefined ? null : id(data.ownerId), description: text(data.description, 30000, true),
     sourceUrl: sourceUrl(data.alternateLink), createdAt: timestamp(data.creationTime, true), updatedAt: timestamp(data.updateTime, true) };
 }
 
@@ -100,12 +103,56 @@ export function parseGoogleWork(value: unknown, courseId: string): GoogleWork | 
     createdAt: timestamp(data.creationTime)!, updatedAt: timestamp(data.updateTime)!, submission: null };
 }
 
-function parseSubmission(value: unknown, courseId: string) {
+function transitionTime(value: unknown) {
+  const iso = timestamp(value)!;
+  const fractional = typeof value === "string" ? /\.(\d+)/.exec(value)?.[1] : undefined;
+  const remainder = fractional?.padEnd(9, "0").slice(3) ?? "0";
+  return { iso, order: BigInt(Date.parse(iso)) * BigInt(1_000_000) + BigInt(remainder) };
+}
+
+function submissionTurnInTime(history: unknown): string | null {
+  if (!Array.isArray(history)) return null;
+  let turnInAt: ReturnType<typeof transitionTime> | undefined;
+  let reopenedAt: bigint | undefined;
+  try {
+    for (const entry of history) {
+      const value = record(entry).stateHistory;
+      if (value === undefined) continue;
+      const transition = record(value);
+      switch (transition.state) {
+        case "TURNED_IN": {
+          const time = transitionTime(transition.stateTimestamp);
+          if (!turnInAt || time.order > turnInAt.order) turnInAt = time;
+          break;
+        }
+        case "CREATED":
+        case "RECLAIMED_BY_STUDENT": {
+          const time = transitionTime(transition.stateTimestamp).order;
+          if (reopenedAt === undefined || time > reopenedAt) reopenedAt = time;
+          break;
+        }
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof GoogleReadError)) throw error;
+    return null;
+  }
+  return turnInAt && (reopenedAt === undefined || turnInAt.order > reopenedAt) ? turnInAt.iso : null;
+}
+
+function parseSubmission(value: unknown, courseId: string, observedAt: string) {
   const data = record(value);
   if (id(data.courseId) !== courseId) throw new GoogleReadError("INVALID_PROVIDER_DATA");
   const state = text(data.state, 40);
   if (!["NEW", "CREATED", "TURNED_IN", "RETURNED", "RECLAIMED_BY_STUDENT"].includes(state) || (data.late !== undefined && typeof data.late !== "boolean")) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-  return { workId: id(data.courseWorkId), id: id(data.id), state, updatedAt: timestamp(data.updateTime, true), late: data.late === true };
+  const submission: NonNullable<GoogleWork["submission"]> = {
+    id: id(data.id), state, updatedAt: timestamp(data.updateTime, true), late: data.late === true,
+  };
+  if (state === "TURNED_IN" || state === "RETURNED") {
+    submission.observedAt = observedAt;
+    submission.submittedAt = submissionTurnInTime(data.submissionHistory);
+  }
+  return { workId: id(data.courseWorkId), submission };
 }
 
 export class GoogleClassroomReader {
@@ -184,21 +231,13 @@ export class GoogleClassroomReader {
     return posted.flatMap(value => googleAttachments(value, courseId, kind));
   }
 
-  async snapshot(discovery?: GoogleDiscovery, teachingCourseIds: readonly string[] = []): Promise<GoogleSnapshot> {
+  async snapshot(discovery?: GoogleDiscovery): Promise<GoogleSnapshot> {
     const courses = (await this.pages("courses", "courses", { studentId: "me" })).map(parseGoogleCourse);
     const studentIds = new Set(courses.map(course => course.externalId));
     if (studentIds.size !== courses.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-    const teachingIds = new Set(teachingCourseIds.filter(id => !studentIds.has(id)));
-    const teaching = teachingIds.size > 0
-      ? (await this.pages("courses", "courses", { teacherId: "me" })).filter(value => {
-        const courseId = record(value).id;
-        return typeof courseId === "string" && teachingIds.has(courseId);
-      }).map(parseGoogleCourse)
-      : [];
-    if (new Set(teaching.map(course => course.externalId)).size !== teaching.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
     const result: GoogleSnapshot = {
-      courses: [...courses, ...teaching], items: [], issues: [],
-      completedCourseIds: teaching.filter(course => course.state === "ACTIVE").map(course => course.externalId),
+      courses: courses.map(course => ({ ...course, classroomRole: "student" })),
+      items: [], issues: [], completedCourseIds: [],
     };
     for (const course of courses) {
       if (course.state !== "ACTIVE") continue;
@@ -208,10 +247,11 @@ export class GoogleClassroomReader {
         const items = records.map(value => parseGoogleWork(value, course.externalId)).filter((value): value is GoogleWork => value !== null);
         if (new Set(items.map(i => i.externalId)).size !== items.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
         try {
-          const submissions = (await this.pages(`courses/${encodeURIComponent(course.externalId)}/courseWork/-/studentSubmissions`, "studentSubmissions", { userId: "me" })).map(value => parseSubmission(value, course.externalId));
-          const byWork = new Map(submissions.map(s => [s.workId, s]));
+          const observedAt = new Date().toISOString();
+          const submissions = (await this.pages(`courses/${encodeURIComponent(course.externalId)}/courseWork/-/studentSubmissions`, "studentSubmissions", { userId: "me" })).map(value => parseSubmission(value, course.externalId, observedAt));
+          const byWork = new Map(submissions.map(s => [s.workId, s.submission]));
           if (byWork.size !== submissions.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
-          for (const item of items) { const submission = byWork.get(item.workId); if (submission) item.submission = { id: submission.id, state: submission.state, updatedAt: submission.updatedAt, late: submission.late }; }
+          for (const item of items) item.submission = byWork.get(item.workId) ?? null;
         } catch (error) {
           if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
           result.issues.push({ courseId: course.externalId, code: error.code });
@@ -237,6 +277,18 @@ export class GoogleClassroomReader {
         if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
         result.issues.push({ courseId: course.externalId, code: error.code });
       }
+    }
+    try {
+      const teaching = (await this.pages("courses", "courses", { teacherId: "me" })).map(parseGoogleCourse);
+      if (new Set(teaching.map(course => course.externalId)).size !== teaching.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+      for (const course of teaching) {
+        if (studentIds.has(course.externalId)) continue;
+        result.courses.push({ ...course, classroomRole: "teacher" });
+        if (course.state === "ACTIVE") result.completedCourseIds.push(course.externalId);
+      }
+    } catch (error) {
+      if (!(error instanceof GoogleReadError) || error.code === "RECONNECT_REQUIRED") throw error;
+      result.issues.push({ courseId: null, code: error.code });
     }
     return result;
   }

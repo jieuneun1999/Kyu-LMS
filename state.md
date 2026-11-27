@@ -2,6 +2,8 @@
 
 ## Active milestone
 
+**Classroom connector stabilization (Nov 28): `GOOGLE_CLASSROOM_INTEGRATION_BLOCKED`.** Local role discovery, one-time optional Classroom consent, submission history, and partial sync freshness are implemented. Provider-backed PDF eligibility, native ownership, complete resource sync, fresh onboarding, and public AI acceptance remain open. [Checkpoint](checkpoints/checkpoint-KYU-GCLASS-CONNECTOR-STABILIZATION.md)
+
 **Kyu mascot and sign-in (Nov 27).** The sticker mascot, the approved Card sign-in choreography and Mae's `refinement/ui-ux-polish` UI pass ship together. Classroom and Teams sign-in buttons are removed. [Mascot checkpoint](checkpoints/checkpoint-KYU-MASCOT-SIGNIN.md)
 
 **CourseBridge performance (Nov 27).** The optimized build is live on Azure and Cloudflare Pages. In the same-Azure-host comparison, median student dashboard response time fell from 4.09 s to 1.70 s. Student and teacher class detail improved by 27% and 30%. [Performance checkpoint](checkpoints/checkpoint-COURSEBRIDGE-PERFORMANCE.md)

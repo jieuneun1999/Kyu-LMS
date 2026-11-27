@@ -7,8 +7,9 @@ import { STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tas
 import { readStudyContext, signStudyContext } from "@/server/ai/study-context";
 import { withStudyCooldown } from "@/server/ai/study-cooldown";
 import { n8nPlan } from "@/server/ai/n8n-answer";
-import { classroomStudySource, isHiddenCourse, visibleCatalogue } from "@/server/workspace-catalogue";
+import { classroomStudySource, isHiddenCourse } from "@/server/workspace-catalogue";
 import { classroomPdfAllowed } from "@/server/integrations/google-classroom/pdf-policy";
+import { readWorkspaceSnapshot } from "@/server/academic-snapshot";
 
 import { askLecture } from "@/server/lectures/study";
 
@@ -48,7 +49,8 @@ export async function POST(request: Request) {
     if (body.mode === "plan") {
       const result = await client.rpc("m3a_academic_snapshot");
       if (result.error) throw new AcademicError("UNAVAILABLE", "Your coursework could not be read.");
-      const { counts, lines, actions } = planning(taskSnapshot(visibleCatalogue(result.data, ownerId)), body.courseId, new Date());
+      const snapshot = taskSnapshot(await readWorkspaceSnapshot(result.data, ownerId, client, signal));
+      const { counts, lines, actions } = planning(snapshot, body.courseId, new Date());
       const summary = await n8nPlan(counts, signal);
       return { content: [...summary, ...lines].join("\n"), actions, basis: "Saved coursework and personal tasks" };
     }
