@@ -123,15 +123,95 @@ test('knowledge leases, index activation, cross-user isolation and suppression',
     const activity = {
       ...classroom,
       completed: [{ courseId: '42', kind: 'assignment' }],
-      materials: [{ ...classroom.materials[0], key: 'assignment:activity:drive_id' }],
+      materials: [{ ...classroom.materials[0], key: 'assignment:activity:assignment_drive_id', hash: 'd'.repeat(64) }],
     };
     await call('discover_google', activity);
     const activityLease = await call('claim_google', { ownerIds: [owner], courseIds: ['42'] });
-    assert.equal(activityLease?.materialId, '42:assignment:activity:drive_id');
+    assert.equal(activityLease?.materialId, '42:assignment:activity:assignment_drive_id');
     assert.deepEqual(await call('finish', { ...finish, jobId: activityLease.jobId, leaseId: activityLease.leaseId, itemId: activityLease.itemId }), { accepted: true });
     assert.equal((await call('retrieve', { ...query, courseId: googleCourse }))[0].itemId, activityLease.itemId);
     await call('discover_google', { ...activity, materials: [] });
     assert.equal(await call('citation', { itemId: activityLease.itemId }), null);
+
+    // Wave 2: OOP canonical reuse across two students without re-embedding, plus single-student revocation.
+    await db.exec('reset role');
+    const [studentBAcc, studentBCourse] = [randomUUID(), randomUUID()];
+    await db.query(`insert into public.connected_accounts (id,user_id,provider,provider_user_id,connection_status,scopes,environment)
+      values ($1,$2,'google_classroom','google-student-b','read_only',ARRAY['https://www.googleapis.com/auth/drive.readonly'],'development')`, [studentBAcc, other]);
+    await db.query(`insert into public.courses (id,user_id,provider,connected_account_id,external_course_id,name,stale)
+      values ($1,$2,'google_classroom',$3,'99','Object-Oriented Programming',false)`, [studentBCourse, other, studentBAcc]);
+    await db.exec('set role service_role');
+    const oopHash = 'e'.repeat(64);
+    const oopScanA = await call('begin_google_discovery', { accountId: googleAccount });
+    await call('discover_google', {
+      accountId: googleAccount,
+      scanId: oopScanA.scanId,
+      completed: [{ courseId: '42', kind: 'material' }],
+      materials: [{ key: 'material:oop_post_a:oop_drive_id', courseId: '42', title: 'OOP Encapsulation.pdf', state: 'permission_required', hash: oopHash }],
+    });
+    // Unscoped claim_google works without ownerIds/courseIds pilot lists.
+    const oopLease = await call('claim_google', {});
+    assert.equal(oopLease.driveFileId, 'oop_drive_id');
+    assert.equal(oopLease.postKind, 'material');
+    assert.equal(oopLease.postId, 'oop_post_a');
+    assert.deepEqual(await call('finish', {
+      jobId: oopLease.jobId, leaseId: oopLease.leaseId, itemId: oopLease.itemId,
+      model: 'nvidia:nvidia/nemotron-3.5-embed-1b:2048', dimensions: 2048,
+      parser: 'kyu-documents-v1', chunker: 'kyu-structure-v1',
+      chunks: [{ sequence: 0, location: { page: 2 }, text: 'Encapsulation hides internal invariants behind methods.', vector: wide }],
+    }), { accepted: true });
+
+    // Student B discovers the same Drive file & SHA-256 in their own enrolled OOP course.
+    const oopScanB = await call('begin_google_discovery', { accountId: studentBAcc }, other);
+    assert.deepEqual(await call('discover_google', {
+      accountId: studentBAcc,
+      scanId: oopScanB.scanId,
+      completed: [{ courseId: '99', kind: 'material' }],
+      materials: [
+        { key: 'material:oop_post_b:oop_drive_id', courseId: '99', title: 'OOP Encapsulation.pdf', state: 'permission_required', hash: oopHash },
+        { key: 'material:oop_post_b:no_perm_file', courseId: '99', title: 'Locked Notes.pdf', state: 'awaiting_permission' },
+      ],
+    }, other), { accepted: true });
+    assert.equal(await call('claim_google', {}), null, 'reused 2048d canonical source must not queue duplicate ingestion job');
+
+    const bDiag = await call('course_diagnostics', { courseId: studentBCourse }, other);
+    assert.equal(bDiag.counts.indexed, 1);
+    assert.equal(bDiag.counts.awaitingPermission, 1);
+
+    const bHits = await call('retrieve', {
+      courseId: studentBCourse, query: 'encapsulation invariants',
+      model: 'nvidia:nvidia/nemotron-3.5-embed-1b:2048', dimensions: 2048, vector: wide,
+    }, other);
+    assert.equal(bHits.length, 1);
+    assert.equal(bHits[0].accountId, studentBAcc);
+    assert.equal(bHits[0].externalCourse, '99');
+    assert.equal(bHits[0].driveFileId, 'oop_drive_id');
+    assert.equal(bHits[0].postId, 'oop_post_b');
+    const bLex = await call('retrieve_lexical', { courseId: studentBCourse, query: 'encapsulation' }, other);
+    assert.equal(bLex.length, 1);
+    assert.equal(bLex[0].itemId, bHits[0].itemId);
+    const bCit = await call('citation', { itemId: bHits[0].itemId }, other);
+    assert.equal(bCit.accountId, studentBAcc);
+    assert.equal(bCit.externalCourse, '99');
+
+    // Revoke ONLY Student B's entitlement; Student A keeps serving from the canonical index.
+    assert.deepEqual(await call('revoke_google_access', { itemId: bHits[0].itemId, state: 'inaccessible', failureCode: 'FORBIDDEN' }, other), { revoked: 1 });
+    assert.deepEqual(await call('retrieve', {
+      courseId: studentBCourse, query: 'encapsulation invariants',
+      model: 'nvidia:nvidia/nemotron-3.5-embed-1b:2048', dimensions: 2048, vector: wide,
+    }, other), []);
+    assert.deepEqual(await call('retrieve_lexical', { courseId: studentBCourse, query: 'encapsulation' }, other), []);
+    assert.equal(await call('citation', { itemId: bHits[0].itemId }, other), null);
+    const bDiagAfter = await call('course_diagnostics', { courseId: studentBCourse }, other);
+    assert.equal(bDiagAfter.counts.indexed, 0);
+    assert.equal(bDiagAfter.counts.inaccessible, 1);
+
+    const aHits = await call('retrieve', {
+      courseId: googleCourse, query: 'encapsulation invariants',
+      model: 'nvidia:nvidia/nemotron-3.5-embed-1b:2048', dimensions: 2048, vector: wide,
+    }, owner);
+    assert.equal(aHits.length, 1, 'canonical index remains intact for still-entitled Student A');
+    assert.equal((await call('citation', { itemId: aHits[0].itemId }, owner)).driveFileId, 'oop_drive_id');
     await db.exec('reset role; set role authenticated');
     await assert.rejects(call('retrieve', query), { code: '42501' });
   } finally { await db.close(); }
