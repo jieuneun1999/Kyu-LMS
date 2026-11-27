@@ -70,6 +70,18 @@ The owner asked for Kyu to be more visible on the student side, without the masc
   - Course folder: Kyu perches on the pocket edge beside the tab.
   - Assignment page: Kyu with a calendar closes the due-date row.
 
+### Spread rollout readback
+
+Source `96a1ac1` was built with the same procedure and verified with `npx tsc --noEmit` 0, `npx eslint src` 0 and `npm test` 111/111.
+
+| Surface | Readback |
+| --- | --- |
+| Private Azure | `mascot-96a1ac1-wK7J9ezUMUi6pDpiLr7lv` active. Sign-in 200, academic-data 401, mascot image 200. The previous release `mascot-a434ddd-5kQN-QoILKBUAzCYCYeib` is kept. |
+| Public Azure | `mascot-96a1ac1-_0xXUC6q-VK7WL7UVOoOJ` active, and transcription is still enabled. The previous release `mascot-a434ddd-vznkRv2QnDEFhUCb5punb` is kept. |
+| Cloudflare Pages | Production `ed14048c` from `96a1ac1`. All 94 new assets matched by hash, and a sample of 10 previous assets still matched. Sign-in 200, academic-data 401, My Work 307. |
+
+The new student-page placements need a signed-in session, so they have not been visually inspected by the agent.
+
 ## Exact next action
 
 Owner: sign in on the public Pages URL on desktop and phone to see the in-app placements (empty states, assistant, sidebar perch, loading skeleton), which need a signed-in session.
