@@ -12,7 +12,7 @@ import { isWorkItemDone } from "@/features/academic-items/work-status";
 import { useAcademicStore } from "@/stores/academic-store";
 
 export default function HomePage() {
-  const { items: savedItems, courses } = useAcademicStore();
+  const { items: savedItems, courses, events } = useAcademicStore();
   const items = currentWorkItems(savedItems, courses);
   const student=useStudent();
   const now=useStudentNow();
@@ -83,9 +83,9 @@ export default function HomePage() {
       </div>
 
       {/* ============================================================== */}
-      {/* SECTION 2: LATEST UPDATES                                      */}
+      {/* SECTION 2: LATEST UPDATES (FULL WIDTH FOLDERS GRID)            */}
       {/* ============================================================== */}
-      <LatestUpdates />
+      <LatestUpdates events={events} />
 
       {/* ============================================================== */}
       {/* SECTION 3: CALENDAR & MOMENTUM (LEFT CALENDAR + RIGHT MOMENTUM) */}

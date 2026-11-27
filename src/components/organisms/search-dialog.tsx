@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
@@ -17,6 +18,7 @@ import {
 } from "@/components/atoms";
 import Link from "next/link";
 import { CourseCode } from "@/components/atoms/course-code";
+import { cn } from "@/lib/utils";
 
 const MAX_SEARCH_HISTORY = 8;
 const MIN_SEARCH_HISTORY_LENGTH = 2;
@@ -84,31 +86,18 @@ function writeSearchHistory(studentId: string, entries: string[]): void {
 }
 
 export function SearchDialog() {
-  const { searchOpen, setSearchOpen, openAIWithContext } = useUIStore();
-  const { items, courses, events } = useAcademicStore();
+  const { searchOpen, setSearchOpen } = useUIStore();
   const student = useStudent();
-  const [query, setQuery] = useState("");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  const historySnapshot = useSyncExternalStore(
-    subscribeToSearchHistory,
-    () => readSearchHistorySnapshot(student.id),
-    () => "[]"
-  );
-  const history = useMemo(
-    () => normalizeHistoryEntries(JSON.parse(historySnapshot)),
-    [historySnapshot]
-  );
-
-  // Keyboard shortcut Ctrl+K
+  // Keyboard shortcut Ctrl+K & Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(!searchOpen);
       }
       if (e.key === "Escape" && searchOpen) {
+        e.preventDefault();
         setSearchOpen(false);
       }
     };
@@ -116,9 +105,32 @@ export function SearchDialog() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [searchOpen, setSearchOpen]);
 
-  // Click-outside listener (mousedown) to cleanly close search dropdown/frame
+  if (!searchOpen) return null;
+
+  return <SearchDialogPanel key={student.id} studentId={student.id} />;
+}
+
+function SearchDialogPanel({ studentId }: { studentId: string }) {
+  const router = useRouter();
+  const { setSearchOpen, openAIWithContext } = useUIStore();
+  const { items, courses, events } = useAcademicStore();
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const historySnapshot = useSyncExternalStore(
+    subscribeToSearchHistory,
+    () => readSearchHistorySnapshot(studentId),
+    () => "[]"
+  );
+  const history = useMemo(
+    () => normalizeHistoryEntries(JSON.parse(historySnapshot)),
+    [historySnapshot]
+  );
+
+  // Click-outside listener (mousedown) to cleanly close search modal
   useEffect(() => {
-    if (!searchOpen) return;
     const handleMouseDown = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
@@ -126,9 +138,7 @@ export function SearchDialog() {
     };
     document.addEventListener("mousedown", handleMouseDown);
     return () => document.removeEventListener("mousedown", handleMouseDown);
-  }, [searchOpen, setSearchOpen]);
-
-  if (!searchOpen) return null;
+  }, [setSearchOpen]);
 
   const q = query.trim().toLowerCase();
 
@@ -156,36 +166,65 @@ export function SearchDialog() {
       )
     : [];
 
+  const navTargets: string[] = !q
+    ? []
+    : [
+        ...filteredItems.map((i) => `/work/${i.id}`),
+        ...filteredCourses.map((c) => `/courses/${c.id}`),
+        ...filteredEvents.map((evt) =>
+          evt.courseId ? `/courses/${evt.courseId}?tab=updates` : "/courses"
+        ),
+      ];
+
   const saveSearchTerm = (rawTerm: string) => {
     const trimmed = rawTerm.trim();
     if (trimmed.length < MIN_SEARCH_HISTORY_LENGTH) return;
-    const prev = readSearchHistory(student.id);
+    const prev = readSearchHistory(studentId);
     const lowered = trimmed.toLowerCase();
     const next = [
       trimmed,
       ...prev.filter((entry) => entry.toLowerCase() !== lowered),
     ].slice(0, MAX_SEARCH_HISTORY);
-    writeSearchHistory(student.id, next);
+    writeSearchHistory(studentId, next);
   };
 
   const removeHistoryItem = (termToRemove: string) => {
-    const prev = readSearchHistory(student.id);
+    const prev = readSearchHistory(studentId);
     const next = prev.filter((entry) => entry !== termToRemove);
-    writeSearchHistory(student.id, next);
+    writeSearchHistory(studentId, next);
   };
 
   const clearHistory = () => {
-    writeSearchHistory(student.id, []);
+    writeSearchHistory(studentId, []);
   };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && query.trim().length >= MIN_SEARCH_HISTORY_LENGTH) {
-      saveSearchTerm(query);
+    if (e.key === "ArrowDown" && navTargets.length > 0) {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % navTargets.length);
+      return;
+    }
+    if (e.key === "ArrowUp" && navTargets.length > 0) {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev <= 0 ? navTargets.length - 1 : prev - 1));
+      return;
+    }
+    if (e.key === "Enter") {
+      if (query.trim().length >= MIN_SEARCH_HISTORY_LENGTH) {
+        saveSearchTerm(query);
+      }
+      if (activeIndex >= 0 && navTargets[activeIndex]) {
+        e.preventDefault();
+        const target = navTargets[activeIndex];
+        setSearchOpen(false);
+        router.push(target);
+      }
     }
   };
 
   const handleSelectHistoryTerm = (term: string) => {
     setQuery(term);
+    setActiveIndex(-1);
     inputRef.current?.focus();
   };
 
@@ -197,19 +236,31 @@ export function SearchDialog() {
   };
 
   const handleAskAI = () => {
+    if (query.trim().length >= MIN_SEARCH_HISTORY_LENGTH) {
+      saveSearchTerm(query);
+    }
     setSearchOpen(false);
     openAIWithContext({
       title: `Query: "${query.trim()}"`,
     });
   };
 
+  const itemBaseIndex = 0;
+  const courseBaseIndex = filteredItems.length;
+  const eventBaseIndex = filteredItems.length + filteredCourses.length;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/30 p-3 pt-6 sm:p-4 sm:pt-16 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search workspace"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/30 p-3 pt-6 sm:p-4 sm:pt-16 backdrop-blur-xs"
+    >
       <div
         ref={containerRef}
         className="w-full max-w-xl rounded-2xl sm:rounded-3xl border border-hairline bg-surface shadow-2xl overflow-hidden flex flex-col max-h-[85dvh] animate-in fade-in zoom-in-95 duration-200"
       >
-        {/* Search Input Bar (Baseline Page 9) */}
+        {/* Search Input Bar */}
         <div className="flex items-center gap-2.5 sm:gap-3 border-b border-hairline px-4 py-3 sm:px-5 sm:py-4 bg-canvas/40">
           <SoftSearchIcon className="h-4 w-4 shrink-0 text-link" />
           <input
@@ -217,7 +268,10 @@ export function SearchDialog() {
             type="text"
             placeholder="Search courses, work, updates..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(-1);
+            }}
             onKeyDown={handleInputKeyDown}
             autoFocus
             className="min-w-0 flex-1 bg-transparent text-base sm:text-sm text-ink placeholder:text-faint focus:outline-hidden"
@@ -233,8 +287,8 @@ export function SearchDialog() {
         </div>
 
         {/* Results Container */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-4">
-          {/* Ask AI prompt action (Page 9 Baseline feature) */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar overscroll-contain p-3 space-y-4">
+          {/* Ask AI prompt action */}
           {query.trim().length > 0 && (
             <button
               type="button"
@@ -292,7 +346,7 @@ export function SearchDialog() {
                         e.stopPropagation();
                         removeHistoryItem(term);
                       }}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-faint transition-colors hover:bg-surface hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-textSecondary transition-colors hover:bg-surface hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
                     >
                       <SoftCloseIcon className="h-3.5 w-3.5" />
                     </button>
@@ -309,12 +363,15 @@ export function SearchDialog() {
                 {q ? "Assignments & Coursework" : "Recent Coursework"}
               </p>
               <div className="mt-1 space-y-1">
-                {filteredItems.map((item) => (
+                {filteredItems.map((item, idx) => (
                   <Link
                     key={item.id}
                     href={`/work/${item.id}`}
                     onClick={handleResultNavigate}
-                    className="flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
+                    className={cn(
+                      "flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas",
+                      q && activeIndex === itemBaseIndex + idx && "bg-canvas"
+                    )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <SoftCheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-muted" />
@@ -341,12 +398,15 @@ export function SearchDialog() {
                 Courses & Workspaces
               </p>
               <div className="mt-1 space-y-1">
-                {filteredCourses.map((course) => (
+                {filteredCourses.map((course, idx) => (
                   <Link
                     key={course.id}
                     href={`/courses/${course.id}`}
                     onClick={handleResultNavigate}
-                    className="flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
+                    className={cn(
+                      "flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas",
+                      q && activeIndex === courseBaseIndex + idx && "bg-canvas"
+                    )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <SoftBookIcon className="h-3.5 w-3.5 shrink-0 text-muted" />
@@ -368,12 +428,15 @@ export function SearchDialog() {
                 Announcements
               </p>
               <div className="mt-1 space-y-1">
-                {filteredEvents.map((evt) => (
+                {filteredEvents.map((evt, idx) => (
                   <Link
                     key={evt.id}
                     href={evt.courseId ? `/courses/${evt.courseId}?tab=updates` : "/courses"}
                     onClick={handleResultNavigate}
-                    className="flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas"
+                    className={cn(
+                      "flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas",
+                      q && activeIndex === eventBaseIndex + idx && "bg-canvas"
+                    )}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <SoftBellIcon className="h-3.5 w-3.5 shrink-0 text-muted" />
@@ -397,7 +460,7 @@ export function SearchDialog() {
             )}
         </div>
 
-        {/* Footer info (Page 9 Baseline) */}
+        {/* Footer info */}
         <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-4 py-2.5 text-[11px] text-faint bg-canvas/30">
           <span>Navigate with arrows or mouse</span>
           <div className="flex items-center gap-2">

@@ -93,9 +93,20 @@ export function GoogleConnectionCard() {
       }
     } finally { operation.current = false; if (alive.current) setBusy(null); }
   }
-  const button = "min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer";
-  const primaryButton = `${button} flex-1 sm:min-w-[112px] border-primary bg-primary text-primary-text hover:bg-primary-hover font-bold${connected ? " whitespace-nowrap" : ""}`;
-  const secondaryButton = `${button} whitespace-nowrap shrink-0 border-border bg-surface text-textPrimary hover:bg-hover`;
+  const baseButton =
+    "inline-flex w-full items-center justify-center min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer whitespace-nowrap";
+  const primaryButton = `${baseButton} border-primary bg-primary text-primary-text hover:bg-primary-hover font-bold`;
+  const secondaryButton = `${baseButton} border-border bg-surface text-textPrimary hover:bg-hover font-semibold`;
+  const destructiveButton = `${baseButton} border-danger-border bg-danger-bg/65 text-danger hover:bg-danger-bg font-semibold`;
+  const confirmButton =
+    "min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer";
+  const hasTwoPrimaryRowActions = Boolean(account) && !(connected && state?.pdfAccessRequired);
+  const actionGridClass =
+    connected && state?.pdfAccessRequired
+      ? "grid grid-cols-1 sm:grid-cols-3 gap-2.5 border-t border-border/70 pt-3"
+      : hasTwoPrimaryRowActions
+      ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3"
+      : "grid grid-cols-1 gap-2.5 border-t border-border/70 pt-3";
   return <section aria-label="Google Classroom connection" aria-busy={busy !== null} className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
     <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -123,16 +134,14 @@ export function GoogleConnectionCard() {
       {notice && <p role="status" className="rounded-xl border border-info-border/60 bg-info-bg/50 px-3 py-2 text-textPrimary">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-danger-border/60 bg-danger-bg/60 px-3 py-2 text-danger">{error}</p>}
     </div>
-    <div className={`flex flex-wrap items-center gap-2 border-t border-border/70 pt-3${connected && !state?.pdfAccessRequired ? " xl:flex-nowrap" : ""}`}>
-      {!connected && <button type="button" disabled={!!busy || !state} onClick={() => void perform("connect")} className={primaryButton}>{account ? "Reconnect Google Classroom" : "Connect Google Classroom"}</button>}
+    <div className={actionGridClass}>
+      {!connected && <button type="button" disabled={!!busy || !state} onClick={() => void perform("connect")} className={primaryButton}>{account ? "Reconnect Google" : "Connect Google Classroom"}</button>}
       {connected && <button type="button" disabled={!!busy || !state?.syncAvailable} onClick={() => void perform("sync")} className={primaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
-      {connected && state?.pdfAccessRequired ? (
+      {connected && state?.pdfAccessRequired && (
         <button type="button" disabled={!!busy} onClick={() => void perform("connect")} className={secondaryButton}>Allow PDF access</button>
-      ) : (
-        <button type="button" disabled={!!busy} onClick={() => { setError(null); void load().catch(error => setError(error instanceof Error ? error.message : "Connection unavailable.")); }} className={secondaryButton}>Check status</button>
       )}
-      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={`${button} whitespace-nowrap shrink-0 border-border bg-surface text-textSecondary hover:text-danger hover:border-danger/40 hover:bg-danger-bg/40`}>Disconnect</button>}
+      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={destructiveButton}>Disconnect</button>}
     </div>
-    {confirmDisconnect && <div className="rounded-xl border border-danger-border bg-danger-bg/30 p-3.5 space-y-3 text-xs"><p className="text-textPrimary">Disconnect Google Classroom? Saved coursework and personal progress stay in Kyu as stale data until you reconnect and sync.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={`${button} bg-danger text-white border-danger hover:opacity-90`}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={`${button} bg-surface text-textPrimary border-border hover:bg-hover`}>Cancel</button></div></div>}
+    {confirmDisconnect && <div className="rounded-xl border border-danger-border bg-danger-bg/30 p-3.5 space-y-3 text-xs"><p className="text-textPrimary">Disconnect Google Classroom? Saved coursework and personal progress stay in Kyu as stale data until you reconnect and sync.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={`${confirmButton} bg-danger text-white border-danger hover:opacity-90`}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={`${confirmButton} bg-surface text-textPrimary border-border hover:bg-hover`}>Cancel</button></div></div>}
   </section>;
 }

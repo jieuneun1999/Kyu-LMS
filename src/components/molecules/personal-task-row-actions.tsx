@@ -465,6 +465,20 @@ export function PersonalTaskSwipeRow({
       data-swipe-row-id={item.id}
       className={cn("relative overflow-hidden", className)}
     >
+      {/* Screen-reader / keyboard-focus-only toggle so mobile has zero visible ellipsis */}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onOpenChange(!isOpen);
+        }}
+        className="sr-only focus:not-sr-only focus:absolute focus:right-2 focus:top-2 focus:z-20 focus:rounded-lg focus:border focus:border-border focus:bg-surface focus:px-2.5 focus:py-1 focus:text-xs focus:font-semibold focus:text-textPrimary focus:shadow-md focus:outline-hidden focus:ring-2 focus:ring-primary"
+      >
+        {isOpen ? `Close actions for ${item.title}` : `Manage actions for ${item.title}`}
+      </button>
+
       {/* Right-side Edit & Delete tray */}
       <div
         aria-hidden={!isOpen}

@@ -435,21 +435,13 @@ export function WorkList() {
                               </Link>
                             </div>
 
-                            {/* Row 1, Col 3: Course pill + non-gesture Menu fallback (Personal Only) */}
-                            <div className="justify-self-end self-start flex items-center gap-1">
+                            {/* Row 1, Col 3: Course pill */}
+                            <div className="justify-self-end self-start">
                               <CourseCode
                                 code={item.courseCode}
                                 courseId={item.courseId}
-                                className="block max-w-[96px] truncate"
+                                className="block max-w-[110px] truncate"
                               />
-                              {isPersonal && (
-                                <PersonalTaskMenu
-                                  item={item}
-                                  onEdit={(id) => editTask(id)}
-                                  onRequestDelete={handleRequestDelete}
-                                  disabled={pendingIds.includes(item.id)}
-                                />
-                              )}
                             </div>
 
                             {/* Row 2, Col 1: Source icon */}
@@ -586,16 +578,6 @@ export function WorkList() {
                             </span>
                           </div>
                         </div>
-
-                        {isPersonal && (
-                          <PersonalTaskMenu
-                            item={item}
-                            onEdit={(id) => editTask(id)}
-                            onRequestDelete={handleRequestDelete}
-                            disabled={pendingIds.includes(item.id)}
-                            className="self-center"
-                          />
-                        )}
                       </div>
                     </td>
 
@@ -627,24 +609,38 @@ export function WorkList() {
                       </div>
                     </td>
 
-                    {/* Desktop Due Date Column */}
+                    {/* Desktop Due Date Column (with Far-Right Row Action beside Due Date for Personal Tasks) */}
                     <td className="hidden lg:table-cell py-3.5 px-4 align-middle">
-                      <p className="font-semibold text-textPrimary truncate text-xs">
-                        {item.dueAt
-                          ? academicDate(item.dueAt, {
-                              weekday: "short",
-                              month: "short",
-                              day: "numeric",
-                            })
-                          : "No date"}
-                      </p>
-                      <p className="text-[10px] text-faint truncate">
-                        {item.dueAt
-                          ? formatDistanceToNow(item.dueAt, {
-                              addSuffix: true,
-                            }).replace("about ", "")
-                          : ""}
-                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-textPrimary truncate text-xs">
+                            {item.dueAt
+                              ? academicDate(item.dueAt, {
+                                  weekday: "short",
+                                  month: "short",
+                                  day: "numeric",
+                                })
+                              : "No date"}
+                          </p>
+                          <p className="text-[10px] text-faint truncate">
+                            {item.dueAt
+                              ? formatDistanceToNow(item.dueAt, {
+                                  addSuffix: true,
+                                }).replace("about ", "")
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="flex w-7 shrink-0 items-center justify-end">
+                          {isPersonal && (
+                            <PersonalTaskMenu
+                              item={item}
+                              onEdit={(id) => editTask(id)}
+                              onRequestDelete={handleRequestDelete}
+                              disabled={pendingIds.includes(item.id)}
+                            />
+                          )}
+                        </div>
+                      </div>
                     </td>
 
                     {/* Desktop Date Submitted Column (Done Tab Only) */}
