@@ -98,8 +98,25 @@ export function GoogleConnectionCard() {
   const primaryButton = `${baseButton} border-primary bg-primary text-primary-text hover:bg-primary-hover font-bold`;
   const secondaryButton = `${baseButton} border-border bg-surface text-textPrimary hover:bg-hover font-semibold`;
   const destructiveButton = `${baseButton} border-danger-border bg-danger-bg/65 text-danger hover:bg-danger-bg font-semibold`;
-  const confirmButton =
-    "min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer";
+  const confirmDestructiveButton = `${baseButton} border-danger bg-danger text-white dark:border-[#C62828] dark:bg-[#C62828] dark:text-white hover:opacity-90 font-bold`;
+  const disconnectBtnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!confirmDisconnect) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (disconnectBtnRef.current && !disconnectBtnRef.current.contains(e.target as Node)) {
+        setConfirmDisconnect(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmDisconnect(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [confirmDisconnect]);
   const hasTwoPrimaryRowActions = Boolean(account) && !(connected && state?.pdfAccessRequired);
   const actionGridClass =
     connected && state?.pdfAccessRequired
@@ -140,8 +157,20 @@ export function GoogleConnectionCard() {
       {connected && state?.pdfAccessRequired && (
         <button type="button" disabled={!!busy} onClick={() => void perform("connect")} className={secondaryButton}>Allow PDF access</button>
       )}
-      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={destructiveButton}>Disconnect</button>}
+      {account && (
+        <button
+          ref={disconnectBtnRef}
+          type="button"
+          disabled={!!busy}
+          onClick={() => {
+            if (confirmDisconnect) void perform("disconnect");
+            else setConfirmDisconnect(true);
+          }}
+          className={confirmDisconnect ? confirmDestructiveButton : destructiveButton}
+        >
+          {busy === "disconnect" ? "Disconnecting…" : confirmDisconnect ? "Are you sure?" : "Disconnect"}
+        </button>
+      )}
     </div>
-    {confirmDisconnect && <div className="rounded-xl border border-danger-border bg-danger-bg/30 p-3.5 space-y-3 text-xs"><p className="text-textPrimary">Disconnect Google Classroom? Saved coursework and personal progress stay in Kyu as stale data until you reconnect and sync.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={`${confirmButton} bg-danger text-white border-danger hover:opacity-90`}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={`${confirmButton} bg-surface text-textPrimary border-border hover:bg-hover`}>Cancel</button></div></div>}
   </section>;
 }

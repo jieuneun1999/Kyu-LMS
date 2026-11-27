@@ -105,8 +105,25 @@ export function SimulatedLmsConnectionCard() {
     "inline-flex w-full items-center justify-center min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer whitespace-nowrap";
   const primaryButton = `${baseButton} border-primary bg-primary text-primary-text hover:bg-primary-hover font-bold`;
   const destructiveButton = `${baseButton} border-danger-border bg-danger-bg/65 text-danger hover:bg-danger-bg font-semibold`;
-  const confirmButton =
-    "min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer";
+  const confirmDestructiveButton = `${baseButton} border-danger bg-danger text-white dark:border-[#C62828] dark:bg-[#C62828] dark:text-white hover:opacity-90 font-bold`;
+  const disconnectBtnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!confirmDisconnect) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (disconnectBtnRef.current && !disconnectBtnRef.current.contains(e.target as Node)) {
+        setConfirmDisconnect(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmDisconnect(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [confirmDisconnect]);
   return <section aria-label={`${SIMULATED_LABEL} connection`} aria-busy={busy !== null} className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
     <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -135,8 +152,20 @@ export function SimulatedLmsConnectionCard() {
     <div className={account ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3" : "grid grid-cols-1 gap-2.5 border-t border-border/70 pt-3"}>
       {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => void perform("connect")} className={primaryButton}>{account ? "Reconnect CourseBridge" : "Connect CourseBridge"}</button>}
       {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={primaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
-      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={destructiveButton}>Disconnect</button>}
+      {account && (
+        <button
+          ref={disconnectBtnRef}
+          type="button"
+          disabled={!!busy}
+          onClick={() => {
+            if (confirmDisconnect) void perform("disconnect");
+            else setConfirmDisconnect(true);
+          }}
+          className={confirmDisconnect ? confirmDestructiveButton : destructiveButton}
+        >
+          {busy === "disconnect" ? "Disconnecting…" : confirmDisconnect ? "Are you sure?" : "Disconnect"}
+        </button>
+      )}
     </div>
-    {confirmDisconnect && <div className="rounded-xl border border-danger-border bg-danger-bg/30 p-3.5 space-y-3 text-xs"><p className="text-textPrimary">Disconnect the simulated LMS? Kyu revokes its access in CourseBridge; saved items and progress stay, marked stale.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={`${confirmButton} bg-danger text-white border-danger hover:opacity-90`}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={`${confirmButton} bg-surface text-textPrimary border-border hover:bg-hover`}>Cancel</button></div></div>}
   </section>;
 }
