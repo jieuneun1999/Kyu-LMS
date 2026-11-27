@@ -1,8 +1,17 @@
 import "server-only";
+import { parseRetryAfterHeader } from "@/server/sync/service";
 import { SimulatedLmsError } from "./config";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 type Json = Record<string, unknown>;
+
+export class SimulatedLmsRateLimitError extends SimulatedLmsError {
+  readonly retryAfterSeconds: number | null;
+  constructor(retryAfterSeconds: number | null = null) {
+    super("UNAVAILABLE", "The simulated LMS is rate-limiting requests. Saved records have been retained.", 429);
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
 
 export type CbCourse = { id: string; title: string; code: string; section: string; description: string; status: string; webUrl: string };
 export type CbAssignment = { id: string; courseId: string; title: string; description: string; dueAt: string; maxPoints: number | null; version: number; createdAt: string; updatedAt: string; webUrl: string };
@@ -44,33 +53,95 @@ export const submission = (s: Json): CbSubmission => {
   return s as unknown as CbSubmission;
 };
 
+type ClientOptions = {
+  signal?: AbortSignal;
+  transport?: typeof fetch;
+  pause?: (ms: number, signal?: AbortSignal) => Promise<void>;
+};
+
+const defaultPause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+
 /** Thin authenticated REST client. Every body must identify itself as a simulation, or Kyu refuses it. */
 export class CourseBridgeClient {
   private readonly base: string;
   private readonly token: string;
-  constructor(baseUrl: string, accessToken: string) { this.base = baseUrl; this.token = accessToken; }
+  private readonly signal?: AbortSignal;
+  private readonly transport: typeof fetch;
+  private readonly pause: (ms: number, signal?: AbortSignal) => Promise<void>;
+
+  constructor(baseUrl: string, accessToken: string, options: ClientOptions = {}) {
+    this.base = baseUrl;
+    this.token = accessToken;
+    this.signal = options.signal;
+    this.transport = options.transport ?? fetch;
+    this.pause = options.pause ?? defaultPause;
+  }
 
   private async call(path: string, init: RequestInit = {}): Promise<{ status: number; body: Json }> {
-    let response: Response;
-    try {
-      response = await fetch(new URL(path, this.base), {
-        ...init, headers: { Accept: "application/json", Authorization: `Bearer ${this.token}`, ...(init.headers ?? {}) },
-        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000),
-      });
-    } catch {
-      throw new SimulatedLmsError("UNAVAILABLE");
+    const method = (init.method ?? "GET").toUpperCase();
+    const maxAttempts = method === "GET" || method === "HEAD" ? 3 : 1;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      this.signal?.throwIfAborted();
+      let response: Response;
+      try {
+        const timeout = AbortSignal.timeout(20_000);
+        const signal = this.signal ? AbortSignal.any([this.signal, timeout]) : timeout;
+        response = await this.transport(new URL(path, this.base), {
+          ...init,
+          headers: { Accept: "application/json", Authorization: `Bearer ${this.token}`, ...(init.headers ?? {}) },
+          cache: "no-store",
+          redirect: "error",
+          signal,
+        });
+      } catch (error) {
+        if (this.signal?.aborted) throw error;
+        if (attempt + 1 < maxAttempts) {
+          await this.pause(250 * (2 ** attempt), this.signal);
+          continue;
+        }
+        throw new SimulatedLmsError("UNAVAILABLE");
+      }
+
+      if (response.status === 401) throw new SimulatedLmsError("RECONNECT_REQUIRED");
+      if (response.status === 429 || response.status >= 500) {
+        const retryAfterSeconds = parseRetryAfterHeader(response.headers.get("retry-after"));
+        await response.body?.cancel().catch(() => {});
+        if (attempt + 1 < maxAttempts) {
+          const delayMs = retryAfterSeconds !== null ? Math.min(3_000, retryAfterSeconds * 1000) : 250 * (2 ** attempt);
+          await this.pause(delayMs, this.signal);
+          continue;
+        }
+        if (response.status === 429) throw new SimulatedLmsRateLimitError(retryAfterSeconds);
+        throw new SimulatedLmsError("UNAVAILABLE");
+      }
+
+      const body = obj(await response.json().catch(() => ({})));
+      if (!response.ok) {
+        const error = typeof body.error === "object" && body.error ? (body.error as Json) : {};
+        const message = typeof error.message === "string" && error.message.length <= 300 ? error.message : undefined;
+        throw new SimulatedLmsError("PROVIDER_REJECTED", message, response.status === 404 || response.status === 403 ? response.status : 422);
+      }
+      const provider = obj(body.provider);
+      if (provider.mode !== "simulation" || provider.style !== "teams_style") throw new SimulatedLmsError("UNAVAILABLE", "The connected service did not identify itself as a simulation.");
+      return { status: response.status, body };
     }
-    const body = obj(await response.json().catch(() => ({})));
-    if (response.status === 401) throw new SimulatedLmsError("RECONNECT_REQUIRED");
-    if (!response.ok) {
-      const error = typeof body.error === "object" && body.error ? (body.error as Json) : {};
-      const message = typeof error.message === "string" && error.message.length <= 300 ? error.message : undefined;
-      if (response.status >= 500) throw new SimulatedLmsError("UNAVAILABLE");
-      throw new SimulatedLmsError("PROVIDER_REJECTED", message, response.status === 404 || response.status === 403 ? response.status : 422);
-    }
-    const provider = obj(body.provider);
-    if (provider.mode !== "simulation" || provider.style !== "teams_style") throw new SimulatedLmsError("UNAVAILABLE", "The connected service did not identify itself as a simulation.");
-    return { status: response.status, body };
+    throw new SimulatedLmsError("UNAVAILABLE");
   }
 
   async me() {

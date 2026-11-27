@@ -1,0 +1,23 @@
+[Unit]
+Description=Run bounded due-account academic sync for Kyu connected accounts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kyu-kyu
+Group=kyu-kyu
+WorkingDirectory=/srv/kyu/knowledge-worker
+EnvironmentFile=/etc/kyu/kyu.env
+Environment=NODE_OPTIONS=--max-old-space-size=384
+ExecStart=/opt/kyu-staging/node/bin/node --experimental-strip-types --import ./tests/helpers/register-paths.mjs ./scripts/academic-sync-worker.mjs --once
+MemoryMax=512M
+TimeoutStartSec=300
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
