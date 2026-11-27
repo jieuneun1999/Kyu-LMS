@@ -82,6 +82,16 @@ Source `96a1ac1` was built with the same procedure and verified with `npx tsc --
 
 The new student-page placements need a signed-in session, so they have not been visually inspected by the agent.
 
+### Placement fix readback
+
+Source `f0fe424` passed `npx tsc --noEmit` 0, `npx eslint src` 0 and `npm test` 111/111.
+
+| Surface | Readback |
+| --- | --- |
+| Private Azure | `mascot-f0fe424-TDHGpG4lkPMRjjphZjatw` active, health checks passed. |
+| Public Azure | `mascot-f0fe424-0FuvzmvpFUvH9AZeQEvo-` active, and transcription is still enabled. |
+| Cloudflare Pages | Production `1ba2fac3` from `f0fe424`. All 94 new assets matched, a sample of 10 previous assets matched. Sign-in 200, academic-data 401, My Work 307. |
+
 ## Exact next action
 
 Owner: sign in on the public Pages URL on desktop and phone to see the in-app placements (empty states, assistant, sidebar perch, loading skeleton), which need a signed-in session.
