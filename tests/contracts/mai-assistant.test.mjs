@@ -206,7 +206,7 @@ function setupAssistantHarness({
   };
 }
 
-test('Classroom free-form questions work for arbitrary users without pilot env lists while CourseBridge keeps M3 guards', async () => {
+test('Classroom and CourseBridge free-form questions work for arbitrary users without pilot env lists', async () => {
   const h = setupAssistantHarness({
     diagnostics: {
       connectionStatus: 'read_only',
@@ -225,11 +225,68 @@ test('Classroom free-form questions work for arbitrary users without pilot env l
     assert.equal(answer.content, 'Encapsulation bundles data and invariants.');
     assert.deepEqual(answer.sources, [`${h.itemId}:${h.hash}`]);
 
-    // CourseBridge M3 guard still requires syntheticOwner when provider is simulated_lms
-    await assert.rejects(
-      grounded(h.ownerId, 'learn', h.courseId, 'What is encapsulation?', undefined, undefined, undefined, { provider: 'simulated_lms' }),
-      { code: 'KNOWLEDGE_UNAVAILABLE' },
-    );
+    // CourseBridge simulated_lms also allows free-form questions for arbitrary connected users when authorized
+    const simOwner = randomUUID();
+    const simAccountId = randomUUID();
+    const simCourseId = randomUUID();
+    const simItemId = randomUUID();
+    const simMaterialId = randomUUID();
+    const simPdf = Buffer.from('%PDF-1.7 coursebridge');
+    const simHash = createHash('sha256').update(simPdf).digest('hex');
+    const simKey = randomBytes(32);
+    const simClientId = 'kyu-local';
+    const simSealed = seal(JSON.stringify({
+      accessToken: 'cb-access-token',
+      refreshToken: 'cb-refresh-token',
+      expiresAt: Date.now() + 3600_000,
+      scopes: ['coursework.read', 'materials.read', 'submissions.write'],
+    }), simKey, `kyu:simulated-lms:${simOwner}:${simClientId}:cb-student-1`);
+    const prevSim = Object.fromEntries([
+      'SIMULATED_LMS_ENABLED', 'SIMULATED_LMS_BASE_URL', 'SIMULATED_LMS_CLIENT_ID', 'SIMULATED_LMS_TOKEN_KEY',
+    ].map(k => [k, process.env[k]]));
+    Object.assign(process.env, {
+      SIMULATED_LMS_ENABLED: 'true',
+      SIMULATED_LMS_BASE_URL: 'http://127.0.0.1:3555',
+      SIMULATED_LMS_CLIENT_ID: simClientId,
+      SIMULATED_LMS_TOKEN_KEY: simKey.toString('base64'),
+    });
+    const innerFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(typeof input === 'string' || input instanceof URL ? input.href ?? String(input) : input.url);
+      if (url.origin === 'https://supabase.example.test') {
+        const body = JSON.parse(init.body);
+        if (url.pathname === '/rest/v1/rpc/kyu_simulated_lms_connection') {
+          return Response.json({
+            account_id: simAccountId, student_id: 'cb-student-1', version: randomUUID(), status: 'connected', ciphertext: simSealed,
+          });
+        }
+        if (url.pathname === '/rest/v1/rpc/kyu_ai_knowledge' && body.p_action === 'retrieve') {
+          return Response.json([{
+            sourceId: randomUUID(), itemId: simItemId, accountId: simAccountId, materialId: simMaterialId,
+            provider: 'simulated_lms', externalCourse: simCourseId, hash: simHash, mimeType: 'application/pdf',
+            snippet: 'CourseBridge encapsulation example.',
+          }]);
+        }
+      }
+      if (url.origin === 'http://127.0.0.1:3555' && url.pathname === `/api/v1/materials/${simMaterialId}/content`) {
+        return new Response(simPdf, { status: 200, headers: { 'Content-Type': 'application/pdf' } });
+      }
+      return innerFetch(input, init);
+    };
+    try {
+      const simAnswer = await grounded(
+        simOwner, 'learn', simCourseId, 'What is encapsulation in CourseBridge?',
+        undefined, undefined, undefined, { provider: 'simulated_lms', externalCourseId: simCourseId },
+      );
+      assert.equal(simAnswer.status, 'grounded_answer');
+      assert.equal(simAnswer.content, 'Encapsulation bundles data and invariants.');
+      assert.deepEqual(simAnswer.sources, [`${simItemId}:${simHash}`]);
+    } finally {
+      globalThis.fetch = innerFetch;
+      for (const [k, v] of Object.entries(prevSim)) {
+        if (v === undefined) delete process.env[k]; else process.env[k] = v;
+      }
+    }
   } finally {
     h.restore();
   }

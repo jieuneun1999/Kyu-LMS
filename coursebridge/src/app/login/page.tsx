@@ -1,14 +1,13 @@
+import Link from "next/link";
 import { LoginForm } from "./login-form";
 import { Logo } from "@/components/icons";
+import { sanitizeNext, withNext } from "@/server/next-url.ts";
 
 export const metadata = { title: "Sign in — CourseBridge (Simulation)" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; email?: string }> }) {
   const { next, email } = await searchParams;
-  const localOrigin = "http://coursebridge.invalid";
-  const target = typeof next === "string" && next.startsWith("/") ? URL.parse(next, localOrigin) : null;
-  const safeNext = target?.origin === localOrigin && !target.pathname.startsWith("//")
-    ? target.pathname + target.search + target.hash : "";
+  const safeNext = sanitizeNext(next);
   return (
     <div className="app">
       <main className="auth" style={{ width: "100%" }}>
@@ -19,9 +18,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
           <div>
             <h1 style={{ fontSize: 20, fontWeight: 600 }}>Sign in</h1>
-            <p className="sub">Use a synthetic CourseBridge demo account.</p>
+            <p className="sub">Sign in with your CourseBridge student or teacher account.</p>
           </div>
           <LoginForm next={safeNext} defaultEmail={email ?? ""} />
+          <p className="sub" style={{ marginTop: 0 }}>
+            New student? <Link className="link" href={withNext("/register", safeNext)}>Create a student account</Link>
+          </p>
           <span className="sim-label">Simulation Environment — not Microsoft Teams</span>
         </div>
       </main>

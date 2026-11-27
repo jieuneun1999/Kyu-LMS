@@ -175,6 +175,12 @@ create table if not exists cb_idempotency (
   primary key (student_id, key)
 );
 
+create table if not exists cb_auth_rate_limits (
+  key text primary key check (length(key) between 1 and 128),
+  attempts integer not null check (attempts >= 1),
+  window_started_at timestamptz not null default now()
+);
+
 -- Visibility helpers (security definer so policies can consult other tables without recursion).
 create or replace function cb_assignment_access(p_assignment uuid, p_student uuid)
 returns table(state text, enrolled boolean) language sql stable as $$
@@ -224,7 +230,7 @@ end $$;
 do $$ declare t text; begin
   foreach t in array array['cb_people','cb_classes','cb_enrollments','cb_assignments','cb_materials','cb_material_versions',
     'cb_submissions','cb_submission_files','cb_announcements','cb_activity','cb_sessions','cb_api_clients','cb_oauth_codes',
-    'cb_access_tokens','cb_idempotency'] loop
+    'cb_access_tokens','cb_idempotency','cb_auth_rate_limits'] loop
     execute format('alter table %I enable row level security', t);
     execute format('alter table %I force row level security', t);
   end loop;

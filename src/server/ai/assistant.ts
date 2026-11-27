@@ -18,9 +18,8 @@ import {
   knowledgeEnabled,
   parseDocumentSource,
   revokeGoogleAccess,
-  syntheticOwner,
 } from "./knowledge";
-import { syntheticStudyQuestion, validFreeformStudyQuestion, type VerifiedStudyTurn } from "./study-context";
+import { validFreeformStudyQuestion, type VerifiedStudyTurn } from "./study-context";
 
 export type Mode = "plan" | "learn" | "practice";
 
@@ -226,22 +225,13 @@ export async function grounded(
   deadline = Date.now() + STUDY_DEADLINE_MS,
   courseMeta?: GroundedCourseMeta,
 ) {
-  if (!knowledgeEnabled()) {
+  if (!knowledgeEnabled() || !isUuid(ownerId)) {
     throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.", 503, {
       aiStatus: "retrieval_failed",
     });
   }
   const provider = courseMeta?.provider ?? "simulated_lms";
-  if (provider !== "google_classroom") {
-    if (!syntheticOwner(ownerId)) {
-      throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.", 503, {
-        aiStatus: "retrieval_failed",
-      });
-    }
-    if (!syntheticStudyQuestion(query)) {
-      throw new AcademicError("SYNTHETIC_QUESTION_REQUIRED", "Learn and Practice use approved sample questions during the pilot.", 400);
-    }
-  } else if (!validFreeformStudyQuestion(query)) {
+  if (!validFreeformStudyQuestion(query)) {
     throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
   }
 
