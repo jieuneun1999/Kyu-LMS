@@ -2,6 +2,8 @@
 
 ## Active milestone
 
+**Kyu mascot and sign-in (Nov 27).** The sticker mascot, the approved Card sign-in choreography and Mae's `refinement/ui-ux-polish` UI pass ship together. Classroom and Teams sign-in buttons are removed. [Mascot checkpoint](checkpoints/checkpoint-KYU-MASCOT-SIGNIN.md)
+
 **CourseBridge performance (Nov 27).** The optimized build is live on Azure and Cloudflare Pages. In the same-Azure-host comparison, median student dashboard response time fell from 4.09 s to 1.70 s. Student and teacher class detail improved by 27% and 30%. [Performance checkpoint](checkpoints/checkpoint-COURSEBRIDGE-PERFORMANCE.md)
 
 **Hosted final demo data consolidation (Nov 24): HOSTED_DEMO_DATA_PARTIAL.** The My Work status fix and exact test-item exclusions are live on Cloudflare Pages and Azure. Both public workspaces exclude the audited test courses and items. A sees nine current courses and B sees seven. Both retrieved the approved Ethics and Purposive Communication PDFs. Classroom roster and replacement verification remain open. [Active checkpoint](checkpoints/checkpoint-KYU-FINAL-DEMO-DATA.md)

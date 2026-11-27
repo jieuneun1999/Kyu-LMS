@@ -106,6 +106,16 @@
   --color-sidebar-warn: var(--sidebar-warn);
   --color-rail-border: var(--rail-border);
 
+  /* Mobile Navigation Surface & Popover (Phase 3 Final) */
+  --color-mobile-nav-surface: var(--mobile-nav-surface);
+  --color-mobile-nav-border: var(--mobile-nav-border);
+  --color-mobile-nav-indicator: var(--mobile-nav-indicator);
+  --color-mobile-nav-icon-active: var(--mobile-nav-icon-active);
+  --color-mobile-nav-icon-inactive: var(--mobile-nav-icon-inactive);
+  --color-mobile-nav-icon-hover: var(--mobile-nav-icon-hover);
+  --color-mobile-nav-popover-surface: var(--mobile-nav-popover-surface);
+  --color-mobile-nav-popover-border: var(--mobile-nav-popover-border);
+
   /* Course slots: theme-owned, assigned by course index (ADR-004 §4) */
   --color-course-1-bg: var(--course-1-bg);
   --color-course-1-tab: var(--course-1-tab);
@@ -205,6 +215,41 @@
 
   --density-row-py: 0.75rem;
   --density-card-p: 1.25rem;
+
+  --mobile-nav-surface: var(--surface);
+  --mobile-nav-border: var(--border);
+  --mobile-nav-indicator: var(--primary);
+  --mobile-nav-icon-active: var(--primary-text);
+  --mobile-nav-icon-inactive: var(--text-tertiary);
+  --mobile-nav-icon-hover: var(--text-secondary);
+  --mobile-nav-shadow: drop-shadow(0 8px 20px rgba(30, 41, 59, 0.14)) drop-shadow(0 2px 6px rgba(30, 41, 59, 0.06));
+  --mobile-nav-indicator-shadow: 0 6px 16px rgba(30, 41, 59, 0.18), 0 2px 5px rgba(30, 41, 59, 0.08);
+  --mobile-nav-popover-surface: var(--surface);
+  --mobile-nav-popover-border: var(--border);
+  --mobile-nav-popover-shadow: 0 8px 24px rgba(30, 41, 59, 0.14), 0 2px 6px rgba(30, 41, 59, 0.06);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root:is(.dark, [data-theme="dark"]),
+body:is(.dark, [data-theme="dark"]) {
+  --mobile-nav-surface: var(--surface);
+  --mobile-nav-border: var(--border);
+  --mobile-nav-indicator: var(--primary);
+  --mobile-nav-icon-active: var(--primary-text);
+  --mobile-nav-icon-inactive: var(--text-tertiary);
+  --mobile-nav-icon-hover: var(--text-secondary);
+  --mobile-nav-shadow: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.36)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.20));
+  --mobile-nav-indicator-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --mobile-nav-popover-surface: var(--surface);
+  --mobile-nav-popover-border: var(--border);
+  --mobile-nav-popover-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 /* =========================================================
@@ -272,7 +317,7 @@
   --density-card-p: 1.25rem;
 }
 
-/* Base resets & Hardware-Accelerated Transitions */
+/* Base resets & synchronized theme-switch transitions */
 @layer base {
   *,
   *::before,
@@ -280,7 +325,6 @@
     box-sizing: border-box;
   }
 
-  /* Universal hardware-accelerated color transition for seamless theme toggling */
   html,
   body {
     background-color: var(--canvas);
@@ -288,55 +332,17 @@
     font-family: var(--font-geist-sans), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition-property: background-color, border-color, color, fill, stroke;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 300ms;
   }
 
-  /* Foundational layout and structural elements crossfade without overriding transform */
-  header,
-  nav,
-  main,
-  aside,
-  section,
-  article,
-  div,
-  p,
-  span,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  ul,
-  li,
-  table,
-  tr,
-  td,
-  th,
-  button,
-  input,
-  textarea,
-  select {
-    transition-property: background-color, border-color, color, fill, stroke;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 300ms;
-  }
-
-  /* SVG elements & graphics fluidity: fills and strokes fade smoothly over 300ms */
-  svg,
-  svg *,
-  path,
-  circle,
-  rect,
-  line,
-  polyline,
-  polygon,
-  text {
-    transition-property: fill, stroke, color, background-color, border-color;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 300ms;
+  /* Active only during explicit theme switches when View Transitions are unavailable */
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition-property: background-color, border-color, color, fill, stroke, outline-color, box-shadow !important;
+    transition-duration: 200ms !important;
+    transition-timing-function: ease-in-out !important;
+    transition-delay: 0ms !important;
   }
 
   /* Respect prefers-reduced-motion for accessibility */
@@ -347,9 +353,60 @@
     html,
     body,
     svg,
-    svg * {
+    svg *,
+    html.theme-transitioning,
+    html.theme-transitioning *,
+    html.theme-transitioning *::before,
+    html.theme-transitioning *::after {
       transition-duration: 0ms !important;
     }
+  }
+}
+
+/* =========================================================
+   SOFT-EDGE DIRECTIONAL THEME WIPE (View Transitions API)
+   GPU-composited feathered diagonal mask sweep (top-left -> bottom-right)
+========================================================= */
+@keyframes theme-wipe-diagonal {
+  from {
+    -webkit-mask-position: 100% 100%;
+    mask-position: 100% 100%;
+  }
+  to {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+  }
+}
+
+html.theme-wipe-active::view-transition-old(root),
+html.theme-wipe-active::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-wipe-active::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-wipe-active::view-transition-new(root) {
+  z-index: 2;
+  -webkit-mask-image: linear-gradient(135deg, #000 0%, #000 35%, transparent 50%, transparent 100%);
+  mask-image: linear-gradient(135deg, #000 0%, #000 35%, transparent 50%, transparent 100%);
+  -webkit-mask-size: 300% 300%;
+  mask-size: 300% 300%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 100%;
+  mask-position: 100% 100%;
+  animation: theme-wipe-diagonal 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-wipe-active::view-transition-old(root),
+  html.theme-wipe-active::view-transition-new(root) {
+    animation: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 }
 
@@ -360,7 +417,7 @@
 .soft-card {
   border-radius: 1.5rem; /* 24px rounded-3xl */
   box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.04), 0 4px 12px -2px rgba(15, 23, 42, 0.02);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .soft-card:hover {

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject, type UIEvent } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
@@ -16,6 +17,7 @@ import {
   SoftArrowRightIcon,
   SoftPinIcon,
 } from "@/components/atoms";
+import { SoftDropdown, type DropdownOption } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
 
@@ -61,6 +63,8 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const { items } = useAcademicStore();
   const [mode, setMode] = useState<Mode>("plan");
   const [courseId, setCourseId] = useState("");
+  const [messagesByContext, setMessagesByContext] = useState<Record<string, ChatMessage[]>>({});
+  const contextTokensRef = useRef<Record<string, string | undefined>>({});
   const nextSendAt = useRef(0);
   const [sendStatus, setSendStatus] = useState<SendStatus>(0);
   const countingDown = typeof sendStatus === "number" && sendStatus > 0;
@@ -69,15 +73,29 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)(?:\/lectures\/[^/]+)?$/i)?.[1];
   const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
     (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
+  const contextKey = `${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`;
+  const messages = messagesByContext[contextKey] ?? INITIAL_MESSAGES;
+
+  const updateMessages = useCallback(
+    (targetKey: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => {
+      setMessagesByContext((prev) => ({
+        ...prev,
+        [targetKey]: updater(prev[targetKey] ?? INITIAL_MESSAGES),
+      }));
+    },
+    []
+  );
 
   useEffect(() => {
     if (!aiDrawerOpen) return;
     const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
       ? document.activeElement : triggerRef.current;
-    // A course or mode switch can remount the conversation and its floating button.
     const returnFocus = () => (opener?.isConnected ? opener : triggerRef.current)?.focus({ preventScroll: true });
     const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAIDrawerOpen(false);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector('[aria-haspopup="listbox"][aria-expanded="true"]')) return;
+      event.stopPropagation();
+      setAIDrawerOpen(false);
     };
     window.addEventListener("keydown", dismiss);
     return () => {
@@ -106,27 +124,71 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     setSendStatus(Math.ceil(STUDY_COOLDOWN_MS / 1000));
   };
 
-  return <StudyConversation key={`${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`}
-    studentId={studentId} mode={mode} activeCourse={activeCourse} setMode={setMode} setCourseId={setCourseId} triggerRef={triggerRef}
-    sendStatus={sendStatus} beginSend={beginSend} finishSend={finishSend} />;
+  return (
+    <StudyConversation
+      contextKey={contextKey}
+      studentId={studentId}
+      mode={mode}
+      activeCourse={activeCourse}
+      setMode={setMode}
+      setCourseId={setCourseId}
+      triggerRef={triggerRef}
+      messages={messages}
+      updateMessages={updateMessages}
+      contextTokensRef={contextTokensRef}
+      sendStatus={sendStatus}
+      beginSend={beginSend}
+      finishSend={finishSend}
+    />
+  );
 }
 
-function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId, triggerRef, sendStatus, beginSend, finishSend }: {
-  studentId: string; mode: Mode; activeCourse: string; setMode: (mode: Mode) => void; setCourseId: (id: string) => void;
+function StudyConversation({
+  contextKey,
+  studentId,
+  mode,
+  activeCourse,
+  setMode,
+  setCourseId,
+  triggerRef,
+  messages,
+  updateMessages,
+  contextTokensRef,
+  sendStatus,
+  beginSend,
+  finishSend,
+}: {
+  contextKey: string;
+  studentId: string;
+  mode: Mode;
+  activeCourse: string;
+  setMode: (mode: Mode) => void;
+  setCourseId: (id: string) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  sendStatus: SendStatus; beginSend: () => boolean; finishSend: () => void;
+  messages: ChatMessage[];
+  updateMessages: (targetKey: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => void;
+  contextTokensRef: RefObject<Record<string, string | undefined>>;
+  sendStatus: SendStatus;
+  beginSend: () => boolean;
+  finishSend: () => void;
 }) {
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
   const { courses } = useAcademicStore();
   const [failure, setFailure] = useState("");
-  const contextToken = useRef<string | undefined>(undefined);
   const sendBlocked = sendStatus !== 0;
 
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [freshReply, setFreshReply] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
+  const [prevContextKey, setPrevContextKey] = useState(contextKey);
+
+  if (prevContextKey !== contextKey) {
+    setPrevContextKey(contextKey);
+    setFailure("");
+    setFreshReply(null);
+  }
+
   useEffect(() => {
     if (!isTyping) return;
     const timer = window.setTimeout(() => setSlow(true), 7000);
@@ -136,31 +198,128 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   const mobileEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
+  const mobileSheetWrapperRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const prevDrawerOpenRef = useRef(false);
+  const isAutoScrollingRef = useRef(false);
+  const autoScrollTimerRef = useRef<number | null>(null);
+  const lastScrollTopRef = useRef({ desktop: 0, mobile: 0 });
+
+  useEffect(() => {
+    isNearBottomRef.current = true;
+    lastScrollTopRef.current = { desktop: 0, mobile: 0 };
+  }, [contextKey]);
+
+  useEffect(() => {
+    return () => {
+      if (autoScrollTimerRef.current !== null) {
+        window.clearTimeout(autoScrollTimerRef.current);
+      }
+    };
+  }, []);
 
   // Helper function to handle scrolling physics
   const scrollToBottom = () => {
+    isAutoScrollingRef.current = true;
+    if (autoScrollTimerRef.current !== null) {
+      window.clearTimeout(autoScrollTimerRef.current);
+    }
+    autoScrollTimerRef.current = window.setTimeout(() => {
+      isAutoScrollingRef.current = false;
+      autoScrollTimerRef.current = null;
+    }, 450);
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     mobileEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Auto-scroll chat to latest message whenever messages or typing state updates
-  useEffect(() => {
-    if (aiDrawerOpen) {
-      const timer = setTimeout(() => {
-        scrollToBottom();
-      }, 50);
-      return () => clearTimeout(timer);
+  const handleMessagesScroll = (isMobileView: boolean, event: UIEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    if (el.clientHeight === 0) return;
+    const key = isMobileView ? "mobile" : "desktop";
+    const prevTop = lastScrollTopRef.current[key];
+    const nextTop = el.scrollTop;
+    lastScrollTopRef.current[key] = nextTop;
+    if (el.scrollHeight - nextTop - el.clientHeight < 80) {
+      isNearBottomRef.current = true;
+      return;
     }
+    if (isAutoScrollingRef.current && nextTop >= prevTop) {
+      return;
+    }
+    isAutoScrollingRef.current = false;
+    isNearBottomRef.current = false;
+  };
+
+  // Scroll on open, on user send, and on new replies/typing only while near bottom
+  useEffect(() => {
+    const justOpened = aiDrawerOpen && !prevDrawerOpenRef.current;
+    prevDrawerOpenRef.current = aiDrawerOpen;
+    if (!aiDrawerOpen) return;
+    if (justOpened) {
+      isNearBottomRef.current = true;
+      lastScrollTopRef.current = { desktop: 0, mobile: 0 };
+    }
+    if (!justOpened && !isNearBottomRef.current) return;
+    const timer = setTimeout(() => {
+      scrollToBottom();
+    }, 50);
+    return () => clearTimeout(timer);
   }, [messages, isTyping, aiDrawerOpen]);
 
-  // Both responsive panels are mounted. Focus only the visible input.
+  // Both responsive panels are mounted. Focus input on desktop; on mobile focus the dialog
+  // container instead of the text input so opening the panel does not force the virtual keyboard open.
   useEffect(() => {
     if (!aiDrawerOpen) return;
     const frame = requestAnimationFrame(() => {
-      const field = [inputRef.current, mobileInputRef.current].find(input => input?.getClientRects().length);
-      field?.focus({ preventScroll: true });
+      if (inputRef.current?.getClientRects().length) {
+        inputRef.current.focus({ preventScroll: true });
+        return;
+      }
+      mobileSheetRef.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
+  }, [aiDrawerOpen]);
+
+  // Adapt mobile sheet height & bottom offset cleanly when virtual keyboard opens or in compact landscape
+  useEffect(() => {
+    if (!aiDrawerOpen || typeof window === "undefined") return;
+    const wrapper = mobileSheetWrapperRef.current;
+    const sheet = mobileSheetRef.current;
+    if (!wrapper || !sheet) return;
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      const vpHeight = vv?.height ?? window.innerHeight;
+      const bottomInset = vv
+        ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+        : 0;
+      const isCompactOrKeyboard =
+        vpHeight <= 540 || vpHeight < window.innerHeight * 0.78;
+
+      wrapper.style.bottom = `${bottomInset}px`;
+      sheet.style.setProperty("--ai-mobile-vp-height", `${vpHeight}px`);
+      if (isCompactOrKeyboard) {
+        sheet.style.setProperty(
+          "--ai-mobile-sheet-h",
+          `${Math.max(220, Math.round(vpHeight - 8))}px`
+        );
+      } else {
+        sheet.style.removeProperty("--ai-mobile-sheet-h");
+      }
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", syncViewport);
+    vv?.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+
+    return () => {
+      vv?.removeEventListener("resize", syncViewport);
+      vv?.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+    };
   }, [aiDrawerOpen]);
 
   const handleSendMessage = async (textToSend: string) => {
@@ -171,17 +330,19 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       return;
     }
     if (!beginSend()) return;
+    const targetKey = contextKey;
+    isNearBottomRef.current = true;
     setFailure("");
     setInput("");
     setIsTyping(true);
     const messageId = crypto.randomUUID();
-    setMessages(old => [...old.slice(-11), {
+    updateMessages(targetKey, old => [...old.slice(-11), {
       id: messageId, role: "user", content: question, timestamp: new Date(),
     }]);
     try {
       const response = await workspaceApi(studentId, "/api/ai/chat", "POST", {
         mode, question, courseId: activeCourse || null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined,
-        recordingId: mode !== "plan" && aiContext?.courseId === activeCourse && aiContext?.lectureId ? aiContext?.recordingId : undefined, contextToken: mode === "plan" ? undefined : contextToken.current,
+        recordingId: mode !== "plan" && aiContext?.courseId === activeCourse && aiContext?.lectureId ? aiContext?.recordingId : undefined, contextToken: mode === "plan" ? undefined : contextTokensRef.current[targetKey],
       }, STUDY_DEADLINE_MS + 2000);
       if (!isObject(response) || typeof response.content !== "string" || !Array.isArray(response.actions)) {
         throw new Error("Kyu couldn’t read that response. Try again.");
@@ -191,12 +352,12 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href) || /^\/courses\/[0-9a-f-]+\/lectures\/[0-9a-f-]+#segment-[1-9]\d{0,2}$/.test(link.href))
         ? [{ label: link.label, href: link.href }] : []);
       const content = response.content;
-      contextToken.current = typeof response.contextToken === "string" ? response.contextToken : undefined;
+      contextTokensRef.current[targetKey] = typeof response.contextToken === "string" ? response.contextToken : undefined;
       const replyId = crypto.randomUUID();
       setFreshReply(replyId);
-      setMessages(old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
+      updateMessages(targetKey, old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
     } catch (error) {
-      setMessages(old => old.filter(message => message.id !== messageId));
+      updateMessages(targetKey, old => old.filter(message => message.id !== messageId));
       setFailure(error instanceof Error && error.name === "Error" ? error.message : "Kyu couldn’t answer. Try again.");
       setInput(draft => draft || question);
     } finally {
@@ -204,6 +365,19 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       setIsTyping(false);
     }
   };
+
+  const courseOptions: DropdownOption[] = [
+    {
+      value: "",
+      label: mode === "plan" ? "All courses" : "Choose a course",
+    },
+    ...courses
+      .filter(course => !course.isDemo && isUuid(course.id))
+      .map(course => ({
+        value: course.id,
+        label: course.name,
+      })),
+  ];
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,21 +388,21 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
     setAIContext(null);
   };
 
-  // Reusable Chat Contents Renderer (Shared between Desktop Hover Card and Mobile Bottom Sheet)
+  // Reusable Chat Contents Renderer (Shared between Desktop Hover Card and Mobile Bottom Panel)
   const renderChatBody = (isMobileView: boolean) => (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 bg-canvas/60">
-        <div className="flex items-center gap-2.5">
-          <div className="relative grid h-9 w-9 shrink-0 place-items-end overflow-hidden rounded-xl bg-kyu-gold-soft">
+      <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 bg-canvas/70 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-kyu-gold-soft">
             {/* Both poses stay mounted so the avatar crossfades instead of popping while Kyu works. */}
             <KyuMascot pose="wave" size={36} priority className={cn("absolute bottom-0 left-0 translate-y-[3px] transition-opacity duration-200", isTyping && "opacity-0")} />
             <KyuMascot pose="laptop" size={36} priority className={cn("absolute bottom-0 left-0 translate-y-[3px] transition-opacity duration-200", !isTyping && "opacity-0")} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xs sm:text-sm font-bold tracking-tight text-textPrimary flex items-center gap-1.5">
-              <span>Kyu AI Assistant</span>
-              <span className="rounded-full bg-today-band px-2 py-0.5 text-[9px] font-bold text-link">
+              <span className="truncate">Kyu AI Assistant</span>
+              <span className="shrink-0 rounded-full bg-today-band px-2 py-0.5 text-[9px] font-bold text-link">
                 Beta
               </span>
             </h2>
@@ -241,36 +415,70 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
         <button
           type="button"
           onClick={() => setAIDrawerOpen(false)}
-          className="rounded-lg p-1 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer"
+          className="shrink-0 rounded-lg p-1.5 text-textSecondary hover:bg-hover hover:text-textPrimary transition-colors cursor-pointer"
           aria-label="Close Kyu AI"
         >
           <SoftCloseIcon className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2">
-        <div className="flex items-center gap-1" aria-label="Study mode" role="group">
-          {MODES.map(option => (
-            <button key={option} type="button" aria-pressed={mode === option} disabled={isTyping}
-              className={cn("rounded-md px-2 py-1.5 text-xs font-medium capitalize", mode === option ? "bg-today-band text-link" : "text-textSecondary")}
-              onClick={() => setMode(option)}>
-              {option}
-            </button>
-          ))}
+      <div className="relative z-20 border-b border-border bg-canvas/40 px-3.5 py-2.5 shrink-0">
+        <div
+          className="grid grid-cols-3 w-full gap-1 p-1 rounded-xl bg-canvas/80 border border-border/70"
+          aria-label="Study mode"
+          role="tablist"
+        >
+          {MODES.map(option => {
+            const isActive = mode === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                disabled={isTyping}
+                className={cn(
+                  "relative min-h-[36px] flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs capitalize transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
+                  isActive
+                    ? "text-textPrimary font-semibold"
+                    : "font-medium text-textSecondary hover:text-textPrimary"
+                )}
+                onClick={() => setMode(option)}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId={isMobileView ? "ai-mode-pill-mobile" : "ai-mode-pill-desktop"}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-lg bg-surface shadow-2xs border border-border/50"
+                  />
+                )}
+                <span className="relative z-10">{option}</span>
+              </button>
+            );
+          })}
         </div>
-        <select aria-label="Course context" value={activeCourse} disabled={isTyping}
-          className="min-w-0 flex-1 rounded-md border border-border bg-canvas px-2 py-1.5 text-xs text-textPrimary"
-          onChange={event => { setCourseId(event.target.value); setAIContext(null); }}>
-          <option value="">{mode === "plan" ? "All courses" : "Choose a course"}</option>
-          {courses.filter(course => !course.isDemo && isUuid(course.id)).map(course => (
-            <option key={course.id} value={course.id}>{course.name}</option>
-          ))}
-        </select>
+        <div className="mt-2.5">
+          <SoftDropdown
+            label="Course context"
+            ariaLabel="Course context"
+            value={activeCourse}
+            options={courseOptions}
+            disabled={isTyping}
+            fullWidth
+            variant="default"
+            compact
+            onChange={(val) => {
+              setCourseId(val);
+              setAIContext(null);
+            }}
+          />
+        </div>
       </div>
 
       {/* Pinned Context Badge */}
       {aiContext && (
-        <div className="border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs">
+        <div className="border-b border-primary/20 bg-today-band/60 px-3.5 py-1.5 text-xs shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 min-w-0">
               <SoftPinIcon className="h-3 w-3 text-link shrink-0" />
@@ -299,13 +507,19 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       )}
 
       {/* Messages Stream */}
-      <div role="log" aria-live="polite" aria-relevant="additions" className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar text-xs">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        onScroll={(event) => handleMessagesScroll(isMobileView, event)}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 space-y-3 custom-scrollbar text-xs"
+      >
         {messages.map((m) => {
           const isUser = m.role === "user";
           return (
             <div
               key={m.id}
-              className={cn("flex flex-col", isUser ? "items-end" : "items-start")}
+              className={cn("flex flex-col min-w-0", isUser ? "items-end" : "items-start")}
             >
               {m.id === "m-welcome" && <KyuMascot pose="wave" size={76} className="kyu-hop -mb-2 ml-3" />}
               {isUser && m.contextTag && (
@@ -317,13 +531,24 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
 
               <div
                 className={cn(
-                  "max-w-[90%] rounded-2xl p-3 text-xs leading-relaxed",
+                  "max-w-[90%] min-w-0 rounded-2xl p-3 text-xs leading-relaxed",
                   isUser
                     ? "bg-primary text-primary-text rounded-br-xs shadow-xs font-medium"
                     : "bg-surface border border-border text-textPrimary rounded-bl-xs space-y-2 shadow-2xs"
                 )}
               >
-                <div className="whitespace-pre-line break-words leading-relaxed">{!isUser && m.id === freshReply ? <RevealedReply text={m.content} /> : m.content}</div>
+                {isUser ? (
+                  <div className="whitespace-pre-line break-words leading-relaxed">{m.content}</div>
+                ) : m.id === freshReply && !hasMarkdownSyntax(m.content) ? (
+                  <div className="whitespace-pre-line break-words leading-relaxed">
+                    <RevealedReply text={m.content} />
+                  </div>
+                ) : (
+                  <FormattedMessage
+                    content={m.content}
+                    className={m.id === freshReply ? "kyu-fade-in" : undefined}
+                  />
+                )}
 
                 {!isUser && m.actions && m.actions.length > 0 && (
                   <div className="mt-2.5 pt-2 border-t border-border/70 flex flex-wrap gap-1.5">
@@ -355,9 +580,9 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                           type="button"
                           disabled={sendBlocked}
                           onClick={() => handleSendMessage(queryText)}
-                          className="text-xs border border-primary/50 text-primary bg-primary/5 enabled:hover:bg-primary enabled:hover:text-white rounded-full px-3.5 py-1.5 transition-all duration-200 enabled:cursor-pointer disabled:opacity-50 shadow-2xs font-medium text-left enabled:active:scale-95 flex items-center gap-1.5 group"
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-canvas/70 px-3 py-1.5 text-xs font-medium text-textPrimary hover:border-primary/60 hover:bg-today-band hover:text-link transition-all whitespace-normal text-left enabled:cursor-pointer disabled:opacity-50 disabled:pointer-events-none group"
                         >
-                          <span>{queryText}</span>
+                          <span className="min-w-0">{queryText}</span>
                           <SoftSparkleIcon className="h-3 w-3 opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
                         </button>
                       ))}
@@ -366,12 +591,14 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
                 )}
               </div>
 
-              <span className="mt-1 px-1 text-[11px] text-textTertiary">
-                {m.timestamp.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
+              {m.id !== "m-welcome" && (
+                <span className="mt-1 px-1 text-[11px] text-textTertiary tabular-nums">
+                  {m.timestamp.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              )}
             </div>
           );
         })}
@@ -394,8 +621,12 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
       </div>
 
       {/* Input Form */}
-      <div className="border-t border-border bg-surface p-3.5 space-y-2 shrink-0">
-        {failure && <p role="alert" className="text-xs text-textPrimary">{failure}</p>}
+      <div className="border-t border-border bg-surface px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] space-y-2 shrink-0">
+        {failure && (
+          <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg/60 px-2.5 py-1.5 text-xs text-danger">
+            {failure}
+          </p>
+        )}
         <div role="status" className={sendBlocked ? "text-xs text-textSecondary" : "sr-only"}>
           {sendStatus === "sending" ? "Waiting for an answer…" : sendStatus > 0 ? (
             <>
@@ -414,7 +645,7 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
               placeholder="Ask Kyu about coursework, rubrics..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              className="flex-1 bg-transparent text-xs text-textPrimary placeholder:text-textTertiary focus:outline-hidden"
+              className="flex-1 bg-transparent text-base md:text-xs text-textPrimary placeholder:text-textTertiary focus:outline-hidden"
             />
             <button
               type="submit"
@@ -435,68 +666,310 @@ function StudyConversation({ studentId, mode, activeCourse, setMode, setCourseId
   );
 
   return (
-    <>
-      {/* 1. Global Floating Action Button (FAB) for All Devices (Static footprint with tactile hover physics) */}
+    <MotionConfig reducedMotion="user">
+      {/* 1. Global Floating Action Button (FAB) for Desktop (Static footprint with tactile hover physics) */}
       <div className="fixed bottom-8 right-8 z-[60] hidden md:block">
         <button
           ref={triggerRef}
           type="button"
           onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
-          className="group relative flex h-10 w-10 md:h-14 md:w-14 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-300 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0"
-          title={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
-          aria-label={aiDrawerOpen ? "Close Kyu AI" : "Ask Kyu AI Assistant"}
+          aria-hidden={aiDrawerOpen}
+          tabIndex={aiDrawerOpen ? -1 : 0}
+          className={cn(
+            "group relative flex h-10 w-10 md:h-14 md:w-14 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-200 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0",
+            aiDrawerOpen && "opacity-0 scale-90 pointer-events-none"
+          )}
+          title="Ask Kyu AI Assistant"
+          aria-label="Ask Kyu AI Assistant"
           aria-expanded={aiDrawerOpen}
         >
-          {aiDrawerOpen ? (
-            <SoftCloseIcon className="h-4 w-4 md:h-5 md:w-5 transition-transform duration-300 ease-out group-hover:rotate-90" />
-          ) : (
-            <span className="absolute inset-0 flex items-end justify-center overflow-hidden rounded-full bg-kyu-gold-soft ring-2 ring-primary">
-              <KyuMascot pose="idle" size={54} priority className="translate-y-[6px] transition-transform duration-300 ease-out group-hover:translate-y-[2px] motion-reduce:transition-none" />
-            </span>
-          )}
+          <span className="absolute inset-0 flex items-end justify-center overflow-hidden rounded-full bg-kyu-gold-soft ring-2 ring-primary">
+            <KyuMascot pose="idle" size={54} priority className="translate-y-[6px] transition-transform duration-300 ease-out group-hover:translate-y-[2px] motion-reduce:transition-none" />
+          </span>
         </button>
-
-        {/* 2. Desktop Behavior: Spacious floating chatbox card anchored to the bottom right */}
-        {aiDrawerOpen && (
-          <div className="hidden md:flex absolute bottom-16 right-0 w-96 h-[36rem] rounded-2xl shadow-2xl bg-surface border border-border flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
-            {renderChatBody(false)}
-          </div>
-        )}
       </div>
 
-      {/* 3. Mobile Behavior: Full-screen / Large Bottom-Sheet Chat Interface */}
-      {aiDrawerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kyu AI Assistant"
-          className="md:hidden fixed inset-0 z-[59] flex flex-col justify-end bg-black/60 backdrop-blur-xs transition-opacity duration-300"
-          onKeyDown={event => {
-            if (event.key !== "Tab") return;
-            const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]")]
-              .filter(control => control.getClientRects().length > 0);
-            const first = controls[0];
-            const last = controls.at(-1);
-            if (event.shiftKey && event.target === first && last) {
-              event.preventDefault();
-              last.focus();
-            } else if (!event.shiftKey && event.target === last && first) {
-              event.preventDefault();
-              first.focus();
-            }
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAIDrawerOpen(false);
-          }}
-        >
-          <div className="relative w-full h-[88vh] rounded-t-3xl bg-surface border-t border-border shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300">
-            {/* Top drag handle indicator */}
-            <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-border/80 shrink-0" />
-            {renderChatBody(true)}
-          </div>
-        </div>
-      )}
-    </>
+      {/* 2. Desktop Behavior: Floating chatbox card anchored to the bottom right */}
+      <AnimatePresence>
+        {aiDrawerOpen && (
+          <motion.div
+            key="ai-desktop-panel"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+            }}
+            exit={{
+              opacity: 0,
+              y: 10,
+              scale: 0.97,
+              transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] },
+            }}
+            className="hidden md:flex fixed bottom-5 right-5 z-[60] w-[380px] max-w-[calc(100vw-2rem)] h-[min(560px,calc(100dvh-7rem))] max-h-[min(560px,calc(100dvh-7rem))] rounded-2xl shadow-2xl bg-surface border border-border flex-col overflow-hidden"
+          >
+            {renderChatBody(false)}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 3. Mobile Behavior: Backdrop + Bottom-Anchored Slide-Up Panel */}
+      <AnimatePresence>
+        {aiDrawerOpen && (
+          <motion.div
+            key="ai-mobile-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+            }}
+            exit={{
+              opacity: 0,
+              transition: { duration: 0.18, ease: [0.4, 0, 1, 1] },
+            }}
+            onClick={() => setAIDrawerOpen(false)}
+            aria-hidden="true"
+            className="md:hidden fixed inset-0 z-[59] bg-black/35"
+          />
+        )}
+      </AnimatePresence>
+
+      <div
+        ref={mobileSheetWrapperRef}
+        className="md:hidden fixed inset-x-0 bottom-0 z-[60] flex items-end overflow-hidden pointer-events-none"
+      >
+        <AnimatePresence>
+          {aiDrawerOpen && (
+            <motion.div
+              ref={mobileSheetRef}
+              key="ai-mobile-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Kyu AI Assistant"
+              tabIndex={-1}
+              style={{
+                transformOrigin: "bottom center",
+                height: "var(--ai-mobile-sheet-h, min(82dvh, calc(100dvh - 0.5rem)))",
+                maxHeight: "calc(var(--ai-mobile-vp-height, 100dvh) - 0.5rem)",
+              }}
+              initial={{ y: "100%", opacity: 0 }}
+              animate={{
+                y: 0,
+                opacity: 1,
+                transition: { duration: 0.27, ease: [0.22, 1, 0.36, 1] },
+              }}
+              exit={{
+                y: "100%",
+                opacity: 0,
+                transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
+              }}
+              onKeyDown={event => {
+                if (event.key !== "Tab") return;
+                const controls = [
+                  ...event.currentTarget.querySelectorAll<HTMLElement>(
+                    'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled), a[href]'
+                  ),
+                ].filter(
+                  control =>
+                    control.getClientRects().length > 0 &&
+                    window.getComputedStyle(control).visibility !== "hidden"
+                );
+                const first = controls[0];
+                const last = controls.at(-1);
+                if (event.shiftKey && event.target === first && last) {
+                  event.preventDefault();
+                  last.focus();
+                } else if (!event.shiftKey && event.target === last && first) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }}
+              className="pointer-events-auto w-full flex flex-col overflow-hidden bg-surface border-t border-border shadow-[0_-10px_30px_rgba(15,23,42,0.14)] dark:shadow-[0_-12px_32px_rgba(0,0,0,0.45)] rounded-t-2xl rounded-b-none focus:outline-hidden"
+            >
+              {renderChatBody(true)}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
+}
+
+type MarkdownBlock =
+  | { kind: "code"; content: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "ol"; start: number; items: string[] }
+  | { kind: "paragraph"; content: string };
+
+const INLINE_TOKEN_RE = /(`[^`\n]+`|\*\*[^*\n]+(?:\*(?!\*)[^*\n]*)*\*\*)/g;
+const INLINE_CODE_RE = /(`[^`\n]+`)/g;
+const BULLET_LINE_RE = /^\s*(?:[-*•])\s+(.*)$/;
+const ORDERED_LINE_RE = /^\s*(\d+)\.\s+(.*)$/;
+
+function hasMarkdownSyntax(text: string): boolean {
+  return (
+    text.includes("```") ||
+    /`[^`\n]+`/.test(text) ||
+    /\*\*[^*\n]+(?:\*(?!\*)[^*\n]*)*\*\*/.test(text) ||
+    /^\s*(?:[-*•]|\d+\.)\s+/m.test(text)
+  );
+}
+
+function parseMarkdownBlocks(content: string): MarkdownBlock[] {
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: MarkdownBlock[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (line.trimStart().startsWith("```")) {
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trimStart().startsWith("```")) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      blocks.push({ kind: "code", content: codeLines.join("\n") });
+      continue;
+    }
+
+    if (line.trim() === "") {
+      i += 1;
+      continue;
+    }
+
+    if (BULLET_LINE_RE.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length) {
+        const match = lines[i].match(BULLET_LINE_RE);
+        if (!match) break;
+        items.push(match[1]);
+        i += 1;
+      }
+      blocks.push({ kind: "ul", items });
+      continue;
+    }
+
+    const orderedStart = line.match(ORDERED_LINE_RE);
+    if (orderedStart) {
+      const start = Number(orderedStart[1]) || 1;
+      const items: string[] = [];
+      while (i < lines.length) {
+        const match = lines[i].match(ORDERED_LINE_RE);
+        if (!match) break;
+        items.push(match[2]);
+        i += 1;
+      }
+      blocks.push({ kind: "ol", start, items });
+      continue;
+    }
+
+    const paraLines: string[] = [];
+    while (i < lines.length) {
+      const current = lines[i];
+      if (
+        current.trim() === "" ||
+        current.trimStart().startsWith("```") ||
+        BULLET_LINE_RE.test(current) ||
+        ORDERED_LINE_RE.test(current)
+      ) {
+        break;
+      }
+      paraLines.push(current);
+      i += 1;
+    }
+    blocks.push({ kind: "paragraph", content: paraLines.join("\n") });
+  }
+
+  return blocks;
+}
+
+function renderBoldContent(text: string): ReactNode[] {
+  return text.split(INLINE_CODE_RE).map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px]">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+function renderInline(text: string): ReactNode[] {
+  return text.split(INLINE_TOKEN_RE).map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px]">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-textPrimary">
+          {renderBoldContent(part.slice(2, -2))}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
+/** Safely renders lightweight markdown blocks (code, lists, bold, inline code) via React nodes. */
+function FormattedMessage({ content, className }: { content: string; className?: string }) {
+  const blocks = parseMarkdownBlocks(content);
+
+  return (
+    <div className={cn("min-w-0 space-y-2 break-words leading-relaxed", className)}>
+      {blocks.map((block, idx) => {
+        switch (block.kind) {
+          case "code":
+            return (
+              <pre
+                key={idx}
+                className="overflow-x-auto rounded-xl border border-border/80 bg-canvas px-3 py-2 font-mono text-[11px] leading-relaxed text-textPrimary max-w-full"
+              >
+                <code>{block.content}</code>
+              </pre>
+            );
+          case "ul":
+            return (
+              <ul key={idx} className="list-disc pl-4 space-y-1">
+                {block.items.map((item, itemIdx) => (
+                  <li key={itemIdx} className="break-words leading-relaxed">
+                    {renderInline(item)}
+                  </li>
+                ))}
+              </ul>
+            );
+          case "ol":
+            return (
+              <ol key={idx} start={block.start} className="list-decimal pl-4 space-y-1">
+                {block.items.map((item, itemIdx) => (
+                  <li key={itemIdx} className="break-words leading-relaxed">
+                    {renderInline(item)}
+                  </li>
+                ))}
+              </ol>
+            );
+          case "paragraph":
+            return (
+              <p key={idx} className="whitespace-pre-line break-words leading-relaxed">
+                {renderInline(block.content)}
+              </p>
+            );
+          default: {
+            const _exhaustive: never = block;
+            return _exhaustive;
+          }
+        }
+      })}
+    </div>
   );
 }
 

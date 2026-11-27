@@ -65,6 +65,14 @@ export function SimulatedLmsConnectionCard() {
     : interrupted ? "Sync interrupted — retry" : account.syncState === "failed" ? "Sync failed — data may be stale"
     : account.syncedAt ? "Connected — synchronized" : "Connected — not yet synchronized";
 
+  const statusTone =
+    busy !== null ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
+    : !state || !state.available || !account ? { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" }
+    : !connected || interrupted || account.syncState === "failed" ? { pill: "bg-warning-bg text-warning border-warning-border", dot: "bg-warning" }
+    : account.syncState === "syncing" ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
+    : account.syncedAt ? { pill: "bg-success-bg text-success border-success-border", dot: "bg-success" }
+    : { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" };
+
   async function perform(action: "connect" | "sync" | "disconnect") {
     if (operation.current) return;
     operation.current = true; setBusy(action); setError(null); setNotice(null);
@@ -93,26 +101,38 @@ export function SimulatedLmsConnectionCard() {
     } finally { operation.current = false; if (alive.current) setBusy(null); }
   }
 
-  const button = "min-h-[44px] rounded-xl border border-border px-4 py-2.5 text-xs font-bold disabled:opacity-50 disabled:cursor-wait hover:opacity-90 transition-colors";
+  const button = "min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer";
+  const primaryButton = `${button} flex-1 sm:min-w-[112px] border-primary bg-primary text-primary-text hover:bg-primary-hover font-bold${connected ? " whitespace-nowrap" : ""}`;
   return <section aria-label={`${SIMULATED_LABEL} connection`} aria-busy={busy !== null} className="rounded-2xl border border-border bg-canvas/60 dark:bg-surface/50 p-5 space-y-4 shadow-2xs">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0"><div className="h-10 w-10 shrink-0 rounded-xl bg-white border border-slate-200/80 p-1.5"><SimulatedLmsIcon className="h-full w-full" /></div>
-        <div className="min-w-0"><h3 className="text-sm font-bold text-textPrimary">{SIMULATED_LABEL}</h3><p className="text-xs text-textSecondary">{SIMULATED_DISCLAIMER}</p></div></div>
-      <span className="rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-semibold text-textSecondary" role="status">{label}</span>
+    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="h-10 w-10 shrink-0 rounded-xl bg-white dark:bg-white/95 border border-border/80 p-1.5"><SimulatedLmsIcon className="h-full w-full" /></div>
+        <div className="min-w-0"><h3 className="text-sm font-bold text-textPrimary">{SIMULATED_LABEL}</h3><p className="text-xs text-textSecondary">{SIMULATED_DISCLAIMER}</p></div>
+      </div>
+      <span className={`inline-flex shrink-0 self-start items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${statusTone.pill}`} role="status">
+        <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTone.dot}`} />
+        {label}
+      </span>
     </div>
-    <div className="border-t border-border pt-3 text-xs text-textSecondary space-y-2">
-      {account && <p className="break-words">Simulated student: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>}
-      <p>CourseBridge is a local practice LMS. Kyu syncs its classes, deadlines, materials and announcements, and can turn in files there. Receipts read “Simulation confirmed”, never an official status.</p>
-      {account?.syncedAt && <p>Last successful sync: {new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))} · Manila</p>}
+    <div className="border-t border-border/70 pt-3 text-xs text-textSecondary space-y-2.5">
+      {account && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="break-words">Simulated student: <span className="font-semibold text-textPrimary">{account.displayName}</span></p>
+          {account.syncedAt && (
+            <p className="tabular-nums">Last synced: <span className="font-medium text-textPrimary">{new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }).format(new Date(account.syncedAt))}</span> · Manila</p>
+          )}
+        </div>
+      )}
+      <p>CourseBridge is a local practice LMS. Syncs classes, deadlines, materials, and announcements, with file turn-ins. Receipts read “Simulation confirmed”, never an official status.</p>
       {state && !state.available && <p>The simulated LMS is not configured on this Kyu server.</p>}
-      {notice && <p role="status" className="text-textPrimary">{notice}</p>}
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {notice && <p role="status" className="rounded-xl border border-info-border/60 bg-info-bg/50 px-3 py-2 text-textPrimary">{notice}</p>}
+      {error && <p role="alert" className="rounded-xl border border-danger-border/60 bg-danger-bg/60 px-3 py-2 text-danger">{error}</p>}
     </div>
-    <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => void perform("connect")} className={button + " flex-1 bg-primary text-primary-text"}>{account ? "Reconnect CourseBridge" : "Connect CourseBridge"}</button>}
-      {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={button + " flex-1 bg-primary text-primary-text"}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
-      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={button + " bg-surface text-textPrimary"}>Disconnect</button>}
+    <div className={`flex flex-wrap items-center gap-2 border-t border-border/70 pt-3${connected ? " lg:flex-nowrap" : ""}`}>
+      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => void perform("connect")} className={primaryButton}>{account ? "Reconnect CourseBridge" : "Connect CourseBridge"}</button>}
+      {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={primaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
+      {account && <button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(true)} className={`${button} whitespace-nowrap shrink-0 border-border bg-surface text-textSecondary hover:text-danger hover:border-danger/40 hover:bg-danger-bg/40`}>Disconnect</button>}
     </div>
-    {confirmDisconnect && <div className="rounded-xl border border-border bg-surface p-3 space-y-3 text-xs"><p>Disconnect the simulated LMS? Kyu revokes its access in CourseBridge. Saved items and your progress stay, marked stale.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={button + " text-danger"}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={button}>Cancel</button></div></div>}
+    {confirmDisconnect && <div className="rounded-xl border border-danger-border bg-danger-bg/30 p-3.5 space-y-3 text-xs"><p className="text-textPrimary">Disconnect the simulated LMS? Kyu revokes its access in CourseBridge; saved items and progress stay, marked stale.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={() => void perform("disconnect")} className={`${button} bg-danger text-white border-danger hover:opacity-90`}>Confirm disconnect</button><button type="button" disabled={!!busy} onClick={() => setConfirmDisconnect(false)} className={`${button} bg-surface text-textPrimary border-border hover:bg-hover`}>Cancel</button></div></div>}
   </section>;
 }

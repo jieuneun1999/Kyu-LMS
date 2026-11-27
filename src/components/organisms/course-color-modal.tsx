@@ -1,152 +1,30 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { SoftCloseIcon, SoftCheckCircleIcon } from "@/components/atoms";
+import {
+  SoftCloseIcon,
+  SoftCheckCircleIcon,
+  SoftRotateCcwIcon,
+  NavCoursesIcon,
+} from "@/components/atoms";
 import type { Course } from "@/features/courses/types";
-import type { CourseFolderLayers } from "@/stores/theme-store";
+import type { CourseFolderLayers, WorkspaceFrame } from "@/stores/theme-store";
+import { DEFAULT_WORKSPACE_THEME, type WorkspaceTheme } from "@/lib/appearance-themes.generated";
+import {
+  hexToRgb,
+  rgbToHex,
+  rgbToHsl,
+  hslToRgb,
+  normalizeHex,
+  calculateBackLayer,
+  calculateTextColor,
+  calculateFolderIconColor,
+  deriveCourseVisualsFromHex,
+  getCoursePresetSwatches,
+  getContrastRatio,
+} from "@/lib/course-pastels";
 
-// =============================================================================
-// COLOR UTILITIES & CONVERSION ALGORITHMS
-// =============================================================================
-
-export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-  const clean = hex.replace("#", "").trim();
-  if (clean.length === 3) {
-    const r = parseInt(clean[0] + clean[0], 16);
-    const g = parseInt(clean[1] + clean[1], 16);
-    const b = parseInt(clean[2] + clean[2], 16);
-    return isNaN(r) || isNaN(g) || isNaN(b) ? null : { r, g, b };
-  }
-  if (clean.length === 6) {
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return isNaN(r) || isNaN(g) || isNaN(b) ? null : { r, g, b };
-  }
-  return null;
-}
-
-export function rgbToHex(r: number, g: number, b: number): string {
-  const toHex = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
-  return ("#" + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
-}
-
-export function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0;
-  let s = 0;
-  const l = (max + min) / 2;
-
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r:
-        h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-        break;
-      case g:
-        h = ((b - r) / d + 2) / 6;
-        break;
-      case b:
-        h = ((r - g) / d + 4) / 6;
-        break;
-    }
-  }
-
-  return { h: h * 360, s: s * 100, l: l * 100 };
-}
-
-export function hslToRgb(h: number, s: number, l: number): { r: number; g: number; b: number } {
-  h = ((h % 360) + 360) % 360;
-  s /= 100;
-  l /= 100;
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  let r = 0;
-  let g = 0;
-  let b = 0;
-
-  if (h >= 0 && h < 60) {
-    r = c;
-    g = x;
-    b = 0;
-  } else if (h >= 60 && h < 120) {
-    r = x;
-    g = c;
-    b = 0;
-  } else if (h >= 120 && h < 180) {
-    r = 0;
-    g = c;
-    b = x;
-  } else if (h >= 180 && h < 240) {
-    r = 0;
-    g = x;
-    b = c;
-  } else if (h >= 240 && h < 300) {
-    r = x;
-    g = 0;
-    b = c;
-  } else if (h >= 300 && h < 360) {
-    r = c;
-    g = 0;
-    b = x;
-  }
-
-  return {
-    r: Math.round((r + m) * 255),
-    g: Math.round((g + m) * 255),
-    b: Math.round((b + m) * 255),
-  };
-}
-
-/**
- * 2nd Layer (Back Layer) suggestion:
- * Automatically calculates a compatible, harmonious back panel tone.
- */
-export function calculateBackLayer(frontHex: string): string {
-  const rgb = hexToRgb(frontHex);
-  if (!rgb) return "#72AAF2";
-  const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
-  const l2 = l >= 50 ? Math.max(15, l - 18) : Math.min(88, l + 18);
-  const s2 = l >= 50 ? Math.min(100, s + 6) : Math.max(20, s - 6);
-  const rgb2 = hslToRgb(h, s2, l2);
-  return rgbToHex(rgb2.r, rgb2.g, rgb2.b);
-}
-
-/**
- * 3rd Layer (Text Color) suggestion:
- * Calculates a high-contrast, WCAG AAA compliant text color based on relative luminance.
- */
-export function calculateTextColor(frontHex: string): string {
-  const rgb = hexToRgb(frontHex);
-  if (!rgb) return "#0F172A";
-  const toLinear = (c: number) => {
-    const norm = c / 255;
-    return norm <= 0.04045 ? norm / 12.92 : Math.pow((norm + 0.055) / 1.055, 2.4);
-  };
-  const lum = 0.2126 * toLinear(rgb.r) + 0.7152 * toLinear(rgb.g) + 0.0722 * toLinear(rgb.b);
-  return lum > 0.42 ? "#0F172A" : "#FFFFFF";
-}
-
-/**
- * Calculates a tone similar or darker than the base color for harmonious iconography.
- * Maintains the exact hue family with rich saturation (60-85%) and deep 26-34% lightness.
- */
-export function calculateFolderIconColor(frontHex: string): string {
-  const rgb = hexToRgb(frontHex);
-  if (!rgb) return "#1E3A8A";
-  const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
-  const newL = Math.max(22, Math.min(l - 38, 34));
-  const newS = Math.min(90, Math.max(55, s + 30));
-  const newRgb = hslToRgb(h, newS, newL);
-  return rgbToHex(newRgb.r, newRgb.g, newRgb.b);
-}
+export { hexToRgb, calculateBackLayer, calculateTextColor, calculateFolderIconColor };
 
 // =============================================================================
 // MODAL COMPONENT
@@ -157,7 +35,12 @@ interface CourseColorModalProps {
   onClose: () => void;
   course: Course | null;
   initialLayers?: CourseFolderLayers;
+  isDark?: boolean;
+  workspaceTheme?: WorkspaceTheme;
+  workspaceFrame?: WorkspaceFrame;
+  hasCustomColor?: boolean;
   onSave: (courseId: string, layers: CourseFolderLayers) => void;
+  onResetToDefault?: (courseId: string) => void;
 }
 
 export function CourseColorModal({
@@ -165,44 +48,46 @@ export function CourseColorModal({
   onClose,
   course,
   initialLayers,
+  isDark = false,
+  workspaceTheme = DEFAULT_WORKSPACE_THEME,
+  workspaceFrame = "night",
+  hasCustomColor = false,
   onSave,
+  onResetToDefault,
 }: CourseColorModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Default starting color if none provided: Blueberry Sorbet Baby Blue #C8DDF8
-  const defaultFront = initialLayers?.layer1 || "#C8DDF8";
-  const defaultBack = initialLayers?.layer2 || calculateBackLayer(defaultFront);
-  const defaultText = initialLayers?.layer3 || calculateTextColor(defaultFront);
+  const defaultFront = normalizeHex(initialLayers?.layer1) ?? "#C8DDF8";
+  const defaultBack = normalizeHex(initialLayers?.layer2) ?? calculateBackLayer(defaultFront, isDark);
+  const defaultText = normalizeHex(initialLayers?.layer3) ?? calculateTextColor(defaultFront);
 
   const [layer1, setLayer1] = useState<string>(defaultFront);
   const [layer2, setLayer2] = useState<string>(defaultBack);
   const [layer3, setLayer3] = useState<string>(defaultText);
 
-  // Sync locks for automated color derivation (User agency & manual override protection)
+  // Sync locks for automated color derivation
   const [isAutoSyncing, setIsAutoSyncing] = useState<{ layer2: boolean; layer3: boolean }>({
     layer2: true,
     layer3: true,
   });
 
-  // Real-Time Color Derivation with 50ms Debounce:
-  // Automatically derives and updates 2nd Layer (Back Layer) and 3rd Layer (Text Color)
-  // as the user drags the color wheel, unless a layer was manually overridden.
+  // Real-Time Color Derivation with 50ms Debounce
   useEffect(() => {
     if (!isAutoSyncing.layer2 && !isAutoSyncing.layer3) return;
-    const rgb = hexToRgb(layer1);
-    if (!rgb) return;
+    const normalized = normalizeHex(layer1);
+    if (!normalized) return;
 
     const timeoutId = setTimeout(() => {
       if (isAutoSyncing.layer2) {
-        setLayer2(calculateBackLayer(layer1));
+        setLayer2(calculateBackLayer(normalized, isDark));
       }
       if (isAutoSyncing.layer3) {
-        setLayer3(calculateTextColor(layer1));
+        setLayer3(calculateTextColor(normalized));
       }
     }, 50);
 
     return () => clearTimeout(timeoutId);
-  }, [layer1, isAutoSyncing.layer2, isAutoSyncing.layer3]);
+  }, [layer1, isAutoSyncing.layer2, isAutoSyncing.layer3, isDark]);
 
   // Initial wheel coordinates derived from defaultFront
   const initialRgb = hexToRgb(defaultFront);
@@ -215,16 +100,15 @@ export function CourseColorModal({
   const [wheelLightness, setWheelLightness] = useState<number>(initialHsl.l);
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
-  // State synchronization tracking for modal opening and course transitions
   const [prevCourseId, setPrevCourseId] = useState<string | null>(course?.id || null);
   const [prevIsOpen, setPrevIsOpen] = useState<boolean>(isOpen);
 
   if ((isOpen && !prevIsOpen) || (course && course.id !== prevCourseId)) {
     setPrevIsOpen(isOpen);
     setPrevCourseId(course?.id || null);
-    const initFront = initialLayers?.layer1 || "#C8DDF8";
-    const initBack = initialLayers?.layer2 || calculateBackLayer(initFront);
-    const initText = initialLayers?.layer3 || calculateTextColor(initFront);
+    const initFront = normalizeHex(initialLayers?.layer1) ?? "#C8DDF8";
+    const initBack = normalizeHex(initialLayers?.layer2) ?? calculateBackLayer(initFront, isDark);
+    const initText = normalizeHex(initialLayers?.layer3) ?? calculateTextColor(initFront);
     setLayer1(initFront);
     setLayer2(initBack);
     setLayer3(initText);
@@ -241,7 +125,6 @@ export function CourseColorModal({
     setPrevIsOpen(false);
   }
 
-  // Handle escape key to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -252,7 +135,6 @@ export function CourseColorModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Draw the high-resolution Color Wheel on the canvas
   const drawWheel = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -296,7 +178,15 @@ export function CourseColorModal({
     }
   }, [isOpen, drawWheel]);
 
-  // Update color from pointer position on wheel
+  const syncWheelFromHex = (hex: string) => {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return;
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    setWheelHue(hsl.h);
+    setWheelSat(hsl.s);
+    setWheelLightness(hsl.l);
+  };
+
   const handlePointerOnWheel = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -340,7 +230,6 @@ export function CourseColorModal({
     }
   };
 
-  // Adjust lightness slider
   const handleLightnessChange = (newLightness: number) => {
     setWheelLightness(newLightness);
     const rgb = hslToRgb(wheelHue, wheelSat, newLightness);
@@ -348,62 +237,80 @@ export function CourseColorModal({
     setLayer1(hex);
   };
 
-  // Manual hex edit for Layer 1
+  const handleSelectPreset = (hex: string) => {
+    const norm = normalizeHex(hex) ?? "#C8DDF8";
+    const back = calculateBackLayer(norm, isDark);
+    const text = calculateTextColor(norm);
+    setLayer1(norm);
+    setLayer2(back);
+    setLayer3(text);
+    setIsAutoSyncing({ layer2: true, layer3: true });
+    syncWheelFromHex(norm);
+  };
+
   const handleLayer1HexChange = (val: string) => {
     setLayer1(val);
-    const rgb = hexToRgb(val);
-    if (rgb) {
-      const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-      setWheelHue(hsl.h);
-      setWheelSat(hsl.s);
-      setWheelLightness(hsl.l);
+    const norm = normalizeHex(val);
+    if (norm) {
+      syncWheelFromHex(norm);
     }
   };
 
-  // Manual hex edit for Layer 2: disables auto-sync for layer 2
   const handleLayer2HexChange = (val: string) => {
     setLayer2(val);
     setIsAutoSyncing((prev) => ({ ...prev, layer2: false }));
   };
 
-  // Manual hex edit for Layer 3: disables auto-sync for layer 3
   const handleLayer3HexChange = (val: string) => {
     setLayer3(val);
     setIsAutoSyncing((prev) => ({ ...prev, layer3: false }));
   };
 
-  // Reset Layer 2: re-enables auto-sync and immediately recalculates matching Layer 2
   const handleResetLayer2Auto = () => {
     setIsAutoSyncing((prev) => ({ ...prev, layer2: true }));
-    const validHex = hexToRgb(layer1) ? layer1 : "#C8DDF8";
-    setLayer2(calculateBackLayer(validHex));
+    const validHex = normalizeHex(layer1) ?? "#C8DDF8";
+    setLayer2(calculateBackLayer(validHex, isDark));
   };
 
-  // Reset Layer 3: re-enables auto-sync and immediately recalculates matching Layer 3
   const handleResetLayer3Auto = () => {
     setIsAutoSyncing((prev) => ({ ...prev, layer3: true }));
-    const validHex = hexToRgb(layer1) ? layer1 : "#C8DDF8";
+    const validHex = normalizeHex(layer1) ?? "#C8DDF8";
     setLayer3(calculateTextColor(validHex));
   };
 
-  // Save changes
-  const handleConfirm = () => {
-    if (!course) return;
-    const finalLayer1 = hexToRgb(layer1) ? layer1.toUpperCase() : "#C8DDF8";
-    const finalLayer2 = hexToRgb(layer2) ? layer2.toUpperCase() : calculateBackLayer(finalLayer1);
-    const finalLayer3 = hexToRgb(layer3) ? layer3.toUpperCase() : calculateTextColor(finalLayer1);
+  const validLayer1 = normalizeHex(layer1);
+  const validLayer2 = normalizeHex(layer2);
+  const validLayer3 = normalizeHex(layer3);
+  const hasInvalidHex = !validLayer1 || !validLayer2 || !validLayer3;
 
+  const handleConfirm = () => {
+    if (!course || !validLayer1 || !validLayer2 || !validLayer3) return;
     onSave(course.id, {
-      layer1: finalLayer1,
-      layer2: finalLayer2,
-      layer3: finalLayer3,
+      layer1: validLayer1,
+      layer2: validLayer2,
+      layer3: validLayer3,
     });
+    onClose();
+  };
+
+  const handleResetAllToDefault = () => {
+    if (!course || !onResetToDefault) return;
+    onResetToDefault(course.id);
     onClose();
   };
 
   if (!isOpen || !course) return null;
 
-  // Calculate indicator thumb position on wheel (radius = 96px, center = 100px)
+  const presets = getCoursePresetSwatches(workspaceTheme, isDark);
+  const previewVisuals = deriveCourseVisualsFromHex(validLayer1 ?? defaultFront, {
+    isDark,
+    sidebarDark: isDark || workspaceFrame === "night",
+    layer2: validLayer2 ?? undefined,
+    layer3: validLayer3 ?? undefined,
+    isCustomized: true,
+  });
+  const textContrast = getContrastRatio(previewVisuals.cardBgHex, previewVisuals.textHex);
+
   const wheelRadius = 96;
   const radAngle = (wheelHue * Math.PI) / 180;
   const thumbDistance = (wheelSat / 100) * wheelRadius;
@@ -417,7 +324,7 @@ export function CourseColorModal({
       aria-labelledby="color-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
     >
-      <div className="relative w-full max-w-sm sm:max-w-md rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200 my-auto">
+      <div className="relative w-full max-w-sm sm:max-w-md rounded-3xl border border-border bg-surface p-5 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 my-auto">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-3">
           <div>
@@ -439,6 +346,40 @@ export function CourseColorModal({
           </button>
         </div>
 
+        {/* Quick Theme Preset Swatches */}
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-textTertiary block">
+            Theme Presets
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {presets.map((preset) => {
+              const isSelected = validLayer1 === preset.hex.toUpperCase();
+              return (
+                <button
+                  key={preset.colorKey}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset.hex)}
+                  aria-label={`Select ${preset.name} preset (${preset.hex})`}
+                  aria-pressed={isSelected}
+                  style={{
+                    backgroundColor: preset.hex,
+                    borderColor: isSelected ? "var(--primary)" : calculateBackLayer(preset.hex, isDark),
+                  }}
+                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
+                    isSelected ? "ring-2 ring-primary/35 shadow-xs scale-[1.03]" : "hover:scale-[1.03]"
+                  }`}
+                >
+                  <span
+                    style={{ backgroundColor: calculateFolderIconColor(preset.hex) }}
+                    className="h-2 w-2 rounded-full shrink-0"
+                  />
+                  <span style={{ color: calculateTextColor(preset.hex) }}>{preset.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* TOP SECTION: Visual Interactive Color Wheel */}
         <div className="flex flex-col items-center justify-center space-y-3 pt-1">
           <div className="relative h-[200px] w-[200px] select-none touch-none">
@@ -451,40 +392,39 @@ export function CourseColorModal({
               onPointerUp={handlePointerUp}
               className="h-[200px] w-[200px] rounded-full shadow-inner cursor-crosshair border border-border/50"
             />
-            {/* Reticle / Position Indicator */}
             <div
               style={{
                 left: `${thumbX}px`,
                 top: `${thumbY}px`,
-                backgroundColor: layer1,
+                backgroundColor: validLayer1 ?? defaultFront,
               }}
               className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md pointer-events-none ring-1 ring-black/20"
             />
           </div>
 
-          {/* Lightness / Tone Slider */}
-          <div className="w-full max-w-[220px] space-y-1">
+          {/* Full-Range Lightness Slider (0% black to 100% white) */}
+          <div className="w-full max-w-[230px] space-y-1">
             <div className="flex items-center justify-between text-[10px] text-muted font-medium">
-              <span>Shade</span>
+              <span>Deep</span>
               <span>Tone / Lightness</span>
-              <span>Pastel</span>
+              <span>Light</span>
             </div>
             <input
               type="range"
-              min="20"
-              max="90"
-              value={wheelLightness}
+              min="0"
+              max="100"
+              value={Math.round(wheelLightness)}
               onChange={(e) => handleLightnessChange(Number(e.target.value))}
               className="w-full h-2 rounded-lg appearance-none cursor-pointer"
               style={{
-                background: `linear-gradient(to right, #1E293B, hsl(${wheelHue}, ${wheelSat}%, 50%), #FFFFFF)`,
+                background: `linear-gradient(to right, #000000, hsl(${wheelHue}, ${wheelSat}%, 50%), #FFFFFF)`,
               }}
               aria-label="Color lightness slider"
             />
           </div>
         </div>
 
-        {/* MIDDLE SECTION: The 3 Layers (Configuration Rows matching wireframe) */}
+        {/* MIDDLE SECTION: The 3 Layers */}
         <div className="space-y-3 rounded-2xl border border-border/70 bg-canvas/40 p-3.5 text-xs">
           {/* Row 1: 1st Layer (Front Layer) */}
           <div className="flex items-center justify-between gap-3">
@@ -504,16 +444,20 @@ export function CourseColorModal({
                 onChange={(e) => handleLayer1HexChange(e.target.value)}
                 maxLength={7}
                 placeholder="#HEX"
-                className="w-24 rounded-lg border border-border bg-surface px-2 py-1 text-center font-mono text-xs font-bold text-textPrimary uppercase focus:border-primary focus:outline-hidden"
+                aria-label="1st Layer HEX color"
+                aria-invalid={!validLayer1}
+                className={`w-24 rounded-lg border bg-surface px-2 py-1 text-center font-mono text-xs font-bold text-textPrimary uppercase focus:outline-hidden ${
+                  validLayer1 ? "border-border focus:border-primary" : "border-danger focus:border-danger"
+                }`}
               />
               <label
-                style={{ backgroundColor: layer1 }}
+                style={{ backgroundColor: validLayer1 ?? defaultFront }}
                 className="relative h-8 w-8 rounded-lg border border-border/80 shadow-2xs cursor-pointer shrink-0 transition-transform hover:scale-105"
                 title="Pick 1st Layer Color"
               >
                 <input
                   type="color"
-                  value={hexToRgb(layer1) ? layer1 : "#C8DDF8"}
+                  value={validLayer1 ?? defaultFront}
                   onChange={(e) => handleLayer1HexChange(e.target.value)}
                   className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                 />
@@ -548,7 +492,7 @@ export function CourseColorModal({
                 title="Reset back layer to harmonious auto tone based on 1st Layer"
                 className="rounded-lg border border-border bg-canvas/70 hover:bg-surface px-2.5 py-1 text-xs font-semibold text-textSecondary hover:text-textPrimary transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95 shrink-0"
               >
-                Reset
+                Auto
               </button>
               <input
                 type="text"
@@ -556,16 +500,20 @@ export function CourseColorModal({
                 onChange={(e) => handleLayer2HexChange(e.target.value)}
                 maxLength={7}
                 placeholder="#HEX"
-                className="w-24 rounded-lg border border-border bg-surface px-2 py-1 text-center font-mono text-xs font-bold text-textPrimary uppercase focus:border-primary focus:outline-hidden"
+                aria-label="2nd Layer HEX color"
+                aria-invalid={!validLayer2}
+                className={`w-24 rounded-lg border bg-surface px-2 py-1 text-center font-mono text-xs font-bold text-textPrimary uppercase focus:outline-hidden ${
+                  validLayer2 ? "border-border focus:border-primary" : "border-danger focus:border-danger"
+                }`}
               />
               <label
-                style={{ backgroundColor: layer2 }}
+                style={{ backgroundColor: validLayer2 ?? defaultBack }}
                 className="relative h-8 w-8 rounded-lg border border-border/80 shadow-2xs cursor-pointer shrink-0 transition-transform hover:scale-105"
                 title="Pick 2nd Layer Color"
               >
                 <input
                   type="color"
-                  value={hexToRgb(layer2) ? layer2 : "#72AAF2"}
+                  value={validLayer2 ?? defaultBack}
                   onChange={(e) => handleLayer2HexChange(e.target.value)}
                   className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                 />
@@ -600,7 +548,7 @@ export function CourseColorModal({
                 title="Reset text color to high-contrast WCAG calculation based on 1st Layer"
                 className="rounded-lg border border-border bg-canvas/70 hover:bg-surface px-2.5 py-1 text-xs font-semibold text-textSecondary hover:text-textPrimary transition-all cursor-pointer shadow-2xs hover:shadow-xs active:scale-95 shrink-0"
               >
-                Reset
+                Auto
               </button>
               <input
                 type="text"
@@ -608,108 +556,174 @@ export function CourseColorModal({
                 onChange={(e) => handleLayer3HexChange(e.target.value)}
                 maxLength={7}
                 placeholder="#HEX"
-                className="w-24 rounded-lg border border-border bg-surface px-2 py-1 text-center font-mono text-xs font-bold text-textPrimary uppercase focus:border-primary focus:outline-hidden"
+                aria-label="3rd Layer HEX color"
+                aria-invalid={!validLayer3}
+                className={`w-24 rounded-lg border bg-surface px-2 py-1 text-center font-mono text-xs font-bold text-textPrimary uppercase focus:outline-hidden ${
+                  validLayer3 ? "border-border focus:border-primary" : "border-danger focus:border-danger"
+                }`}
               />
               <label
-                style={{ backgroundColor: layer3 }}
+                style={{ backgroundColor: validLayer3 ?? defaultText }}
                 className="relative h-8 w-8 rounded-lg border border-border/80 shadow-2xs cursor-pointer shrink-0 transition-transform hover:scale-105"
                 title="Pick 3rd Layer Color"
               >
                 <input
                   type="color"
-                  value={hexToRgb(layer3) ? layer3 : "#0F172A"}
+                  value={validLayer3 ?? defaultText}
                   onChange={(e) => handleLayer3HexChange(e.target.value)}
                   className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                 />
               </label>
             </div>
           </div>
+
+          {hasInvalidHex && (
+            <p role="alert" className="text-[11px] font-semibold text-danger pt-1">
+              Enter a valid 3- or 6-digit HEX code (e.g. #E5A185).
+            </p>
+          )}
         </div>
 
-        {/* BOTTOM SECTION: Live Preview & Confirm */}
+        {/* BOTTOM SECTION: Multi-Surface Live Preview */}
         <div className="space-y-3">
-          {/* Live Preview Card */}
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/80 bg-canvas/60 p-3.5 shadow-2xs">
-            <div className="flex items-center gap-3 min-w-0">
-              {/* Dynamic 3-Layer Physical Folder Icon */}
-              <div className="relative flex h-12 w-14 shrink-0 items-center justify-center">
-                <svg
-                  viewBox="0 0 56 46"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-full w-full drop-shadow-xs"
-                >
-                  {/* 2nd Layer: Back Tab & Panel */}
-                  <path
-                    d="M4 10C4 6.68629 6.68629 4 10 4H22C24.2091 4 26.2361 5.21523 27.2764 7.1648L28.7236 9.8732C29.2438 10.848 30.2573 11.4556 31.3618 11.4556H46C49.3137 11.4556 52 14.1419 52 17.4556V36C52 39.3137 49.3137 42 46 42H10C6.68629 42 4 39.3137 4 36V10Z"
-                    fill={layer2}
-                  />
-                  {/* 1st Layer: Front Body / Pocket */}
-                  <path
-                    d="M4 16C4 13.7909 5.79086 12 8 12H48C50.2091 12 52 13.7909 52 16V36C52 39.3137 49.3137 42 46 42H10C6.68629 42 4 39.3137 4 36V16Z"
-                    fill={layer1}
-                  />
-                  {/* Pocket Highlight Crease */}
-                  <path
-                    d="M5 16.5H51"
-                    stroke={layer2}
-                    strokeWidth="1.2"
-                    strokeOpacity="0.4"
-                    strokeLinecap="round"
-                  />
-                  {/* 3rd Layer: Course Code Printed on Front */}
-                  <text
-                    x="28"
-                    y="31"
-                    fill={layer3}
-                    fontSize="10"
-                    fontWeight="800"
-                    fontFamily="monospace"
-                    textAnchor="middle"
-                    letterSpacing="0.05em"
+          <div className="rounded-2xl border border-border/80 bg-canvas/60 p-3.5 shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold text-textTertiary uppercase tracking-wider">
+                Live Multi-Surface Preview
+              </span>
+              <span className="text-[10px] font-mono font-semibold text-textSecondary">
+                {textContrast.toFixed(1)}:1 contrast
+              </span>
+            </div>
+
+            {/* Folder Card & Code Pill */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="relative flex h-11 w-13 shrink-0 items-center justify-center">
+                  <svg
+                    viewBox="0 0 56 46"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-full w-full drop-shadow-xs"
                   >
-                    {course.code}
-                  </text>
-                </svg>
+                    <path
+                      d="M4 10C4 6.68629 6.68629 4 10 4H22C24.2091 4 26.2361 5.21523 27.2764 7.1648L28.7236 9.8732C29.2438 10.848 30.2573 11.4556 31.3618 11.4556H46C49.3137 11.4556 52 14.1419 52 17.4556V36C52 39.3137 49.3137 42 46 42H10C6.68629 42 4 39.3137 4 36V10Z"
+                      fill={previewVisuals.folderBackBg}
+                    />
+                    <path
+                      d="M4 16C4 13.7909 5.79086 12 8 12H48C50.2091 12 52 13.7909 52 16V36C52 39.3137 49.3137 42 46 42H10C6.68629 42 4 39.3137 4 36V16Z"
+                      fill={previewVisuals.folderPocketBg}
+                    />
+                    <path
+                      d="M5 16.5H51"
+                      stroke={previewVisuals.folderBackBg}
+                      strokeWidth="1.2"
+                      strokeOpacity="0.4"
+                      strokeLinecap="round"
+                    />
+                    <text
+                      x="28"
+                      y="31"
+                      fill={previewVisuals.textHex}
+                      fontSize="10"
+                      fontWeight="800"
+                      fontFamily="monospace"
+                      textAnchor="middle"
+                      letterSpacing="0.05em"
+                    >
+                      {course.code}
+                    </text>
+                  </svg>
+                </div>
+
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-textPrimary truncate block">
+                    {course.name}
+                  </span>
+                  <span className="text-[10px] font-mono text-textSecondary block mt-0.5">
+                    {previewVisuals.cardBgHex} · {previewVisuals.folderBackBg} · {previewVisuals.textHex}
+                  </span>
+                </div>
               </div>
 
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
-                  Live Preview
-                </span>
-                <span
-                  style={{ color: layer3 }}
-                  className="text-xs font-bold truncate block"
-                >
-                  {course.name}
-                </span>
-                <span className="text-[10px] text-faint block mt-0.5">
-                  1st: {layer1} · 2nd: {layer2} · 3rd: {layer3}
-                </span>
+              <div
+                style={{
+                  backgroundColor: previewVisuals.cardBgHex,
+                  borderColor: previewVisuals.borderHex,
+                  color: previewVisuals.textHex,
+                }}
+                className="rounded-lg border px-2 py-1 text-[10px] font-mono font-bold shrink-0 shadow-2xs"
+              >
+                {course.code}
               </div>
             </div>
 
-            <div
-              style={{
-                backgroundColor: layer1,
-                borderColor: layer2,
-                color: layer3,
-              }}
-              className="rounded-lg border px-2 py-1 text-[10px] font-mono font-bold shrink-0 shadow-2xs"
-            >
-              {course.code}
+            {/* Sidebar Selected + Mini Workspace Header */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <div className="rounded-xl bg-sidebar p-2 space-y-1">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-sidebar-muted block px-1">
+                  Sidebar Selected
+                </span>
+                <div
+                  style={{
+                    backgroundColor: previewVisuals.sidebarActiveBg,
+                    color: previewVisuals.sidebarActiveText,
+                    borderColor: previewVisuals.sidebarActiveBorder,
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold truncate"
+                >
+                  <NavCoursesIcon className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{course.name}</span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/60 bg-surface p-2 space-y-1">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-textTertiary block">
+                  Workspace Header
+                </span>
+                <div>
+                  <div
+                    style={{ backgroundColor: previewVisuals.folderBackBg }}
+                    className="h-2 w-12 rounded-t-md"
+                  />
+                  <div
+                    style={{
+                      backgroundColor: previewVisuals.folderPocketBg,
+                      color: previewVisuals.titleHex,
+                    }}
+                    className="rounded-b-lg rounded-tr-lg px-2 py-1 text-[11px] font-bold truncate"
+                  >
+                    {course.name}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Confirm Button */}
-          <button
-            type="button"
-            onClick={handleConfirm}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-xs font-bold text-primary-text shadow-xs hover:bg-primary-hover active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <SoftCheckCircleIcon className="h-4 w-4" />
-            <span>Confirm & Apply Color</span>
-          </button>
+          {/* Actions */}
+          <div className="flex items-center gap-2">
+            {onResetToDefault && (
+              <button
+                type="button"
+                onClick={handleResetAllToDefault}
+                disabled={!hasCustomColor}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-3 text-xs font-bold text-textSecondary hover:text-textPrimary hover:bg-canvas disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+              >
+                <SoftRotateCcwIcon className="h-3.5 w-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={hasInvalidHex}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 text-xs font-bold text-primary-text shadow-xs hover:bg-primary-hover active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              <SoftCheckCircleIcon className="h-4 w-4" />
+              <span>Confirm & Apply Color</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

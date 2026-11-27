@@ -24,13 +24,13 @@ export default function HomePage() {
 
 
   return (
-    <PageContainer className="space-y-8 pb-12">
+    <PageContainer className="space-y-6 sm:space-y-8 pb-12">
       {/* ============================================================== */}
       {/* SECTION 1: HERO & STATS (2 COLUMNS)                            */}
       {/* ============================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
         {/* Left Container: Hero Banner ("Good evening, Alex") on the theme Today hero */}
-        <div className="@container lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-hero-text p-6 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
+        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-hero-text p-5 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
           {/* Subtle Dotted Background Pattern */}
           <div
             className="absolute inset-0 pointer-events-none bg-hero-dot transition-colors duration-300"
@@ -41,25 +41,27 @@ export default function HomePage() {
             aria-hidden="true"
           />
 
-          {/* Header Meta Badges: SAT OCT on left, 0 due today on right */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-md bg-hero-chip px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-hero-text">
+          {/* Header Meta Badges: unified upper-left row on mobile; split with sync chip on md+ */}
+          <div className="relative z-10 flex items-center flex-nowrap gap-2 md:flex-wrap md:justify-between">
+            <span className="inline-flex items-center rounded-md bg-hero-chip px-2.5 py-1 font-mono text-[11px] sm:text-xs font-semibold tracking-wide whitespace-nowrap text-hero-text md:text-[11px] md:font-bold md:tracking-wider">
               {academicDate(now,{weekday:"short",month:"short",day:"numeric"}).toUpperCase()}
             </span>
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 rounded-full bg-hero">
-              <WorkspaceSyncChip variant="hero" />
-              <span className="inline-flex min-h-[32px] items-center rounded-full bg-hero-chip px-3.5 text-xs font-semibold text-hero-text">
+            <div className="flex min-w-0 flex-nowrap items-center gap-2 md:flex-wrap md:justify-end md:rounded-full md:bg-hero">
+              <div className="hidden md:inline-flex items-center">
+                <WorkspaceSyncChip variant="hero" />
+              </div>
+              <span className="inline-flex items-center rounded-md bg-hero-chip px-2.5 py-1 text-[11px] sm:text-xs font-semibold tracking-wide whitespace-nowrap text-hero-text md:min-h-[32px] md:rounded-full md:px-3.5 md:text-xs md:tracking-normal">
                 {dueToday} due today
               </span>
             </div>
           </div>
 
           {/* Prominent Greeting & Context Copy */}
-          <div className="relative z-10 mt-6 max-w-xl @max-[32rem]:pr-[clamp(5.5rem,27cqw,10rem)]">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-hero-text">
+          <div className="relative z-10 mt-6 md:pr-52 lg:pr-60 xl:pr-72">
+            <h1 className="text-2xl sm:text-3xl font-black leading-[1.15] tracking-tight text-hero-text text-balance break-words">
               {greeting}, {student.firstName}.
             </h1>
-            <p className="mt-2 text-sm sm:text-base font-normal text-hero-text-soft leading-relaxed">
+            <p className="mt-2 pr-24 sm:pr-32 md:pr-0 text-sm sm:text-base font-normal text-hero-text-soft leading-relaxed">
               {dueToday === 0 ? "Nothing due today." : `${dueToday} outstanding deadline${dueToday===1 ? "" : "s"} today.`}{" "}
               {next ? <>Next: <span className="font-semibold text-hero-text break-words">{next.title}</span></> : "No upcoming deadlines."}
             </p>
@@ -68,7 +70,7 @@ export default function HomePage() {
           {/* Giant Cropped "24" Watermark on the Right Edge */}
           <div
             aria-hidden="true"
-            className="absolute -right-6 -bottom-18 select-none pointer-events-none text-[18rem] font-black text-hero-numeral leading-none z-0 overflow-hidden @max-[32rem]:-right-1 @max-[32rem]:-bottom-3 @max-[32rem]:text-[clamp(4.5rem,25cqw,8rem)]"
+            className="absolute -bottom-2 right-2 select-none pointer-events-none text-[92px] sm:text-[124px] font-black text-hero-numeral leading-[0.78] tracking-tighter z-0 overflow-hidden md:-right-3 md:-bottom-10 md:text-[13.5rem] lg:-right-4 lg:-bottom-12 lg:text-[15.5rem] xl:-right-4 xl:-bottom-14 xl:text-[16.5rem] md:leading-[0.82] md:tracking-tight"
           >
             {academicDate(now,{day:"numeric"})}
           </div>

@@ -67,9 +67,20 @@ export {
   SoftBookmarkIcon,
   SoftCopyIcon,
   SoftLinkIcon,
+  SoftCloudSyncIcon,
 } from "./soft-icons";
 export {
   MaterialLabManualIcon,
   MaterialTopologyIcon,
   MaterialSyllabusIcon,
 } from "./material-icons";
+export {
+  NavHomeIcon,
+  NavWorkIcon,
+  NavCoursesIcon,
+  NavTeachingIcon,
+  NavSunIcon,
+  NavMoonIcon,
+  NavSettingsIcon,
+  NavSignOutIcon,
+} from "./nav-icons";

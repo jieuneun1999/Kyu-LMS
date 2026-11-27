@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 
 interface ThisWeekSectionProps {
   items: AcademicItem[];
@@ -92,6 +92,10 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
   const doneTasks=weekTasks.filter(item=>item.personalProgress==="done").length;
   const dueTasks=totalTasks-doneTasks;
   const courseColors=useThemeStore(s=>s.courseColors);
+  const customCourseColors=useThemeStore(s=>s.customCourseColors);
+  const workspaceTheme=useThemeStore(s=>s.workspaceTheme);
+  const workspaceFrame=useThemeStore(s=>s.workspaceFrame);
+  const isDark=useResolvedDarkMode();
   const calendarDays:CalendarDay[]=week.map(dateKey=> {
     const date=new Date(dateKey+"T12:00:00+08:00");
     const dayItems=weekTasks.filter(item=>item.dueAt && manilaDay(item.dueAt)===dateKey);
@@ -101,8 +105,8 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
   return (
     <section className={cn("space-y-4", className)}>
       {/* Section Header: Title + OCT 24 – 30 · 3 DEADLINES + Open Calendar Link */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-textPrimary transition-colors duration-300">
             This Week
           </h2>
@@ -125,14 +129,14 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Column: 7-Day Calendar Card with Continuous Vertical Dividers (Exact match to Reference Image 1) */}
         <div className="lg:col-span-8 2xl:col-span-9 relative rounded-3xl bg-surface border border-border shadow-sm overflow-hidden flex flex-col justify-between transition-colors duration-300">
-          <div className="overflow-x-auto no-scrollbar">
+          <div className="overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-pl-2">
             {/* 7 Vertical Columns with uninterrupted divide-x borders from top to bottom (scrollable on mobile) */}
             <div className="relative z-10 grid grid-cols-7 divide-x divide-border flex-1 items-stretch min-w-[540px] sm:min-w-0 transition-colors duration-300">
             {calendarDays.map((day) => (
               <div
                 key={day.dateKey}
                 className={cn(
-                  "flex flex-col justify-between min-h-[220px] transition-colors duration-300",
+                  "snap-start flex flex-col justify-between min-h-[220px] transition-colors duration-300",
                   day.isToday ? "bg-today-band" : "bg-surface"
                 )}
               >
@@ -167,10 +171,23 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                     <span className="relative w-3.5 h-3.5 rounded-full bg-spot ring-4 ring-today-band shadow-xs transition-colors duration-300" />
                   ) : day.hasDeadline ? (
                     <span
-                      className={cn(
-                        "relative w-3.5 h-3.5 rounded-full ring-4 ring-surface shadow-xs transition-colors duration-300",
-                        getPastelScheme(courseColors[day.courseCode ?? ""]).dotClass
-                      )}
+                      style={{
+                        backgroundColor: resolveCourseVisuals({
+                          course: day.items[0]
+                            ? {
+                                id: day.items[0].courseId,
+                                code: day.items[0].courseCode,
+                                name: day.items[0].courseName,
+                              }
+                            : undefined,
+                          courseColors,
+                          customCourseColors,
+                          workspaceTheme,
+                          workspaceFrame,
+                          isDark,
+                        }).dotHex,
+                      }}
+                      className="relative w-3.5 h-3.5 rounded-full ring-4 ring-surface shadow-xs transition-colors duration-300"
                     />
                   ) : (
                     <span className="relative w-2.5 h-2.5 rounded-full bg-border ring-4 ring-surface transition-colors duration-300" />
@@ -186,16 +203,25 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                       </span>
                     </div>
                   ) : day.hasDeadline ? (
-                    <div className="space-y-2">{day.items.map(task=>(
+                    <div className="space-y-2">{day.items.map(task=>{
+                      const visuals=resolveCourseVisuals({
+                        course:{id:task.courseId,code:task.courseCode,name:task.courseName},
+                        courseColors,
+                        customCourseColors,
+                        workspaceTheme,
+                        workspaceFrame,
+                        isDark,
+                      });
+                      return (
                     <Link
                       key={task.id}
                       href={`/work/${task.id}`}
                       className="block p-2.5 rounded-xl border shadow-2xs hover:shadow-xs hover:scale-[1.02] text-left group/card transition-all duration-300"
                       style={{
-                        backgroundColor: getPastelScheme(courseColors[task.courseId]).cardBgHex,
-                        borderColor: getPastelScheme(courseColors[task.courseId]).borderHex,
-                        ["--chip-ink" as string]: getPastelScheme(courseColors[task.courseId]).textHex,
-                        ["--chip-title" as string]: getPastelScheme(courseColors[task.courseId]).titleHex,
+                        backgroundColor: visuals.cardBgHex,
+                        borderColor: visuals.borderHex,
+                        ["--chip-ink" as string]: visuals.textHex,
+                        ["--chip-title" as string]: visuals.titleHex,
                       }}
                     >
                       <p
@@ -218,8 +244,8 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
                         {task.title}
                       </p>
                     </Link>
-
-                    ))}</div>
+                      );
+                    })}</div>
                   ) : (
                     <div className="pt-2 px-1 text-left">
                       <span className="text-xs font-normal text-textTertiary transition-colors duration-300">

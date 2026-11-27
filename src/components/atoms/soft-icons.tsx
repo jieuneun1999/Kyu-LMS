@@ -1185,3 +1185,41 @@ export function SoftLinkIcon({ className, ...props }: IconProps) {
     </svg>
   );
 }
+
+/**
+ * 46. SoftCloudSyncIcon: Rounded cloud outline opening cleanly around opposing sync arrows.
+ */
+export function SoftCloudSyncIcon({
+  className,
+  spinning = false,
+  ...props
+}: IconProps & { spinning?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("shrink-0", className)}
+      {...props}
+    >
+      {/* Plump rounded cloud arch opening cleanly near the bottom center */}
+      <path d="M6.2 17.2C4.1 17.2 2.5 15.6 2.5 13.6C2.5 11.8 3.8 10.3 5.5 10C6.2 7 8.9 4.8 12 4.8C15.5 4.8 18.4 7.4 18.8 10.8C20.4 11.1 21.5 12.5 21.5 14.1C21.5 15.8 20.1 17.2 18.3 17.2H17.6" />
+
+      {/* Paired minimalist sync arcs centered in the open bottom */}
+      <g
+        className={cn(
+          spinning && "origin-[12px_16.2px] animate-spin motion-reduce:animate-none"
+        )}
+      >
+        <path d="M9.3 14.8A3.1 3.1 0 0 1 14.7 14.8" />
+        <path d="M13.3 15.2H15.2V13.3" />
+        <path d="M14.7 17.6A3.1 3.1 0 0 1 9.3 17.6" />
+        <path d="M10.7 17.2H8.8V19.1" />
+      </g>
+    </svg>
+  );
+}

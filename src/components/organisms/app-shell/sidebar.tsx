@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import {
-  SoftBookIcon,
-  SoftFolderIcon,
+  NavHomeIcon,
+  NavWorkIcon,
+  NavCoursesIcon,
+  NavTeachingIcon,
+  NavSunIcon,
+  NavMoonIcon,
   SoftPlusIcon,
-  SoftHomeIcon,
-  SoftTaskIcon,
   SoftChevronDownIcon,
   SoftChevronsLeftIcon,
-  SoftSunIcon,
-  SoftMoonIcon,
 } from "@/components/atoms";
+import { AccountPopover } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { useUIStore } from "@/stores/ui-store";
@@ -22,10 +23,11 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { useWorkspaceSync } from "@/stores/workspace-sync-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import { currentWorkItems } from "@/features/academic-items/current-work";
 
 export function Sidebar({ canTeach }: { canTeach: boolean }) {
+  const coursesTreeId = useId();
   const student = useStudent();
   const pathname = usePathname();
   const {
@@ -36,10 +38,11 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
     toggleCoursesOpen,
     setTaskSheetOpen,
   } = useUIStore();
-  const { colorMode, setColorMode, courseColors, customCourseColors } = useThemeStore();
+  const { colorMode, setColorMode, courseColors, customCourseColors, workspaceTheme, workspaceFrame } = useThemeStore();
+  const isDark = useResolvedDarkMode();
   const { items, courses } = useAcademicStore();
 
-  // Rehydrate persisted courses dropdown state and ensure it stays open if currently on a course sub-route
+  // Rehydrate persisted courses dropdown state on mount; keep user-controlled independently of route
   useEffect(() => {
     try {
       const saved = localStorage.getItem("qcu-courses-open");
@@ -48,13 +51,6 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
       }
     } catch {}
   }, [setCoursesOpen]);
-
-  useEffect(() => {
-    // If user navigates to any course page or sub-branch, ensure courses folder tree is expanded
-    if (pathname.startsWith("/courses") && !coursesOpen) {
-      setCoursesOpen(true);
-    }
-  }, [pathname, coursesOpen, setCoursesOpen]);
 
   const pendingCount = currentWorkItems(items, courses).filter((i) => i.personalProgress === "todo").length;
 
@@ -87,7 +83,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             )}
             title={sidebarOpen ? "Collapse navigation panel" : "Expand navigation panel"}
           >
-            <SoftFolderIcon className="h-5 w-5" />
+            <NavCoursesIcon className="h-5 w-5" />
           </button>
 
           {/* 2. The Plus (+) icon (inside a pure white squared button with shadow-sm) */}
@@ -108,20 +104,20 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             onClick={toggleColorMode}
             className="group flex h-9 w-9 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-muted hover:text-ink border border-rail-border shadow-sm transition-colors duration-300 cursor-pointer"
             title={`Switch to ${colorMode === "dark" ? "Light" : "Dark"} mode`}
+            aria-label={`Switch to ${colorMode === "dark" ? "Light" : "Dark"} mode`}
           >
             {colorMode === "dark" ? (
-              <SoftSunIcon className="h-4.5 w-4.5 text-warning" />
+              <NavSunIcon className="h-4.5 w-4.5 text-warning" />
             ) : (
-              <SoftMoonIcon className="h-4.5 w-4.5" />
+              <NavMoonIcon className="h-4.5 w-4.5" />
             )}
           </button>
-          <Link
-            href="/settings?tab=account-connections"
-            className="flex h-9 w-9 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-xs font-bold text-muted border border-rail-border shadow-sm hover:ring-2 hover:ring-primary transition-colors duration-300"
-            title={`${student.fullName} - Settings`}
-          >
-            {student.initials}
-          </Link>
+          <AccountPopover
+            variant="desktop"
+            ariaLabel={`${student.fullName} account menu`}
+            triggerClassName="flex h-9 w-9 aspect-square items-center justify-center rounded-xl bg-surface hover:bg-hover text-xs font-bold text-muted border border-rail-border shadow-sm hover:ring-2 hover:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-300"
+            triggerContent={<span>{student.initials}</span>}
+          />
         </div>
       </div>
 
@@ -138,7 +134,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         <div className="flex h-14 items-center justify-between px-3.5 border-b border-sidebar-border shrink-0">
           <div className="flex flex-col overflow-hidden whitespace-nowrap">
             <span className="truncate text-sm font-bold tracking-tight text-sidebar-text">
-              QCU Academic Hub
+              Kyu
             </span>
             <span className="text-[11px] font-medium text-sidebar-muted">
               {canTeach ? "Academic workspace" : "Student workspace"}
@@ -160,6 +156,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
           {/* Home */}
           <Link
             href="/home"
+            aria-current={pathname === "/home" ? "page" : undefined}
             className={cn(
               "flex items-center text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
               pathname === "/home"
@@ -167,13 +164,14 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
                 : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
             )}
           >
-            <SoftHomeIcon className="h-4 w-4 shrink-0" />
+            <NavHomeIcon className="h-4 w-4 shrink-0" />
             <span className="ml-3 truncate">Home</span>
           </Link>
 
           {/* My Work */}
           <Link
             href="/work"
+            aria-current={pathname.startsWith("/work") ? "page" : undefined}
             className={cn(
               "flex items-center justify-between text-xs font-semibold transition-all duration-200 group px-3 py-2 rounded-xl outline-none border-0 ring-0",
               pathname.startsWith("/work")
@@ -182,31 +180,43 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
             )}
           >
             <div className="flex items-center min-w-0">
-              <SoftTaskIcon className="h-4 w-4 shrink-0" />
+              <NavWorkIcon className="h-4 w-4 shrink-0" />
               <span className="ml-3 truncate">My Work</span>
             </div>
-            <span className={cn(
-              "rounded px-1.5 py-0.5 text-[10px] font-bold",
-              pathname.startsWith("/work")
-                ? "bg-black/10 text-sidebar-active-text"
-                : "bg-white/10 text-sidebar-faint"
-            )}>
+            <span
+              className={cn(
+                "rounded px-1.5 py-0.5 text-[10px] font-bold",
+                pathname.startsWith("/work")
+                  ? "bg-black/10 text-sidebar-active-text"
+                  : "bg-white/10 text-sidebar-faint"
+              )}
+            >
               {pendingCount}
             </span>
           </Link>
 
-          {canTeach && <Link href="/teaching" aria-current={pathname === "/teaching" ? "page" : undefined}
-            className={cn("flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold",
-              pathname === "/teaching" ? "bg-sidebar-active-bg text-sidebar-active-text" : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text")}>
-            <SoftBookIcon className="h-4 w-4 shrink-0" />Teaching
-          </Link>}
+          {canTeach && (
+            <Link
+              href="/teaching"
+              aria-current={pathname === "/teaching" ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold",
+                pathname === "/teaching"
+                  ? "bg-sidebar-active-bg text-sidebar-active-text"
+                  : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
+              )}
+            >
+              <NavTeachingIcon className="h-4 w-4 shrink-0" />
+              Teaching
+            </Link>
+          )}
 
           {/* Courses with Tree View */}
           <div>
             <div
               onClick={toggleCoursesOpen}
               className={cn(
-                "flex items-center justify-between text-xs font-semibold transition-all duration-200 cursor-pointer group px-3 py-2 rounded-xl outline-none border-0 ring-0",
+                "flex items-center justify-between text-xs font-semibold transition-all duration-200 cursor-pointer group pl-3 pr-1.5 py-1 rounded-xl outline-none border-0 ring-0",
                 pathname === "/courses"
                   ? "bg-sidebar-active-bg text-sidebar-active-text shadow-lg shadow-sidebar-active-bg/40 font-bold"
                   : pathname.startsWith("/courses")
@@ -217,9 +227,10 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
               <Link
                 href="/courses"
                 onClick={(e) => e.stopPropagation()}
-                className="flex items-center min-w-0 flex-1 outline-none text-inherit"
+                aria-current={pathname === "/courses" ? "page" : undefined}
+                className="flex items-center min-w-0 flex-1 py-1 outline-none text-inherit"
               >
-                <SoftFolderIcon className="h-4 w-4 shrink-0" />
+                <NavCoursesIcon className="h-4 w-4 shrink-0" />
                 <span className="ml-3 truncate">Courses</span>
               </Link>
               <button
@@ -228,12 +239,19 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
                   e.stopPropagation();
                   toggleCoursesOpen();
                 }}
-                className="p-0.5 rounded text-sidebar-muted hover:text-sidebar-text transition-colors cursor-pointer"
+                aria-expanded={coursesOpen}
+                aria-controls={coursesTreeId}
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                  pathname === "/courses"
+                    ? "text-sidebar-active-text/80 hover:bg-black/10 hover:text-sidebar-active-text"
+                    : "text-sidebar-muted hover:bg-white/10 hover:text-sidebar-text"
+                )}
                 aria-label={coursesOpen ? "Collapse courses tree" : "Expand courses tree"}
               >
                 <SoftChevronDownIcon
                   className={cn(
-                    "h-3.5 w-3.5 transition-transform duration-200",
+                    "h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none",
                     coursesOpen ? "rotate-0" : "-rotate-90"
                   )}
                 />
@@ -242,8 +260,9 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
 
             {/* Tree Branch Lines: delicate, thin gray lines mirroring refined tree structure */}
             <div
+              id={coursesTreeId}
               className={cn(
-                "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out",
+                "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none",
                 coursesOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
               )}
               inert={!coursesOpen}
@@ -251,28 +270,19 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
               <div className="overflow-hidden">
                 <div className="relative ml-5 mt-1 pl-3.5 space-y-0.5 py-0.5">
                   {courses.map((course, idx) => {
-                    const defaultColorKey =
-                      course.code === "IM201" || course.name.toLowerCase().includes("information management")
-                        ? "teal"
-                        : course.code === "DSA301" || course.code === "DSA"
-                        ? "violet"
-                        : course.code === "PM101" || course.name.toLowerCase().includes("project management")
-                        ? "clay"
-                        : course.code === "OOP201" || course.name.toLowerCase().includes("object oriented")
-                        ? "graphite"
-                        : "campus-blue";
-                    const colorKey = courseColors[course.id] || defaultColorKey;
+                    const visuals = resolveCourseVisuals({
+                      course,
+                      courseColors,
+                      customCourseColors,
+                      workspaceTheme,
+                      workspaceFrame,
+                      isDark,
+                    });
                     const isActive =
                       pathname === `/courses/${course.id}` ||
                       pathname.startsWith(`/courses/${course.id}/`);
                     const label = getCourseSidebarLabel(course);
                     const isLast = idx === courses.length - 1;
-                    const customColors = customCourseColors[course.id] || customCourseColors[course.code];
-
-                    // Course marker uses the theme's slot dot colour, as on the canvas sidebar
-                    const iconColorClass = isActive
-                      ? "text-sidebar-active-text"
-                      : getPastelScheme(colorKey).dotTextClass;
 
                     return (
                       <div key={course.id} className="relative flex items-center group">
@@ -290,16 +300,28 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
 
                         <Link
                           href={`/courses/${course.id}`}
-                          className={cn(
-                            "flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
+                          aria-current={isActive ? "page" : undefined}
+                          style={
                             isActive
-                              ? "bg-sidebar-active-bg text-sidebar-active-text font-semibold shadow-sm"
-                              : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
+                              ? {
+                                  backgroundColor: visuals.sidebarActiveBg,
+                                  color: visuals.sidebarActiveText,
+                                  borderColor: visuals.sidebarActiveBorder,
+                                }
+                              : undefined
+                          }
+                          className={cn(
+                            "flex flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-xs font-medium transition-all overflow-hidden whitespace-nowrap",
+                            isActive
+                              ? "font-semibold shadow-sm"
+                              : "border-transparent text-sidebar-muted hover:bg-white/5 hover:text-sidebar-text"
                           )}
                         >
-                          <SoftFolderIcon
-                            className={cn("h-3.5 w-3.5 shrink-0", !customColors || isActive ? iconColorClass : undefined)}
-                            style={!isActive && customColors ? { color: customColors.layer1 } : undefined}
+                          <NavCoursesIcon
+                            className="h-3.5 w-3.5 shrink-0 transition-colors"
+                            style={{
+                              color: isActive ? visuals.sidebarActiveText : visuals.sidebarIconHex,
+                            }}
                           />
                           <span className="truncate">{label}</span>
                         </Link>
@@ -313,7 +335,7 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
         </nav>
 
         {/* 3. Refined Bottom Integration Block: Soft capsule-like container inside the dark panel */}
-        <div className="p-3 pt-9 shrink-0">
+        <div className="px-2.5 pb-3 pt-9 shrink-0">
           <div className="relative rounded-2xl bg-sidebar-card-bg p-3 space-y-2.5 text-xs border border-sidebar-border shadow-xs backdrop-blur-xs">
             {/* Kyu sits on the card edge: the one place the mascot lives in the shell. */}
             <KyuMascot pose="perch" size={62} className="kyu-peek absolute -top-[42px] right-3" />
@@ -334,20 +356,45 @@ export function Sidebar({ canTeach }: { canTeach: boolean }) {
 function SidebarSyncStatus() {
   const providers = useWorkspaceSync(state => state.providers);
   const phase = useWorkspaceSync(state => state.phase);
-  return <>
-    <div className="flex items-center justify-between text-[11px]">
-      <span className="font-semibold text-sidebar-text tracking-tight">Connected classes</span>
-      <span className={cn("flex items-center text-[11px] font-medium", phase === "attention" ? "text-sidebar-warn" : "text-sidebar-muted")}>
-        <span className={cn("mr-1.5 h-1.5 w-1.5 rounded-full", phase === "attention" ? "bg-sidebar-warn" : "bg-success")} />
-        {phase === "none" ? "None yet" : phase === "attention" ? "Needs attention" : providers.length + " connected"}
-      </span>
-    </div>
-    {providers.length > 0 && <ul className="space-y-1 pt-0.5 text-[11px] text-sidebar-muted">
-      {providers.map(provider => <li key={provider.key} className="flex items-center justify-between gap-2">
-        <span className="truncate">{provider.label}</span>
-        <span className={cn("shrink-0 text-[11px]", provider.needsAttention ? "text-sidebar-warn" : "text-sidebar-faint")}>{provider.needsAttention ? "Reconnect" : "Linked"}</span>
-      </li>)}
-    </ul>}
-    {phase !== "none" && <WorkspaceSyncChip variant="sidebar" />}
-  </>;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 leading-4">
+        <span className="text-[11px] font-semibold text-sidebar-text tracking-tight">
+          Connected classes
+        </span>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1 text-[10px] font-medium whitespace-nowrap",
+            phase === "attention" ? "text-sidebar-warn" : "text-sidebar-muted"
+          )}
+        >
+          <span
+            className={cn(
+              "h-1.5 w-1.5 shrink-0 rounded-full",
+              phase === "attention" ? "bg-sidebar-warn" : "bg-success"
+            )}
+          />
+          {phase === "none" ? "None yet" : phase === "attention" ? "Needs attention" : `${providers.length} connected`}
+        </span>
+      </div>
+      {providers.length > 0 && (
+        <ul className="space-y-1 pt-0.5 text-[11px] text-sidebar-muted">
+          {providers.map((provider) => (
+            <li key={provider.key} className="flex items-center justify-between gap-2">
+              <span className="truncate">{provider.label}</span>
+              <span
+                className={cn(
+                  "shrink-0 text-[11px]",
+                  provider.needsAttention ? "text-sidebar-warn" : "text-sidebar-faint"
+                )}
+              >
+                {provider.needsAttention ? "Reconnect" : "Linked"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {phase !== "none" && <WorkspaceSyncChip variant="sidebar" />}
+    </>
+  );
 }

@@ -8,3 +8,5 @@ export { SoftDropdown } from "./soft-dropdown";
 export type { DropdownOption } from "./soft-dropdown";
 export { CompactCalendar } from "./compact-calendar";
 export type { CompactCalendarProps } from "./compact-calendar";
+export { AccountPopover } from "./account-popover";
+export type { AccountPopoverProps } from "./account-popover";

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
-import { getPastelScheme } from "@/lib/course-pastels";
+import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 import type { AcademicItem, PersonalProgress } from "@/features/academic-items/types";
 
 interface NextUpSectionProps {
@@ -18,6 +18,10 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
   const pendingIds = useAcademicStore(s => s.pendingIds);
   const updatePersonalProgress = useAcademicStore((s) => s.updatePersonalProgress);
   const courseColors = useThemeStore((s) => s.courseColors);
+  const customCourseColors = useThemeStore((s) => s.customCourseColors);
+  const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
+  const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
+  const isDark = useResolvedDarkMode();
 
   const displayItems = [...items]
     .sort((a,b)=>(a.dueAt?.getTime() ?? Infinity)-(b.dueAt?.getTime() ?? Infinity)).slice(0,3);
@@ -31,7 +35,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
     <section className={cn("space-y-4", className)}>
       {/* Section Header */}
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between">
-        <div className="flex flex-wrap items-baseline gap-2.5">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-textPrimary transition-colors duration-300">
             Next Up
           </h2>
@@ -42,7 +46,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
 
         <Link
           href="/work"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0 group transition-colors duration-300"
+          className="inline-flex min-h-[44px] md:min-h-0 -my-1.5 md:my-0 self-start sm:self-auto items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0 group transition-colors duration-300"
         >
           <span>View all work</span>
           <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -50,11 +54,21 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
       </div>
 
       {/* Horizontal Grid of 3 Task Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {displayItems.length === 0 && <KyuEmptyState pose="confetti" size={64} title="You have no outstanding work.">Everything is turned in. Nice.</KyuEmptyState>}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
+        {displayItems.length === 0 && <KyuEmptyState pose="confetti" size={64} className="md:col-span-3" title="You have no outstanding work.">Everything is turned in. Nice.</KyuEmptyState>}
         {displayItems.map((item) => {
-          const colorKey = courseColors[item.courseId] || "campus-blue";
-          const pastel = getPastelScheme(colorKey);
+          const visuals = resolveCourseVisuals({
+            course: {
+              id: item.courseId,
+              code: item.courseCode,
+              name: item.courseName,
+            },
+            courseColors,
+            customCourseColors,
+            workspaceTheme,
+            workspaceFrame,
+            isDark,
+          });
           const isDone = item.personalProgress === "done";
 
           const dueDayLabel = item.dueAt ? new Intl.DateTimeFormat("en-PH",{timeZone:"Asia/Manila",month:"short",day:"numeric"}).format(item.dueAt) : "No due date";
@@ -71,28 +85,32 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
           return (
             <div
               key={item.id}
-              className="group relative rounded-2xl bg-surface p-5 transition-colors duration-300 shadow-sm border border-border flex flex-col justify-between"
+              className="group relative min-w-0 rounded-2xl bg-surface p-4 sm:p-5 transition-colors duration-300 shadow-sm border border-border flex flex-col justify-between"
             >
               {/* Top Row: Course Tag + Due Date */}
-              <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
                 <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-tight transition-colors duration-300",
-                    pastel.pillBg,
-                    pastel.pillText
-                  )}
+                  style={{
+                    backgroundColor: visuals.cardBgHex,
+                    borderColor: visuals.borderHex,
+                    color: visuals.textHex,
+                  }}
+                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold tracking-tight transition-colors duration-300"
                 >
-                  <span className={cn("h-1.5 w-1.5 rounded-full transition-colors duration-300", pastel.dotClass)} />
-                  <span>{item.courseCode}</span>
+                  <span
+                    style={{ backgroundColor: visuals.dotHex }}
+                    className="h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300"
+                  />
+                  <span className="truncate">{item.courseCode}</span>
                 </span>
 
-                <span className="font-mono text-xs font-bold text-textSecondary uppercase transition-colors duration-300">
+                <span className="font-mono text-xs font-bold text-textSecondary uppercase shrink-0 transition-colors duration-300">
                   {dueDayLabel}
                 </span>
               </div>
 
               {/* Middle Content Stack: Title -> LMS Source */}
-              <div className="my-4 space-y-1.5 min-w-0">
+              <div className="my-3.5 sm:my-4 space-y-1.5 min-w-0">
                 <Link
                   href={`/work/${item.id}`}
                   className={cn(
@@ -102,7 +120,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
                 >
                   {item.title}
                 </Link>
-                <p className="text-xs text-textSecondary font-normal line-clamp-2 transition-colors duration-300">
+                <p className="text-xs text-textSecondary font-normal line-clamp-2 break-words transition-colors duration-300">
                   {platformSubtitle}
                 </p>
               </div>
@@ -114,7 +132,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
                 aria-pressed={isDone}
                 onClick={() => handleToggle(item.id, item.personalProgress)}
                 className={cn(
-                  "w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all duration-300 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 mt-auto",
+                  "w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-semibold transition-all duration-300 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 mt-auto",
                   isDone
                     ? "bg-done-bg text-done-text hover:bg-done-border/60 border border-done-border"
                     : "bg-button-secondary hover:bg-pressed text-textPrimary border border-border shadow-2xs"

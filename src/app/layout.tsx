@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
-  title: "QCU Academic Hub",
+  title: "Kyu",
   description: "An organized academic home for what matters next.",
 };
 
@@ -63,6 +63,7 @@ export default function RootLayout({
                 root.setAttribute('data-frame', frame);
                 root.setAttribute('data-density', density);
                 root.setAttribute('data-workspace-theme', theme);
+                root.style.colorScheme = resolvedMode;
                 if (resolvedMode === 'dark') {
                   root.classList.add('dark');
                 } else {

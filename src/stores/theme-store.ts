@@ -1,11 +1,17 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import { create } from "zustand";
 import {
   APPEARANCE_THEMES,
   DEFAULT_WORKSPACE_THEME,
   type WorkspaceTheme,
 } from "@/lib/appearance-themes.generated";
+import {
+  calculateBackLayer,
+  calculateTextColor,
+  normalizeHex,
+} from "@/lib/course-pastels";
 
 export type { WorkspaceTheme };
 
@@ -44,6 +50,7 @@ interface ThemeState {
   setDensity: (density: ListDensity) => void;
   setCourseColor: (courseId: string, color: AccentColor) => void;
   setCustomCourseColor: (courseId: string, layers: CourseFolderLayers) => void;
+  resetCourseColor: (courseId: string) => void;
   resetTheme: () => void;
   initTheme: () => void;
 }
@@ -79,95 +86,69 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   hasHydrated: false,
 
   setColorMode: (colorMode) => {
-    set({ colorMode });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-theme-mode", colorMode);
-      applyThemeToDOM(colorMode, get().accentColor, get().workspaceFrame, get().density, get().workspaceTheme);
     }
+    commitThemeChange(get, set, { colorMode }, { animate: true });
   },
 
   setAccentColor: (accentColor) => {
-    set({ accentColor });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-accent-color", accentColor);
-      applyThemeToDOM(get().colorMode, accentColor, get().workspaceFrame, get().density, get().workspaceTheme);
     }
+    commitThemeChange(get, set, { accentColor });
   },
 
   setWorkspaceFrame: (workspaceFrame) => {
-    set({ workspaceFrame });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-workspace-frame", workspaceFrame);
-      applyThemeToDOM(get().colorMode, get().accentColor, workspaceFrame, get().density, get().workspaceTheme);
     }
+    commitThemeChange(get, set, { workspaceFrame }, { animate: true });
   },
 
   setWorkspaceTheme: (workspaceTheme) => {
-    set({ workspaceTheme });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-workspace-theme", workspaceTheme);
-      applyThemeToDOM(get().colorMode, get().accentColor, get().workspaceFrame, get().density, workspaceTheme);
     }
+    commitThemeChange(get, set, { workspaceTheme }, { animate: true });
   },
 
   setDensity: (density) => {
-    set({ density });
     if (typeof window !== "undefined") {
       localStorage.setItem("qcu-density", density);
-      applyThemeToDOM(get().colorMode, get().accentColor, get().workspaceFrame, density, get().workspaceTheme);
     }
+    commitThemeChange(get, set, { density });
   },
 
   setCourseColor: (courseId, color) => {
+    const key = courseId.trim();
+    if (!key) return;
     set((state) => {
-      const updated = { ...state.courseColors, [courseId]: color };
-      // Map aliases for foolproof resolution
-      if (courseId === "course-net101" || courseId === "NET101") {
-        updated["course-net101"] = color;
-        updated["NET101"] = color;
-      } else if (courseId === "course-im201" || courseId === "IM201") {
-        updated["course-im201"] = color;
-        updated["IM201"] = color;
-      } else if (courseId === "course-dsa301" || courseId === "DSA301" || courseId === "DSA") {
-        updated["course-dsa301"] = color;
-        updated["DSA301"] = color;
-        updated["DSA"] = color;
-      } else if (courseId === "course-pm101" || courseId === "PM101") {
-        updated["course-pm101"] = color;
-        updated["PM101"] = color;
-      } else if (courseId === "course-oop201" || courseId === "OOP201") {
-        updated["course-oop201"] = color;
-        updated["OOP201"] = color;
-      }
+      const updated = { ...state.courseColors, [key]: color };
+      const updatedCustom = { ...state.customCourseColors };
+      delete updatedCustom[key];
 
       if (typeof window !== "undefined") {
         localStorage.setItem("qcu-course-colors", JSON.stringify(updated));
+        localStorage.setItem("qcu-custom-course-colors", JSON.stringify(updatedCustom));
       }
-      return { courseColors: updated };
+      return { courseColors: updated, customCourseColors: updatedCustom };
     });
   },
 
   setCustomCourseColor: (courseId, layers) => {
-    set((state) => {
-      const updated = { ...state.customCourseColors, [courseId]: layers };
-      if (courseId === "course-net101" || courseId === "NET101") {
-        updated["course-net101"] = layers;
-        updated["NET101"] = layers;
-      } else if (courseId === "course-im201" || courseId === "IM201") {
-        updated["course-im201"] = layers;
-        updated["IM201"] = layers;
-      } else if (courseId === "course-dsa301" || courseId === "DSA301" || courseId === "DSA") {
-        updated["course-dsa301"] = layers;
-        updated["DSA301"] = layers;
-        updated["DSA"] = layers;
-      } else if (courseId === "course-pm101" || courseId === "PM101") {
-        updated["course-pm101"] = layers;
-        updated["PM101"] = layers;
-      } else if (courseId === "course-oop201" || courseId === "OOP201") {
-        updated["course-oop201"] = layers;
-        updated["OOP201"] = layers;
-      }
+    const key = courseId.trim();
+    const layer1 = normalizeHex(layers?.layer1);
+    if (!key || !layer1) return;
 
+    const normalizedLayers: CourseFolderLayers = {
+      layer1,
+      layer2: normalizeHex(layers?.layer2) ?? calculateBackLayer(layer1),
+      layer3: normalizeHex(layers?.layer3) ?? calculateTextColor(layer1),
+    };
+
+    set((state) => {
+      const updated = { ...state.customCourseColors, [key]: normalizedLayers };
       if (typeof window !== "undefined") {
         localStorage.setItem("qcu-custom-course-colors", JSON.stringify(updated));
       }
@@ -175,16 +156,32 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     });
   },
 
-  resetTheme: () => {
-    set({
-      colorMode: "light",
-      accentColor: "campus-blue",
-      workspaceFrame: "night",
-      workspaceTheme: DEFAULT_WORKSPACE_THEME,
-      density: "comfortable",
-      courseColors: DEFAULT_COURSE_COLORS,
-      customCourseColors: {},
+  resetCourseColor: (courseId) => {
+    const key = courseId.trim();
+    if (!key) return;
+    set((state) => {
+      const updatedCustom = { ...state.customCourseColors };
+      delete updatedCustom[key];
+
+      const updatedColors = { ...state.courseColors };
+      if (key in DEFAULT_COURSE_COLORS) {
+        updatedColors[key] = DEFAULT_COURSE_COLORS[key];
+      } else {
+        delete updatedColors[key];
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("qcu-course-colors", JSON.stringify(updatedColors));
+        localStorage.setItem("qcu-custom-course-colors", JSON.stringify(updatedCustom));
+      }
+      return {
+        courseColors: updatedColors,
+        customCourseColors: updatedCustom,
+      };
     });
+  },
+
+  resetTheme: () => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("qcu-theme-mode");
       localStorage.removeItem("qcu-accent-color");
@@ -193,12 +190,30 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       localStorage.removeItem("qcu-density");
       localStorage.removeItem("qcu-course-colors");
       localStorage.removeItem("qcu-custom-course-colors");
-      applyThemeToDOM("light", "campus-blue", "night", "comfortable", DEFAULT_WORKSPACE_THEME);
     }
+    commitThemeChange(
+      get,
+      set,
+      {
+        colorMode: "light",
+        accentColor: "campus-blue",
+        workspaceFrame: "night",
+        workspaceTheme: DEFAULT_WORKSPACE_THEME,
+        density: "comfortable",
+        courseColors: DEFAULT_COURSE_COLORS,
+        customCourseColors: {},
+      },
+      { animate: true }
+    );
   },
 
   initTheme: () => {
     if (typeof window === "undefined") return;
+    if (typeof document !== "undefined") {
+      cancelActiveThemeTransition(document.documentElement);
+    }
+    pendingThemePatch = null;
+
     const savedMode = (localStorage.getItem("qcu-theme-mode") as ColorMode) || "light";
     const savedAccent = (localStorage.getItem("qcu-accent-color") as AccentColor) || "campus-blue";
     const savedFrame = (localStorage.getItem("qcu-workspace-frame") as WorkspaceFrame) || "night";
@@ -236,46 +251,308 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       hasHydrated: true,
     });
 
-    applyThemeToDOM(savedMode, savedAccent, savedFrame, savedDensity, savedTheme);
+    applyThemeToDOM(savedMode, savedAccent, savedFrame, savedDensity, savedTheme, { animate: false });
   },
 }));
+
+type ThemePatch = Partial<
+  Pick<
+    ThemeState,
+    | "colorMode"
+    | "accentColor"
+    | "workspaceFrame"
+    | "workspaceTheme"
+    | "density"
+    | "courseColors"
+    | "customCourseColors"
+  >
+>;
+
+let activeThemeTransition: ViewTransition | null = null;
+let activeTransitionToken = 0;
+let hasUncommittedTransitionCallback = false;
+let transitionTimer: ReturnType<typeof setTimeout> | null = null;
+let transitionRaf: number | null = null;
+let pendingThemePatch: ThemePatch | null = null;
+
+export interface ApplyThemeOptions {
+  animate?: boolean;
+  commitStore?: () => void;
+}
+
+function clearFallbackTransitionTimers(root: HTMLElement): void {
+  if (transitionTimer !== null) {
+    clearTimeout(transitionTimer);
+    transitionTimer = null;
+  }
+  if (transitionRaf !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
+    window.cancelAnimationFrame(transitionRaf);
+    transitionRaf = null;
+  }
+  root.classList.remove("theme-transitioning");
+}
+
+function cancelActiveThemeTransition(root: HTMLElement): void {
+  activeTransitionToken += 1;
+  hasUncommittedTransitionCallback = false;
+  if (activeThemeTransition) {
+    try {
+      activeThemeTransition.skipTransition?.();
+    } catch {}
+    activeThemeTransition = null;
+  }
+  root.classList.remove("theme-wipe-active");
+  clearFallbackTransitionTimers(root);
+}
+
+function commitThemeChange(
+  get: () => ThemeState,
+  set: (partial: ThemePatch) => void,
+  patch: ThemePatch,
+  options?: Pick<ApplyThemeOptions, "animate">
+): void {
+  if (typeof window === "undefined") {
+    set(patch);
+    return;
+  }
+
+  pendingThemePatch = { ...pendingThemePatch, ...patch };
+  const effective = { ...get(), ...pendingThemePatch };
+
+  const flushPendingPatch = () => {
+    if (!pendingThemePatch) return;
+    const toCommit = pendingThemePatch;
+    pendingThemePatch = null;
+    set(toCommit);
+  };
+
+  applyThemeToDOM(
+    effective.colorMode,
+    effective.accentColor,
+    effective.workspaceFrame,
+    effective.density,
+    effective.workspaceTheme,
+    {
+      animate: options?.animate,
+      commitStore: flushPendingPatch,
+    }
+  );
+}
+
+function hasThemeMismatch(
+  el: HTMLElement,
+  resolvedMode: "light" | "dark",
+  accent: AccentColor,
+  frame: WorkspaceFrame,
+  density: ListDensity,
+  theme: WorkspaceTheme,
+  checkColorScheme: boolean
+): boolean {
+  return (
+    el.getAttribute("data-theme") !== resolvedMode ||
+    el.getAttribute("data-accent") !== accent ||
+    el.getAttribute("data-frame") !== frame ||
+    el.getAttribute("data-density") !== density ||
+    el.getAttribute("data-workspace-theme") !== theme ||
+    el.classList.contains("dark") !== (resolvedMode === "dark") ||
+    (checkColorScheme && el.style.colorScheme !== resolvedMode)
+  );
+}
+
+function writeThemeAttributes(
+  el: HTMLElement,
+  resolvedMode: "light" | "dark",
+  accent: AccentColor,
+  frame: WorkspaceFrame,
+  density: ListDensity,
+  theme: WorkspaceTheme,
+  setColorScheme: boolean
+): void {
+  el.setAttribute("data-theme", resolvedMode);
+  el.setAttribute("data-accent", accent);
+  el.setAttribute("data-frame", frame);
+  el.setAttribute("data-density", density);
+  el.setAttribute("data-workspace-theme", theme);
+  if (setColorScheme) {
+    el.style.colorScheme = resolvedMode;
+  }
+  el.classList.toggle("dark", resolvedMode === "dark");
+}
+
+function applyCrossfadeFallback(
+  root: HTMLElement,
+  body: HTMLElement | null,
+  resolvedMode: "light" | "dark",
+  accent: AccentColor,
+  frame: WorkspaceFrame,
+  density: ListDensity,
+  theme: WorkspaceTheme,
+  rootChanged: boolean,
+  bodyChanged: boolean,
+  token: number,
+  commitStore?: () => void
+): void {
+  root.classList.add("theme-transitioning");
+  commitStore?.();
+
+  if (rootChanged) {
+    writeThemeAttributes(root, resolvedMode, accent, frame, density, theme, true);
+  }
+  if (body && bodyChanged) {
+    writeThemeAttributes(body, resolvedMode, accent, frame, density, theme, false);
+  }
+
+  const scheduleRemoval = () => {
+    transitionTimer = setTimeout(() => {
+      if (activeTransitionToken === token) {
+        root.classList.remove("theme-transitioning");
+      }
+      transitionTimer = null;
+    }, 220);
+  };
+
+  if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+    transitionRaf = window.requestAnimationFrame(() => {
+      transitionRaf = null;
+      if (activeTransitionToken === token) {
+        scheduleRemoval();
+      }
+    });
+  } else {
+    scheduleRemoval();
+  }
+}
 
 export function applyThemeToDOM(
   mode: ColorMode,
   accent: AccentColor,
   frame: WorkspaceFrame,
   density: ListDensity,
-  theme: WorkspaceTheme = DEFAULT_WORKSPACE_THEME
+  theme: WorkspaceTheme = DEFAULT_WORKSPACE_THEME,
+  options?: ApplyThemeOptions
 ) {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined") {
+    options?.commitStore?.();
+    return;
+  }
   const root = document.documentElement;
   const body = document.body;
 
   // Resolve mode if 'system'
-  let resolvedMode = mode;
-  if (mode === "system") {
-    resolvedMode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  const resolvedMode: "light" | "dark" =
+    mode === "system"
+      ? typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"
+      : mode === "dark"
+        ? "dark"
+        : "light";
+
+  const rootChanged = hasThemeMismatch(root, resolvedMode, accent, frame, density, theme, true);
+  const bodyChanged = body ? hasThemeMismatch(body, resolvedMode, accent, frame, density, theme, false) : false;
+
+  if (!rootChanged && !bodyChanged) {
+    if (hasUncommittedTransitionCallback) {
+      cancelActiveThemeTransition(root);
+    }
+    options?.commitStore?.();
+    return;
   }
 
-  root.setAttribute("data-theme", resolvedMode);
-  root.setAttribute("data-accent", accent);
-  root.setAttribute("data-frame", frame);
-  root.setAttribute("data-density", density);
-  root.setAttribute("data-workspace-theme", theme);
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (body) {
-    body.setAttribute("data-theme", resolvedMode);
-    body.setAttribute("data-accent", accent);
-    body.setAttribute("data-frame", frame);
-    body.setAttribute("data-density", density);
-    body.setAttribute("data-workspace-theme", theme);
+  const shouldAnimate = options?.animate === true && rootChanged && !prefersReducedMotion;
+
+  if (!shouldAnimate) {
+    if (prefersReducedMotion || hasUncommittedTransitionCallback) {
+      cancelActiveThemeTransition(root);
+    }
+    options?.commitStore?.();
+    if (rootChanged) {
+      writeThemeAttributes(root, resolvedMode, accent, frame, density, theme, true);
+    }
+    if (body && bodyChanged) {
+      writeThemeAttributes(body, resolvedMode, accent, frame, density, theme, false);
+    }
+    return;
   }
 
-  if (resolvedMode === "dark") {
-    root.classList.add("dark");
-    if (body) body.classList.add("dark");
-  } else {
-    root.classList.remove("dark");
-    if (body) body.classList.remove("dark");
+  cancelActiveThemeTransition(root);
+  const token = activeTransitionToken;
+
+  const startViewTransition =
+    typeof document.startViewTransition === "function"
+      ? document.startViewTransition.bind(document)
+      : null;
+
+  if (startViewTransition) {
+    root.classList.add("theme-wipe-active");
+    hasUncommittedTransitionCallback = true;
+
+    try {
+      const transition = startViewTransition(() => {
+        if (activeTransitionToken !== token) return;
+        hasUncommittedTransitionCallback = false;
+
+        const applyUpdate = () => {
+          options?.commitStore?.();
+          if (rootChanged) {
+            writeThemeAttributes(root, resolvedMode, accent, frame, density, theme, true);
+          }
+          if (body && bodyChanged) {
+            writeThemeAttributes(body, resolvedMode, accent, frame, density, theme, false);
+          }
+        };
+
+        if (options?.commitStore) {
+          flushSync(applyUpdate);
+        } else {
+          applyUpdate();
+        }
+      });
+
+      activeThemeTransition = transition ?? null;
+      void transition?.ready?.catch?.(() => {});
+
+      if (transition?.finished && typeof transition.finished.then === "function") {
+        void transition.finished
+          .catch(() => {})
+          .finally(() => {
+            if (activeTransitionToken === token) {
+              activeThemeTransition = null;
+              hasUncommittedTransitionCallback = false;
+              root.classList.remove("theme-wipe-active");
+            }
+          });
+      } else if (activeTransitionToken === token) {
+        activeThemeTransition = null;
+        hasUncommittedTransitionCallback = false;
+        root.classList.remove("theme-wipe-active");
+      }
+      return;
+    } catch {
+      if (activeTransitionToken === token) {
+        activeThemeTransition = null;
+        hasUncommittedTransitionCallback = false;
+      }
+      root.classList.remove("theme-wipe-active");
+    }
   }
+
+  applyCrossfadeFallback(
+    root,
+    body,
+    resolvedMode,
+    accent,
+    frame,
+    density,
+    theme,
+    rootChanged,
+    bodyChanged,
+    token,
+    options?.commitStore
+  );
 }
