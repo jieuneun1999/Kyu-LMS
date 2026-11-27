@@ -22,9 +22,9 @@ test('n8n cannot invent references or fall through to an insecure endpoint', asy
   const grouped = createN8nAnswerClient(settings, async () => Response.json({ content: 'Unresolved grouped reference [1, 9] plus [1].' }));
   await assert.rejects(grouped(input), { code: 'MODEL_CITATION_INVALID' });
   const invalid = createN8nAnswerClient(settings, async () => Response.json({ error: 'MODEL_CITATION_INVALID' }, { status: 422 }));
-  await assert.rejects(invalid(input), { code: 'MODEL_CITATION_INVALID' });
+  await assert.rejects(invalid(input), { code: 'MODEL_CITATION_INVALID', status: 422 });
   const unavailable = createN8nAnswerClient(settings, async () => new Response(null, { status: 429 }));
-  await assert.rejects(unavailable(input), { code: 'MODEL_UNAVAILABLE' });
+  await assert.rejects(unavailable(input), { code: 'MODEL_UNAVAILABLE', status: 503, aiStatus: 'model_unavailable' });
   assert.throws(() => createN8nAnswerClient({ ...settings, url: 'http://n8n.example.test/webhook/kyu-study-answer' }), { code: 'MODEL_UNAVAILABLE' });
 });
 
@@ -74,14 +74,35 @@ test('one upstream server error can recover within the same deadline', async () 
   assert.ok(budgets[1] < budgets[0]);
 });
 
-test('provider quota and exhausted deadlines do not retry', async () => {
-  for (const [providerStatus, budgetMs] of [[429, 12000], [503, 2500]]) {
+test('fallback exhaustion and exhausted deadlines do not retry, while primary transient errors and transport drops retry once', async () => {
+  for (const [providerStatus, attempt, budgetMs] of [[429, 'fallback', 12000], [503, 'fallback', 12000], [503, 'primary', 2500]]) {
     let attempts = 0;
     const answer = createN8nAnswerClient(settings, async () => {
       attempts++;
-      return Response.json({ error: 'MODEL_TRANSIENT', providerStatus }, { status: 503 });
+      return Response.json({ error: 'MODEL_TRANSIENT', attempt, providerStatus }, { status: 503 });
     });
-    await assert.rejects(answer({ ...input, budgetMs }), { code: 'MODEL_UNAVAILABLE' });
+    await assert.rejects(answer({ ...input, budgetMs }), { code: 'MODEL_UNAVAILABLE', aiStatus: 'model_unavailable' });
     assert.equal(attempts, 1);
   }
+
+  for (const providerStatus of [0, 429, 500]) {
+    let attempts = 0;
+    const answer = createN8nAnswerClient(settings, async () => {
+      attempts++;
+      if (attempts === 1) return Response.json({ error: 'MODEL_TRANSIENT', attempt: 'primary', providerStatus }, { status: 503 });
+      return Response.json({ content: 'A VLAN defines a Layer 2 broadcast domain [1].', model: 'gemma-4-26b-a4b-it' });
+    });
+    const res = await answer({ ...input, budgetMs: 12000 });
+    assert.equal(attempts, 2);
+    assert.equal(res.model, 'gemma-4-26b-a4b-it');
+  }
+
+  let transportAttempts = 0;
+  const transportRetry = createN8nAnswerClient(settings, async () => {
+    transportAttempts++;
+    if (transportAttempts === 1) throw new Error('socket hang up');
+    return Response.json({ content: 'A VLAN defines a Layer 2 broadcast domain [1].' });
+  });
+  assert.deepEqual((await transportRetry({ ...input, budgetMs: 12000 })).citations, [1]);
+  assert.equal(transportAttempts, 2);
 });
