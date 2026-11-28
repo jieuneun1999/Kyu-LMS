@@ -165,7 +165,9 @@ function SettingsContent() {
           Settings
         </h1>
         <p className="mt-1 text-xs text-muted font-medium">
-          Connections, appearance, and your student academic workspace.
+          {student.canTeach
+            ? "Connections, appearance, and your workspace."
+            : "Connections, appearance, and your student academic workspace."}
         </p>
       </div>
 

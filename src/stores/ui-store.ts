@@ -22,6 +22,15 @@ interface UIStore {
   setCoursesOpen: (open: boolean) => void;
   toggleCoursesOpen: () => void;
 
+  // Teacher My Classes tree dropdown state (persisted independently)
+  teacherClassesOpen: boolean;
+  setTeacherClassesOpen: (open: boolean) => void;
+  toggleTeacherClassesOpen: () => void;
+
+  // Teacher classroom assignment modal (triggered from Teacher Workspace or tray)
+  teacherAssignmentModalOpen: boolean;
+  setTeacherAssignmentModalOpen: (open: boolean) => void;
+
   // Search dialog (U01)
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
@@ -68,6 +77,29 @@ export const useUIStore = create<UIStore>((set) => ({
       }
       return { coursesOpen: next };
     }),
+
+  teacherClassesOpen: true,
+  setTeacherClassesOpen: (open) => {
+    set({ teacherClassesOpen: open });
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("kyu-teacher-classes-open", String(open));
+      } catch {}
+    }
+  },
+  toggleTeacherClassesOpen: () =>
+    set((state) => {
+      const next = !state.teacherClassesOpen;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("kyu-teacher-classes-open", String(next));
+        } catch {}
+      }
+      return { teacherClassesOpen: next };
+    }),
+
+  teacherAssignmentModalOpen: false,
+  setTeacherAssignmentModalOpen: (open) => set({ teacherAssignmentModalOpen: open }),
 
   searchOpen: false,
   setSearchOpen: (open) => set({ searchOpen: open }),

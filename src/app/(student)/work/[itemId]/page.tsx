@@ -431,10 +431,10 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
         This is saved coursework. Sync again to check for changes from Google Classroom.
       </p>}
 
-      {/* 2. Responsive Two-Column Layout (Left 65% / Right 35%) */}
-      <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10 items-start">
-        {/* LEFT COLUMN: Main Content Area (lg:col-span-8) */}
-        <div className="space-y-6 sm:space-y-8 lg:col-span-8 min-w-0">
+      {/* 2. Responsive Two-Column Layout (Stacks cleanly at lg when sidebar is open; side-by-side at xl+) */}
+      <div className="grid grid-cols-1 gap-6 sm:gap-8 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-10 items-start">
+        {/* LEFT COLUMN: Main Content Area */}
+        <div className="space-y-6 sm:space-y-8 min-w-0">
           {/* Header Block: Course Pill, Source Tag, Large Title & Meta Row */}
           <div className="space-y-3.5 min-w-0">
             {/* Tag row */}
@@ -522,9 +522,9 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
 
         </div>
 
-        {/* RIGHT COLUMN: Submission Engine (Desktop: lg:col-span-4, Mobile: in Bottom Sheet) */}
-        <div className="hidden lg:block lg:col-span-4">
-          <div className="sticky top-6">
+        {/* RIGHT COLUMN: Submission Engine (xl: 360px sticky rail, lg: full-width below instructions, <lg: bottom sheet) */}
+        <div className="hidden lg:block min-w-0">
+          <div className="xl:sticky xl:top-6">
             <SubmissionPanel key={item.id} item={item} live={live} copy={panelCopy} />
           </div>
         </div>

@@ -112,14 +112,14 @@ export function SubmissionPanel({
       {/* ============================================================== */}
       {/* 1. MAIN "DIRECTION A: LEDGER" CARD CONTAINER                   */}
       {/* ============================================================== */}
-      <div className="rounded-2xl border border-border/90 bg-surface p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/40 transition-all">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-border/90 bg-surface p-4 sm:p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/40 transition-all">
         {/* Top Header: Title, Provider context, and Status Pill */}
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div className="min-w-0 flex-1">
             <h3 className="text-sm font-bold text-textPrimary tracking-tight">
               {copy.title}
             </h3>
-            <p className="mt-0.5 text-xs text-textSecondary font-normal">
+            <p className="mt-0.5 text-xs text-textSecondary font-normal break-words">
               {copy.provider} ·{" "}
               {step === "09_checking"
                 ? "checking status"
@@ -135,36 +135,36 @@ export function SubmissionPanel({
 
           {/* Dynamic Solid Status Pill per Reference PDF */}
           {step === "09_checking" ? (
-            <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
+            <span role="status" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
               <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />Checking
             </span>
           ) : step === "05_receipt" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
               <span className="h-1.5 w-1.5 rounded-full bg-success" />
               <span>{returned ? "Returned" : "Turned in"}</span>
             </span>
           ) : step === "06_attached_not_turned_in" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
               <span className="h-1.5 w-1.5 rounded-full bg-warning" />
               <span>Needs attention</span>
             </span>
           ) : step === "07_couldnt_confirm" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
               <span className="h-1.5 w-1.5 rounded-full bg-warning" />
               <span>Not confirmed</span>
             </span>
           ) : step === "08_not_eligible" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-pressed px-2.5 py-0.5 text-xs font-medium text-textPrimary">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-pressed px-2.5 py-0.5 text-xs font-medium text-textPrimary">
               <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
               <span>{reconnect ? copy.reconnectPill : "Submit in Classroom"}</span>
             </span>
           ) : step === "04_turning_in" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
               <span className="h-1.5 w-1.5 rounded-full bg-info animate-pulse" />
               <span>Turning in</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-button-secondary px-2.5 py-0.5 text-xs font-medium text-textSecondary">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-xs font-medium text-textSecondary">
               <span className="h-1.5 w-1.5 rounded-full bg-track-off" />
               <span>Not submitted</span>
             </span>
@@ -231,7 +231,7 @@ export function SubmissionPanel({
               }
 
               return (
-                <div key={t.num} className="space-y-1.5 text-left">
+                <div key={t.num} className="min-w-0 space-y-1.5 text-left">
                   <div
                     className={cn(
                       "h-1 w-full rounded-full transition-all duration-300",
@@ -240,7 +240,7 @@ export function SubmissionPanel({
                   />
                   <span
                     className={cn(
-                      "block text-[11px] tracking-tight transition-colors",
+                      "block truncate text-[10px] sm:text-[11px] tracking-tight transition-colors",
                       labelClass
                     )}
                   >
@@ -668,19 +668,19 @@ export function SubmissionPanel({
               </div>
             </div>
 
-            {/* Action Buttons: Check now + Open Classroom side by side */}
-            <div className="flex items-center gap-2 pt-1">
+            {/* Action Buttons: Check now + Open LMS side by side on a single line */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => void live?.perform("refresh")}
-                className="flex-1 rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="flex-1 min-w-[100px] whitespace-nowrap rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-2.5 px-3 text-[11px] font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Check now
               </button>
               <button
                 type="button"
                 onClick={openClassroom}
-                className="flex-1 rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
+                className="flex-1 min-w-[132px] whitespace-nowrap rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-2.5 text-[11px] font-medium transition-colors cursor-pointer text-center"
               >
                 {copy.openShort}
               </button>
@@ -722,26 +722,26 @@ export function SubmissionPanel({
       </div>
 
       {/* 2. Source Details Card (Clean, Flat & Borderless) */}
-      <div className="rounded-xl bg-canvas p-5 space-y-3">
+      <div className="min-w-0 rounded-xl bg-canvas p-4 sm:p-5 space-y-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-textTertiary">
           Source Details
         </h4>
         <div className="divide-y divide-border text-xs">
-          <div className="flex items-center justify-between py-2">
-            <span className="text-textSecondary font-normal">Provider</span>
-            <span className="font-semibold text-textPrimary">
+          <div className="flex items-center justify-between gap-3 py-2">
+            <span className="text-textSecondary font-normal shrink-0">Provider</span>
+            <span className="font-semibold text-textPrimary text-right truncate">
               {providerLabel}
             </span>
           </div>
-          <div className="flex items-center justify-between py-2">
-            <span className="text-textSecondary font-normal">Environment</span>
-            <span className="font-semibold text-textPrimary">
+          <div className="flex items-center justify-between gap-3 py-2">
+            <span className="text-textSecondary font-normal shrink-0">Environment</span>
+            <span className="font-semibold text-textPrimary text-right truncate">
               {live ? copy.environment : "Original LMS"}
             </span>
           </div>
-          <div className="flex items-center justify-between py-2">
-            <span className="text-textSecondary font-normal">Verification</span>
-            <span className="font-semibold text-textPrimary">
+          <div className="flex items-center justify-between gap-3 py-2">
+            <span className="text-textSecondary font-normal shrink-0">Verification</span>
+            <span className="font-semibold text-textPrimary text-right truncate">
               {step === "05_receipt"
                 ? copy.verification
                 : "Pending turn-in"}

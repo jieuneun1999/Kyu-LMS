@@ -54,18 +54,34 @@ function checkAndRecordResendCooldown(email: string, now = Date.now()): boolean 
 export async function signIn(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
   const input = readCredentials(form);
   if (!input.ok) return { status: "error", message: input.error };
+  const rawNext = form.get("next");
+  let destination = safeReturnPath(rawNext);
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: input.email, password: input.password });
     if (error?.code === "email_not_confirmed") {
       return { status: "error", message: "Confirm your email before signing in.", unconfirmedEmail: input.email };
     }
     if (error) return { status: "error", message: "Sign-in failed. Check your email and password, and confirm your email if required." };
+    if ((!rawNext || typeof rawNext !== "string" || !rawNext.trim()) && data.user) {
+      const uid = data.user.id;
+      const [{ data: memberships }, { data: courses }] = await Promise.all([
+        supabase.from("lecture_memberships").select("course_id").eq("user_id", uid).eq("role", "instructor").is("revoked_at", null),
+        supabase.from("courses").select("id, classroom_role, stale").eq("user_id", uid),
+      ]);
+      const hasInstructor = (memberships?.length ?? 0) > 0;
+      const hasTeacherCourse = hasInstructor || (courses ?? []).some(c => c.classroom_role === "teacher" && !c.stale);
+      const hasStudentCourse = (courses ?? []).some(c => c.classroom_role !== "teacher" && !c.stale);
+      const teachingRequested = data.user.user_metadata?.signup_intent === "teacher";
+      if (hasTeacherCourse && (!hasStudentCourse || teachingRequested)) {
+        destination = "/teacher";
+      }
+    }
   } catch {
     return { status: "error", message: "Sign-in is unavailable. Check your connection and try again." };
   }
   revalidatePath("/", "layout");
-  redirect(safeReturnPath(form.get("next")));
+  redirect(destination);
 }
 
 export async function register(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {

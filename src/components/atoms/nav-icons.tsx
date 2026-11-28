@@ -69,6 +69,28 @@ export function NavTeachingIcon({ className, ...props }: React.SVGProps<SVGSVGEl
   );
 }
 
+/** Phosphor `clipboard-text-fill` navigation icon for Submissions monitoring. */
+export function NavSubmissionsIcon({ className, ...props }: React.SVGProps<SVGSVGElement>) {
+  return (
+    <PhosphorFillIcon
+      d="M200,32H163.74a47.92,47.92,0,0,0-71.48,0H56A16,16,0,0,0,40,48V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm-72,0a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"
+      className={cn("group-hover:scale-105", className)}
+      {...props}
+    />
+  );
+}
+
+/** Phosphor `calendar-fill` navigation icon for Teacher Calendar. */
+export function NavCalendarIcon({ className, ...props }: React.SVGProps<SVGSVGElement>) {
+  return (
+    <PhosphorFillIcon
+      d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z"
+      className={cn("group-hover:scale-105", className)}
+      {...props}
+    />
+  );
+}
+
 /** Phosphor `sun-fill` theme icon. */
 export function NavSunIcon({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   return (

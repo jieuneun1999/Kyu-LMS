@@ -30,22 +30,32 @@ const tabs: { id: CompanionView; label: string }[] = [
   { id: "notes", label: "Notes" }, { id: "transcript", label: "Transcript" }, { id: "summary", label: "Summary" },
 ];
 
-export function LectureCompanionView({ courseId, lectureId }: { courseId: string; lectureId: string }) {
+export function LectureCompanionView({
+  courseId,
+  lectureId,
+  courseBaseHref = "/courses",
+}: {
+  courseId: string;
+  lectureId: string;
+  courseBaseHref?: string;
+}) {
   const course = useAcademicStore(state => state.courses.find(entry => entry.id === courseId));
   const owner = useAcademicStore(state => state.ownerId);
   const ready = useAcademicStore(state => state.taskStatus === "ready");
-  if (course && owner) return <LecturePanel key={owner + courseId + lectureId} course={course} owner={owner} lectureId={lectureId} />;
+  if (course && owner) return <LecturePanel key={owner + courseId + lectureId} course={course} owner={owner} lectureId={lectureId} courseBaseHref={courseBaseHref} />;
   return <PageContainer className="space-y-3 py-16 text-center">
     <p role="status">{ready ? "This course is unavailable in your workspace." : "Loading course workspace…"}</p>
-    <Link href="/courses" className="text-xs font-semibold text-link">Return to Courses</Link>
+    <Link href={courseBaseHref} className="text-xs font-semibold text-link">
+      {courseBaseHref === "/teacher/classes" ? "Return to My Classes" : "Return to Courses"}
+    </Link>
   </PageContainer>;
 }
 
-function LecturePanel({ course, owner, lectureId }: { course: Course; owner: string; lectureId: string }) {
+function LecturePanel({ course, owner, lectureId, courseBaseHref }: { course: Course; owner: string; lectureId: string; courseBaseHref: string }) {
   const { detail, error, connected, refresh, select, follow, path } = useLectureFeed(owner, course.id, lectureId);
   if (!detail && error) return <PageContainer className="space-y-3 py-16 text-center">
     <p role="alert">{error}</p>
-    <Link href={"/courses/" + course.id + "?tab=lectures"} className="text-xs font-semibold text-link">Return to Lectures</Link>
+    <Link href={`${courseBaseHref}/${course.id}?tab=lectures`} className="text-xs font-semibold text-link">Return to Lectures</Link>
   </PageContainer>;
   if (!detail) return <PageContainer className="py-4 md:py-6">
     <div role="status" aria-label="Loading lecture" className="mx-auto w-full max-w-6xl space-y-4 xl:max-w-[1280px]">
@@ -58,14 +68,14 @@ function LecturePanel({ course, owner, lectureId }: { course: Course; owner: str
     </div>
   </PageContainer>;
   return <LectureWorkspace course={course} owner={owner} path={path} detail={detail} error={error} connected={connected}
-    refresh={refresh} select={select} follow={follow} />;
+    refresh={refresh} select={select} follow={follow} courseBaseHref={courseBaseHref} />;
 }
 
 const idle: CaptureActivity = { phase: "idle", transcribing: false, recording: null };
 
-function LectureWorkspace({ course, owner, path, detail, error, connected, refresh, select, follow }: {
+function LectureWorkspace({ course, owner, path, detail, error, connected, refresh, select, follow, courseBaseHref }: {
   course: Course; owner: string; path: string; detail: LectureDetail; error: string; connected: boolean; refresh: () => Promise<void>;
-  select: (recording: string | null) => Promise<void>; follow: (segment: number) => Promise<void>;
+  select: (recording: string | null) => Promise<void>; follow: (segment: number) => Promise<void>; courseBaseHref: string;
 }) {
   const { lecture, canStudy, canManage } = detail;
   const card = presentLecture(lecture, course.id);
@@ -204,11 +214,12 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
     event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus();
   }
 
+  const inTeacherWorkspace = courseBaseHref === "/teacher/classes";
   return (
     <PageContainer className="py-4 md:py-6">
       <div className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-5 xl:max-w-[1280px]">
         {(message || error) && <p role="status" className="rounded-xl border border-border bg-surface p-3 text-xs text-textPrimary">{message || error}</p>}
-        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={visuals} onOpenAI={ask} isInstructor={canManage} />
+        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={visuals} onOpenAI={inTeacherWorkspace ? undefined : ask} isInstructor={canManage} courseBaseHref={courseBaseHref} />
         {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh}
           onSelect={select} onActivity={setActivity}
           history={recording ? <LectureRecordings embedded recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} /> : undefined}
@@ -258,7 +269,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
           {toast && <ToastNote key={toast} text={toast} onDone={setToast} />}
           <LectureSideRail courseCode={course.code} courseName={course.name} lecture={card} meta={meta}
             notesShortStatus={saveLabel} bookmarks={bookmarks} onRemoveBookmark={id => void mutate({ action: "unbookmark", id })}
-            onOpenAI={ask} onOpenSummary={() => setView("summary")} />
+            onOpenAI={inTeacherWorkspace ? undefined : ask} onOpenSummary={() => setView("summary")} />
         </div>
       </div>
     </PageContainer>

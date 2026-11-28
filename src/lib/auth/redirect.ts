@@ -1,4 +1,4 @@
-const protectedPaths = ["/home", "/work", "/courses", "/updates", "/settings", "/connect"];
+const protectedPaths = ["/home", "/work", "/courses", "/updates", "/settings", "/connect", "/teacher", "/teaching"];
 
 export function isStudentPath(path: string) {
   return protectedPaths.some((base) => path === base || path.startsWith(`${base}/`));

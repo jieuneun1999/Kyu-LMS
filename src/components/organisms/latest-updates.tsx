@@ -13,9 +13,20 @@ import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels"
 interface LatestUpdatesProps {
   events: ActivityEvent[];
   className?: string;
+  title?: string;
+  subtitle?: string;
+  viewAllHref?: string;
+  courseHrefBuilder?: (courseId?: string) => string;
 }
 
-export function LatestUpdates({ events, className }: LatestUpdatesProps) {
+export function LatestUpdates({
+  events,
+  className,
+  title = "Latest Updates",
+  subtitle = "Recent announcements from your courses.",
+  viewAllHref = "/courses",
+  courseHrefBuilder,
+}: LatestUpdatesProps) {
   const [filter, setFilter] = useState<"unread" | "all">("unread");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const courseColors = useThemeStore((s) => s.courseColors);
@@ -43,10 +54,10 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between mb-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold tracking-tight text-textPrimary transition-colors duration-300">
-            Latest Updates
+            {title}
           </h2>
           <p className="text-xs text-textSecondary font-medium transition-colors duration-300">
-            Recent announcements from your courses.
+            {subtitle}
           </p>
         </div>
 
@@ -92,7 +103,7 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
           </div>
 
           <Link
-            href="/courses"
+            href={viewAllHref}
             className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0 group transition-colors duration-300"
           >
             <span>View course updates</span>
@@ -233,7 +244,13 @@ export function LatestUpdates({ events, className }: LatestUpdatesProps) {
 
                   {/* Next Navigation Link - Redirects to course updates without triggering card expand */}
                   <Link
-                    href={event.courseId ? `/courses/${event.courseId}?tab=updates` : "/courses"}
+                    href={
+                      courseHrefBuilder
+                        ? courseHrefBuilder(event.courseId)
+                        : event.courseId
+                        ? `/courses/${event.courseId}?tab=updates`
+                        : "/courses"
+                    }
                     onClick={(e) => {
                       e.stopPropagation();
                     }}

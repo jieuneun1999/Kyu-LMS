@@ -10,17 +10,95 @@ import {
   SoftSparkleIcon,
 } from "@/components/atoms";
 import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
+import { isInTeacherWorkspace } from "@/features/teaching/workspace-data";
 import { useResolvedDarkMode } from "@/lib/course-pastels";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
 
-export function Header() {
+export function Header({
+  canTeach = false,
+  hasStudentCourses = true,
+}: {
+  canTeach?: boolean;
+  hasStudentCourses?: boolean;
+}) {
   const pathname = usePathname();
   const { setSearchOpen, aiDrawerOpen, setAIDrawerOpen } = useUIStore();
   const setColorMode = useThemeStore((s) => s.setColorMode);
   const isDark = useResolvedDarkMode();
+  const inTeacherWorkspace = isInTeacherWorkspace(pathname, canTeach, hasStudentCourses);
 
   const getBreadcrumbs = () => {
+    if (pathname === "/teacher") {
+      return (
+        <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+          <span className="font-medium text-textPrimary">Kyu</span>
+          <span className="text-textTertiary">/</span>
+          <span className="text-textSecondary">Teacher Home</span>
+        </div>
+      );
+    }
+    if (pathname === "/teacher/classes") {
+      return (
+        <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+          <span className="font-medium text-textPrimary">Kyu</span>
+          <span className="text-textTertiary">/</span>
+          <span className="text-textSecondary">My Classes</span>
+        </div>
+      );
+    }
+    if (pathname.startsWith("/teacher/classes/")) {
+      const lectureMatch = pathname.match(/^\/teacher\/classes\/([^/]+)\/lectures\/[^/]+$/);
+      if (lectureMatch) {
+        return (
+          <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+            <Link href="/teacher/classes" className="hover:text-textPrimary">
+              &lt; My Classes
+            </Link>
+            <span className="text-textTertiary">/</span>
+            <Link href={`/teacher/classes/${lectureMatch[1]}?tab=lectures`} className="hover:text-textPrimary">
+              Classroom
+            </Link>
+            <span className="text-textTertiary">/</span>
+            <span className="text-textPrimary font-medium">Lecture</span>
+          </div>
+        );
+      }
+      const activityMatch = pathname.match(/^\/teacher\/classes\/([^/]+)\/activities\/[^/]+$/);
+      if (activityMatch) {
+        return (
+          <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+            <Link href="/teacher/classes" className="hover:text-textPrimary">
+              &lt; My Classes
+            </Link>
+            <span className="text-textTertiary">/</span>
+            <Link href={`/teacher/classes/${activityMatch[1]}?tab=activities`} className="hover:text-textPrimary">
+              Classroom
+            </Link>
+            <span className="text-textTertiary">/</span>
+            <span className="text-textPrimary font-medium">Submissions</span>
+          </div>
+        );
+      }
+      return (
+        <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+          <Link href="/teacher/classes" className="hover:text-textPrimary">
+            &lt; My Classes
+          </Link>
+          <span className="text-textTertiary">/</span>
+          <span className="text-textPrimary font-medium">Classroom Workspace</span>
+        </div>
+      );
+    }
+    if (pathname === "/teacher/calendar") {
+      return (
+        <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+          <span className="font-medium text-textPrimary">Kyu</span>
+          <span className="text-textTertiary">/</span>
+          <span className="text-textSecondary">Calendar</span>
+        </div>
+      );
+    }
     if (pathname === "/home") {
       return (
         <div className="flex items-center gap-1.5 text-xs text-textSecondary">
@@ -108,8 +186,13 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-1.5 sm:gap-2 border-b border-border bg-canvas/95 text-textPrimary px-2.5 sm:px-6 md:px-10 backdrop-blur-md transition-colors duration-300">
       {/* Desktop Breadcrumb */}
-      <div className="hidden md:flex items-center gap-3">
+      <div className="hidden md:flex items-center gap-2.5 min-w-0">
         {getBreadcrumbs()}
+        {inTeacherWorkspace && (
+          <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-semibold text-textSecondary shrink-0">
+            Teacher Workspace
+          </span>
+        )}
       </div>
 
       {/* Mobile Brand & Sync */}
@@ -131,7 +214,7 @@ export function Header() {
         >
           <div className="flex items-center gap-2">
             <SoftSearchIcon className="h-3.5 w-3.5 text-textTertiary" />
-            <span>Search courses, assignments, updates...</span>
+            <span>{inTeacherWorkspace ? "Search classes, activities, updates..." : "Search courses, assignments, updates..."}</span>
           </div>
           <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-mono text-textTertiary">
             Ctrl K
@@ -162,15 +245,17 @@ export function Header() {
             <NavMoonIcon className="h-4 w-4" />
           )}
         </button>
-        <button
-          type="button"
-          onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
-          aria-expanded={aiDrawerOpen}
-          className="group min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-accent-primary hover:bg-canvas cursor-pointer"
-          aria-label="Ask AI Assistant"
-        >
-          <SoftSparkleIcon className="h-4 w-4" />
-        </button>
+        {!inTeacherWorkspace && (
+          <button
+            type="button"
+            onClick={() => setAIDrawerOpen(!aiDrawerOpen)}
+            aria-expanded={aiDrawerOpen}
+            className="group min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg p-2 text-accent-primary hover:bg-canvas cursor-pointer"
+            aria-label="Ask AI Assistant"
+          >
+            <SoftSparkleIcon className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </header>
   );

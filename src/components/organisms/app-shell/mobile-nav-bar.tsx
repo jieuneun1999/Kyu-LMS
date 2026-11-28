@@ -16,7 +16,7 @@ import {
   NavWorkIcon,
   NavCoursesIcon,
   NavSettingsIcon,
-  NavTeachingIcon,
+  NavCalendarIcon,
 } from "@/components/atoms";
 import { AccountPopover } from "@/components/molecules";
 import { cn } from "@/lib/utils";
@@ -34,10 +34,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Settings", href: "/settings", icon: NavSettingsIcon },
 ] as const;
 
-const INSTRUCTOR_NAV_ITEMS: readonly NavItem[] = [
-  ...NAV_ITEMS,
-  { label: "Teaching", href: "/teaching", icon: NavTeachingIcon },
-];
+export const TEACHER_NAV_ITEMS: readonly NavItem[] = [
+  { label: "Home", href: "/teacher", icon: NavHomeIcon },
+  { label: "My Classes", href: "/teacher/classes", icon: NavCoursesIcon },
+  { label: "Calendar", href: "/teacher/calendar", icon: NavCalendarIcon },
+  { label: "Settings", href: "/settings", icon: NavSettingsIcon },
+] as const;
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -64,7 +66,10 @@ function matchesHref(path: string, href: string): boolean {
   if (href === "/home") {
     return path === "/home" || path === "/";
   }
-  return path.startsWith(href);
+  if (href === "/teacher") {
+    return path === "/teacher";
+  }
+  return path === href || path.startsWith(`${href}/`);
 }
 
 function subscribeReducedMotion(onStoreChange: () => void): () => void {
@@ -87,9 +92,18 @@ function getReducedMotionServerSnapshot(): boolean {
   return false;
 }
 
-export function MobileNavBar({ canTeach = false }: { canTeach?: boolean }) {
-  const navItems = canTeach ? INSTRUCTOR_NAV_ITEMS : NAV_ITEMS;
+export function MobileNavBar({
+  canTeach = false,
+  hasStudentCourses = true,
+}: {
+  canTeach?: boolean;
+  hasStudentCourses?: boolean;
+}) {
   const pathname = usePathname();
+  const inTeacherWorkspace =
+    canTeach &&
+    (pathname === "/teacher" || pathname.startsWith("/teacher/") || !hasStudentCourses);
+  const navItems = inTeacherWorkspace ? TEACHER_NAV_ITEMS : NAV_ITEMS;
   const rawUid = useId();
   const uid = rawUid.replace(/:/g, "");
   const pillClipId = `kyu-mob-nav-clip-${uid}`;

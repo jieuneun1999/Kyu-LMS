@@ -10,7 +10,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { NavSettingsIcon, NavSignOutIcon } from "@/components/atoms";
+import { NavSettingsIcon, NavSignOutIcon, NavTeachingIcon, NavHomeIcon } from "@/components/atoms";
 import { useStudent } from "@/components/auth/student-provider";
 import { signOut } from "@/server/auth/actions";
 import type { AuthFormState } from "@/lib/auth/validation";
@@ -248,6 +248,26 @@ export function AccountPopover({
             )}
 
             <div className="p-1.5 space-y-0.5">
+              {student.canTeach && student.hasStudentCourses && (
+                <Link
+                  href={pathname === "/teacher" || pathname.startsWith("/teacher/") ? "/home" : "/teacher"}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="group flex w-full min-h-[40px] md:min-h-[36px] items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-textPrimary hover:bg-hover focus-visible:outline-none focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+                >
+                  {pathname === "/teacher" || pathname.startsWith("/teacher/") ? (
+                    <>
+                      <NavHomeIcon className="h-[18px] w-[18px] shrink-0" />
+                      <span>Student workspace</span>
+                    </>
+                  ) : (
+                    <>
+                      <NavTeachingIcon className="h-[18px] w-[18px] shrink-0" />
+                      <span>Teacher workspace</span>
+                    </>
+                  )}
+                </Link>
+              )}
               <Link
                 href="/settings"
                 role="menuitem"

@@ -4,12 +4,24 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { authenticatedStudent } from "@/server/auth/identity";
 
 type Student = NonNullable<Awaited<ReturnType<typeof authenticatedStudent>>>;
-const StudentContext = createContext<(Student & { canTeach: boolean }) | null>(null);
+const StudentContext = createContext<(Student & { canTeach: boolean; hasStudentCourses: boolean }) | null>(null);
 const ClockContext = createContext<string | null>(null);
 
-export function StudentProvider({ student, initialNow, canTeach = false, children }: { student: Student; initialNow: string; canTeach?: boolean; children: React.ReactNode }) {
+export function StudentProvider({
+  student,
+  initialNow,
+  canTeach = false,
+  hasStudentCourses = true,
+  children,
+}: {
+  student: Student;
+  initialNow: string;
+  canTeach?: boolean;
+  hasStudentCourses?: boolean;
+  children: React.ReactNode;
+}) {
   const [now,setNow]=useState(initialNow);
-  const identity = useMemo(() => ({ ...student, canTeach }), [student, canTeach]);
+  const identity = useMemo(() => ({ ...student, canTeach, hasStudentCourses }), [student, canTeach, hasStudentCourses]);
   useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date().toISOString()),60000);return ()=>window.clearInterval(timer);},[]);
   return <StudentContext.Provider value={identity}><ClockContext.Provider value={now}>{children}</ClockContext.Provider></StudentContext.Provider>;
 }

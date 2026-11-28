@@ -1,4 +1,4 @@
-import type { ItemSource } from "../academic-items/types";
+import type { ClassroomAttachment, ItemSource } from "../academic-items/types";
 
 export interface ActivityEvent {
   id: string;
@@ -9,6 +9,8 @@ export interface ActivityEvent {
   courseName: string;
   courseId?: string;
   source: ItemSource;
+  sourceUrl?: string;
+  attachments?: ClassroomAttachment[];
   timestamp: Date;
   isRead: boolean;
   relatedItemId?: string;

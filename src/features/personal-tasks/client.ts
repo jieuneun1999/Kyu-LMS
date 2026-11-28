@@ -218,7 +218,10 @@ export function taskSnapshot(input: unknown) {
     title:announcementTitle(i.title, i.description),
     content:i.description,
     author:i.authorName ?? "Course instructor",
-    courseCode:i.courseCode,courseName:i.courseName,courseId:i.courseId,source:i.source,timestamp:i.createdAt,isRead:false,isDemo:false
+    courseCode:i.courseCode,courseName:i.courseName,courseId:i.courseId,source:i.source,
+    ...(i.sourceUrl ? { sourceUrl: i.sourceUrl } : {}),
+    ...(i.attachments ? { attachments: i.attachments } : {}),
+    timestamp:i.createdAt,isRead:false,isDemo:false
   })).sort((a,b)=>b.timestamp.getTime()-a.timestamp.getTime());
   for(const course of courses) { course.itemCount=items.filter(i=>i.courseId===course.id).length;course.upcomingCount=items.filter(i=>i.courseId===course.id && !isWorkItemDone(i)).length; }
   const topics = topTopics.length ? topTopics : courses.flatMap(c => c.topics ?? []);

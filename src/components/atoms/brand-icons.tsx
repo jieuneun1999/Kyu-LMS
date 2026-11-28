@@ -179,6 +179,25 @@ export interface SourceBrandBadgeProps {
   className?: string;
 }
 
+export function SourceBrandIcon({
+  source,
+  className = "w-full h-full object-contain",
+}: {
+  source: "google_classroom" | "microsoft_teams" | "personal" | string;
+  className?: string;
+}) {
+  if (source === "google_classroom") {
+    return <GoogleClassroomLogo className={className} />;
+  }
+  if (source === "microsoft_teams") {
+    return <MicrosoftTeamsLogo className={className} />;
+  }
+  if (source === "simulated_lms") {
+    return <SimulatedLmsIcon className={className} />;
+  }
+  return <PersonalTaskIcon className={className} />;
+}
+
 /**
  * Unified Micro-Container for Data Sources
  * Houses official brightly-colored logos in a refined academic card wrapper:
@@ -208,16 +227,7 @@ export function SourceBrandBadge({
       title={sourceName}
       aria-label={sourceName}
     >
-      {source === "google_classroom" && (
-        <GoogleClassroomLogo className="w-full h-full object-contain" />
-      )}
-      {source === "microsoft_teams" && (
-        <MicrosoftTeamsLogo className="w-full h-full object-contain" />
-      )}
-      {source === "simulated_lms" && <SimulatedLmsIcon className="w-full h-full object-contain" />}
-      {source !== "google_classroom" && source !== "microsoft_teams" && source !== "simulated_lms" && (
-        <PersonalTaskIcon className="w-full h-full object-contain" />
-      )}
+      <SourceBrandIcon source={source} />
     </div>
   );
 }

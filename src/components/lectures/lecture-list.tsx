@@ -10,9 +10,26 @@ import { KyuMascot } from "@/components/mascot/kyu-mascot";
 const field = "w-full min-h-[40px] rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-textPrimary";
 const action = "rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text disabled:opacity-50";
 
-export function LectureList({ owner, courseId, courseCode, data, onChange }: {
-  owner: string; courseId: string; courseCode: string; data: LectureListData;
+export function LectureList({
+  owner,
+  courseId,
+  courseCode,
+  data,
+  onChange,
+  courseBaseHref = "/courses",
+  addOpen,
+  onAddOpenChange,
+  hideAddButton = false,
+}: {
+  owner: string;
+  courseId: string;
+  courseCode: string;
+  data: LectureListData;
   onChange: () => void;
+  courseBaseHref?: string;
+  addOpen?: boolean;
+  onAddOpenChange?: (open: boolean) => void;
+  hideAddButton?: boolean;
 }) {
   const [form, setForm] = useState<Lecture | "new" | null>(null);
   const [confirm, setConfirm] = useState<Lecture | null>(null);
@@ -20,7 +37,7 @@ export function LectureList({ owner, courseId, courseCode, data, onChange }: {
   const [busy, setBusy] = useState(false);
   const path = "/api/lectures/" + courseId;
   const editing = form && form !== "new" ? form : undefined;
-  const values = lectureFormValues(editing);
+  const isAddingNew = addOpen !== undefined ? addOpen : form === "new";
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,6 +50,7 @@ export function LectureList({ owner, courseId, courseCode, data, onChange }: {
     try {
       await workspaceApi(owner, target, "POST", payload);
       setForm(null);
+      onAddOpenChange?.(false);
       setConfirm(null);
       onChange();
     } catch (failure) {
@@ -42,50 +60,133 @@ export function LectureList({ owner, courseId, courseCode, data, onChange }: {
     }
   }
   useEffect(() => {
-    if (!form && !confirm) return;
+    if (!form && !isAddingNew && !confirm) return;
     function close(event: KeyboardEvent) {
       if (event.key !== "Escape" || busy) return;
       setForm(null);
+      onAddOpenChange?.(false);
       setConfirm(null);
     }
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [form, confirm, busy]);
+  }, [form, isAddingNew, confirm, busy, onAddOpenChange]);
 
   const byId = new Map(data.lectures.map(lecture => [lecture.id, lecture]));
   const sessions = data.lectures.map(lecture => presentLecture(lecture, courseId));
   const upcoming = sessions.filter(lecture => lecture.phase === "scheduled").reverse();
   const previous = sessions.filter(lecture => lecture.phase !== "scheduled");
 
+  function renderLectureForm(target?: Lecture) {
+    const formValues = lectureFormValues(target);
+    return (
+      <form
+        key={target?.id ?? "new"}
+        onSubmit={save}
+        className={
+          target
+            ? "space-y-3 border-t border-border/60 bg-canvas/40 px-4 pb-4 pt-3.5"
+            : "space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-2xs"
+        }
+      >
+        <h3 className="text-sm font-bold text-textPrimary">
+          {target ? "Edit lecture" : "Add lecture"}
+        </h3>
+        <label className="block space-y-1 text-xs text-textSecondary">
+          Title
+          <input
+            name="title"
+            required
+            maxLength={160}
+            defaultValue={formValues.title}
+            className={field}
+          />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block min-w-0 space-y-1 text-xs text-textSecondary">
+            Date (Manila)
+            <input
+              name="date"
+              type="date"
+              required
+              defaultValue={formValues.date}
+              className={field}
+            />
+          </label>
+          <label className="block min-w-0 space-y-1 text-xs text-textSecondary">
+            Start time
+            <input
+              name="start"
+              type="time"
+              required
+              defaultValue={formValues.start}
+              className={field}
+            />
+          </label>
+          <label className="block min-w-0 space-y-1 text-xs text-textSecondary">
+            End time (optional)
+            <input
+              name="end"
+              type="time"
+              defaultValue={formValues.end}
+              className={field}
+            />
+          </label>
+        </div>
+        <label className="block space-y-1 text-xs text-textSecondary">
+          Google Meet link
+          <input
+            name="meetUrl"
+            type="url"
+            required
+            defaultValue={formValues.meetUrl}
+            className={field}
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button type="submit" disabled={busy} className={action}>
+            {busy ? "Saving…" : target ? "Save changes" : "Publish"}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="inline-flex min-h-[34px] items-center rounded-xl border border-border/80 bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary transition-colors hover:bg-canvas hover:text-textPrimary cursor-pointer"
+            onClick={() => {
+              if (target) {
+                setForm(null);
+              } else {
+                setForm(null);
+                onAddOpenChange?.(false);
+              }
+            }}
+          >
+            Close
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {data.canPublish && <button type="button" className={action} onClick={() => { setError(""); setForm("new"); }}>Add Lecture</button>}
+      {!hideAddButton && data.canPublish && (
+        <button
+          type="button"
+          className={action}
+          onClick={() => {
+            setError("");
+            setConfirm(null);
+            if (onAddOpenChange) {
+              onAddOpenChange(!isAddingNew);
+            } else {
+              setForm(form === "new" ? null : "new");
+            }
+          }}
+        >
+          Add Lecture
+        </button>
+      )}
       {error && <p role="alert" className="text-sm text-warning">{error}</p>}
-      {form && (
-        <form key={editing?.id ?? "new"} onSubmit={save} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
-          <h3 className="text-sm font-bold">{editing ? "Edit lecture" : "Add lecture"}</h3>
-          <label className="block space-y-1 text-xs">Title<input name="title" required maxLength={160} defaultValue={values.title} className={field} /></label>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block min-w-0 space-y-1 text-xs">Date (Manila)<input name="date" type="date" required defaultValue={values.date} className={field} /></label>
-            <label className="block min-w-0 space-y-1 text-xs">Start time<input name="start" type="time" required defaultValue={values.start} className={field} /></label>
-            <label className="block min-w-0 space-y-1 text-xs">End time (optional)<input name="end" type="time" defaultValue={values.end} className={field} /></label>
-          </div>
-          <label className="block space-y-1 text-xs">Google Meet link<input name="meetUrl" type="url" required defaultValue={values.meetUrl} className={field} /></label>
-          <div className="flex gap-3">
-            <button type="submit" disabled={busy} className={action}>{busy ? "Saving…" : editing ? "Save changes" : "Publish"}</button>
-            <button type="button" disabled={busy} className="text-xs font-semibold text-link" onClick={() => setForm(null)}>Close</button>
-          </div>
-        </form>
-      )}
-      {confirm && (
-        <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
-          <p className="text-sm">Cancel {confirm.title}? Students will lose access to this lecture.</p>
-          <div className="flex gap-3">
-            <button type="button" className={action} disabled={busy} onClick={() => void hold(path + "/" + confirm.id, { action: "cancel" })}>Cancel lecture</button>
-            <button type="button" disabled={busy} className="text-xs font-semibold text-link" onClick={() => setConfirm(null)}>Keep lecture</button>
-          </div>
-        </div>
-      )}
+      {isAddingNew && renderLectureForm()}
       {sessions.length === 0 && (
         <div className="space-y-2.5 rounded-2xl border border-border/70 bg-surface p-8 text-center shadow-2xs">
           <KyuMascot pose="calendar" size={48} className="mx-auto" />
@@ -99,18 +200,74 @@ export function LectureList({ owner, courseId, courseCode, data, onChange }: {
             <span>{label} · {rows.length}</span>
             <span className="font-medium normal-case tracking-normal">Manila time</span>
           </div>
-          <div className="divide-y divide-border rounded-2xl border border-border/70 bg-surface shadow-2xs">
+          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-2xs">
             {rows.map(lecture => {
               const record = byId.get(lecture.id);
-              return <div key={lecture.id}>
-                <LectureRow lecture={lecture} />
-                {record && record.instructor_id === owner && data.canPublish && record.status === "published" && !record.recorded && (
-                  <div className="flex gap-3 px-4 pb-3 text-xs font-semibold text-link">
-                    <button type="button" onClick={() => { setConfirm(null); setForm(record); }}>Edit</button>
-                    <button type="button" onClick={() => { setForm(null); setConfirm(record); }}>Cancel</button>
-                  </div>
-                )}
-              </div>;
+              const isEditingThis = Boolean(editing && record && editing.id === record.id);
+              const isCancellingThis = Boolean(confirm && record && confirm.id === record.id);
+              const canManage = Boolean(
+                record &&
+                  record.instructor_id === owner &&
+                  data.canPublish &&
+                  record.status === "published" &&
+                  !record.recorded
+              );
+              return (
+                <div key={lecture.id}>
+                  <LectureRow
+                    lecture={lecture}
+                    courseBaseHref={courseBaseHref}
+                    editingActive={isEditingThis}
+                    cancellingActive={isCancellingThis}
+                    onEdit={
+                      canManage && record
+                        ? () => {
+                            setConfirm(null);
+                            onAddOpenChange?.(false);
+                            setError("");
+                            setForm(isEditingThis ? null : record);
+                          }
+                        : undefined
+                    }
+                    onCancel={
+                      canManage && record
+                        ? () => {
+                            setForm(null);
+                            onAddOpenChange?.(false);
+                            setError("");
+                            setConfirm(isCancellingThis ? null : record);
+                          }
+                        : undefined
+                    }
+                  />
+                  {isEditingThis && editing && renderLectureForm(editing)}
+                  {isCancellingThis && confirm && (
+                    <div className="space-y-3 border-t border-warning/20 bg-warning/5 px-4 pb-4 pt-3.5">
+                      <p className="text-xs sm:text-sm font-medium text-textPrimary">
+                        Cancel <span className="font-bold">{confirm.title}</span>? Students will lose access to this lecture.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          className={action}
+                          disabled={busy}
+                          onClick={() => void hold(path + "/" + confirm.id, { action: "cancel" })}
+                        >
+                          {busy ? "Cancelling…" : "Cancel lecture"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="inline-flex min-h-[34px] items-center rounded-xl border border-border/80 bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary transition-colors hover:bg-canvas hover:text-textPrimary cursor-pointer"
+                          onClick={() => setConfirm(null)}
+                        >
+                          Keep lecture
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
             })}
           </div>
         </section>

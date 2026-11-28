@@ -43,11 +43,13 @@ export function TeacherAssignmentCard() {
   );
 }
 
-function TeacherAssignmentForm({ courses, onClose }: {
-  courses: { id: string; name: string; section?: string }[]; onClose: () => void;
+export function TeacherAssignmentForm({ courses, defaultCourseId, onClose }: {
+  courses: { id: string; name: string; section?: string }[]; defaultCourseId?: string; onClose: () => void;
 }) {
   const student = useStudent();
-  const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
+  const [courseId, setCourseId] = useState(
+    (defaultCourseId && courses.some(c => c.id === defaultCourseId) ? defaultCourseId : courses[0]?.id) ?? ""
+  );
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [due, setDue] = useState("");

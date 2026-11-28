@@ -23,6 +23,8 @@ export interface CourseCardCustomColors {
 
 interface CourseCardProps {
   course: Course;
+  href?: string;
+  secondarySubtitle?: string;
   stats?: {
     dueText: string;
     updatesText: string;
@@ -39,7 +41,7 @@ interface CourseCardProps {
  * - LAYER 2: Constrained slanted document sheets tucked safely behind the pocket.
  * - LAYER 3: Clean, solid front pocket spanning 100% width with zero inward cutouts.
  */
-export function CourseCard({ course, stats, customColors, className }: CourseCardProps) {
+export function CourseCard({ course, href, secondarySubtitle, stats, customColors, className }: CourseCardProps) {
   const courseColors = useThemeStore((s) => s.courseColors);
   const customCourseColors = useThemeStore((s) => s.customCourseColors);
   const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
@@ -76,11 +78,11 @@ export function CourseCard({ course, stats, customColors, className }: CourseCar
 
   const resolvedStats = stats ?? { dueText: `${course.upcomingCount} to do`, updatesText: `${course.itemCount} saved` };
   const primaryTitle = course.name;
-  const secondaryTitle = course.code;
+  const secondaryTitle = secondarySubtitle ?? course.code;
 
   return (
     <Link
-      href={`/courses/${course.id}`}
+      href={href ?? `/courses/${course.id}`}
       style={{
         ["--f-front" as string]: visuals.folderPocketBg,
         ["--f-back" as string]: visuals.folderBackBg,

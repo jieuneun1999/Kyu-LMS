@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { isWorkItemDone } from "@/features/academic-items/work-status";
+import {
+  isInTeacherWorkspace,
+  managedClassrooms,
+  teacherActivities,
+  teacherAnnouncements,
+} from "@/features/teaching/workspace-data";
 import {
   SoftSearchIcon,
   SoftCloseIcon,
@@ -112,12 +118,22 @@ export function SearchDialog() {
 
 function SearchDialogPanel({ studentId }: { studentId: string }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const student = useStudent();
   const { setSearchOpen, openAIWithContext } = useUIStore();
   const { items, courses, events } = useAcademicStore();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isTeacherMode = isInTeacherWorkspace(
+    pathname,
+    student.canTeach,
+    student.hasStudentCourses
+  );
+  const scopedItems = isTeacherMode ? teacherActivities(items, courses) : items;
+  const scopedCourses = isTeacherMode ? managedClassrooms(courses) : courses;
+  const scopedEvents = isTeacherMode ? teacherAnnouncements(events, courses) : events;
 
   const historySnapshot = useSyncExternalStore(
     subscribeToSearchHistory,
@@ -143,37 +159,46 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
   const q = query.trim().toLowerCase();
 
   const filteredItems = q
-    ? items.filter(
+    ? scopedItems.filter(
         (item) =>
           item.title.toLowerCase().includes(q) ||
           item.courseCode.toLowerCase().includes(q)
       )
-    : items.slice(0, 3);
+    : scopedItems.slice(0, 3);
 
   const filteredCourses = q
-    ? courses.filter(
+    ? scopedCourses.filter(
         (course) =>
           course.name.toLowerCase().includes(q) ||
           course.code.toLowerCase().includes(q)
       )
-    : courses;
+    : scopedCourses;
 
   const filteredEvents = q
-    ? events.filter(
+    ? scopedEvents.filter(
         (event) =>
           event.title.toLowerCase().includes(q) ||
           event.courseCode.toLowerCase().includes(q)
       )
     : [];
 
+  const itemHref = (item: (typeof scopedItems)[number]) =>
+    isTeacherMode
+      ? `/teacher/classes/${item.courseId}/activities/${item.id}`
+      : `/work/${item.id}`;
+  const courseHref = (courseId: string) =>
+    isTeacherMode ? `/teacher/classes/${courseId}` : `/courses/${courseId}`;
+  const announcementHref = (courseId?: string) =>
+    isTeacherMode
+      ? (courseId ? `/teacher/classes/${courseId}?tab=announcements` : "/teacher/classes")
+      : (courseId ? `/courses/${courseId}?tab=updates` : "/courses");
+
   const navTargets: string[] = !q
     ? []
     : [
-        ...filteredItems.map((i) => `/work/${i.id}`),
-        ...filteredCourses.map((c) => `/courses/${c.id}`),
-        ...filteredEvents.map((evt) =>
-          evt.courseId ? `/courses/${evt.courseId}?tab=updates` : "/courses"
-        ),
+        ...filteredItems.map(itemHref),
+        ...filteredCourses.map((c) => courseHref(c.id)),
+        ...filteredEvents.map((evt) => announcementHref(evt.courseId)),
       ];
 
   const saveSearchTerm = (rawTerm: string) => {
@@ -266,7 +291,7 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
           <input
             ref={inputRef}
             type="text"
-            placeholder="Search courses, work, updates..."
+            placeholder={isTeacherMode ? "Search classes, activities, announcements..." : "Search courses, work, updates..."}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -288,8 +313,8 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
 
         {/* Results Container */}
         <div className="flex-1 overflow-y-auto custom-scrollbar overscroll-contain p-3 space-y-4">
-          {/* Ask AI prompt action */}
-          {query.trim().length > 0 && (
+          {/* Ask AI prompt action (students only) */}
+          {!isTeacherMode && query.trim().length > 0 && (
             <button
               type="button"
               onClick={handleAskAI}
@@ -360,13 +385,13 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
           {filteredItems.length > 0 && (
             <div>
               <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                {q ? "Assignments & Coursework" : "Recent Coursework"}
+                {isTeacherMode ? (q ? "Classroom Activities" : "Recent Activities") : (q ? "Assignments & Coursework" : "Recent Coursework")}
               </p>
               <div className="mt-1 space-y-1">
                 {filteredItems.map((item, idx) => (
                   <Link
                     key={item.id}
-                    href={`/work/${item.id}`}
+                    href={itemHref(item)}
                     onClick={handleResultNavigate}
                     className={cn(
                       "flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas",
@@ -382,7 +407,7 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
                     <div className="flex items-center gap-2 shrink-0">
                       <CourseCode code={item.courseCode} courseId={item.courseId} />
                       <span className="text-[10px] text-faint">
-                        {isWorkItemDone(item) ? "Done" : "To do"}
+                        {isTeacherMode ? "Activity" : isWorkItemDone(item) ? "Done" : "To do"}
                       </span>
                     </div>
                   </Link>
@@ -395,13 +420,13 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
           {filteredCourses.length > 0 && (
             <div>
               <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Courses & Workspaces
+                {isTeacherMode ? "Managed Classrooms" : "Courses & Workspaces"}
               </p>
               <div className="mt-1 space-y-1">
                 {filteredCourses.map((course, idx) => (
                   <Link
                     key={course.id}
-                    href={`/courses/${course.id}`}
+                    href={courseHref(course.id)}
                     onClick={handleResultNavigate}
                     className={cn(
                       "flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas",
@@ -431,7 +456,7 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
                 {filteredEvents.map((evt, idx) => (
                   <Link
                     key={evt.id}
-                    href={evt.courseId ? `/courses/${evt.courseId}?tab=updates` : "/courses"}
+                    href={announcementHref(evt.courseId)}
                     onClick={handleResultNavigate}
                     className={cn(
                       "flex min-h-[44px] items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-canvas",

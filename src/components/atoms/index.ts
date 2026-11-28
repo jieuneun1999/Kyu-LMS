@@ -1,9 +1,11 @@
 export { ProviderBadge } from "./provider-badge";
+export { CalendarLeaf } from "./calendar-leaf";
 export {
   MicrosoftTeamsLogo,
   GoogleClassroomLogo,
   PersonalTaskIcon,
   SourceBrandBadge,
+  SourceBrandIcon,
 } from "./brand-icons";
 export { PersonalStatus } from "./personal-status";
 export { OfficialStatus } from "./official-status";
@@ -69,6 +71,7 @@ export {
   SoftLinkIcon,
   SoftCloudSyncIcon,
   SoftMenuIcon,
+  SoftPencilIcon,
 } from "./soft-icons";
 export {
   MaterialLabManualIcon,
@@ -80,6 +83,8 @@ export {
   NavWorkIcon,
   NavCoursesIcon,
   NavTeachingIcon,
+  NavSubmissionsIcon,
+  NavCalendarIcon,
   NavSunIcon,
   NavMoonIcon,
   NavSettingsIcon,
