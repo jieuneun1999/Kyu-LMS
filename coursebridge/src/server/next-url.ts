@@ -14,3 +14,10 @@ export function withNext(path: string, next: string): string {
   const safe = sanitizeNext(next);
   return safe ? `${path}?next=${encodeURIComponent(safe)}` : path;
 }
+
+/** True when the user arrived from Kyu's connect button, so forms show the connect wording and the optional class code. */
+export function isConnectFlow(next: string): boolean {
+  return sanitizeNext(next).startsWith("/oauth/authorize?");
+}
+
+export const PREFILL_EMAIL_KEY = "cb_prefill_email";

@@ -154,6 +154,19 @@ export class CourseBridgeClient {
   async materials(courseId: string) { return list((await this.call(`/api/v1/courses/${uuid(courseId)}/materials`)).body, "materials", material); }
   async announcements(courseId: string) { return list((await this.call(`/api/v1/courses/${uuid(courseId)}/announcements`)).body, "announcements", announcement); }
   async submissions() { return list((await this.call("/api/v1/student/submissions")).body, "submissions", submission); }
+  /** Joins a class for the token's own student. A 403 means the grant predates class joining. */
+  async enroll(joinCode: string) {
+    try {
+      const { body } = await this.call("/api/v1/enrollments", {
+        method: "POST", body: JSON.stringify({ joinCode }), headers: { "Content-Type": "application/json" },
+      });
+      return { course: course(obj(body.course)), alreadyEnrolled: body.alreadyEnrolled === true };
+    } catch (error) {
+      if (error instanceof SimulatedLmsRateLimitError) throw new SimulatedLmsError("PROVIDER_REJECTED", "Too many class code attempts. Wait a few minutes and try again.", 429);
+      if (error instanceof SimulatedLmsError && error.code === "PROVIDER_REJECTED" && error.status === 403) throw new SimulatedLmsError("PERMISSION_REQUIRED");
+      throw error;
+    }
+  }
   async submission(id: string) { return submission(obj((await this.call(`/api/v1/student/submissions/${uuid(id)}`)).body.submission)); }
   async submit(assignmentId: string, file: File, idempotencyKey: string) {
     const form = new FormData();

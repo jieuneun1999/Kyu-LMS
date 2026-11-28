@@ -33,7 +33,8 @@ const toPerson = (r: PersonRow): Person => ({ id: r.id, email: r.email, role: r.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const JOIN_CODE_RE = /^[A-Z2-9]{6}$/;
 
-async function hitRegisterLimit(key: string, limit: number): Promise<boolean> {
+/** Counts one attempt against a fixed window and reports whether the key is now over its limit. */
+export async function hitRateLimit(key: string, limit: number, windowSeconds = REGISTER_WINDOW_S): Promise<boolean> {
   const row = await asService((tx) =>
     one<{ attempts: number }>(
       tx,
@@ -49,7 +50,7 @@ async function hitRegisterLimit(key: string, limit: number): Promise<boolean> {
            else cb_auth_rate_limits.window_started_at
          end
        returning attempts`,
-      [key, REGISTER_WINDOW_S],
+      [key, windowSeconds],
     ),
   );
   return (row?.attempts ?? 1) > limit;
@@ -87,7 +88,7 @@ export async function registerStudent(input: RegisterStudentInput): Promise<{ pe
 
   const ipKey = `reg:ip:${sha256(input.rateKey || "unknown").slice(0, 48)}`;
   const emailKey = `reg:email:${sha256(email).slice(0, 48)}`;
-  if ((await hitRegisterLimit(ipKey, REGISTER_IP_LIMIT)) || (await hitRegisterLimit(emailKey, REGISTER_EMAIL_LIMIT))) {
+  if ((await hitRateLimit(ipKey, REGISTER_IP_LIMIT)) || (await hitRateLimit(emailKey, REGISTER_EMAIL_LIMIT))) {
     throw new AuthError("RATE_LIMITED", "Too many registration attempts. Wait a few minutes and try again.", 429);
   }
 
@@ -124,6 +125,22 @@ export async function registerStudent(input: RegisterStudentInput): Promise<{ pe
     }
     return { person: toPerson(row), enrolledCourseCount };
   });
+}
+
+const LOGIN_IP_LIMIT = 30;
+const LOGIN_EMAIL_LIMIT = 10;
+
+/** Throttles sign-in attempts per address and per email before any password work happens. */
+export async function loginThrottled(email: string, rateKey: string): Promise<boolean> {
+  const ipKey = `login:ip:${sha256(rateKey || "unknown").slice(0, 48)}`;
+  const emailKey = `login:email:${sha256(email.trim().toLowerCase()).slice(0, 48)}`;
+  return (await hitRateLimit(ipKey, LOGIN_IP_LIMIT)) || (await hitRateLimit(emailKey, LOGIN_EMAIL_LIMIT));
+}
+
+export function clientRateKey(req: Request): string {
+  const fwd = req.headers.get("x-forwarded-for");
+  const raw = fwd ? fwd.split(",")[0]?.trim() : req.headers.get("x-real-ip")?.trim();
+  return raw || "unknown";
 }
 
 export async function authenticate(email: string, password: string): Promise<Person | null> {

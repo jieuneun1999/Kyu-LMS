@@ -41,7 +41,10 @@ export function getWorkItemSubmittedAt(
   if (item.source === "personal") {
     return item.personalProgress === "done" ? item.completedAt : undefined;
   }
-  return isWorkItemDone(item) ? item.submittedAt : undefined;
+  if (!isWorkItemDone(item)) return undefined;
+  // CourseBridge receipts record when Kyu confirmed the turn-in by read-back.
+  if (item.submittedAt) return item.submittedAt;
+  return item.source === "simulated_lms" && item.simulated?.confirmedAt ? new Date(item.simulated.confirmedAt) : undefined;
 }
 
 /** Formats a valid submission Date in Manila time (e.g. "Aug 7, 2026"), or returns null. */

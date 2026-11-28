@@ -493,3 +493,13 @@ test("useAcademicStore.updatePersonalProgress rejects non-personal items while p
     store().resetSession();
   }
 });
+
+test("returned CourseBridge work shows the read-back confirmation time as its submitted date", () => {
+  const returned = {
+    source: "simulated_lms", personalProgress: "todo",
+    simulated: { state: "returned", submissionId: "s1", confirmedAt: "2026-11-28T14:40:25Z", feedback: { text: "Grade: 95/100", at: "2026-11-28T14:49:10Z" }, verifiedAt: "2026-11-28T14:51:32Z" },
+  };
+  assert.equal(getWorkItemSubmittedAt(returned)?.toISOString(), "2026-11-28T14:40:25.000Z");
+  assert.equal(getWorkItemSubmittedAt({ ...returned, submittedAt: new Date("2026-11-28T14:40:21Z") })?.toISOString(), "2026-11-28T14:40:21.000Z");
+  assert.equal(getWorkItemSubmittedAt({ ...returned, simulated: { ...returned.simulated, state: "assigned", confirmedAt: null } }), undefined);
+});

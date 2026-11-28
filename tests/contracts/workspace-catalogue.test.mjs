@@ -83,3 +83,39 @@ test('a retired provider item disappears without hiding its course or another ow
   assert.equal(isHiddenProviderItem(owner, retiredItem), true);
   assert.equal(isHiddenProviderItem(other, retiredItem), false);
 });
+
+test('switching CourseBridge students shows one copy per class: the live one, else the latest synced', () => {
+  const web = (id) => ({ mode: 'simulation', style: 'teams_style', webUrl: `http://127.0.0.1:3555/student/classes/${id}` });
+  const oldCopy = '30000000-0000-4000-8000-000000000001';
+  const liveCopy = '30000000-0000-4000-8000-000000000002';
+  const otherStale = '30000000-0000-4000-8000-000000000003';
+  const sameTitleGoogle = '30000000-0000-4000-8000-000000000004';
+  const rejoined = {
+    courses: [
+      { id: oldCopy, name: 'Acceptance', provider: 'simulated_lms', stale: true, synced_at: '2026-11-28T15:00:00Z', provider_metadata: web('a') },
+      { id: liveCopy, name: 'Acceptance', provider: 'simulated_lms', stale: false, synced_at: '2026-11-28T14:00:00Z', provider_metadata: web('a') },
+      { id: otherStale, name: 'Networking', provider: 'simulated_lms', stale: true, provider_metadata: web('b') },
+      { id: sameTitleGoogle, name: 'Acceptance', provider: 'google_classroom', stale: true, provider_metadata: {} },
+    ],
+    providerItems: [{ id: 'old-work', course_id: oldCopy }, { id: 'live-work', course_id: liveCopy }],
+    tasks: [],
+    providerReady: true,
+  };
+  const visible = visibleCatalogue(rejoined, owner);
+  assert.deepEqual(visible.courses.map((c) => c.id), [liveCopy, otherStale, sameTitleGoogle]);
+  assert.deepEqual(visible.providerItems.map((i) => i.id), ['live-work']);
+});
+
+test('two stale copies of one CourseBridge class keep only the most recently synced', () => {
+  const web = { mode: 'simulation', style: 'teams_style', webUrl: 'http://127.0.0.1:3555/student/classes/z' };
+  const older = '40000000-0000-4000-8000-000000000001';
+  const newer = '40000000-0000-4000-8000-000000000002';
+  const visible = visibleCatalogue({
+    courses: [
+      { id: newer, provider: 'simulated_lms', stale: true, synced_at: '2026-11-28T15:04:00Z', provider_metadata: web },
+      { id: older, provider: 'simulated_lms', stale: true, synced_at: '2026-11-28T14:38:00Z', provider_metadata: web },
+    ],
+    providerItems: [], tasks: [], providerReady: true,
+  }, owner);
+  assert.deepEqual(visible.courses.map((c) => c.id), [newer]);
+});

@@ -1,7 +1,8 @@
 import "server-only";
 import { AcademicError } from "@/server/integrations/google-classroom/request";
 
-type Code = "INVALID_INPUT" | "UNAVAILABLE" | "RECONNECT_REQUIRED" | "WRONG_ACCOUNT" | "PROVIDER_REJECTED" | "VERIFICATION_FAILED";
+type Code = "INVALID_INPUT" | "UNAVAILABLE" | "RECONNECT_REQUIRED" | "WRONG_ACCOUNT" | "PROVIDER_REJECTED" | "VERIFICATION_FAILED"
+  | "AUTHORIZATION_EXPIRED" | "PERMISSION_REQUIRED";
 
 const MESSAGES: Record<Code, string> = {
   INVALID_INPUT: "The simulated LMS authorization could not be validated. Start the connection again.",
@@ -10,9 +11,12 @@ const MESSAGES: Record<Code, string> = {
   WRONG_ACCOUNT: "Use the simulated LMS student already linked to this Kyu account. Disconnect before changing accounts.",
   PROVIDER_REJECTED: "The simulated LMS rejected the request.",
   VERIFICATION_FAILED: "Kyu could not independently confirm the simulated submission. Check the simulated LMS before retrying.",
+  AUTHORIZATION_EXPIRED: "The connection request expired. Select Connect CourseBridge again. Your CourseBridge account is kept.",
+  PERMISSION_REQUIRED: "Allow Kyu to join classes for you in CourseBridge first.",
 };
 const STATUS: Record<Code, number> = {
   INVALID_INPUT: 400, UNAVAILABLE: 503, RECONNECT_REQUIRED: 409, WRONG_ACCOUNT: 409, PROVIDER_REJECTED: 422, VERIFICATION_FAILED: 502,
+  AUTHORIZATION_EXPIRED: 409, PERMISSION_REQUIRED: 403,
 };
 
 /** Extends AcademicError so the shared academicRequest wrapper returns it unchanged. */

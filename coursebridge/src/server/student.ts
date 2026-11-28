@@ -3,6 +3,7 @@ import { ApiError } from "./api.ts";
 import { ACCEPTED_MIME, MAX_UPLOAD_BYTES } from "./config.ts";
 import { asService, asUser, asUserInTransaction, CommitOutcomeUnknown, lockSubmissionWrite, many, one, type Tx } from "./db.ts";
 import { sha256 } from "./crypto.ts";
+import { hitRateLimit } from "./auth.ts";
 import { isFileProblem, putPrivate, readPrivate, removePrivate, validateUpload } from "./files.ts";
 import {
   MATERIAL_SELECT, SUBMISSION_SELECT, toAnnouncement, toAssignment, toCourse, toMaterial, toSubmission,
@@ -247,12 +248,22 @@ export async function unsubmit(sid: string, submissionId: string) {
   return getSubmission(sid, submissionId);
 }
 
+const JOIN_LIMIT = 20;
+
+/** Enrolls the student by class code. Re-joining is a no-op that reports `alreadyEnrolled`, so retries never duplicate membership. */
 export async function joinClass(sid: string, joinCode: string) {
-  if (!/^[A-Z2-9]{6}$/.test(joinCode)) throw new ApiError("VALIDATION_FAILED", "Join codes are 6 letters or digits.", { joinCode: "Invalid" });
+  if (!/^[A-Z2-9]{6}$/.test(joinCode)) throw new ApiError("VALIDATION_FAILED", "Class codes are 6 letters or numbers.", { joinCode: "Invalid" });
+  if (await hitRateLimit(`join:student:${sid}`, JOIN_LIMIT)) throw new ApiError("RATE_LIMITED", "Too many class code attempts. Wait a few minutes and try again.");
   return asUser(sid, async (tx) => {
+    const before = await one<{ status: string }>(
+      tx,
+      `select e.status from cb_enrollments e join cb_classes c on c.id = e.class_id
+        where c.join_code = $1 and c.status = 'active' and e.student_id = $2`,
+      [joinCode, sid],
+    );
     const r = await one<{ id: string | null }>(tx, "select cb_join_class($1) as id", [joinCode]);
-    if (!r?.id) throw new ApiError("NOT_FOUND", "No active class uses that code.");
+    if (!r?.id) throw new ApiError("NOT_FOUND", "No active class uses that code. Check it with your instructor.");
     const row = await one<ClassRow>(tx, "select * from cb_classes where id = $1", [r.id]);
-    return toCourse(row!);
+    return { course: toCourse(row!), alreadyEnrolled: before?.status === "active" };
   });
 }

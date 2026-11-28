@@ -4,7 +4,7 @@ import { authenticatedStudent } from "@/server/auth/identity";
 import { siteUrl } from "@/lib/auth/site-url";
 import { SIMULATED_STATE_COOKIE, SimulatedLmsError } from "@/server/integrations/simulated-lms/config";
 import { simulatedLmsConnection } from "@/server/integrations/simulated-lms/connection";
-import { syncConnectedAccount } from "@/server/sync/service";
+import { markAccountDue, syncConnectedAccount } from "@/server/sync/service";
 
 export const runtime = "nodejs";
 
@@ -20,12 +20,13 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     const state = params.get("state");
     if (!student) outcome = "sign_in_required";
+    else if (!request.cookies.get(SIMULATED_STATE_COOKIE)?.value) outcome = params.has("error") ? "denied" : "authorization_expired";
     else if (!sameState(state, request.cookies.get(SIMULATED_STATE_COOKIE)?.value) || params.getAll("state").length !== 1) outcome = "invalid_input";
     else if (params.has("error")) outcome = params.get("error") === "access_denied" ? "denied" : "reconnect_required";
     else {
       const code = params.get("code");
       if (!code || params.getAll("code").length !== 1) throw new SimulatedLmsError("INVALID_INPUT");
-      await simulatedLmsConnection().callback(student.id, state!, code);
+      const { accountId } = await simulatedLmsConnection().callback(student.id, state!, code);
       try {
         await syncConnectedAccount({
           userId: student.id,
@@ -34,7 +35,9 @@ export async function GET(request: NextRequest) {
           signal: AbortSignal.timeout(20_000),
         });
       } catch {
-        outcome = "connected_sync_failed";
+        // The connection is saved; the scheduler finishes the first sync.
+        outcome = "connected_sync_pending";
+        await markAccountDue(accountId);
       }
     }
   } catch (error) {

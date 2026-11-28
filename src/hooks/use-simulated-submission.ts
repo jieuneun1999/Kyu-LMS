@@ -48,6 +48,12 @@ export function useSimulatedSubmission(itemId: string | null): LiveSubmission {
     }
   }
 
+  // Background sync updates the stored state; re-read the receipt when it changes (for example, returned with feedback).
+  const syncedStamp = useAcademicStore((store) => {
+    const synced = itemId ? store.items.find((item) => item.id === itemId)?.simulated : undefined;
+    return synced ? `${synced.state}|${synced.feedback?.at ?? ""}` : "";
+  });
+
   useEffect(() => {
     if (!itemId) return;
     let active = true;
@@ -59,7 +65,7 @@ export function useSimulatedSubmission(itemId: string | null): LiveSubmission {
         else setError(reason instanceof Error ? reason.message : "The submission status could not be read.");
       });
     return () => { active = false; };
-  }, [ownerId, itemId]);
+  }, [ownerId, itemId, syncedStamp]);
 
   async function perform(action: "refresh" | "reconnect" | "submit") {
     if (!itemId || operation.current) return;

@@ -9,7 +9,7 @@ export const PROVIDER = {
   label: "CourseBridge — Teams-style Simulated LMS",
 } as const;
 
-export const SCOPES = ["coursework.read", "materials.read", "submissions.write"] as const;
+export const SCOPES = ["coursework.read", "materials.read", "submissions.write", "enrollments.write"] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;

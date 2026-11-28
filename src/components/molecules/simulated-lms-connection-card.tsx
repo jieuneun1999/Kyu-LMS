@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SimulatedLmsIcon } from "@/components/atoms/brand-icons";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
@@ -7,6 +8,7 @@ import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { SIMULATED_DISCLAIMER, SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 import { useAcademicStore } from "@/stores/academic-store";
+import { PENDING_JOIN_KEY, SimulatedLmsJoinDialog } from "./simulated-lms-join-dialog";
 
 type Account = { id: string; displayName: string; status: string; syncedAt: string | null; syncState: string; attemptedAt: string | null; error: string | null };
 export function simulatedLmsConnectionState(value: unknown) {
@@ -21,9 +23,11 @@ export function simulatedLmsConnectionState(value: unknown) {
 }
 
 const callbackMessages: Record<string, string> = {
-  connected: "Simulated LMS connected and synchronized. Your simulated classes now appear in Home, My Work, Courses and Calendar.",
-  connected_sync_failed: "Simulated LMS connected, but the first sync did not finish. Use Sync now to try again.",
-  denied: "You declined access in the simulated LMS. Nothing was connected.",
+  connected: "CourseBridge connected. Your classes are ready.",
+  connected_sync_pending: "CourseBridge connected. Your classes are still syncing and will appear within a minute.",
+  connected_sync_failed: "CourseBridge connected. Your classes are still syncing and will appear within a minute.",
+  authorization_expired: "The connection request expired. Select Connect CourseBridge again. Your CourseBridge account and sign-in are kept.",
+  denied: "You cancelled in CourseBridge. Nothing was connected.",
   reconnect_required: "The simulated LMS authorization expired or was incomplete. Try connecting again.",
   wrong_account: "Use the simulated student already linked here. Disconnect before choosing a different student.",
   invalid_input: "The simulated LMS authorization could not be validated. Start the connection again.",
@@ -37,7 +41,10 @@ export function SimulatedLmsConnectionCard() {
   const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<string | null>(null);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [joining, setJoining] = useState<{ code: string } | null>(null);
   const alive = useRef(true), operation = useRef(false);
   const load = useCallback(async () => {
     const result = simulatedLmsConnectionState(await workspaceApi(student.id, "/api/connections/simulated-lms"));
@@ -49,8 +56,15 @@ export function SimulatedLmsConnectionCard() {
     const fail = (e: unknown) => { if (alive.current) setError(e instanceof Error ? e.message : "Connection unavailable."); };
     void load().then(async () => {
       if (!alive.current || !outcome || !callbackMessages[outcome]) return;
-      setNotice(callbackMessages[outcome]);
-      if (outcome.startsWith("connected")) await useAcademicStore.getState().loadTasks();
+      setOutcome(outcome);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("simulated");
+      window.history.replaceState(null, "", url);
+      if (!outcome.startsWith("connected")) return;
+      await useAcademicStore.getState().loadTasks();
+      let pendingCode: string | null = null;
+      try { pendingCode = sessionStorage.getItem(PENDING_JOIN_KEY); sessionStorage.removeItem(PENDING_JOIN_KEY); } catch {}
+      if (alive.current && pendingCode) setJoining({ code: pendingCode });
     }).catch(fail);
     const refresh = () => { void load().catch(fail); };
     window.addEventListener("focus", refresh);
@@ -60,14 +74,21 @@ export function SimulatedLmsConnectionCard() {
   const account = state?.accounts.find(a => a.status !== "not_connected");
   const connected = account?.status === "connected";
   const hasNoClasses = useAcademicStore(store =>
-    store.ownerId === student.id && store.taskStatus === "ready" &&
+    store.ownerId === student.id && (store.taskStatus === "ready" || store.taskStatus === "refreshing") &&
     !store.courses.some(course => course.provider === "simulated_lms" && !course.stale),
   );
+  const syncing = account?.status === "connected" && account.syncState === "syncing";
+  useEffect(() => {
+    if (!syncing) return;
+    const timer = window.setInterval(() => { void load().catch(() => {}); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [syncing, load]);
   const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
-  const label = busy === "connect" ? "Awaiting authorization" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
-    : !state ? "Checking connection" : !state.available ? "Not configured" : !account ? "Not connected" : !connected ? "Reconnect required"
-    : interrupted ? "Sync interrupted — retry" : account.syncState === "failed" ? "Sync failed — data may be stale"
-    : account.syncedAt ? "Connected — synchronized" : "Connected — not yet synchronized";
+  const label = busy === "connect" ? "Opening CourseBridge" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
+    : !state ? "Checking connection" : !state.available ? "Unavailable" : !account ? "Not connected" : !connected ? "Reconnect required"
+    : interrupted || account.syncState === "failed" ? "Sync delayed — retrying"
+    : account.syncState === "syncing" || !account.syncedAt ? "Connected — synchronizing"
+    : hasNoClasses ? "Connected — no classes yet" : "Connected — synchronized";
 
   const statusTone =
     busy !== null ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
@@ -77,11 +98,12 @@ export function SimulatedLmsConnectionCard() {
     : account.syncedAt ? { pill: "bg-success-bg text-success border-success-border", dot: "bg-success" }
     : { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" };
 
-  async function perform(action: "connect" | "sync" | "disconnect") {
+  async function perform(action: "connect" | "sync" | "disconnect", screen: "sign_in" | "create_account" = "sign_in") {
     if (operation.current) return;
-    operation.current = true; setBusy(action); setError(null); setNotice(null);
+    operation.current = true; setBusy(action); setError(null); setNotice(null); setOutcome(null);
     try {
-      const result = await workspaceApi(student.id, "/api/connections/simulated-lms/" + (action === "connect" ? "authorize" : action), "POST", undefined, action === "sync" ? 115000 : 20000);
+      const path = action === "connect" ? `authorize?screen=${screen}` : action;
+      const result = await workspaceApi(student.id, "/api/connections/simulated-lms/" + path, "POST", undefined, action === "sync" ? 115000 : 20000);
       if (!alive.current) return;
       if (action === "connect") {
         if (!isObject(result) || typeof result.authorizationUrl !== "string" || new URL(result.authorizationUrl).pathname !== "/oauth/authorize") throw new Error("Authorization could not be started.");
@@ -108,6 +130,7 @@ export function SimulatedLmsConnectionCard() {
   const baseButton =
     "inline-flex w-full items-center justify-center min-h-[44px] sm:min-h-[40px] rounded-xl border px-3 sm:px-3.5 py-2 text-xs transition-colors disabled:opacity-50 disabled:cursor-wait cursor-pointer whitespace-nowrap";
   const primaryButton = `${baseButton} border-primary bg-primary text-primary-text hover:bg-primary-hover font-bold`;
+  const secondaryButton = `${baseButton} border-border bg-surface text-textPrimary hover:bg-canvas font-semibold`;
   const destructiveButton = `${baseButton} border-danger-border bg-danger-bg/65 text-danger hover:bg-danger-bg font-semibold`;
   const confirmDestructiveButton = `${baseButton} border-danger bg-danger text-white dark:border-[#C62828] dark:bg-[#C62828] dark:text-white hover:opacity-90 font-bold`;
   const disconnectBtnRef = useRef<HTMLButtonElement>(null);
@@ -149,16 +172,35 @@ export function SimulatedLmsConnectionCard() {
         </div>
       )}
       <p>CourseBridge syncs classes, deadlines, materials, and announcements. File turn-ins appear as “Simulation confirmed”.</p>
-      {connected && account.syncState === "succeeded" && hasNoClasses && (
-        <p>Join a class in CourseBridge with a code from your instructor, then select Sync now here.</p>
+      {connected && account.syncedAt && account.syncState !== "syncing" && hasNoClasses && !outcome && (
+        <p className="font-medium text-textPrimary">You’re connected. Join your first class using the code from your instructor.</p>
       )}
       {state && !state.available && <p>The simulated LMS is not configured on this Kyu server.</p>}
+      {outcome && callbackMessages[outcome] && (
+        <p role="status" className="rounded-xl border border-info-border/60 bg-info-bg/50 px-3 py-2 text-textPrimary">
+          {outcome === "connected" && hasNoClasses
+            ? "You’re connected. Join your first class using the code from your instructor."
+            : callbackMessages[outcome]}
+          {outcome === "connected" && connected && !hasNoClasses && <> <Link href="/courses" className="font-semibold text-link hover:underline">View courses</Link></>}
+        </p>
+      )}
       {notice && <p role="status" className="rounded-xl border border-info-border/60 bg-info-bg/50 px-3 py-2 text-textPrimary">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-danger-border/60 bg-danger-bg/60 px-3 py-2 text-danger">{error}</p>}
     </div>
-    <div className={account ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3" : "grid grid-cols-1 gap-2.5 border-t border-border/70 pt-3"}>
-      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => void perform("connect")} className={primaryButton}>{account ? "Reconnect CourseBridge" : "Connect CourseBridge"}</button>}
-      {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={primaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
+    {!account && choosing ? (
+      <div className="space-y-2.5 border-t border-border/70 pt-3">
+        <p className="text-xs font-semibold text-textPrimary">Do you already have a CourseBridge account?</p>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <button type="button" disabled={!!busy} onClick={() => void perform("connect", "sign_in")} className={primaryButton}>Sign in</button>
+          <button type="button" disabled={!!busy} onClick={() => void perform("connect", "create_account")} className={secondaryButton}>Create account</button>
+        </div>
+        <button type="button" disabled={!!busy} onClick={() => setChoosing(false)} className="min-h-[44px] sm:min-h-0 text-xs font-semibold text-textSecondary hover:text-textPrimary cursor-pointer">Cancel</button>
+      </div>
+    ) : (
+    <div className={connected ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3 sm:grid-cols-3" : account ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3" : "grid grid-cols-1 gap-2.5 border-t border-border/70 pt-3"}>
+      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => account ? void perform("connect") : setChoosing(true)} className={primaryButton}>{account ? "Reconnect CourseBridge" : "Connect CourseBridge"}</button>}
+      {connected && <button type="button" disabled={!!busy} onClick={() => setJoining({ code: "" })} className={`${primaryButton} col-span-2 sm:col-span-1`}>Join a class</button>}
+      {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={secondaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
       {account && (
         <button
           ref={disconnectBtnRef}
@@ -174,5 +216,13 @@ export function SimulatedLmsConnectionCard() {
         </button>
       )}
     </div>
+    )}
+    {joining && connected && (
+      <SimulatedLmsJoinDialog initialCode={joining.code} onClose={() => setJoining(null)} onAllow={(code) => {
+        try { if (code) sessionStorage.setItem(PENDING_JOIN_KEY, code); } catch {}
+        setJoining(null);
+        void perform("connect");
+      }} />
+    )}
   </section>;
 }
