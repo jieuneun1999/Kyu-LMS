@@ -19,6 +19,11 @@ test('course teaching replies hide internal source markers and preserve examples
   assert.equal(courseStudyReply('The rule is clear.[1]'), 'The rule is clear.');
 });
 
+test('course teaching replies remove attached prepositions with source markers', () => {
+  assert.equal(courseStudyReply('This illustrates the invariant concept from [1] [2].'), 'This illustrates the invariant concept.');
+  assert.equal(courseStudyReply('Take the value from A[1].'), 'Take the value from A[1].');
+});
+
 test('mobile PDF citations open the fit-width reader on the cited page', () => {
   const citation = '/api/ai/citations/00000000-0000-4000-8000-000000000001#page=3';
   const assignment = '/work/00000000-0000-4000-8000-000000000002';

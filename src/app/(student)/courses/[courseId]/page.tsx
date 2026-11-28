@@ -136,7 +136,9 @@ function classroomMaterialRows(
     };
   });
   for (const file of knowledge?.google ?? []) {
-    if (!matched.has(file.id)) rows.push({
+    if (matched.has(file.id)) continue;
+    matched.add(file.id);
+    rows.push({
       id: file.id, title: file.title, description: "Google Classroom", type: "syllabus", size: "",
       url: file.studyUrl ?? file.url ?? sourceUrl, knowledgeLabel: file.label,
     });
@@ -461,6 +463,8 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
               </h1>
               <p className="text-xs font-semibold text-[var(--f-copy)] break-words">
                 {course.section && course.section !== course.code && <>{course.section} · </>}
+                {course.subject && <>{course.subject} · </>}
+                {course.room && <>{course.room} · </>}
                 {openTasks} open to-do{openTasks === 1 ? "" : "s"} · {materialCount} material{materialCount === 1 ? "" : "s"} · {courseEvents.length} update{courseEvents.length === 1 ? "" : "s"} · {upcomingLecturesCount} upcoming lecture{upcomingLecturesCount === 1 ? "" : "s"}
               </p>
             </div>
@@ -663,12 +667,15 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 </div>
               )}
 
-              <div className="flex items-start gap-2.5 rounded-xl border border-border bg-canvas p-3.5 text-xs text-muted shadow-2xs">
-                <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
-                <p className="text-[11px] leading-relaxed">
-                  Kyu’s To do and Done controls update your personal checklist. Open the assignment to check its official status.
-                </p>
-              </div>
+              {courseItems.length > 0 && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-border bg-canvas p-3.5 text-xs text-muted shadow-2xs">
+                  <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
+                  <p className="text-[11px] leading-relaxed">
+                    {courseItems.some(isPersonalTask) && "Checking off a personal task updates your Kyu checklist. "}
+                    {courseItems.some(item => !isPersonalTask(item)) && "Open coursework to view its submission status."}
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>

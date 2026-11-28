@@ -36,7 +36,7 @@ export function signStudyContext(scope: Scope, question: string, answer: string,
   return `${payload}.${signature(payload, secret).toString("base64url")}`;
 }
 
-export function readStudyContext(token: unknown, scope: Scope, options?: { allowFreeform?: boolean }): VerifiedStudyTurn | null {
+export function readStudyContext(token: unknown, scope: Scope, options?: { allowFreeform?: boolean; allowModeTransition?: boolean }): VerifiedStudyTurn | null {
   const secret = signingSecret();
   if (!secret || typeof token !== "string" || token.length > STUDY_CONTEXT_TOKEN_LIMIT ||
       !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(token)) return null;
@@ -51,7 +51,8 @@ export function readStudyContext(token: unknown, scope: Scope, options?: { allow
           ? validFreeformStudyQuestion((info as Record<string, unknown>).question as string)
           : syntheticStudyQuestion((info as Record<string, unknown>).question as string))
       : false;
-    if (!isObject(info) || info.ownerId !== scope.ownerId || info.courseId !== scope.courseId || info.mode !== scope.mode ||
+    if (!isObject(info) || info.ownerId !== scope.ownerId || info.courseId !== scope.courseId ||
+        (info.mode !== scope.mode && !(options?.allowModeTransition && (info.mode === "learn" || info.mode === "practice"))) ||
       typeof info.expiresAt !== "number" || info.expiresAt <= Date.now() ||
       !questionValid ||
       !Array.isArray(info.sources) || !info.sources.length || info.sources.length > 5 ||

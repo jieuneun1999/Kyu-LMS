@@ -80,6 +80,7 @@ export async function POST(request: Request) {
         }
 
         const previous = readStudyContext(contextToken, scope, {
+          allowModeTransition: true,
           allowFreeform: effectiveProvider === "google_classroom" || effectiveProvider === "simulated_lms",
         });
         const { sources, ...result } = await grounded(

@@ -9,7 +9,7 @@ import {
 
 export type GoogleCourse = {
   externalId: string; name: string; section: string; state: string;
-  ownerId: string | null; description: string;
+  ownerId: string | null; description: string; room?: string; subject?: string;
   sourceUrl: string | null; createdAt: string | null; updatedAt: string | null;
 };
 export type GoogleWorkType = "ASSIGNMENT" | "SHORT_ANSWER_QUESTION" | "MULTIPLE_CHOICE_QUESTION";
@@ -144,9 +144,12 @@ export function parseGoogleCourse(value: unknown): GoogleCourse {
   const data = record(value);
   const state = text(data.courseState, 40);
   if (!["ACTIVE", "ARCHIVED", "PROVISIONED", "DECLINED", "SUSPENDED"].includes(state)) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  const room = typeof data.room === "string" && data.room.trim() && data.room.length <= 650 ? data.room.trim() : undefined;
+  const subject = typeof data.subject === "string" && data.subject.trim() ? data.subject.trim() : undefined;
   // Explicitly omit confidential enrollmentCode and never map section into a course code.
   return { externalId: id(data.id), name: text(data.name, 750), section: text(data.section, 2800, true), state,
     ownerId: data.ownerId === undefined ? null : id(data.ownerId), description: text(data.description, 30000, true),
+    ...(room ? { room } : {}), ...(subject ? { subject } : {}),
     sourceUrl: sourceUrl(data.alternateLink), createdAt: timestamp(data.creationTime, true), updatedAt: timestamp(data.updateTime, true) };
 }
 
