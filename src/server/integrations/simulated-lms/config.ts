@@ -27,6 +27,12 @@ export class SimulatedLmsError extends AcademicError {
 }
 
 export const SIMULATED_STATE_COOKIE = "kyu_simulated_lms_state";
+export const SIMULATED_RETURN_COOKIE = "kyu_simulated_lms_return";
+
+/** One line per onboarding step so the connect funnel can be followed in the server log. Never includes identities. */
+export function logConnectEvent(step: "start" | "callback" | "join", fields: Record<string, string | number | boolean>) {
+  console.info(JSON.stringify({ event: "coursebridge_connect", step, at: new Date().toISOString(), ...fields }));
+}
 
 const isLocal = (u: URL) => u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname);
 

@@ -7,6 +7,7 @@ import {
   SoftShieldCheckIcon,
 } from "@/components/atoms";
 import { GoogleConnectionCard } from "@/components/molecules/google-connection-card";
+import { SimulatedLmsConnectionCard } from "@/components/molecules/simulated-lms-connection-card";
 import { useStudent } from "@/components/auth/student-provider";
 
 export default function ConnectSourcesPage() {
@@ -31,7 +32,7 @@ export default function ConnectSourcesPage() {
           <p className="text-xs text-muted max-w-sm mx-auto">
             {student.teachingRequested
               ? "Connect the Google Classroom account you teach with. Kyu requires a verified course grant before you can publish lectures."
-              : "Connect Google Classroom to retrieve your enrolled courses and published coursework. You can also continue with personal tasks."}
+              : "Connect Google Classroom, CourseBridge or both to bring in your classes and coursework. You can also continue with personal tasks."}
           </p>
           <div className="inline-block rounded bg-surface px-2 py-0.5 text-[10px] text-faint border border-hairline">
             Read-only Classroom pilot
@@ -41,6 +42,7 @@ export default function ConnectSourcesPage() {
         {/* Source Cards */}
         <div className="space-y-3 text-xs">
           <GoogleConnectionCard key={student.id} />
+          {!student.teachingRequested && <SimulatedLmsConnectionCard key={`cb-${student.id}`} returnTo="connect" />}
 
         </div>
 

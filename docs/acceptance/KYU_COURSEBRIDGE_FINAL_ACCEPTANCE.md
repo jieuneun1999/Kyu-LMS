@@ -42,6 +42,14 @@ Executed by Claude Code on November 28, 2026, on branch `claude/kyu-m-stab-6` fr
 | After switching CourseBridge students, one copy per class is shown: the live one, otherwise the latest synced | `server/workspace-catalogue.ts` |
 | My Work shows the read-back confirmation time as the submitted date for CourseBridge work | `features/academic-items/work-status.ts` |
 
+### New Kyu account path
+
+A confirmed Kyu sign-up lands on `/connect`. That page offered only Google Classroom, so a new student never saw CourseBridge until they found Settings. The CourseBridge card now appears there too, and it loads its own workspace data outside the app shell. A connection started on `/connect` returns to `/connect`; one started in Settings returns to Settings. The return page is carried in a short-lived httpOnly cookie, so error outcomes land in the right place as well.
+
+### Funnel tracking
+
+Kyu's server log records one JSON line per onboarding step: `{"event":"coursebridge_connect","step":"start|callback|join", ...}`. It carries the screen chosen, the outcome code and the return page, never a user ID or email. Example from this run: `start` (`sign_in`, `connect`), then `callback` (`invalid_input`, `connect`).
+
 ## Real-browser acceptance
 
 Accounts are named by alias. Generated passwords for the three new test students are in the ignored `docs/evidence/local/coursebridge-final/test-accounts.local.md`. Screenshots are in the ignored `docs/evidence/local/coursebridge-final/`.
@@ -62,6 +70,7 @@ Accounts are named by alias. Generated passwords for the three new test students
 | E. Cancel at consent | New Kyu account | "You cancelled in CourseBridge. Nothing was connected." | — | Pass |
 | E. Expired authorization | Callback without the flow cookie, and Alex's real late approval | "The connection request expired…" The connection and the CourseBridge session were kept, and the retry went straight to consent | — | Pass |
 | E. Missing enrollment permission | Brian | See A | — | Pass |
+| New Kyu account onboarding page | Brian on `/connect` | The CourseBridge card shows beside Google with live connection data. A flow started there came back to `/connect` with its outcome | Log `start` → `callback` with `returnTo: connect` | Pass |
 | Mobile | Register at 375 px | Single column, no horizontal scroll | — | Pass |
 
 ## Defects found and fixed during acceptance
@@ -109,6 +118,8 @@ New tests: `coursebridge/tests/enrollment.test.mjs` (4), `tests/contracts/course
 - The new "Onboarding Guide" material is queued for indexing with 0 attempts. The local knowledge worker was not started in this milestone. Start it with `docs/evidence/local/m-stab-6/start-knowledge-worker.ps1`, or let the hosted worker take it once Azure runs this candidate.
 - A step-up re-consent leaves the previous refresh token valid until it expires after 30 days. The new token replaces it in Kyu. CourseBridge revocation is per student and client, so revoking the old token would also revoke the new one.
 - Kyu teacher posting to Google Classroom from `d30f173` still needs hosted migration `20261128170000`. It is unrelated to CourseBridge and was not applied.
+- Older clients still trigger CourseBridge syncs. "Manual" syncs of Brian's account run every few minutes from outside this local build. Likely sources are the older public build or the Codex acceptance driver processes still running since Nov 28 evening. Each one resets the next scheduled sync to 5 minutes. The local 60-second scheduler still runs, and the returned grade arrived on its own. Stop those drivers, and roll Azure forward, to keep the 60-second cadence.
+- The Google Classroom callback still returns to Settings, even when the student started on `/connect`. CourseBridge now returns to the page it started from. Google was left unchanged in this milestone.
 - Test content stays in CourseBridge for the owner's planned cleanup: class `KYU-CB-ACC` and students Kyu Onboard C, D and E.
 
 ## Owner testing

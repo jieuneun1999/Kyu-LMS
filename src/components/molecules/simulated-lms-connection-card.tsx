@@ -35,7 +35,8 @@ const callbackMessages: Record<string, string> = {
   sign_in_required: "Sign in to Kyu before connecting the simulated LMS.",
 };
 
-export function SimulatedLmsConnectionCard() {
+/** `returnTo` picks where CourseBridge sends the student back: Settings, or the post-sign-up connect page. */
+export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo?: "settings" | "connect" } = {}) {
   const student = useStudent(), now = useStudentNow();
   const [state, setState] = useState<ReturnType<typeof simulatedLmsConnectionState> | null>(null);
   const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
@@ -49,6 +50,11 @@ export function SimulatedLmsConnectionCard() {
   const load = useCallback(async () => {
     const result = simulatedLmsConnectionState(await workspaceApi(student.id, "/api/connections/simulated-lms"));
     if (alive.current) setState(result);
+  }, [student.id]);
+  // Outside the app shell (the post-sign-up connect page) nothing has loaded this student's workspace yet.
+  useEffect(() => {
+    const store = useAcademicStore.getState();
+    if (store.ownerId !== student.id) { store.startSession(student.id); void store.loadTasks(); }
   }, [student.id]);
   useEffect(() => {
     alive.current = true;
@@ -102,7 +108,7 @@ export function SimulatedLmsConnectionCard() {
     if (operation.current) return;
     operation.current = true; setBusy(action); setError(null); setNotice(null); setOutcome(null);
     try {
-      const path = action === "connect" ? `authorize?screen=${screen}` : action;
+      const path = action === "connect" ? `authorize?screen=${screen}&return=${returnTo}` : action;
       const result = await workspaceApi(student.id, "/api/connections/simulated-lms/" + path, "POST", undefined, action === "sync" ? 115000 : 20000);
       if (!alive.current) return;
       if (action === "connect") {
