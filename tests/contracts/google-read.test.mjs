@@ -191,6 +191,15 @@ test('course parser strips enrollmentCode and preserves section without inventin
   assert.equal('code' in parsed, false);
 });
 
+test('Classroom course metadata retains an optional subject and room when Google returns them', () => {
+  const metadata = parseGoogleCourse({ ...course('c1'), subject: 'Computer Science', room: 'Lab 402' });
+  assert.equal(metadata.subject, 'Computer Science');
+  assert.equal(metadata.room, 'Lab 402');
+  const absent = parseGoogleCourse(course('c1'));
+  assert.equal(absent.subject, undefined);
+  assert.equal(absent.room, undefined);
+});
+
 test('attachments, topics, materials, announcements, and short/MC coursework normalize safely', () => {
   const rawWork = {
     ...work('c1', 'q1'),

@@ -7,6 +7,16 @@ export const SIMULATED_RECEIPT_LABEL = "Simulation confirmed";
 export type SimulatedState = "assigned" | "turned_in" | "returned";
 
 export type SimulatedFeedback = { text: string; at: string };
+export type SimulatedGrade = { score: number; maxPoints: number; publishedAt: string };
+
+export function parseSimulatedGrade(value: unknown): SimulatedGrade | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const { score, maxPoints, publishedAt } = value as Record<string, unknown>;
+  if (typeof score !== "number" || !Number.isFinite(score) || typeof maxPoints !== "number" ||
+    !Number.isInteger(maxPoints) || maxPoints < 0 || score < 0 || score > maxPoints ||
+    typeof publishedAt !== "string" || !Number.isFinite(Date.parse(publishedAt))) return null;
+  return { score, maxPoints, publishedAt };
+}
 
 /** What Kyu last observed for a simulated assignment. officialState is always "unknown" by schema. */
 export type SimulatedObservation = {
@@ -14,6 +24,7 @@ export type SimulatedObservation = {
   submissionId: string | null;
   confirmedAt: string | null;
   feedback: SimulatedFeedback | null;
+  grade: SimulatedGrade | null;
   verifiedAt: string | null;
 };
 
@@ -40,7 +51,8 @@ export function parseObservation(value: unknown): SimulatedObservation | null {
   const text = (x: unknown) => (typeof x === "string" ? x : null);
   const fb = v.feedback as Record<string, unknown> | null;
   const feedback = fb && typeof fb === "object" && typeof fb.text === "string" && typeof fb.at === "string" ? { text: fb.text, at: fb.at } : null;
-  return { state: v.state as SimulatedState, submissionId: text(v.submissionId), confirmedAt: text(v.confirmedAt), feedback, verifiedAt: text(v.verifiedAt) };
+  const grade = v.state === "returned" ? parseSimulatedGrade(v.grade ?? fb?.grade) : null;
+  return { state: v.state as SimulatedState, submissionId: text(v.submissionId), confirmedAt: text(v.confirmedAt), feedback, grade, verifiedAt: text(v.verifiedAt) };
 }
 
 export function observationLabel(o: SimulatedObservation | null) {

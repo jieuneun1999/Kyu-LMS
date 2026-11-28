@@ -93,3 +93,29 @@ The OOP and Technopreneurship chats were not run because the owner stopped the s
 10. Polish: duplicate attachment rows in Course Materials, the To-dos footnote about a personal checklist, and the Home greeting word break at narrow widths.
 11. Before Azure rollout: deploy the candidate server and assets together, apply the DeepSeek and embedding workflow to Azure n8n with owner approval, install the scheduler there with `--loop` and stop the local one, and keep Supabase redirect URLs for both origins.
 12. Supabase Auth must allow `http://127.0.0.1:3444/**` for local confirmation links (done by the owner); leaked-password protection is still off.
+
+## Codex continuation
+
+Source `a58d8af5646708c8258ee30b0cfa16a51146bd9b` on `Kyu-stabilization`. Tests used the existing Kyu and CourseBridge accounts, hosted Supabase, and local n8n.
+
+| Scenario | Observed result |
+| --- | --- |
+| Brian · OOP | Seven Learn turns and two Practice turns rendered. Follow-up, correction, cross-course refusal, and graded-work boundaries held. Three replies left dangling source wording. Two replies changed the exercise example. |
+| Brian · Technopreneurship | Seven Learn and Practice turns rendered. The assistant explained unit economics, posed an original exercise, corrected the wrong answer, and enforced course and graded-work limits. |
+| Brian · Plan | The prior workflow lacked `kyu-plan-local`. The restored workflow returned `CLASSWORK # 4` due December 1 at 10:00 PM Manila in the RIZAL context. My Work showed the same item and calendar date. An unsigned relay request returned 403. |
+| Provider identity and fallback | The restored workflow returned a grounded answer from `deepseek/deepseek-v4.1-flash`. Controlled fallback attempts received a 404 before generation. Gemini fallback remains unverified. The temporary route was removed. |
+| RIZAL PDF | The older NVIDIA model reproduced HTTP 400 at the relay. The same three chunks passed with `nvidia/nemotron-3.5-embed-1b`. The targeted retry activated three 2,048-dimensional vectors. Brian saw **Read indexed PDF** and received an explanation of Java input and exceptions. |
+| Discrete Mathematics PDF | The routing PDF remains accessible in Classroom and deliberately suppressed in the study index. Brian saw two rows for the same source. The candidate renders one row for that source and preserves the suppression label. |
+| Knowledge entitlements | The teacher and Brian had active reader entitlement to the RIZAL source. Student 2 had none. Isolated database tests exercise stale records, membership, revocation, and access by another owner. |
+| CourseBridge | Brian's Kyu connection resolved to the existing CourseBridge student Alex. NET101 showed its announcement, work, two indexed PDFs, a submitted item, and a returned item. Learn used that course's materials. A new submission, teacher feedback round trip, and fresh onboarding remain open. |
+| Classroom details and enrollment | Google returned Subject and Section for RIZAL and omitted Room. The candidate retains optional Subject and Room through the existing metadata. Joining with a code alone stays in Classroom because the enrollment API also requires a course identifier. |
+
+The unified drawer retains Mae's layout and offers automatic routing plus explicit selection in one conversation. The server verifies the signed owner, course, and source context before carrying a Learn or Practice turn forward. Plan uses stored deadlines. Brian used Learn, Practice, feedback, and Plan in one OOP conversation on the final build. The quiz reused the invariant concept in a new example. The correction answered that exercise. All earlier turns remained visible after Plan. Desktop Home rendered Brian's greeting. The browser control could not establish a narrow viewport, so the mobile greeting remains unverified. The reply formatter removes dangling source phrases. The DeepSeek workflow asks models to correct the same practice exercise and keep source markers outside sentences.
+
+Teacher posting now reserves a request ID by owner and class before attempting Google creation. Reopening the form in the same tab resumes an unresolved request. The same posted request reads back the original assignment. A fresh post uses a new request ID, even when its contents match. When Google's result is uncertain, the service keeps the reservation and asks the teacher to check Classroom. The additive receipt migration passed the isolated database test. Hosted activation and real provider replay remain open.
+
+Read-only ledger inspection confirmed seven Kyu revisions through `20261128160000` and CourseBridge `20261128120000`. The Azure knowledge timer still invokes the older worker with `--sync-first`. The local scheduler is the only observed due-account scheduler. Its four lanes reported 403 successful sync runs across Classroom and CourseBridge during this runtime. The count represents runs, and it does not establish results for newly posted or expired-account cases. Azure and Cloudflare rollout remain gated.
+
+The approved teacher dashboard artifact could not be opened through the available access. Dashboard and real grade acceptance remain open. Live CourseBridge submission and feedback require a designated test assignment and file. CourseBridge passed 30 normal checks and both native PostgreSQL checks. The native run used local database and controlled HTTP Storage fixtures. Keep private provider readbacks, screenshots, and runtime files under `docs/evidence/local/`.
+
+See the [deployment manifest](KYU_STABILIZATION_DEPLOYMENT_MANIFEST.md) for order and rollback. See [Classroom enrollment](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.students/create) and [course fields](https://developers.google.com/workspace/classroom/reference/rest/v1/courses).

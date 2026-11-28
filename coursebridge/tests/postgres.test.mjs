@@ -33,8 +33,8 @@ test('native PostgreSQL preserves concurrent submission receipts and authorized 
   process.env.COURSEBRIDGE_DATABASE_URL = databaseUrl;
   Object.assign(process.env, storageEnvironment(`http://127.0.0.1:${storage.address().port}`));
   try {
-    const { createSubmission } = await import('../src/server/student.ts');
-    const { submissionFile } = await import('../src/server/teacher.ts');
+    const { createSubmission, listSubmissions } = await import('../src/server/student.ts');
+    const { patchAssignment, returnSubmission, submissionFile } = await import('../src/server/teacher.ts');
     const { readPrivate } = await import('../src/server/files.ts');
     const [teacher, student, assignment] = [
       '7f7ca47d-6184-4b77-bb5e-67bfd52828e2', '29a112aa-1165-41bc-b615-c31fbbad507e', '667886d0-6129-45bc-b754-c6c5b385f586',
@@ -55,6 +55,15 @@ test('native PostgreSQL preserves concurrent submission receipts and authorized 
     assert.equal(objects.size, 1);
     const download = await submissionFile(teacher, first[0].body.submission.id);
     assert.equal(download.fileName, 'fixture.pdf');
+    await patchAssignment(teacher, assignment, "1", { maxPoints: 20 });
+    const sendGrade = () => returnSubmission(teacher, first[0].body.submission.id, {
+      grade: 0, submissionVersion: first[0].body.submission.version, feedback: "Check the routing diagram.",
+    });
+    const [graded, replay] = await Promise.all([sendGrade(), sendGrade()]);
+    assert.deepEqual(replay, graded);
+    assert.equal(graded.status, "returned");
+    assert.deepEqual([graded.grade.score, graded.grade.maxPoints], [0, 20]);
+    assert.deepEqual((await listSubmissions(student, assignment))[0], graded);
     const [path] = objects.keys();
     objects.set(path, Buffer.from('tampered'));
     await assert.rejects(readPrivate(path.split('/').slice(-2).join('/').replace('coursebridge-', ''), download.sha256), /integrity check failed/);

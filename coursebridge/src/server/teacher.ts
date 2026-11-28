@@ -205,7 +205,7 @@ export async function patchAssignment(tid: string, id: string, ifMatch: string |
     const current = await ownedAssignment(tx, id, true);
     if (current.version !== expected) throw new ApiError("VERSION_CONFLICT", `This assignment changed (now version ${current.version}). Reload and try again.`);
     const input = assignmentInput({
-      title: current.title, description: current.description, dueAt: current.due_at, maxPoints: current.max_points,
+      title: current.title, description: current.description, dueAt: new Date(current.due_at).toISOString(), maxPoints: current.max_points,
       attachmentRefs: current.attachment_refs, ...body,
     });
     if (current.state === "published" && new Date(input.dueAt) <= new Date()) {
@@ -254,20 +254,48 @@ export const submissionRoster = (tid: string, assignmentId: string) =>
   });
 
 export async function returnSubmission(tid: string, submissionId: string, body: Record<string, unknown>) {
-  const feedback = str(body.feedback, "feedback", { max: 4000 });
+  const score = body.grade;
+  const withGrade = score !== undefined;
+  if (withGrade && (typeof score !== "number" || !Number.isFinite(score) ||
+    score < 0 || score > 10000 || Number(score.toFixed(2)) !== score ||
+    !Number.isInteger(body.submissionVersion) || Number(body.submissionVersion) < 1)) {
+    throw new ApiError("VALIDATION_FAILED", "Use a valid score with up to two decimal places.", { grade: "Invalid grade" }, 422);
+  }
+  const feedback = str(body.feedback, "feedback", { max: 4000, optional: withGrade });
   return asUser(tid, async (tx) => {
-    const sub = await one<SubmissionRow & { title: string; class_id: string }>(
-      tx, `${SUBMISSION_SELECT.replace("select s.*, a.due_at", "select s.*, a.due_at, a.title, a.class_id")} where s.id = $1 for update of s`, [submissionId],
+    const sub = await one<Pick<SubmissionRow, "status" | "version"> & { title: string; class_id: string; max_points: number | null }>(
+      tx, `select s.status, s.version, a.title, a.class_id, a.max_points
+        from cb_submissions s join cb_assignments a on a.id = s.assignment_id
+        where s.id = $1 and cb_owns_class(a.class_id) for update of s for share of a`, [submissionId],
     );
     if (!sub) throw new ApiError("NOT_FOUND", "Submission not found.");
-    if (sub.status === "returned") throw new ApiError("ALREADY_RETURNED", "Already returned.");
+    if (sub.status === "returned") {
+      if (withGrade && body.submissionVersion === sub.version - 1) {
+        const saved = await one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1`, [submissionId]);
+        const committed = saved && toSubmission(saved);
+        if (committed?.grade?.score === score && (committed?.feedback?.text ?? "") === feedback) return committed;
+      }
+      throw new ApiError("ALREADY_RETURNED", "Already returned.");
+    }
+    if (withGrade && body.submissionVersion !== sub.version) {
+      throw new ApiError("VALIDATION_FAILED", "The submission changed. Reopen it before sending the grade.", undefined, 409);
+    }
+    if (typeof score === "number" && (sub.max_points === null || score > sub.max_points)) {
+      throw new ApiError("VALIDATION_FAILED", "The score must be within the assignment maximum.", { grade: "Out of range" }, 422);
+    }
     if (sub.status !== "turned_in") throw new ApiError("VALIDATION_FAILED", "Only turned-in work can be returned.", undefined, 409);
     await tx.query(
-      `update cb_submissions set status = 'returned', returned_at = now(), feedback = jsonb_build_object('text', $2::text, 'author_id', $3::text, 'at', now()),
+      `update cb_submissions set status = 'returned', returned_at = now(), feedback = case when $2::text = '' then null else jsonb_build_object('text', $2::text, 'author_id', $3::text, 'at', now()) end,
               version = version + 1, updated_at = now() where id = $1`,
       [submissionId, feedback, tid],
     );
-    await activity(tx, tid, sub.class_id, "returned", `Returned ${sub.title} with feedback`);
+    if (typeof score === "number") {
+      await tx.query(
+        "insert into cb_submission_grades (submission_id, teacher_id, score, max_points) values ($1,$2,$3,$4)",
+        [submissionId, tid, score, sub.max_points],
+      );
+    }
+    await activity(tx, tid, sub.class_id, "returned", withGrade ? `Graded ${sub.title}` : `Returned ${sub.title} with feedback`);
     return toSubmission((await one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1`, [submissionId]))!);
   });
 }

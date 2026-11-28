@@ -51,6 +51,20 @@ export function visibleCatalogue(snapshot: unknown, ownerId: string): unknown {
       if (!hidden.has(classroom) && active.get(classroom) === "google_classroom" && active.get(source) === "simulated_lms") hidden.add(source);
     }
   }
+  // Switching CourseBridge students keeps each old connection's copy of a class. Show one copy per class:
+  // the live one, otherwise the most recently synced.
+  const keep = new Map<string, { id: string; rank: string }>();
+  const duplicates: string[] = [];
+  for (const course of snapshot.courses) {
+    if (!isObject(course) || course.provider !== "simulated_lms" || !isUuid(course.id) || !isObject(course.provider_metadata) ||
+      typeof course.provider_metadata.webUrl !== "string") continue;
+    const rank = `${course.stale === false ? 1 : 0}|${typeof course.synced_at === "string" ? course.synced_at : ""}`;
+    const current = keep.get(course.provider_metadata.webUrl);
+    if (!current) { keep.set(course.provider_metadata.webUrl, { id: course.id, rank }); continue; }
+    if (rank > current.rank) { duplicates.push(current.id); keep.set(course.provider_metadata.webUrl, { id: course.id, rank }); }
+    else duplicates.push(course.id);
+  }
+  for (const id of duplicates) hidden.add(id.toLowerCase());
   if (!hidden.size && !hiddenItems.size) return snapshot;
   return {
     ...snapshot,

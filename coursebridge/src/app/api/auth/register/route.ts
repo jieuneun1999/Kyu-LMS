@@ -1,15 +1,8 @@
 import { NextResponse } from "next/server.js";
-import { AuthError, registerStudent, startSession } from "../../../../server/auth.ts";
+import { AuthError, clientRateKey, registerStudent, startSession } from "../../../../server/auth.ts";
 import { sameHost } from "../../../../server/api.ts";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-
-function clientRateKey(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  const realIp = req.headers.get("x-real-ip");
-  const raw = fwd ? fwd.split(",")[0]?.trim() : realIp?.trim();
-  return raw || "unknown";
-}
 
 export async function POST(req: Request) {
   const site = req.headers.get("sec-fetch-site");

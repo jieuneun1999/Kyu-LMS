@@ -1,6 +1,6 @@
 import "server-only";
 import { kyuRpc, SimulatedLmsError } from "./config";
-import { CourseBridgeClient } from "./client";
+import { CourseBridgeClient, submissionFeedbackMetadata } from "./client";
 import { simulatedLmsConnection } from "./connection";
 import { discoverSimulatedMaterials } from "@/server/ai/knowledge";
 import {
@@ -42,7 +42,7 @@ export async function readSimulatedSnapshot(client: CourseBridgeClient, signal?:
   }
   signal?.throwIfAborted();
   const submissions = (await client.submissions()).map((s) => ({
-    submissionId: s.id, assignmentExternalId: s.assignmentId, state: s.status, feedback: s.feedback,
+    submissionId: s.id, assignmentExternalId: s.assignmentId, state: s.status, feedback: submissionFeedbackMetadata(s),
   }));
   return { courses: out, items, submissions };
 }

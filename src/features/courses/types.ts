@@ -43,6 +43,8 @@ export interface Course {
   /** Owner-checked backend redirect; simulated provider metadata is never trusted as an outbound link. */
   providerLink?: string;
   section?: string;
+  room?: string;
+  subject?: string;
   courseState?: string;
   classroomRole?: "student" | "teacher";
   lectureRole?: "instructor" | "student" | null;

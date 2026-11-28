@@ -60,7 +60,8 @@ export default function HomePage() {
           {/* Prominent Greeting & Context Copy */}
           <div className="relative z-10 mt-6 md:pr-52 lg:pr-60 xl:pr-72">
             <h1 className="text-2xl sm:text-3xl font-black leading-[1.15] tracking-tight text-hero-text text-balance break-words">
-              {greeting}, {student.firstName}.
+              <span className="whitespace-nowrap">{greeting},</span>{" "}
+              <span className="inline-block max-w-full wrap-anywhere">{student.firstName}.</span>
             </h1>
             <p className="mt-2 pr-24 sm:pr-32 md:pr-0 text-sm sm:text-base font-normal text-hero-text-soft leading-relaxed">
               {dueToday === 0 ? "Nothing due today." : `${dueToday} outstanding deadline${dueToday===1 ? "" : "s"} today.`}{" "}

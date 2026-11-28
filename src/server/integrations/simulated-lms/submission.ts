@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { isUuid } from "@/features/personal-tasks/contract";
 import { SIMULATED_MAX_BYTES, type SimulatedReceipt } from "@/features/simulated-lms/contract";
 import { kyuRpc, SimulatedLmsError } from "./config";
-import { CourseBridgeClient, type CbSubmission } from "./client";
+import { CourseBridgeClient, submissionFeedbackMetadata, type CbSubmission } from "./client";
 import { simulatedLmsConnection } from "./connection";
 
 const EXTENSIONS = new Set(["pdf", "docx", "pptx"]);
@@ -20,8 +20,9 @@ async function context(ownerId: string, itemId: string) {
 }
 
 async function record(ownerId: string, itemId: string, config: Parameters<typeof kyuRpc>[0], s: CbSubmission) {
+  const feedback = submissionFeedbackMetadata(s);
   const saved = await kyuRpc(config, "kyu_simulated_lms_submission", { p_action: "confirm", p_user_id: ownerId, p_item_id: itemId,
-    p_args: { submissionId: s.id, state: s.status, ...(s.feedback ? { feedback: s.feedback } : {}) } });
+    p_args: { submissionId: s.id, state: s.status, ...(feedback ? { feedback } : {}) } });
   if (!saved) throw new SimulatedLmsError("VERIFICATION_FAILED");
 }
 
@@ -30,7 +31,7 @@ export async function inspectSimulatedSubmission(ownerId: string, itemId: string
   const { connection, grant, assignmentId, client } = await context(ownerId, itemId);
   const mine = (await client.submissions()).find((s) => s.assignmentId === assignmentId && s.studentId === grant.studentId) ?? null;
   if (mine) await record(ownerId, itemId, connection.config, mine);
-  return { submission: mine && { id: mine.id, state: mine.status, late: mine.late, submittedAt: mine.submittedAt, returnedAt: mine.returnedAt, feedback: mine.feedback, attachment: mine.attachment } };
+  return { submission: mine && { id: mine.id, state: mine.status, late: mine.late, submittedAt: mine.submittedAt, returnedAt: mine.returnedAt, feedback: mine.feedback, grade: mine.grade, attachment: mine.attachment } };
 }
 
 /** PUT: uploads one file to CourseBridge, then confirms it only from an independent read of the stored submission. */

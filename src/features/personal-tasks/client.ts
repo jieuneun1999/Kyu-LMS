@@ -185,6 +185,8 @@ export function taskSnapshot(input: unknown) {
     if(sourceUrl && new URL(sourceUrl).origin!=="https://classroom.google.com") throw new Error("Invalid course source link.");
     const section = typeof course.section === "string" && course.section ? course.section
       : meta && typeof meta.section === "string" && meta.section ? meta.section : undefined;
+    const room = course.provider === "google_classroom" && typeof meta?.room === "string" ? meta.room.trim() : "";
+    const subject = course.provider === "google_classroom" && typeof meta?.subject === "string" ? meta.subject.trim() : "";
     const courseState = typeof course.course_state === "string" ? course.course_state
       : meta && typeof meta.state === "string" ? meta.state : undefined;
     const rawClassroomRole = course.classroom_role ?? meta?.classroomRole;
@@ -200,6 +202,8 @@ export function taskSnapshot(input: unknown) {
       providerLink:course.provider==="simulated_lms" ? `/api/courses/${courseId}/provider` : undefined,
       lastSyncedAt:optionalDate(course.synced_at),
       ...(section !== undefined ? { section } : {}),
+      ...(room ? { room } : {}),
+      ...(subject ? { subject } : {}),
       ...(courseState !== undefined ? { courseState } : {}),
       ...(classroomRole !== undefined ? { classroomRole } : {}),
       ...(lectureRole !== undefined ? { lectureRole } : {}),

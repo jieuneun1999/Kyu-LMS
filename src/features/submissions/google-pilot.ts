@@ -16,6 +16,8 @@ export type GoogleSubmissionView = {
   capability: GoogleCapability;
   state: GoogleSubmissionState | null;
   verifiedAt: string | null;
+  submittedAt?: string;
+  assignedGrade?: number;
   file: { name: string; state: "pending" | "uploaded" | "attached" } | null;
   pending: boolean;
 };

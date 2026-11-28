@@ -54,6 +54,9 @@ try {
         await db.query(await readFile(new URL('../coursebridge/scripts/prepare-postgres-test.sql',import.meta.url),'utf8'));
         await db.query(`alter role cb_test_login password '${password}'`);
       }
+      await db.query("begin");
+      await db.query(await readFile(new URL("../coursebridge/supabase/migrations/20261129110000_submission_grades.sql", import.meta.url), "utf8"));
+      await db.query("commit");
     } finally { await db.end(); }
   }
   const target = new URL(`postgresql://cb_test_login@127.0.0.1:${port}/${runtime}`);
@@ -98,13 +101,13 @@ try {
   started = true;
   const db = pg.getPgClient(runtime,'127.0.0.1');
   await db.connect();
-  const {rows:[receipt]} = await db.query("select count(*)::int as receipts from coursebridge.cb_submissions where status='turned_in'");
+  const {rows:[receipt]} = await db.query("select count(*)::int as receipts from coursebridge.cb_submissions s join coursebridge.cb_submission_grades g on g.submission_id=s.id where s.status='returned' and g.score=0 and g.max_points=20");
   assert.equal(receipt.receipts,1);
   const {rows:[version]} = await db.query('select version() as server');
   await db.end();
   const result = {runtime:'native PostgreSQL',server:version.server,tests:2,skipped:0,
     restrictedDatabaseDriver:true,privilegeDriftRejected:4,concurrentIdempotency:true,privateStorage:'controlled HTTP Auth and object fixture',
-    persistenceAfterRestart:true,receipts:receipt.receipts,retainedRunDirectory:`postgres/${suffix}`};
+    persistenceAfterRestart:true,publishedGradePreserved:true,receipts:receipt.receipts,retainedRunDirectory:`postgres/${suffix}`};
   await writeFile(new URL('native-postgres-result.json',evidence),JSON.stringify(result,null,2));
   console.log(JSON.stringify(result));
 } catch (error) {

@@ -348,6 +348,14 @@ export async function markClassroomCourseDue(externalCourseId: string, teacherId
   }, { next_sync_at: new Date().toISOString() });
 }
 
+/** Pulls one connected account's next scheduled sync to now. Paused (expired) connections stay paused. */
+export async function markAccountDue(accountId: string) {
+  if (!isUuid(accountId)) return;
+  await patchRows("connected_accounts", {
+    id: `eq.${accountId}`, connection_status: "in.(connected,read_only)",
+  }, { next_sync_at: new Date().toISOString() });
+}
+
 async function resolveDefaultRunner(provider: SyncProvider): Promise<ProviderSyncRunner> {
   if (provider === "google_classroom") {
     const mod = await import("@/server/integrations/google-classroom/sync");

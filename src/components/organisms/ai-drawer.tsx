@@ -8,7 +8,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
-import { STUDY_COOLDOWN_MS, STUDY_DEADLINE_MS, studyActionHref } from "@/features/personal-tasks/study-chat";
+import { STUDY_COOLDOWN_MS, STUDY_DEADLINE_MS, resolveStudyMode, studyActionHref, type StudyMode, type StudyModeSelection } from "@/features/personal-tasks/study-chat";
 import {
   SoftSparkleIcon,
   SoftCloseIcon,
@@ -53,14 +53,18 @@ interface ChatMessage {
   timestamp: Date;
 }
 
-type Mode = "plan" | "learn" | "practice";
 type SendStatus = "sending" | number;
-const MODES = ["plan", "learn", "practice"] as const;
-const SUGGESTED_QUERIES: Record<Mode, string[]> = {
-  plan: ["What’s due in the next seven days?"],
-  learn: ["Explain the main ideas from the course materials."],
-  practice: ["Give me a practice question on this course."],
-};
+const STUDY_OPTIONS = [
+  { value: "auto", label: "Automatic" },
+  { value: "plan", label: "Plan deadlines" },
+  { value: "learn", label: "Learn a concept" },
+  { value: "practice", label: "Practice a concept" },
+] satisfies (DropdownOption & { value: StudyModeSelection })[];
+const SUGGESTED_QUERIES = [
+  { mode: "plan", text: "What’s due in the next seven days?" },
+  { mode: "learn", text: "Explain the main ideas from the course materials." },
+  { mode: "practice", text: "Give me a practice question on this course." },
+] satisfies { mode: StudyMode; text: string }[];
 
 const INITIAL_MESSAGES: ChatMessage[] = [{
   id: "m-welcome",
@@ -78,10 +82,11 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const { aiContext, aiDrawerOpen, setAIDrawerOpen } = useUIStore();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { items } = useAcademicStore();
-  const [mode, setMode] = useState<Mode>("plan");
+  const [selection, setSelection] = useState<StudyModeSelection>("auto");
   const [courseId, setCourseId] = useState("");
   const [messagesByContext, setMessagesByContext] = useState<Record<string, ChatMessage[]>>({});
   const contextTokensRef = useRef<Record<string, string | undefined>>({});
+  const previousModesRef = useRef<Record<string, Exclude<StudyMode, "plan"> | undefined>>({});
   const nextSendAt = useRef(0);
   const [sendStatus, setSendStatus] = useState<SendStatus>(0);
   const countingDown = typeof sendStatus === "number" && sendStatus > 0;
@@ -90,7 +95,7 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)(?:\/lectures\/[^/]+)?$/i)?.[1];
   const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
     (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
-  const contextKey = `${mode}:${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`;
+  const contextKey = `${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`;
   const messages = messagesByContext[contextKey] ?? INITIAL_MESSAGES;
 
   const updateMessages = useCallback(
@@ -145,14 +150,15 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
     <StudyConversation
       contextKey={contextKey}
       studentId={studentId}
-      mode={mode}
+      selection={selection}
       activeCourse={activeCourse}
-      setMode={setMode}
+      setSelection={setSelection}
       setCourseId={setCourseId}
       triggerRef={triggerRef}
       messages={messages}
       updateMessages={updateMessages}
       contextTokensRef={contextTokensRef}
+      previousModesRef={previousModesRef}
       sendStatus={sendStatus}
       beginSend={beginSend}
       finishSend={finishSend}
@@ -163,28 +169,30 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
 function StudyConversation({
   contextKey,
   studentId,
-  mode,
+  selection,
   activeCourse,
-  setMode,
+  setSelection,
   setCourseId,
   triggerRef,
   messages,
   updateMessages,
   contextTokensRef,
+  previousModesRef,
   sendStatus,
   beginSend,
   finishSend,
 }: {
   contextKey: string;
   studentId: string;
-  mode: Mode;
+  selection: StudyModeSelection;
   activeCourse: string;
-  setMode: (mode: Mode) => void;
+  setSelection: (selection: StudyModeSelection) => void;
   setCourseId: (id: string) => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
   messages: ChatMessage[];
   updateMessages: (targetKey: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => void;
   contextTokensRef: RefObject<Record<string, string | undefined>>;
+  previousModesRef: RefObject<Record<string, Exclude<StudyMode, "plan"> | undefined>>;
   sendStatus: SendStatus;
   beginSend: () => boolean;
   finishSend: () => void;
@@ -339,9 +347,10 @@ function StudyConversation({
     };
   }, [aiDrawerOpen]);
 
-  const handleSendMessage = async (textToSend: string) => {
+  const handleSendMessage = async (textToSend: string, requested?: StudyMode) => {
     const question = textToSend.trim();
     if (!question || sendBlocked) return;
+    const mode = resolveStudyMode(question, requested ?? selection, previousModesRef.current[contextKey]);
     if (mode !== "plan" && !activeCourse) {
       setFailure("Choose a course to use its materials.");
       return;
@@ -373,7 +382,10 @@ function StudyConversation({
           ? "Kyu couldn’t find enough in this course’s materials to answer that. Try a more specific topic."
           : response.content
       );
-      contextTokensRef.current[targetKey] = typeof response.contextToken === "string" ? response.contextToken : undefined;
+      if (mode !== "plan") {
+        previousModesRef.current[targetKey] = mode;
+        if (typeof response.contextToken === "string") contextTokensRef.current[targetKey] = response.contextToken;
+      }
       const replyId = crypto.randomUUID();
       setFreshReply(replyId);
       updateMessages(targetKey, old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
@@ -391,7 +403,7 @@ function StudyConversation({
   const courseOptions: DropdownOption[] = [
     {
       value: "",
-      label: mode === "plan" ? "All courses" : "Choose a course",
+      label: "All courses",
     },
     ...courses
       .filter(course => !course.isDemo && isUuid(course.id))
@@ -445,41 +457,19 @@ function StudyConversation({
       </div>
 
       <div className="relative z-20 border-b border-border bg-canvas/40 px-3.5 py-2.5 shrink-0">
-        <div
-          className="grid grid-cols-3 w-full gap-1 p-1 rounded-xl bg-canvas/80 border border-border/70"
-          aria-label="Study mode"
-          role="tablist"
-        >
-          {MODES.map(option => {
-            const isActive = mode === option;
-            return (
-              <button
-                key={option}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                disabled={isTyping}
-                className={cn(
-                  "relative min-h-[36px] flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs capitalize transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
-                  isActive
-                    ? "text-textPrimary font-semibold"
-                    : "font-medium text-textSecondary hover:text-textPrimary"
-                )}
-                onClick={() => setMode(option)}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId={isMobileView ? "ai-mode-pill-mobile" : "ai-mode-pill-desktop"}
-                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-lg bg-surface shadow-2xs border border-border/50"
-                  />
-                )}
-                <span className="relative z-10">{option}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SoftDropdown
+          label="Study action"
+          ariaLabel="Study action"
+          value={selection}
+          options={STUDY_OPTIONS}
+          disabled={isTyping}
+          fullWidth
+          compact
+          onChange={value => {
+            const option = STUDY_OPTIONS.find(candidate => candidate.value === value);
+            if (option) setSelection(option.value);
+          }}
+        />
         <div className="mt-2.5">
           <SoftDropdown
             label="Course context"
@@ -596,15 +586,15 @@ function StudyConversation({
                       Suggested questions
                     </p>
                     <div className="flex flex-wrap gap-2 mt-2">
-                      {SUGGESTED_QUERIES[mode].map((queryText, qIdx) => (
+                      {SUGGESTED_QUERIES.filter(query => selection === "auto" || query.mode === selection).map(query => (
                         <button
-                          key={qIdx}
+                          key={query.mode}
                           type="button"
                           disabled={sendBlocked}
-                          onClick={() => handleSendMessage(queryText)}
+                          onClick={() => handleSendMessage(query.text, query.mode)}
                           className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-canvas/70 px-3 py-1.5 text-xs font-medium text-textPrimary hover:border-primary/60 hover:bg-today-band hover:text-link transition-all whitespace-normal text-left enabled:cursor-pointer disabled:opacity-50 disabled:pointer-events-none group"
                         >
-                          <span className="min-w-0">{queryText}</span>
+                          <span className="min-w-0">{query.text}</span>
                           <SoftSparkleIcon className="h-3 w-3 opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
                         </button>
                       ))}
@@ -681,7 +671,7 @@ function StudyConversation({
         </form>
 
         <p className="text-center text-[10px] text-faint leading-tight">
-          {mode === "plan" ? "Plan uses your saved coursework and personal tasks." : "Study with the sample lessons. Keep personal information out of your questions."}
+          Kyu uses saved deadlines and the course materials you can access.
         </p>
       </div>
     </>

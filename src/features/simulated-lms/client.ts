@@ -1,6 +1,6 @@
 import { isObject } from "@/features/personal-tasks/contract";
 import { TaskApiError } from "@/features/personal-tasks/client";
-import { parseObservation, type SimulatedReceipt } from "./contract";
+import { parseObservation, type SimulatedGrade, type SimulatedReceipt } from "./contract";
 
 const base = (itemId: string) => `/api/academic-items/${encodeURIComponent(itemId)}`;
 
@@ -27,7 +27,7 @@ export async function turnInSimulated(ownerId: string, itemId: string, file: Fil
   return data as unknown as SimulatedReceipt;
 }
 
-export type SimulatedReadback = { state: "assigned" | "turned_in" | "returned"; late: boolean; submittedAt: string | null; feedback: { text: string; at: string } | null; fileName: string | null } | null;
+export type SimulatedReadback = { state: "assigned" | "turned_in" | "returned"; late: boolean; submittedAt: string | null; feedback: { text: string; at: string } | null; grade: SimulatedGrade | null; fileName: string | null } | null;
 
 export async function readSimulated(ownerId: string, itemId: string): Promise<SimulatedReadback> {
   const response = await fetch(base(itemId) + "/simulated-submission", {
@@ -40,7 +40,7 @@ export async function readSimulated(ownerId: string, itemId: string): Promise<Si
   const o = isObject(s) ? parseObservation({ ...s, state: s.state }) : null;
   if (!o || !isObject(s)) throw new TaskApiError("The submission status could not be read.", "UNAVAILABLE");
   const attachment = isObject(s.attachment) && typeof s.attachment.fileName === "string" ? s.attachment.fileName : null;
-  return { state: o.state, late: s.late === true, submittedAt: typeof s.submittedAt === "string" ? s.submittedAt : null, feedback: o.feedback, fileName: attachment };
+  return { state: o.state, late: s.late === true, submittedAt: typeof s.submittedAt === "string" ? s.submittedAt : null, feedback: o.feedback, grade: o.grade, fileName: attachment };
 }
 
 /** Downloads a CourseBridge material via Kyu's proxy and saves it with its original name. */

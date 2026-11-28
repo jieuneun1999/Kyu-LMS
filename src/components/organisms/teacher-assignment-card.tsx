@@ -5,7 +5,7 @@ import { ExternalLink, FilePlus2 } from "lucide-react";
 import { useStudent } from "@/components/auth/student-provider";
 import { SoftCloseIcon } from "@/components/atoms";
 import { SoftDropdown, type DropdownOption } from "@/components/molecules";
-import { isObject } from "@/features/personal-tasks/contract";
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import {
   ASSIGNMENT_POINTS_MAX, ASSIGNMENT_TITLE_MAX, type TeacherAssignmentReceipt,
@@ -57,6 +57,7 @@ export function TeacherAssignmentForm({ courses, defaultCourseId, onClose }: {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; permission: boolean } | null>(null);
   const [receipt, setReceipt] = useState<TeacherAssignmentReceipt | null>(null);
+  const postRequest = useRef<{ id: string; draft: string } | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const close = useCallback(() => { if (!pending) onClose(); }, [pending, onClose]);
@@ -78,13 +79,30 @@ export function TeacherAssignmentForm({ courses, defaultCourseId, onClose }: {
     if (pending) return;
     setPending(true); setError(null);
     try {
-      const result = await workspaceApi(student.id, "/api/teaching/assignments", "POST", {
-        courseId, title, description,
+      const draft = {
+        courseId, title: title.trim(), description: description.trim(),
         // Deadlines in Kyu are Asia/Manila wall-clock times.
         dueAt: due ? new Date(`${due}:00+08:00`).toISOString() : null,
         maxPoints: points === "" ? null : Number(points),
+      };
+      const serialized = JSON.stringify(draft);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
+      const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const storageKey = ["kyu", "teacher-post", student.id, fingerprint].join(":");
+      let savedId: string | null = null;
+      try { savedId = sessionStorage.getItem(storageKey); } catch {}
+      const requestId = isUuid(savedId) ? savedId
+        : postRequest.current?.draft === fingerprint ? postRequest.current.id : crypto.randomUUID();
+      postRequest.current = { id: requestId, draft: fingerprint };
+      try { sessionStorage.setItem(storageKey, requestId); } catch {}
+      const result = await workspaceApi(student.id, "/api/teaching/assignments", "POST", {
+        ...draft, requestId,
       }, 30000);
       if (!isObject(result) || typeof result.workId !== "string") throw new Error("Google Classroom did not confirm the assignment.");
+      postRequest.current = null;
+      try {
+        if (sessionStorage.getItem(storageKey) === requestId) sessionStorage.removeItem(storageKey);
+      } catch {}
       setReceipt(result as TeacherAssignmentReceipt);
       void useAcademicStore.getState().loadTasks();
     } catch (failure) {

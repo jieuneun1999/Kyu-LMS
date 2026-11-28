@@ -36,6 +36,19 @@ test('the single final workflow embeds the reviewed study and response contracts
   assert.equal(workflow.connections[planReply], undefined);
 });
 
+test('the DeepSeek workflow keeps Plan authenticated and deterministic', async () => {
+  const workflow = JSON.parse(await readFile(new URL('../../n8n/kyu-ai-assistant.deepseek-local.json', import.meta.url), 'utf8'));
+  const plan = workflow.nodes.find(node => node.parameters.path === 'kyu-plan-local');
+  assert.ok(plan, 'the Kyu Plan request needs a published webhook');
+  assert.equal(plan.parameters.authentication, 'headerAuth');
+  assert.equal(plan.parameters.options.ipWhitelist, '127.0.0.1,::1,::ffff:127.0.0.1');
+  const summarize = workflow.nodes.find(node => node.name === workflow.connections[plan.name].main[0][0].node);
+  assert.ok(summarize.parameters.jsonOutput.includes(planRequest.toString()));
+  const reply = workflow.nodes.find(node => node.name === workflow.connections[summarize.name].main[0][0].node);
+  assert.equal(reply.type, 'n8n-nodes-base.respondToWebhook');
+  assert.equal(workflow.connections[reply.name], undefined);
+});
+
 test('only bounded numbered passages and the approved request fields become provider input', () => {
   const request = studyRequest({ ...input, owner: 'do-not-send', budgetMs: 7000 }, 10_000);
   assert.equal(request.deadline, 17_000);
@@ -129,6 +142,11 @@ test('a prior study turn cannot be forged or used with another account, course o
     assert.equal(readStudyContext(freeformToken, scope), null);
     assert.equal(readStudyContext(freeformToken, scope, { allowFreeform: true }).question, freeformQuestion);
     assert.equal(readStudyContext('A' + freeformToken, scope, { allowFreeform: true }), null);
+    const options = { allowFreeform: true, allowModeTransition: true };
+    const learn = { ...scope, mode: "learn" };
+    assert.equal(readStudyContext(freeformToken, learn, options).question, freeformQuestion);
+    assert.equal(readStudyContext(freeformToken, { ...learn, ownerId: "student-b" }, options), null);
+    assert.equal(readStudyContext(freeformToken, { ...learn, courseId: "oop" }, options), null);
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;

@@ -9,7 +9,7 @@ import {
 
 export type GoogleCourse = {
   externalId: string; name: string; section: string; state: string;
-  ownerId: string | null; description: string;
+  ownerId: string | null; description: string; room?: string; subject?: string;
   sourceUrl: string | null; createdAt: string | null; updatedAt: string | null;
 };
 export type GoogleWorkType = "ASSIGNMENT" | "SHORT_ANSWER_QUESTION" | "MULTIPLE_CHOICE_QUESTION";
@@ -144,9 +144,12 @@ export function parseGoogleCourse(value: unknown): GoogleCourse {
   const data = record(value);
   const state = text(data.courseState, 40);
   if (!["ACTIVE", "ARCHIVED", "PROVISIONED", "DECLINED", "SUSPENDED"].includes(state)) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+  const room = typeof data.room === "string" && data.room.trim() && data.room.length <= 650 ? data.room.trim() : undefined;
+  const subject = typeof data.subject === "string" && data.subject.trim() ? data.subject.trim() : undefined;
   // Explicitly omit confidential enrollmentCode and never map section into a course code.
   return { externalId: id(data.id), name: text(data.name, 750), section: text(data.section, 2800, true), state,
     ownerId: data.ownerId === undefined ? null : id(data.ownerId), description: text(data.description, 30000, true),
+    ...(room ? { room } : {}), ...(subject ? { subject } : {}),
     sourceUrl: sourceUrl(data.alternateLink), createdAt: timestamp(data.creationTime, true), updatedAt: timestamp(data.updateTime, true) };
 }
 
@@ -239,7 +242,7 @@ function transitionTime(value: unknown) {
   return { iso, order: BigInt(Date.parse(iso)) * BigInt(1_000_000) + BigInt(remainder) };
 }
 
-function submissionTurnInTime(history: unknown): string | null {
+export function submissionTurnInTime(history: unknown): string | null {
   if (!Array.isArray(history)) return null;
   let turnInAt: ReturnType<typeof transitionTime> | undefined;
   let reopenedAt: bigint | undefined;
@@ -497,7 +500,7 @@ export class GoogleClassroomReader {
     }
   }
 
-  async snapshot(discovery?: GoogleDiscovery, options?: { scopes?: readonly string[] }): Promise<GoogleSnapshot> {
+  async snapshot(discovery?: GoogleDiscovery, options?: { scopes?: readonly string[]; observeTeacherCourses?: (courses: unknown[]) => void }): Promise<GoogleSnapshot> {
     const scopes = options?.scopes ?? discovery?.scopes ?? this.scopes ?? [];
     const courses = (await this.pages("courses", "courses", { studentId: "me" })).map(parseGoogleCourse);
     const studentIds = new Set(courses.map(course => course.externalId));
@@ -517,8 +520,10 @@ export class GoogleClassroomReader {
       await this.readCourseResources(course, "student", scopes, result);
     }
     try {
-      const teaching = (await this.pages("courses", "courses", { teacherId: "me" })).map(parseGoogleCourse);
+      const teacherCourses = await this.pages("courses", "courses", { teacherId: "me" });
+      const teaching = teacherCourses.map(parseGoogleCourse);
       if (new Set(teaching.map(course => course.externalId)).size !== teaching.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+      options?.observeTeacherCourses?.(teacherCourses);
       for (const course of teaching) {
         if (studentIds.has(course.externalId)) continue;
         result.courses.push({ ...course, classroomRole: "teacher" });

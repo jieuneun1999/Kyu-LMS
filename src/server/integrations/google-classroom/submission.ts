@@ -43,6 +43,8 @@ function view(inspection: SubmissionInspection, slot: Slot): GoogleSubmissionVie
   return {
     capability: inspection.capability, state: submission?.state ?? null,
     verifiedAt: submission?.verifiedAt ?? null, pending: slot.pending,
+    ...(submission?.submittedAt ? { submittedAt: submission.submittedAt } : {}),
+    ...(submission?.assignedGrade !== undefined ? { assignedGrade: submission.assignedGrade } : {}),
     file: slot.file ? {
       name: slot.file.name, state: submission?.attachmentIds.includes(slot.file.id)
         ? "attached" : slot.resource ? "uploaded" : "pending",

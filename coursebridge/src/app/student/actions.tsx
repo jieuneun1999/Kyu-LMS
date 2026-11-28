@@ -33,6 +33,7 @@ export function JoinForm() {
 
 type Sub = {
   id: string; status: "assigned" | "turned_in" | "returned"; submittedAt: string | null; late: boolean;
+  grade: { score: number; maxPoints: number } | null;
   feedback: { text: string; at: string } | null; attachment: { fileName: string; mimeType: string; sizeBytes: number; sha256: string } | null;
 };
 
@@ -119,6 +120,9 @@ export function TurnIn({ assignmentId, title, sub, maxBytes, fmt }: { assignment
             <div className="dl-r"><span>Submission ID</span><span className="mono">{sub.id.slice(0, 8)}…</span></div>
             {sub.attachment && <div className="dl-r"><span>SHA-256</span><span className="mono">{sub.attachment.sha256.slice(0, 12)}…</span></div>}
           </div>
+          {sub.status === "returned" && sub.grade && (
+            <div className="dl-r"><span>Grade</span><strong>{sub.grade.score} / {sub.grade.maxPoints}</strong></div>
+          )}
           {sub.status === "returned" && sub.feedback && (
             <div className="fb"><span className="label">Feedback from your teacher</span><p>{sub.feedback.text}</p><span className="hint">Returned {fmt.returned} · synthetic demo data</span></div>
           )}

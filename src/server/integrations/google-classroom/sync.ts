@@ -10,6 +10,7 @@ import type { GoogleDiscovery } from "./material-discovery";
 import { ClassroomPdfReader, parseClassroomPdf } from "./pdf";
 import { GOOGLE_DRIVE_READ_SCOPE, hasClassroomPdfScopes } from "./pdf-policy";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { enrollmentSync } from "./enrollment-registry";
 
 export type GoogleSyncTrigger = "oauth_callback" | "manual" | "scheduled";
 export type GoogleSyncClaim = { accountId: string; runId: string; leaseId: string };
@@ -217,8 +218,9 @@ export async function syncGoogleClassroom(ownerId: string, options?: GoogleSyncO
     const scanId = discover
       ? await beginPdfDiscovery(ownerId, accountId, combinedSignal).catch(() => undefined)
       : undefined;
+    const enrollment = await enrollmentSync(connection.config, ownerId, grant);
     const snapshot = await new GoogleClassroomReader(grant.accessToken, fetch, undefined, grant.scopes)
-      .snapshot(discover ? discovery : undefined, { scopes: grant.scopes });
+      .snapshot(discover ? discovery : undefined, { scopes: grant.scopes, observeTeacherCourses: enrollment?.observe });
     combinedSignal.throwIfAborted();
 
     const result = await command(accountId, "finish", {
@@ -229,6 +231,7 @@ export async function syncGoogleClassroom(ownerId: string, options?: GoogleSyncO
       ...(options?.nextSyncAt ? { nextSyncAt: options.nextSyncAt } : {}),
     });
 
+    await enrollment?.save().catch(() => console.error("Kyu Classroom enrollment registry refresh failed"));
     if (discover) {
       await saveDiscoveredMaterials(ownerId, accountId, discovery, grant.accessToken, scanId, combinedSignal)
         .catch(() => console.error("Kyu Google material discovery failed after sync"));

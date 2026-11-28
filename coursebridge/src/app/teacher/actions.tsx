@@ -168,11 +168,14 @@ export function TransitionButton({ id, transition, label, danger = false }: { id
 
 export type RosterRow = {
   student: { id: string; displayName: string }; status: string;
-  submission: null | { id: string; status: string; submittedAt: string | null; late: boolean; feedback: { text: string; at: string } | null;
+  submission: null | { id: string; status: string; submittedAt: string | null; late: boolean; version: number;
+    feedback: { text: string; at: string } | null; grade: { score: number; maxPoints: number } | null;
     attachment: { fileName: string; mimeType: string; sizeBytes: number; sha256: string } | null };
 };
 
-export function ReviewButton({ row, title, label, primary }: { row: RosterRow; title: string; label: string; primary: boolean }) {
+export function ReviewButton({ row, title, label, primary, maxPoints }: {
+  row: RosterRow; title: string; label: string; primary: boolean; maxPoints: number | null;
+}) {
   const [open, setOpen] = useState(false);
   const m = useMutation();
   const close = () => setOpen(false);
@@ -183,7 +186,7 @@ export function ReviewButton({ row, title, label, primary }: { row: RosterRow; t
       <button className={`btn btn-sm${primary ? " btn-primary" : ""}`} onClick={() => setOpen(true)}>{label}</button>
       {open && (
         <Drawer title={row.student.displayName} sub={title} onClose={close}
-          footer={<><button className="btn btn-ghost" onClick={close}>Close</button>{canReturn && <button className="btn btn-primary" form="rev-form" disabled={m.busy}>Return with feedback</button>}</>}>
+          footer={<><button className="btn btn-ghost" onClick={close}>Close</button>{canReturn && <button className="btn btn-primary" form="rev-form" disabled={m.busy}>{maxPoints === null ? "Return with feedback" : "Send grade"}</button>}</>}>
           {sub?.attachment ? (
             <>
               <span className="sim-label">Simulated submission — CourseBridge Demo</span>
@@ -198,19 +201,33 @@ export function ReviewButton({ row, title, label, primary }: { row: RosterRow; t
               </div>
             </>
           ) : <div className="note">No file has been turned in.</div>}
+          {sub?.grade && <div className="dl-r"><span>Grade</span><strong>{sub.grade.score} / {sub.grade.maxPoints}</strong></div>}
           {sub?.status === "returned" && sub.feedback && (
             <div className="fb"><span className="label">Returned feedback</span><p>{sub.feedback.text}</p></div>
           )}
           {canReturn && (
             <form id="rev-form" style={{ display: "contents" }} onSubmit={(e) => {
               e.preventDefault();
-              const feedback = String(new FormData(e.currentTarget).get("feedback") ?? "").trim();
-              if (!feedback) { m.setErrors({ feedback: "Add brief feedback before returning." }); return; }
-              m.run(() => api("POST", `/api/v1/teacher/submissions/${sub!.id}/return`, { feedback }), `Returned to ${row.student.displayName} with feedback.`, () => close());
+              const form = new FormData(e.currentTarget);
+              const feedback = String(form.get("feedback") ?? "").trim();
+              if (maxPoints === null && !feedback) {
+                m.setErrors({ feedback: "Add brief feedback before returning." });
+                return;
+              }
+              const payload = maxPoints === null
+                ? { feedback }
+                : { feedback, grade: Number(form.get("grade")), submissionVersion: sub.version };
+              m.run(() => api("POST", `/api/v1/teacher/submissions/${sub.id}/return`, payload),
+                `Returned to ${row.student.displayName}.`, close);
             }}>
               {m.formError && <div className="form-err" role="alert">{m.formError}</div>}
+              {maxPoints !== null && (
+                <Field id="r-grade" label={`Grade out of ${maxPoints}`} error={m.errors.grade}>
+                  <input className="input" id="r-grade" name="grade" type="number" min={0} max={maxPoints} step="0.01" required />
+                </Field>
+              )}
               <Field id="r-fb" label="Feedback" error={m.errors.feedback}><textarea id="r-fb" name="feedback" className={`input${m.errors.feedback ? " bad" : ""}`} style={{ minHeight: 100 }} maxLength={4000} placeholder="Brief, specific feedback for the student" /></Field>
-              <div className="note">Feedback and the Returned status are synthetic demo data. Nothing is emailed or sent to any external system.</div>
+              <div className="note">The student can see the grade and any feedback in CourseBridge after you return the work.</div>
             </form>
           )}
         </Drawer>
