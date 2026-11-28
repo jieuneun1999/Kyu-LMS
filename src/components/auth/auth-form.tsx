@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SoftArrowRightIcon, SoftLockIcon, SoftMailIcon } from "@/components/atoms";
 import { useKyuStage } from "@/components/auth/auth-frame";
-import { signIn, register, recoverPassword, updatePassword } from "@/server/auth/actions";
+import { signIn, register, recoverPassword, updatePassword, resendConfirmation } from "@/server/auth/actions";
 import type { AuthFormState } from "@/lib/auth/validation";
 
 const actions = { "sign-in": signIn, register, recovery: recoverPassword, "update-password": updatePassword };
@@ -17,6 +17,8 @@ const delay = (seconds: number) => ({ "--d": seconds + "s" }) as React.CSSProper
 
 export function AuthForm({ mode, next = "/home", notice }: { mode: keyof typeof actions; next?: string; notice?: string }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(actions[mode], { status: "idle" });
+  const confirmationEmail = state.status === "error" ? state.unconfirmedEmail
+    : state.status === "success" ? state.confirmationEmail : undefined;
   const [reveal, setReveal] = useState(false);
   const kyu = useKyuStage();
   const typingTimer = useRef(0);
@@ -122,11 +124,26 @@ export function AuthForm({ mode, next = "/home", notice }: { mode: keyof typeof 
           <SoftArrowRightIcon className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
         </button>
       </form>
+      {confirmationEmail && <ConfirmationResend key={confirmationEmail} email={confirmationEmail} disabled={pending} />}
       <p className="kyu-reveal mt-5 border-t border-hairline pt-4 text-center text-[13px] text-muted" style={delay(0.25)}>
         {mode === "sign-in"
           ? <>New to Kyu? <Link href="/register" className="font-semibold text-link hover:underline">Create an account</Link></>
           : <Link href="/sign-in" className="font-semibold text-link hover:underline">Back to sign in</Link>}
       </p>
     </>
+  );
+}
+
+
+function ConfirmationResend({ email, disabled }: { email: string; disabled: boolean }) {
+  const [state, action, pending] = useActionState<AuthFormState, FormData>(resendConfirmation, { status: "idle" });
+  return (
+    <form action={action} className="mt-3 space-y-2" aria-busy={pending}>
+      <input type="hidden" name="email" value={email} />
+      <button type="submit" disabled={disabled || pending} className="rounded-lg px-1 py-2 text-[13px] font-semibold text-link hover:underline disabled:opacity-60">
+        {pending ? "Requesting confirmation…" : "Resend confirmation email"}
+      </button>
+      {state.status !== "idle" && <p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "text-[13px] text-danger" : "text-[13px] text-muted"}>{state.message}</p>}
+    </form>
   );
 }

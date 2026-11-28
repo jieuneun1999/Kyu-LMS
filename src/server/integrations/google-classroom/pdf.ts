@@ -4,13 +4,11 @@ import { isObject } from "@/features/personal-tasks/contract";
 import { classroomPdfPosts, googleAttachments, type ClassroomPdfPostKind } from "./material-discovery";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const ID_SEGMENT = /^[A-Za-z0-9_-]{1,256}$/;
 const PDF_SOURCE = /^([A-Za-z0-9_-]{1,256}):(material|assignment):([A-Za-z0-9_-]{1,256}):([A-Za-z0-9_-]{1,256})$/;
-export const CLASSROOM_PDF_SCOPES = [
-  "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly",
-  "https://www.googleapis.com/auth/drive.readonly",
-] as const;
+export { CLASSROOM_PDF_SCOPES } from "./scopes";
 
-type ClassroomPdfSource = { courseId: string; kind: ClassroomPdfPostKind; postId: string; fileId: string };
+export type ClassroomPdfSource = { courseId: string; kind: ClassroomPdfPostKind; postId: string; fileId: string };
 
 export function parseClassroomPdf(value: unknown): ClassroomPdfSource | null {
   const match = typeof value === "string" ? PDF_SOURCE.exec(value) : null;
@@ -18,6 +16,22 @@ export function parseClassroomPdf(value: unknown): ClassroomPdfSource | null {
   const [, courseId, kind, postId, fileId] = match;
   if (kind !== "material" && kind !== "assignment") return null;
   return { courseId, kind, postId, fileId };
+}
+
+/**
+ * Resolves the requesting user's Classroom course/post/Drive coordinates first
+ * (for reused canonical indexes across students/courses), falling back to
+ * legacy `materialId` strings (`courseId:kind:postId:fileId`).
+ */
+export function buildClassroomPdfSource(entry: unknown): ClassroomPdfSource | null {
+  if (typeof entry === "string") return parseClassroomPdf(entry);
+  if (!isObject(entry)) return null;
+  const courseId = typeof entry.externalCourse === "string" && ID_SEGMENT.test(entry.externalCourse) ? entry.externalCourse : null;
+  const kind = entry.postKind === "material" || entry.postKind === "assignment" ? entry.postKind : null;
+  const postId = typeof entry.postId === "string" && ID_SEGMENT.test(entry.postId) ? entry.postId : null;
+  const fileId = typeof entry.driveFileId === "string" && ID_SEGMENT.test(entry.driveFileId) ? entry.driveFileId : null;
+  if (courseId && kind && postId && fileId) return { courseId, kind, postId, fileId };
+  return parseClassroomPdf(entry.materialId);
 }
 
 export class ClassroomPdfReader {
@@ -31,10 +45,19 @@ export class ClassroomPdfReader {
 
   private async get(url: URL, signal?: AbortSignal) {
     const timeout = AbortSignal.timeout(12_000);
-    const response = await this.fetcher(url, {
-      headers: { Authorization: `Bearer ${this.token}` }, redirect: "error", cache: "no-store",
-      signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
-    });
+    const combined = signal ? AbortSignal.any([timeout, signal]) : timeout;
+    let response: Response;
+    try {
+      response = await this.fetcher(url, {
+        headers: { Authorization: `Bearer ${this.token}` },
+        redirect: "error",
+        cache: "no-store",
+        signal: combined,
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new Error("SOURCE_UNAVAILABLE");
+    }
     if ([401, 403, 404].includes(response.status)) throw new Error("ACCESS_REQUIRED");
     if (!response.ok) throw new Error("SOURCE_UNAVAILABLE");
     return response;
@@ -49,11 +72,29 @@ export class ClassroomPdfReader {
   async approvedHash(source: ClassroomPdfSource, signal?: AbortSignal) {
     const url = this.driveUrl(source);
     url.searchParams.set("fields", "id,mimeType,trashed,size,sha256Checksum,capabilities(canDownload)");
-    const value: unknown = await (await this.get(url, signal)).json();
-    if (!isObject(value) || value.id !== source.fileId || value.mimeType !== "application/pdf" || value.trashed !== false ||
-      !isObject(value.capabilities) || value.capabilities.canDownload !== true || typeof value.size !== "string" ||
-      !/^\d{1,8}$/.test(value.size) || Number(value.size) < 5 || Number(value.size) > MAX_PDF_BYTES ||
-      typeof value.sha256Checksum !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256Checksum)) throw new Error("ACCESS_REQUIRED");
+    let value: unknown;
+    try {
+      value = await (await this.get(url, signal)).json();
+    } catch (error) {
+      if (error instanceof Error && ["ACCESS_REQUIRED", "SOURCE_UNAVAILABLE"].includes(error.message)) throw error;
+      if (signal?.aborted) throw error;
+      throw new Error("SOURCE_UNAVAILABLE");
+    }
+    if (!isObject(value)) throw new Error("SOURCE_UNAVAILABLE");
+    if (value.id !== source.fileId || value.trashed !== false ||
+      !isObject(value.capabilities) || value.capabilities.canDownload !== true) {
+      throw new Error("ACCESS_REQUIRED");
+    }
+    if (value.mimeType !== "application/pdf" || typeof value.size !== "string" || !/^\d{1,12}$/.test(value.size)) {
+      throw new Error("UNSUPPORTED");
+    }
+    const size = Number(value.size);
+    if (!Number.isFinite(size) || size < 5 || size > MAX_PDF_BYTES) {
+      throw new Error("UNSUPPORTED");
+    }
+    if (typeof value.sha256Checksum !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256Checksum)) {
+      throw new Error("UNSUPPORTED");
+    }
     return value.sha256Checksum;
   }
 
@@ -63,7 +104,9 @@ export class ClassroomPdfReader {
     const [currentCourse, currentPost]: unknown[] = await Promise.all([course, post].map(async url => (await this.get(url, signal)).json()));
     if (!isObject(currentCourse) || currentCourse.id !== source.courseId || currentCourse.courseState !== "ACTIVE" ||
       !googleAttachments(currentPost, source.courseId, source.kind).some(material =>
-        material.state === "permission_required" && material.key === `${source.kind}:${source.postId}:${source.fileId}`)) throw new Error("ACCESS_REQUIRED");
+        material.state === "permission_required" && material.key === `${source.kind}:${source.postId}:${source.fileId}`)) {
+      throw new Error("ACCESS_REQUIRED");
+    }
     if (await this.approvedHash(source, signal) !== hash) throw new Error("SOURCE_CHANGED");
   }
 

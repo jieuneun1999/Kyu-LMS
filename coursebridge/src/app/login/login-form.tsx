@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, Field } from "@/components/client";
+import { sanitizeNext } from "@/server/next-url";
 
 export function LoginForm({ next, defaultEmail }: { next: string; defaultEmail: string }) {
   const router = useRouter();
@@ -19,7 +20,8 @@ export function LoginForm({ next, defaultEmail }: { next: string; defaultEmail: 
         const r = await api<{ role: "teacher" | "student" }>("POST", "/api/auth/login", { email: f.get("email"), password: f.get("password") });
         setBusy(false);
         if (!r.ok) { setError(r.message); return; }
-        router.push(next || (r.data.role === "teacher" ? "/teacher" : "/student"));
+        const safeNext = sanitizeNext(next);
+        router.push(safeNext || (r.data.role === "teacher" ? "/teacher" : "/student"));
         router.refresh();
       }}
     >

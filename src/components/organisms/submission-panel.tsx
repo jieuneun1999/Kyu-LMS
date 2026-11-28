@@ -60,8 +60,15 @@ export function SubmissionPanel({
   const reconnect = result?.capability === "reconnect_required" || result?.capability === "insufficient_scopes";
   const missingAssociation = result?.capability === "not_developer_associated";
   const fileTooLarge = !!live?.file && live.file.size > copy.maxBytes;
-  const classroomUrl = item.sourceUrl ?? item.providerLink ?? "https://classroom.google.com";
-  const verified = result?.state === "TURNED_IN" && !!result.verifiedAt;
+  const savedReceipt = item.source === "google_classroom" && !item.stale ? item.submissionReceipt : undefined;
+  const receipt = savedReceipt && (!result?.state || result.state === savedReceipt.googleState) ? savedReceipt : undefined;
+  const classroomUrl = receipt?.alternateLink ?? item.sourceUrl ?? item.providerLink ?? "https://classroom.google.com";
+  const providerState = result?.state ?? receipt?.googleState;
+  const verifiedAt = result?.verifiedAt ? new Date(result.verifiedAt) : receipt?.observedAt;
+  const verified = (providerState === "TURNED_IN" || providerState === "RETURNED") && !!verifiedAt;
+  const returned = live?.returned || providerState === "RETURNED";
+  const submittedAt = live?.submittedAt ? new Date(live.submittedAt) : receipt?.submittedAt;
+  const late = live?.late ?? receipt?.late;
   const writing = live?.phase === "upload" || live?.phase === "attach" || live?.phase === "turn_in";
   const step: LedgerState = !live ? "08_not_eligible"
     : verified ? "05_receipt"
@@ -134,7 +141,7 @@ export function SubmissionPanel({
           ) : step === "05_receipt" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
               <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              <span>{live?.returned ? "Returned" : "Turned in"}</span>
+              <span>{returned ? "Returned" : "Turned in"}</span>
             </span>
           ) : step === "06_attached_not_turned_in" ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
@@ -530,7 +537,7 @@ export function SubmissionPanel({
                 <Check className="h-4.5 w-4.5 stroke-[2.5]" />
               </div>
               <div className="space-y-0.5 min-w-0">
-                <h4 className="text-sm font-bold text-success">{live?.returned ? "Returned · " + copy.receiptTitle : copy.receiptTitle}</h4>
+                <h4 className="text-sm font-bold text-success">{returned ? "Returned" : copy.receiptTitle}</h4>
                 <p className="text-xs text-success font-normal">
                   {copy.receiptDetail}
                 </p>
@@ -542,12 +549,20 @@ export function SubmissionPanel({
               <div className="flex items-center justify-between py-1.5">
                 <span className="text-textSecondary font-normal">Verified</span>
                 <span className="font-semibold text-textPrimary">
-                  {result?.verifiedAt && academicDate(new Date(result.verifiedAt), { dateStyle: "medium", timeStyle: "short" })}
+                  {verifiedAt && academicDate(verifiedAt, { dateStyle: "medium", timeStyle: "short" })}
                 </span>
               </div>
-              {live?.submittedAt && <div className="flex items-center justify-between py-1.5">
+              {submittedAt && <div className="flex items-center justify-between gap-2 py-1.5">
+                <span className="text-textSecondary font-normal">Submitted</span>
+                <span className="font-normal text-textPrimary text-right">{academicDate(submittedAt, { dateStyle: "medium", timeStyle: "short" })}</span>
+              </div>}
+              {late !== undefined && <div className="flex items-center justify-between py-1.5">
                 <span className="text-textSecondary font-normal">Timing</span>
-                <span className="font-normal text-textPrimary">{live?.late ? "Late" : "On time"}</span>
+                <span className="font-normal text-textPrimary">{late ? "Late" : "On time"}</span>
+              </div>}
+              {typeof receipt?.assignedGrade === "number" && <div className="flex items-center justify-between py-1.5">
+                <span className="text-textSecondary font-normal">Grade</span>
+                <span className="font-normal text-textPrimary">{receipt.assignedGrade}{item.maxPoints ? ` / ${item.maxPoints}` : ""}</span>
               </div>}
               {providerFile?.state === "attached" && <div className="flex items-center justify-between py-1.5">
                 <span className="text-textSecondary font-normal">File</span>
@@ -578,7 +593,7 @@ export function SubmissionPanel({
             </button>
 
             {/* Footnote Link */}
-            <p className="text-center text-xs text-textTertiary font-normal">
+            {!returned && <p className="text-center text-xs text-textTertiary font-normal">
               Need to change it?{" "}
               <button
                 type="button"
@@ -587,7 +602,7 @@ export function SubmissionPanel({
               >
                 {copy.unsubmit}
               </button>
-            </p>
+            </p>}
           </div>
         )}
 
@@ -684,7 +699,7 @@ export function SubmissionPanel({
                 {reconnect ? copy.reconnectBody
                   : missingAssociation
                     ? "This assignment wasn’t created through Kyu, so Google only allows turning it in from Classroom. Kyu shows the official status once it can read it."
-                    : "Use the original classroom for this assignment. Personal progress stays in Kyu."}
+                    : "Use the course platform to turn this in and check the current status."}
               </p>
             </div>
 
@@ -698,7 +713,7 @@ export function SubmissionPanel({
             </button>
 
             <p className="text-center text-xs text-textTertiary font-normal">
-              Marking it Done in Kyu is only your personal checklist.
+              Kyu updates this status when it receives confirmation from the course platform.
             </p>
           </div>
         )}

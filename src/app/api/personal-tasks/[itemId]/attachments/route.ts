@@ -1,4 +1,4 @@
-import { taskRequest, TaskError } from "@/server/personal-tasks/http";
+import { readTaskBody, taskRequest, TaskError } from "@/server/personal-tasks/http";
 import { addTaskAttachment } from "@/server/personal-tasks/service";
 import { isUuid, PERSONAL_ATTACHMENT_MAX_BYTES } from "@/features/personal-tasks/contract";
 
@@ -6,16 +6,23 @@ type Context = { params: Promise<{ itemId: string }> };
 export const runtime = "nodejs";
 
 export function POST(request: Request, context: Context) {
-  return taskRequest(request, true, async (client) => {
+  return taskRequest(request, true, async (_client, ownerId) => {
     const { itemId } = await context.params;
     if (!isUuid(itemId)) throw new TaskError("NOT_FOUND", "This personal task is unavailable.", 404);
 
     const declaredLength = request.headers.get("content-length");
-    if (declaredLength !== null && /^\d+$/.test(declaredLength) && Number(declaredLength) > PERSONAL_ATTACHMENT_MAX_BYTES + 262144) {
-      throw new TaskError("INVALID_INPUT", "Each attachment must be 5 MB or smaller.", 413);
+    const multipartLimit = PERSONAL_ATTACHMENT_MAX_BYTES + 262_144;
+    const oversized = new TaskError("INVALID_INPUT", "Each attachment must be 5 MB or smaller.", 413);
+    if (declaredLength !== null && /^\d+$/.test(declaredLength) && Number(declaredLength) > multipartLimit) {
+      throw oversized;
     }
 
-    const form = await request.formData().catch(() => null);
+    const contentType = request.headers.get("content-type");
+    if (!request.body || !contentType?.startsWith("multipart/form-data;")) {
+      throw new TaskError("INVALID_INPUT", "Send multipart form data with an attachment file.", 400);
+    }
+    const body = await readTaskBody(request.body, multipartLimit, oversized);
+    const form = await new Response(body, { headers: { "Content-Type": contentType } }).formData().catch(() => null);
     if (!form) throw new TaskError("INVALID_INPUT", "Send multipart form data with an attachment file.", 400);
 
     const requestId = form.get("requestId");
@@ -27,7 +34,7 @@ export function POST(request: Request, context: Context) {
     }
 
     const bytes = Buffer.from(await file.arrayBuffer());
-    return addTaskAttachment(client, itemId, requestId, {
+    return addTaskAttachment(ownerId, itemId, requestId, {
       name: file.name,
       type: file.type,
       bytes,

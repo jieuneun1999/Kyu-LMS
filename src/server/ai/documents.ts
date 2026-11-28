@@ -10,6 +10,11 @@ type Section = { location: Location; text: string };
 const PDF = "application/pdf";
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const INVISIBLE_FORMAT_CHARS = /[\0\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
+export function sanitizeDocumentText(text: string): string {
+  return text.replace(INVISIBLE_FORMAT_CHARS, "").trim();
+}
 
 type PdfLine = { y: number; height: number; text: string };
 type PdfPage = { page: number; height: number; lines: PdfLine[] };
@@ -168,7 +173,7 @@ export async function extractDocument(bytes: Uint8Array, mime: string): Promise<
   } else if (mime === "text/plain") {
     sections = [{ location: { section: "Description" }, text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) }];
   } else throw new Error("UNSUPPORTED");
-  const usable = sections.map(section => ({ ...section, text: section.text.replace(/\0/g, "").trim() })).filter(section => section.text);
+  const usable = sections.map(section => ({ ...section, text: sanitizeDocumentText(section.text) })).filter(section => section.text);
   if (!usable.length) throw new Error("EMPTY");
   return usable;
 }

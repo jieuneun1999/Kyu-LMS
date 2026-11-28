@@ -5,6 +5,7 @@ import { googleConnection } from "@/server/integrations/google-classroom/connect
 import { GoogleConnectionError, requireRequestOrigin, validateCallback } from "@/server/integrations/google-classroom/oauth";
 import { connectionError, GOOGLE_STATE_COOKIE, googleResponseHeaders } from "@/server/integrations/google-classroom/http";
 import { siteUrl } from "@/lib/auth/site-url";
+import { classifySyncFailure, syncConnectedAccount } from "@/server/sync/service";
 
 export const runtime = "nodejs";
 
@@ -23,8 +24,32 @@ export async function GET(request: NextRequest) {
       const state = request.nextUrl.searchParams.get("state");
       if (!state) throw new GoogleConnectionError("INVALID_INPUT");
       const result = await connection.callback(student.id, state, code);
-      if (result.purpose === "submission") outcome = "submission_connected";
-      response = NextResponse.json({ ok: true, data: result }, { headers: googleResponseHeaders });
+      let initialSync: { status: string } | undefined;
+      if (result.purpose === "submission") {
+        outcome = "submission_connected";
+      } else {
+        try {
+          const synced = await syncConnectedAccount({
+            userId: student.id,
+            provider: "google_classroom",
+            trigger: "oauth_callback",
+            signal: AbortSignal.timeout(20_000),
+          });
+          initialSync = { status: typeof synced.status === "string" ? synced.status : "succeeded" };
+        } catch (syncError) {
+          const classified = classifySyncFailure(syncError);
+          if (classified.kind === "RECONNECT_REQUIRED") {
+            outcome = "reconnect_required";
+            initialSync = { status: "reconnect_required" };
+          } else {
+            initialSync = { status: classified.code === "SYNC_TIMEOUT" ? "pending" : "failed" };
+          }
+        }
+      }
+      response = NextResponse.json(
+        { ok: true, data: initialSync ? { ...result, initialSync } : result },
+        { headers: googleResponseHeaders },
+      );
     }
   } catch (error) {
     outcome = error instanceof GoogleConnectionError ? error.code.toLowerCase() : "unavailable";

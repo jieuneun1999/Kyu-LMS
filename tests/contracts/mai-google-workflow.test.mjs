@@ -67,24 +67,36 @@ test('the private embedding webhook accepts the NVIDIA replacement and keeps its
   assert.deepEqual(evaluate(response, { statusCode: 404, body: { detail: 'private' } }), { error: 'EMBEDDING_UNAVAILABLE', providerStatus: 404 });
 });
 
-test('only transient primary errors can use Gemma; malformed, safety and quota responses fail closed', () => {
+test('primary 404/429/5xx/timeouts/MAX_TOKENS/MODEL_CITATION_INVALID fall through to Gemma; auth, 400 and safety fail closed', () => {
+  const retryStatuses = [500, 502, 503, 504, 429, 404];
+  const retryTimeouts = ['ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN', 'UND_ERR_BODY_TIMEOUT'];
   const status = (code, attempt = 'primary') => modelResult({ statusCode: code }, GEMINI, 1, 10, attempt,
-    [500, 502, 503, 504], ['ETIMEDOUT']);
-  assert.equal(status(503).retryable, true);
-  assert.equal(status(503, 'fallback').retryable, false);
-  assert.equal(modelResult({ error: { code: 'ETIMEDOUT' } }, GEMINI, 1, 10, 'primary', [], ['ETIMEDOUT']).retryable, true);
+    retryStatuses, retryTimeouts);
+  for (const code of retryStatuses) {
+    assert.equal(status(code, 'primary').retryable, true);
+    assert.equal(status(code, 'retry').retryable, true);
+    assert.equal(status(code, 'fallback').retryable, false);
+  }
+  for (const code of retryTimeouts) {
+    assert.equal(modelResult({ error: { code } }, GEMINI, 1, 10, 'primary', retryStatuses, retryTimeouts).retryable, true);
+  }
   assert.equal(modelResult({ error: { name: 'NodeApiError', message: 'The connection was aborted, perhaps the server is offline' } },
     GEMINI, 1, 18000, 'primary', [], []).retryable, true);
-  for (const code of [400, 401, 403, 404, 429]) assert.equal(status(code).retryable, false);
-  const result = (text, finishReason = 'STOP') => modelResult({ statusCode: 200, body: {
+  for (const code of [400, 401, 403]) assert.equal(status(code, 'primary').retryable, false);
+  const result = (text, finishReason = 'STOP', attempt = 'fallback') => modelResult({ statusCode: 200, body: {
     candidates: [{ finishReason, content: { parts: [{ text: 'private thought', thought: true }, { text }] } }],
     usageMetadata: { promptTokenCount: 37, candidatesTokenCount: 9 },
-  } }, GEMMA, 1, 10, 'fallback', [], []);
+  } }, attempt === 'fallback' ? GEMMA : GEMINI, 1, 10, attempt, retryStatuses, retryTimeouts);
   assert.equal(result('What enables inter-VLAN traffic? [1]').payload.content, 'What enables inter-VLAN traffic? [1]');
   assert.equal(result('KYU_INSUFFICIENT').payload.outcome, 'insufficient');
   assert.equal(result('KYU_OUT_OF_SCOPE').payload.outcome, 'out_of_scope');
-  assert.equal(result('Invented reference [2]').payload.error, 'MODEL_CITATION_INVALID');
-  assert.equal(result('Rejected [1]', 'SAFETY').status, 503);
+  assert.equal(result('Invented reference [2]', 'STOP', 'primary').retryable, true);
+  assert.equal(result('Invented reference [2]', 'STOP', 'fallback').payload.error, 'MODEL_CITATION_INVALID');
+  assert.equal(result('Invented reference [2]', 'STOP', 'fallback').retryable, false);
+  assert.equal(result('Truncated answer [1]', 'MAX_TOKENS', 'primary').retryable, true);
+  assert.equal(result('Truncated answer [1]', 'MAX_TOKENS', 'fallback').retryable, false);
+  assert.equal(result('Rejected [1]', 'SAFETY', 'primary').status, 503);
+  assert.equal(result('Rejected [1]', 'SAFETY', 'primary').retryable, false);
   const grouped = modelResult({ statusCode: 200, body: { candidates: [{ finishReason: 'STOP', content: {
     parts: [{ text: 'A route does not override an access policy [1, 3].' }],
   } }] } }, GEMINI, 3, 1, 'primary', [], []);
@@ -96,7 +108,7 @@ test('only transient primary errors can use Gemma; malformed, safety and quota r
   assert.equal(result('Unresolved range [1-3], plus [1]').payload.error, 'MODEL_CITATION_INVALID');
 });
 
-test('a prior study turn cannot be forged or used with another account, course or mode', () => {
+test('a prior study turn cannot be forged or used with another account, course or mode, and freeform Classroom tokens are verified', () => {
   const saved = Object.fromEntries(['KYU_AI_N8N_WEBHOOK_SECRET', 'KYU_AI_SYNTHETIC_QUESTIONS_JSON'].map(key => [key, process.env[key]]));
   Object.assign(process.env, { KYU_AI_N8N_WEBHOOK_SECRET: 'test-only-signing-secret-at-least-32', KYU_AI_SYNTHETIC_QUESTIONS_JSON: JSON.stringify([question]) });
   try {
@@ -111,6 +123,12 @@ test('a prior study turn cannot be forged or used with another account, course o
       assert.equal(readStudyContext(token, { ...scope, ...other }), null);
     }
     assert.equal(readStudyContext('A' + token, scope), null);
+
+    const freeformQuestion = 'Explain why static routing needs a default gateway here.';
+    const freeformToken = signStudyContext(scope, freeformQuestion, 'A default gateway forwards unknown traffic. [1]', sources);
+    assert.equal(readStudyContext(freeformToken, scope), null);
+    assert.equal(readStudyContext(freeformToken, scope, { allowFreeform: true }).question, freeformQuestion);
+    assert.equal(readStudyContext('A' + freeformToken, scope, { allowFreeform: true }), null);
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;

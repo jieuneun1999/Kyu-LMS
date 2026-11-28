@@ -1,21 +1,54 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { STUDENT_WRITE_SCOPE, STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
+import {
+  CLASSROOM_COURSES_READ_SCOPE,
+  CLASSROOM_OPTIONAL_READ_SCOPES,
+  CLASSROOM_PDF_SCOPES,
+  CLASSROOM_STUDENT_SUBMISSIONS_READ_SCOPE,
+  CLASSROOM_STUDENT_WORK_READ_SCOPE,
+  CLASSROOM_TEACHER_WORK_READ_SCOPE,
+  CLASSROOM_TEACHER_WORK_WRITE_SCOPE,
+  GOOGLE_IDENTITY_BASE_SCOPE,
+  GOOGLE_IDENTITY_PROFILE_SCOPE,
+  type GoogleAuthMode,
+} from "./scopes";
 
 const STUDENT_READ_SCOPE_GROUPS: readonly (readonly [string, ...string[]])[] = [
-  ["openid"],
-  ["https://www.googleapis.com/auth/classroom.courses.readonly"],
-  ["https://www.googleapis.com/auth/classroom.coursework.me.readonly", "https://www.googleapis.com/auth/classroom.student-submissions.me.readonly", STUDENT_WRITE_SCOPE],
+  [GOOGLE_IDENTITY_BASE_SCOPE],
+  [CLASSROOM_COURSES_READ_SCOPE],
+  [CLASSROOM_STUDENT_WORK_READ_SCOPE, CLASSROOM_STUDENT_SUBMISSIONS_READ_SCOPE, STUDENT_WRITE_SCOPE],
+];
+
+const TEACHER_READ_SCOPE_GROUPS: readonly (readonly [string, ...string[]])[] = [
+  [GOOGLE_IDENTITY_BASE_SCOPE],
+  [CLASSROOM_COURSES_READ_SCOPE],
+  [CLASSROOM_TEACHER_WORK_READ_SCOPE, CLASSROOM_TEACHER_WORK_WRITE_SCOPE],
 ];
 
 export const STUDENT_READ_SCOPES = STUDENT_READ_SCOPE_GROUPS.map(([requested]) => requested);
+export const TEACHER_READ_SCOPES = TEACHER_READ_SCOPE_GROUPS.map(([requested]) => requested);
 
-function hasStudentReadScopes(scopes: readonly string[]) {
+export function hasStudentReadScopes(scopes: readonly string[]) {
   return STUDENT_READ_SCOPE_GROUPS.every(group => group.some(scope => scopes.includes(scope)));
 }
 
+export function hasTeacherReadScopes(scopes: readonly string[]) {
+  return TEACHER_READ_SCOPE_GROUPS.every(group => group.some(scope => scopes.includes(scope)));
+}
+
+export function hasClassroomReadScopes(scopes: readonly string[]) {
+  return hasStudentReadScopes(scopes) || hasTeacherReadScopes(scopes);
+}
+
 export type OAuthConfig = { clientId: string; clientSecret: string; redirectUri: string };
-export type GoogleTokens = { accessToken: string; refreshToken: string; expiresAt: number; scopes: string[] };
-export type GoogleIdentity = { sub: string; displayName: string };
+export type GoogleTokens = {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+  scopes: string[];
+  loginHint?: string;
+};
+export type GoogleIdentity = { sub: string; displayName: string; email?: string };
 export type GoogleGrant = { identity: GoogleIdentity; tokens: GoogleTokens };
 
 export class GoogleConnectionError extends Error {
@@ -37,22 +70,71 @@ export function hashState(state: string) {
   return createHash("sha256").update(state).digest("hex");
 }
 
-export function authorizationRequest(config: OAuthConfig, purpose: "read" | "submission" = "read", additionalReadScopes: readonly string[] = []) {
+function scopesForAuthMode(mode: GoogleAuthMode): string[] {
+  switch (mode) {
+    case "submission":
+      return [
+        ...STUDENT_READ_SCOPES.slice(0, 2),
+        ...STUDENT_WRITE_SCOPES,
+        ...CLASSROOM_OPTIONAL_READ_SCOPES,
+        GOOGLE_IDENTITY_PROFILE_SCOPE,
+      ];
+    case "teacher":
+      return [
+        GOOGLE_IDENTITY_BASE_SCOPE,
+        CLASSROOM_COURSES_READ_SCOPE,
+        CLASSROOM_TEACHER_WORK_READ_SCOPE,
+        ...CLASSROOM_OPTIONAL_READ_SCOPES,
+        GOOGLE_IDENTITY_PROFILE_SCOPE,
+      ];
+    case "optional":
+      return [
+        GOOGLE_IDENTITY_BASE_SCOPE,
+        CLASSROOM_COURSES_READ_SCOPE,
+        ...CLASSROOM_OPTIONAL_READ_SCOPES,
+        GOOGLE_IDENTITY_PROFILE_SCOPE,
+      ];
+    case "drive":
+      return [
+        GOOGLE_IDENTITY_BASE_SCOPE,
+        ...CLASSROOM_PDF_SCOPES,
+        GOOGLE_IDENTITY_PROFILE_SCOPE,
+      ];
+    case "read":
+    default:
+      return [
+        ...STUDENT_READ_SCOPES,
+        ...CLASSROOM_OPTIONAL_READ_SCOPES,
+        GOOGLE_IDENTITY_PROFILE_SCOPE,
+      ];
+  }
+}
+
+export function authorizationRequest(
+  config: OAuthConfig,
+  mode: GoogleAuthMode = "read",
+  options?: { loginHint?: string },
+) {
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  url.search = new URLSearchParams({
+  const loginHint = typeof options?.loginHint === "string" && options.loginHint.trim()
+    ? options.loginHint.trim()
+    : undefined;
+  const params = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: [...new Set([...(purpose === "submission" ? [...STUDENT_READ_SCOPES.slice(0, 2), ...STUDENT_WRITE_SCOPES] : STUDENT_READ_SCOPES), ...additionalReadScopes])].join(" "),
+    scope: scopesForAuthMode(mode).join(" "),
     access_type: "offline",
-    prompt: "consent select_account",
-    include_granted_scopes: "false",
+    prompt: loginHint ? "consent" : "consent select_account",
+    include_granted_scopes: "true",
     state,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
-  }).toString();
+  });
+  if (loginHint) params.set("login_hint", loginHint);
+  url.search = params.toString();
   return { state, verifier, url: url.href };
 }
 
@@ -70,8 +152,15 @@ export function validateCallback(params: URLSearchParams, cookieState: string | 
 export function requireRequestOrigin(request: Request, origin: string) {
   const expected = new URL(origin);
   const actual = new URL(request.url);
-  if (actual.protocol !== expected.protocol ||
-    (request.headers.get("host") ?? actual.host) !== expected.host) throw new GoogleConnectionError("INVALID_INPUT");
+  const host = request.headers.get("host") ?? actual.host;
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const effectiveProtocol =
+    expected.protocol === "https:" && actual.protocol === "http:" && forwardedProto === "https"
+      ? "https:"
+      : actual.protocol;
+  if (effectiveProtocol !== expected.protocol || host !== expected.host) {
+    throw new GoogleConnectionError("INVALID_INPUT");
+  }
 }
 
 export function requireSameOrigin(request: Request, origin: string) {
@@ -106,15 +195,22 @@ export function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function parseTokens(value: unknown, previous?: Pick<GoogleTokens, "refreshToken" | "scopes">): GoogleTokens {
+function parseTokens(
+  value: unknown,
+  previous?: Pick<GoogleTokens, "refreshToken" | "scopes">,
+  options?: { allowPartialScopes?: boolean },
+): GoogleTokens {
   const data = object(value);
   const refreshToken = data.refresh_token ?? previous?.refreshToken;
   const scopes = typeof data.scope === "string" ? data.scope.split(/\s+/).filter(Boolean) : previous?.scopes;
+  const validScopes = options?.allowPartialScopes
+    ? Boolean(scopes && scopes.includes(GOOGLE_IDENTITY_BASE_SCOPE) && scopes.length > 0)
+    : Boolean(scopes && hasClassroomReadScopes(scopes));
   if (typeof data.access_token !== "string" || !data.access_token ||
     typeof refreshToken !== "string" || !refreshToken ||
     typeof data.token_type !== "string" || data.token_type.toLowerCase() !== "bearer" ||
     typeof data.expires_in !== "number" || !Number.isFinite(data.expires_in) || data.expires_in <= 0 ||
-    !scopes || !hasStudentReadScopes(scopes)) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+    !scopes || !validScopes) throw new GoogleConnectionError("RECONNECT_REQUIRED");
   return { accessToken: data.access_token, refreshToken, scopes, expiresAt: Date.now() + data.expires_in * 1000 };
 }
 
@@ -124,8 +220,14 @@ export function parseStoredTokens(value: unknown): GoogleTokens {
   if (typeof data.accessToken !== "string" || !data.accessToken || typeof data.refreshToken !== "string" || !data.refreshToken ||
     typeof data.expiresAt !== "number" || !Number.isFinite(data.expiresAt) ||
     !Array.isArray(scopes) || !scopes.every((s): s is string => typeof s === "string") ||
-    !hasStudentReadScopes(scopes)) throw new GoogleConnectionError("UNAVAILABLE");
-  return { accessToken: data.accessToken, refreshToken: data.refreshToken, expiresAt: data.expiresAt, scopes };
+    !hasClassroomReadScopes(scopes)) throw new GoogleConnectionError("UNAVAILABLE");
+  return {
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
+    expiresAt: data.expiresAt,
+    scopes,
+    ...(typeof data.loginHint === "string" && data.loginHint ? { loginHint: data.loginHint } : {}),
+  };
 }
 
 export class GoogleOAuth {
@@ -158,10 +260,17 @@ export class GoogleOAuth {
     }
   }
 
-  async exchange({ code, verifier }: { code: string; verifier: string }): Promise<GoogleGrant> {
-    const tokens = parseTokens(await this.tokenRequest({
-      grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.config.redirectUri,
-    }));
+  async exchange(
+    { code, verifier }: { code: string; verifier: string },
+    options?: { allowPartialScopes?: boolean; previousRefreshToken?: string },
+  ): Promise<GoogleGrant> {
+    const tokens = parseTokens(
+      await this.tokenRequest({
+        grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.config.redirectUri,
+      }),
+      options?.previousRefreshToken ? { refreshToken: options.previousRefreshToken, scopes: [] } : undefined,
+      { allowPartialScopes: options?.allowPartialScopes },
+    );
     return { identity: await this.identity(tokens.accessToken), tokens };
   }
 
@@ -177,7 +286,11 @@ export class GoogleOAuth {
       throw new GoogleConnectionError("UNAVAILABLE");
     }
     if (typeof data.sub !== "string" || !data.sub || data.sub.length > 255) throw new GoogleConnectionError("UNAVAILABLE");
-    return { sub: data.sub, displayName: typeof data.name === "string" ? data.name : "Google account" };
+    return {
+      sub: data.sub,
+      displayName: typeof data.name === "string" ? data.name : "Google account",
+      ...(typeof data.email === "string" && data.email ? { email: data.email } : {}),
+    };
   }
 
   async refresh(previous: Pick<GoogleTokens, "refreshToken" | "scopes">) {

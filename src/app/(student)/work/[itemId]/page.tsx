@@ -192,7 +192,7 @@ function PersonalTaskAttachmentsSection({ item }: { item: AcademicItem }) {
   const editTask = useUIStore((s) => s.editTask);
   const deleteTaskAttachment = useAcademicStore((s) => s.deleteTaskAttachment);
   const pending = useAcademicStore((s) => s.pendingIds.includes(item.id));
-  const attachments = item.attachments ?? [];
+  const attachments = item.personalAttachments ?? [];
 
   return (
     <section
@@ -410,7 +410,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
           <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1.5 text-[11px] font-medium text-warning shadow-2xs">
             <span className="truncate">
               {isLiveClassroom ? "Google Classroom · connected"
-                : item.source === "simulated_lms" ? "Simulated Microsoft Teams · synthetic demo"
+                : item.source === "simulated_lms" ? "Simulated Microsoft Teams"
                 : providerLabel}
             </span>
           </div>
@@ -422,7 +422,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
             className="lg:hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-sm hover:bg-primary-hover active:scale-95 transition-all cursor-pointer shrink-0"
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span>Submit</span>
+            <span>{live?.result?.capability === "eligible" ? "Submit" : "Submission details"}</span>
           </button>
         </div>
       </div>

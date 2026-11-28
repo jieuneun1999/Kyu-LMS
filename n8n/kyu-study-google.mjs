@@ -58,11 +58,14 @@ export function modelResult(result, model, sourceCount, elapsedMs, attempt, retr
     return { status: code === 'MODEL_CITATION_INVALID' ? 422 : 503, retryable, payload: { error: code, ...diagnostics } };
   }
   const transportTimeout = !status && ([error?.code, error?.cause?.code].some(code => retryableTimeouts.includes(code)) ||
-    (error?.name === 'NodeApiError' && error?.message === 'The connection was aborted, perhaps the server is offline'));
+    (error?.name === 'NodeApiError' && typeof error?.message === 'string' &&
+      (error.message === 'The connection was aborted, perhaps the server is offline' || /aborted|timed?\s*out/i.test(error.message))));
   if (retryableStatuses.includes(status) || transportTimeout) {
     return failure('MODEL_TRANSIENT', attempt !== 'fallback');
   }
-  if (status !== 200 || candidate?.finishReason !== 'STOP' || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');
+  if (status !== 200 || body?.promptFeedback?.blockReason) return failure('MODEL_UNAVAILABLE');
+  if (candidate?.finishReason === 'MAX_TOKENS') return failure('MODEL_UNAVAILABLE', attempt !== 'fallback');
+  if (candidate?.finishReason !== 'STOP') return failure('MODEL_UNAVAILABLE');
   const parts = candidate.content?.parts;
   const content = (Array.isArray(parts) ? parts.flatMap(p => p?.thought !== true && typeof p?.text === 'string' ? [p.text] : []).join('').trim() : '')
     .replace(/(?<![^\s.,!?;:])\[(\d+(?:\s*,\s*\d+)+)\]/g, (_match, group) => group.split(',').map(number => `[${Number(number)}]`).join(' '));
@@ -71,6 +74,8 @@ export function modelResult(result, model, sourceCount, elapsedMs, attempt, retr
   if (!content || content.length > 8000) return failure('MODEL_UNAVAILABLE');
   const citations = [...content.matchAll(/(?<![^\s.,!?;:])\[(\d+)\](?=$|[\s.,!?;:])/g)].map(m => Number(m[1]));
   if (!citations.length || citations.some(n => !Number.isInteger(n) || n < 1 || n > sourceCount) ||
-      [...content.matchAll(/(?<![^\s.,!?;:])\[\s*\d+[^\]\r\n]*\]/g)].some(match => !/^\[\d+\]$/.test(match[0]))) return failure('MODEL_CITATION_INVALID');
+      [...content.matchAll(/(?<![^\s.,!?;:])\[\s*\d+[^\]\r\n]*\]/g)].some(match => !/^\[\d+\]$/.test(match[0]))) {
+    return failure('MODEL_CITATION_INVALID', attempt !== 'fallback');
+  }
   return { status: 200, retryable: false, payload: { content, ...diagnostics } };
 }

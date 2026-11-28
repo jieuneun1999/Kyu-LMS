@@ -77,9 +77,10 @@ const simRow = (overrides = {}) => ({
 });
 
 test("isPersonalTask only matches personal items", () => {
-  assert.equal(isPersonalTask({ source: "personal" }), true);
+  assert.equal(isPersonalTask({ source: "personal", type: "personal_task" }), true);
+  assert.equal(isPersonalTask({ source: "personal", type: "assignment" }), false);
   for (const source of ["google_classroom", "microsoft_teams", "simulated_lms", "imported"]) {
-    assert.equal(isPersonalTask({ source }), false);
+    assert.equal(isPersonalTask({ source, type: "personal_task" }), false);
   }
 });
 
@@ -220,7 +221,7 @@ test("providerItems hydrates submittedAt only from real provider submission time
     [
       googleRow({
         provider_metadata: {
-          submission: { state: "TURNED_IN", updatedAt: "2026-08-07T02:15:00Z" },
+          submission: { state: "TURNED_IN", submittedAt: "2026-08-07T02:15:00Z", updatedAt: "2026-08-07T03:15:00Z" },
         },
       }),
     ],
@@ -233,16 +234,16 @@ test("providerItems hydrates submittedAt only from real provider submission time
     [
       googleRow({
         provider_metadata: {
-          submission: { state: "RETURNED", updatedAt: "2026-08-08T05:00:00Z" },
+          submission: { state: "RETURNED", submittedAt: "2026-08-07T12:00:00Z", updatedAt: "2026-08-08T05:00:00Z" },
         },
       }),
     ],
     [googleCourse]
   )[0];
   assert.equal(returnedWithTime.officialStatus, "returned");
-  assert.equal(returnedWithTime.submittedAt?.toISOString(), "2026-08-08T05:00:00.000Z");
+  assert.equal(returnedWithTime.submittedAt?.toISOString(), "2026-08-07T12:00:00.000Z");
 
-  // No submission.updatedAt -> must stay undefined even with receipt, synced_at, created_at, updated_at, due_at
+  // Without a turn-in time, verification and sync timestamps do not fill in the date.
   const turnedInWithoutTime = providerItems(
     [
       googleRow({
@@ -275,7 +276,7 @@ test("providerItems hydrates submittedAt only from real provider submission time
   assert.equal(reclaimedWithTime.officialStatus, "not_submitted");
   assert.equal(reclaimedWithTime.submittedAt, undefined);
 
-  // CourseBridge: confirmed turned_in/returned sets submittedAt; unconfirmed or assigned stays undefined
+  // The CourseBridge snapshot only has confirmation time. It can prove Done without a submission date.
   const simConfirmed = providerItems(
     [
       simRow({
@@ -290,7 +291,8 @@ test("providerItems hydrates submittedAt only from real provider submission time
     ],
     [simCourse]
   )[0];
-  assert.equal(simConfirmed.submittedAt?.toISOString(), "2026-08-07T03:00:00.000Z");
+  assert.equal(isWorkItemDone(simConfirmed), true);
+  assert.equal(simConfirmed.submittedAt, undefined);
 
   const simUnconfirmed = providerItems(
     [

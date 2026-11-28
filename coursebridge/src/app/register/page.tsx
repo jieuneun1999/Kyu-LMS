@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { Logo } from "@/components/icons";
+import { sanitizeNext, withNext } from "@/server/next-url.ts";
+import { RegisterForm } from "./register-form";
+
+export const metadata = { title: "Create student account — CourseBridge (Simulation)" };
+
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string; email?: string }> }) {
+  const { next, email } = await searchParams;
+  const safeNext = sanitizeNext(next);
+  return (
+    <div className="app">
+      <main className="auth" style={{ width: "100%" }}>
+        <div className="card">
+          <div className="brand">
+            <span className="mark" aria-hidden="true"><Logo /></span>
+            <span className="brand-t"><strong>CourseBridge</strong><span>Education Workspace</span></span>
+          </div>
+          <div>
+            <h1 style={{ fontSize: 20, fontWeight: 600 }}>Create student account</h1>
+            <p className="sub">Sign up as a student to join classes and connect Kyu.</p>
+          </div>
+          <RegisterForm next={safeNext} defaultEmail={email ?? ""} />
+          <p className="sub" style={{ marginTop: 0 }}>
+            Already have an account? <Link className="link" href={withNext("/login", safeNext)}>Sign in</Link>
+          </p>
+          <span className="sim-label">Simulation Environment — not Microsoft Teams</span>
+        </div>
+      </main>
+    </div>
+  );
+}

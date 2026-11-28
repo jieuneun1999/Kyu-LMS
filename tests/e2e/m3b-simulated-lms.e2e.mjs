@@ -6,12 +6,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { docx, pdf } from '../../coursebridge/scripts/fixtures.mjs';
+import { setupLectureRealtime } from '../helpers/lecture-realtime-sandbox.mjs';
 
 const CB = process.env.COURSEBRIDGE_URL ?? 'http://127.0.0.1:3555';
 const SERVICE_KEY = 'sb_secret_e2e_' + randomBytes(8).toString('hex');
@@ -42,7 +43,9 @@ const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'applicatio
 test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in through Kyu, teacher returns and edits the deadline', async (t) => {
   // --- Kyu database (all migrations) and a minimal Supabase RPC stand-in ---------------------------------------------
   const pg = new PGlite({ extensions: { vector } });
+  t.after(() => pg.close());
   await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; grant usage on schema auth,public to anon,authenticated,service_role; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant execute on function auth.uid() to public;");
+  await setupLectureRealtime(pg);
   const dir = new URL('../../supabase/migrations/', import.meta.url);
   for (const f of (await readdir(dir)).filter((n) => n.endsWith('.sql')).sort()) await pg.exec(await readFile(new URL(f, dir), 'utf8'));
   await pg.query('insert into auth.users(id) values($1)', [OWNER]);
@@ -108,8 +111,6 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       form.set('courseId', course.id); form.set('assignmentId', assignment.id);
       if (testKnowledge) {
         const bytes = await readFile(new URL(`../fixtures/mai-lessons/${lessonName}`, import.meta.url));
-        process.env.KYU_AI_SYNTHETIC_OWNER_IDS = OWNER;
-        process.env.KYU_AI_SYNTHETIC_FILE_HASHES = createHash('sha256').update(bytes).digest('hex');
         form.set('title', lessonName); form.set('category', 'pdf');
         form.set('file', new File([bytes], lessonName, { type: 'application/pdf' }));
       } else {
@@ -157,13 +158,12 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.ok(!JSON.stringify(parsed).includes('Microsoft'), 'no Microsoft naming anywhere in the snapshot');
     });
 
-    if (testAssistantControl) await t.test('Learn and Practice receive only authorized PDF excerpts and return anchored citations (provider doubles)', async () => {
+    if (testAssistantControl) await t.test('Learn and Practice use authorized PDF excerpts and keep grounding markers out of the reply (provider doubles)', async () => {
       const { indexDocument } = await import('../../src/server/ai/index-document.ts');
       const { nvidiaEmbedder } = await import('../../src/server/ai/embeddings.ts');
       const { grounded } = await import('../../src/server/ai/assistant.ts');
       const { knowledge, fetchCourseBridgeDocument } = await import('../../src/server/ai/knowledge.ts');
       const account = (await connection.accessGrant(OWNER)).accountId;
-      const hash = process.env.KYU_AI_SYNTHETIC_FILE_HASHES;
       const [{ id: courseId }] = await root('select id from public.courses where external_course_id=$1', [course.id]);
       const secret = randomBytes(32).toString('hex');
       const requests = [];
@@ -191,10 +191,6 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
         NVIDIA_EMBEDDING_ENABLED: 'true', NVIDIA_API_KEY: 'synthetic-control', NVIDIA_EMBEDDING_DIMENSIONS: '2048',
         KYU_AI_N8N_WEBHOOK_URL: `http://127.0.0.1:${webhook.address().port}/webhook-test/kyu-study-answer`,
         KYU_AI_N8N_WEBHOOK_SECRET: secret,
-        KYU_AI_SYNTHETIC_QUESTIONS_JSON: JSON.stringify([
-          'How does a critical path dependency affect the schedule?',
-          'Give me a practice question about project dependencies.',
-        ]),
       });
       const actualFetch = globalThis.fetch;
       const embedModes = [];
@@ -205,21 +201,22 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
         return Promise.resolve(Response.json({ model, data: input.map((_, index) => ({ index, embedding: [1, ...Array(2047).fill(0)] })) }));
       };
       try {
-        const job = await knowledge('claim', null, { ownerIds: [OWNER], hashes: [hash] });
+        const job = await knowledge('claim_coursebridge_pdf', null, { courseIds: [course.id] });
         assert.equal(job.materialId, material.id);
         assert.equal(job.accountId, account);
         const bytes = await fetchCourseBridgeDocument(OWNER, account, job.materialId, job.hash, job.mimeType);
         const indexed = await indexDocument(bytes, job.mimeType, nvidiaEmbedder());
         assert.deepEqual(await knowledge('finish', null, { ...indexed, jobId: job.jobId, leaseId: job.leaseId, itemId: job.itemId }), { accepted: true });
-        const learn = await grounded(OWNER, 'learn', courseId, 'How does a critical path dependency affect the schedule?');
-        const practice = await grounded(OWNER, 'practice', courseId, 'Give me a practice question about project dependencies.');
+        const learn = await grounded(OWNER, 'learn', courseId, 'How does a critical path dependency affect the schedule?', undefined, undefined, undefined, { provider: 'simulated_lms' });
+        const practice = await grounded(OWNER, 'practice', courseId, 'Give me a practice question about project dependencies.', undefined, undefined, undefined, { provider: 'simulated_lms' });
+        assert.equal(learn.content, 'A delayed dependency may move its successor.');
+        assert.equal(practice.content, 'Which activity should move if its prerequisite slips?');
         for (const answer of [learn, practice]) {
-          assert.match(answer.content, /\[1\]/);
-          assert.equal(answer.actions.length, 1);
-          assert.equal(answer.actions[0].href.split('#')[0], `/api/ai/citations/${job.itemId}`);
-          assert.match(answer.actions[0].href, /#page=[1-4]$/);
+          assert.doesNotMatch(answer.content, /\[\d+\]/);
+          assert.equal(answer.status, 'grounded_answer');
+          assert.ok(answer.sources.includes(`${job.itemId}:${job.hash}`));
         }
-        await assert.rejects(grounded(randomUUID(), 'learn', courseId, 'What is a dependency?'), { code: 'KNOWLEDGE_UNAVAILABLE' });
+        await assert.rejects(grounded(randomUUID(), 'learn', courseId, 'What is a dependency?', undefined, undefined, undefined, { provider: 'simulated_lms' }), { code: 'PROVIDER_DISCONNECTED' });
         assert.deepEqual(requests, ['learn', 'practice']);
         assert.ok(embedModes.includes('passage'));
         assert.deepEqual(embedModes.slice(-2), ['query', 'query']);
@@ -269,7 +266,20 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.equal(n, 1, 'unchanged material does not queue another embedding job');
     });
 
-    await t.test('4-5. student uploads a real PDF through Kyu; Kyu independently re-reads it and records "Simulation confirmed"', async () => {
+    await t.test('4-5. personal-progress guard blocks provider checklist tampering while CourseBridge submission reads back "Simulation confirmed"', async () => {
+      await pg.exec('reset role');
+      await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [OWNER]);
+      await pg.exec('set role authenticated');
+      await assert.rejects(
+        pg.query('select public.m3a_set_provider_progress($1, 1, $2)', [itemId, 'done']),
+        { code: '42501' },
+      );
+      await assert.rejects(
+        pg.query('insert into public.personal_task_states(user_id, item_id, progress) values ($1, $2, $3) on conflict (user_id, item_id) do update set progress = excluded.progress', [OWNER, itemId, 'done']),
+        { code: '42501' },
+      );
+      await pg.exec('reset role');
+
       const bytes = pdf('Capstone Proposal', ['Problem statement', 'Objectives']);
       const request = () => { const f = new FormData(); f.set('file', new File([bytes], 'proposal.pdf', { type: 'application/pdf' })); return new Request('http://127.0.0.1:3444/x', { method: 'PUT', body: f }); };
       receipt = await submitToSimulatedLms(OWNER, itemId, request());
@@ -311,6 +321,109 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.equal(matches.length, 1); assert.equal(matches[0].id, itemId); assert.equal(matches[0].dueAt.toISOString(), later.toISOString());
     });
 
+    await t.test('8. fresh student self-registration -> OAuth PKCE -> sync -> PDF -> submit -> teacher return -> strict cross-student isolation', async () => {
+      const register = async (payload) => fetch(`${CB}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: CB },
+        body: JSON.stringify(payload),
+      });
+
+      const teacherRole = await register({
+        displayName: 'Rogue Teacher', email: `rogue-${tag.toLowerCase()}@cb.test`, password: 'password1234', role: 'teacher',
+      });
+      assert.equal(teacherRole.status, 403, 'teacher self-registration is forbidden');
+
+      const badCode = await register({
+        displayName: 'Bad Code', email: `bad-${tag.toLowerCase()}@cb.test`, password: 'password1234', joinCode: 'ZZZZZZ',
+      });
+      assert.equal(badCode.status, 404, 'invalid joinCode rejects before creating half-onboarded account');
+
+      const regEmail1 = `fresh1-${tag.toLowerCase()}@cb.test`;
+      const regRes1 = await register({
+        displayName: `Fresh Student One ${tag}`, email: regEmail1, password: 'password1234', joinCode: course.joinCode,
+      });
+      assert.equal(regRes1.status, 201);
+      const regBody1 = await regRes1.json();
+      assert.equal(regBody1.role, 'student');
+      assert.equal(regBody1.enrolledCourseCount, 1);
+      const cookie1 = (regRes1.headers.get('set-cookie') ?? '').split(';')[0];
+      assert.match(cookie1, /^cb_session=/);
+      const cb1 = (path, init = {}) => fetch(`${CB}${path}`, {
+        ...init, redirect: 'manual',
+        headers: { Cookie: cookie1, ...(init.method && !['GET', 'HEAD'].includes(init.method) ? { Origin: CB } : {}), ...init.headers },
+      });
+
+      const freshOwner1 = randomUUID();
+      await pg.query('insert into auth.users(id) values($1)', [freshOwner1]);
+      const flow1 = await connection.begin(freshOwner1);
+      const decision1 = new URLSearchParams(new URL(flow1.url).searchParams);
+      decision1.set('decision', 'allow');
+      const consent1 = await cb1('/oauth/authorize/decision', {
+        method: 'POST', body: decision1, headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
+      assert.equal(consent1.status, 303);
+      await connection.callback(freshOwner1, flow1.state, new URL(consent1.headers.get('location')).searchParams.get('code'));
+
+      const sync1 = await syncSimulatedLms(freshOwner1);
+      assert.equal(sync1.status, 'succeeded');
+
+      await pg.exec('reset role');
+      await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [freshOwner1]);
+      await pg.exec('set role authenticated');
+      const snap1 = taskSnapshot((await pg.query('select public.m3a_academic_snapshot() as v')).rows[0].v);
+      await pg.exec('reset role');
+      const freshWork1 = snap1.tasks.find((i) => i.title === `Capstone Proposal ${tag}`);
+      assert.ok(freshWork1);
+
+      const freshPdf = pdf('Fresh Student Submission', ['Original answer']);
+      const freshReceipt = await submitToSimulatedLms(
+        freshOwner1,
+        freshWork1.id,
+        new Request('http://127.0.0.1:3444/x', {
+          method: 'PUT',
+          body: (() => { const f = new FormData(); f.set('file', new File([freshPdf], 'fresh1.pdf', { type: 'application/pdf' })); return f; })(),
+        }),
+      );
+      assert.equal(freshReceipt.confirmed, true);
+      assert.equal(freshReceipt.state, 'turned_in');
+
+      const returned1 = await teacher(`/api/v1/teacher/submissions/${freshReceipt.submissionId}/return`, json({ feedback: `Great work ${tag}` }));
+      assert.equal(returned1.status, 200);
+      const inspected1 = await inspectSimulatedSubmission(freshOwner1, freshWork1.id);
+      assert.equal(inspected1.submission.state, 'returned');
+
+      // Second fresh student joins same class and verifies strict cross-student submission isolation
+      const regRes2 = await register({
+        displayName: `Fresh Student Two ${tag}`, email: `fresh2-${tag.toLowerCase()}@cb.test`, password: 'password1234', joinCode: course.joinCode,
+      });
+      assert.equal(regRes2.status, 201);
+      const cookie2 = (regRes2.headers.get('set-cookie') ?? '').split(';')[0];
+      const cb2 = (path, init = {}) => fetch(`${CB}${path}`, {
+        ...init, redirect: 'manual',
+        headers: { Cookie: cookie2, ...(init.method && !['GET', 'HEAD'].includes(init.method) ? { Origin: CB } : {}), ...init.headers },
+      });
+      const freshOwner2 = randomUUID();
+      await pg.query('insert into auth.users(id) values($1)', [freshOwner2]);
+      const flow2 = await connection.begin(freshOwner2);
+      const decision2 = new URLSearchParams(new URL(flow2.url).searchParams);
+      decision2.set('decision', 'allow');
+      const consent2 = await cb2('/oauth/authorize/decision', {
+        method: 'POST', body: decision2, headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
+      await connection.callback(freshOwner2, flow2.state, new URL(consent2.headers.get('location')).searchParams.get('code'));
+      await syncSimulatedLms(freshOwner2);
+
+      await pg.exec('reset role');
+      await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [freshOwner2]);
+      await pg.exec('set role authenticated');
+      const snap2 = taskSnapshot((await pg.query('select public.m3a_academic_snapshot() as v')).rows[0].v);
+      await pg.exec('reset role');
+      const freshWork2 = snap2.tasks.find((i) => i.title === `Capstone Proposal ${tag}`);
+      assert.ok(freshWork2);
+      assert.equal((await inspectSimulatedSubmission(freshOwner2, freshWork2.id)).submission, null, 'student 2 sees no submission from student 1');
+      await assert.rejects(inspectSimulatedSubmission(freshOwner2, freshWork1.id), { status: 404 });
+    });
+
     await t.test('negative paths: wrong file type, foreign item, disconnect revokes upstream access', async () => {
       const bad = new FormData(); bad.set('file', new File(['hello'], 'notes.txt', { type: 'text/plain' }));
       await assert.rejects(submitToSimulatedLms(OWNER, itemId, new Request('http://127.0.0.1:3444/x', { method: 'PUT', body: bad })), { status: 415 });
@@ -328,6 +441,5 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
     });
   } finally {
     server.close();
-    await pg.close();
   }
 });

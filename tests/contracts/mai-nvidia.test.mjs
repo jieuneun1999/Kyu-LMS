@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createNvidiaEmbedder, nvidiaEmbedder } from '../../src/server/ai/embeddings.ts';
+import {
+  CANONICAL_EMBEDDING_IDENTITY,
+  createNvidiaEmbedder,
+  nvidiaEmbedder,
+} from '../../src/server/ai/embeddings.ts';
 
 test('NVIDIA uses the approved host and distinct passage/query modes in the same vector space', async () => {
   const requests = [];
@@ -40,12 +44,14 @@ test('rate limits do not trigger unbounded retries and auth failures are not ret
   assert.equal(calls, 2);
 });
 
-test('the local n8n relay preserves the NVIDIA model space and rejects external relay URLs', async () => {
+test('the local n8n relay defaults to NVIDIA 3.5 2048d and rejects external relay URLs', async () => {
   const original = Object.fromEntries(['NVIDIA_EMBEDDING_ENABLED', 'NVIDIA_API_KEY', 'KYU_AI_N8N_EMBEDDING_URL',
-    'KYU_AI_N8N_WEBHOOK_SECRET', 'NVIDIA_EMBEDDING_DIMENSIONS'].map(key => [key, process.env[key]]));
+    'KYU_AI_N8N_WEBHOOK_SECRET', 'NVIDIA_EMBEDDING_MODEL', 'NVIDIA_EMBEDDING_DIMENSIONS'].map(key => [key, process.env[key]]));
   const priorFetch = globalThis.fetch;
+  delete process.env.NVIDIA_EMBEDDING_MODEL;
+  delete process.env.NVIDIA_EMBEDDING_DIMENSIONS;
   Object.assign(process.env, {
-    NVIDIA_EMBEDDING_ENABLED: 'true', NVIDIA_API_KEY: '', NVIDIA_EMBEDDING_DIMENSIONS: '2048',
+    NVIDIA_EMBEDDING_ENABLED: 'true', NVIDIA_API_KEY: '',
     KYU_AI_N8N_WEBHOOK_SECRET: 'local-test-header-secret-over-32-characters',
     KYU_AI_N8N_EMBEDDING_URL: 'http://127.0.0.1:5678/webhook/kyu-nvidia-local',
   });
@@ -56,12 +62,16 @@ test('the local n8n relay preserves the NVIDIA model space and rejects external 
       assert.equal(String(url), process.env.KYU_AI_N8N_EMBEDDING_URL);
       assert.equal(init.headers.Authorization, undefined);
       assert.equal(init.headers['X-Kyu-Assistant-Token'], process.env.KYU_AI_N8N_WEBHOOK_SECRET);
-      assert.equal(JSON.parse(init.body).input_type, 'query');
-      return Response.json({ model: 'nvidia/nemotron-3-embed-1b',
+      const body = JSON.parse(init.body);
+      assert.equal(body.input_type, 'query');
+      assert.equal(body.model, 'nvidia/nemotron-3.5-embed-1b');
+      assert.equal(body.dimensions, 2048);
+      return Response.json({ model: 'nvidia/nemotron-3.5-embed-1b',
         data: [{ index: 0, embedding: [1, ...Array(2047).fill(0)] }], usage: { prompt_tokens: 8 } });
     };
     const adapter = nvidiaEmbedder();
-    assert.equal(adapter.identity, 'nvidia:nvidia/nemotron-3-embed-1b:2048');
+    assert.equal(adapter.identity, CANONICAL_EMBEDDING_IDENTITY);
+    assert.equal(adapter.identity, 'nvidia:nvidia/nemotron-3.5-embed-1b:2048');
     assert.equal((await adapter.embed(['synthetic networking question'], 'query')).vectors[0].length, 2048);
     for (const url of ['https://example.test/webhook/kyu-nvidia-local', 'http://127.0.0.1:5678/rest/credentials',
       'http://127.0.0.1:5678/webhook/kyu-nvidia-local?token=unsafe']) {

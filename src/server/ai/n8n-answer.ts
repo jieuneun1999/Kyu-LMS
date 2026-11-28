@@ -13,8 +13,17 @@ type StudyInput = {
 };
 type StudyAnswer = { content: string; citations: number[]; model?: "gemini-3.5-flash-lite" | "gemma-4-26b-a4b-it" };
 
-const unavailable = () => new AcademicError("MODEL_UNAVAILABLE", "The study model is unavailable. Try again later.");
-const invalidCitation = () => new AcademicError("MODEL_CITATION_INVALID", "The response could not be matched to the course sources. Try asking a narrower question.");
+const unavailable = () =>
+  new AcademicError("MODEL_UNAVAILABLE", "The study model is unavailable. Try again later.", 503, {
+    aiStatus: "model_unavailable",
+  });
+const invalidCitation = () =>
+  new AcademicError(
+    "MODEL_CITATION_INVALID",
+    "The response could not be matched to the course sources. Try asking a narrower question.",
+    422,
+  );
+const RETRYABLE_PROVIDER_STATUSES = new Set([0, 429, 500, 502, 503, 504]);
 
 function relayUrl(settings: { url: string; secret: string }) {
   let url: URL;
@@ -42,6 +51,10 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
     }).catch(() => null);
     if (!response) {
       if (!signal?.aborted) console.warn("Kyu study relay transport failed");
+      if (canRetry && !signal?.aborted && budgetMs - (Date.now() - started) >= 8000) {
+        await pause(750, undefined, { signal });
+        return send({ ...input, budgetMs: budgetMs - (Date.now() - started) }, signal, false);
+      }
       throw unavailable();
     }
     const reader = response.body?.getReader();
@@ -68,9 +81,15 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
         attempt: report.attempt === "primary" || report.attempt === "fallback" ? report.attempt : undefined,
         outputTokens: typeof report.outputTokens === "number" ? report.outputTokens : undefined,
       });
-      if (canRetry && !signal?.aborted && report.error === "MODEL_TRANSIENT" &&
-          (report.providerStatus === 502 || report.providerStatus === 503 || report.providerStatus === 504) &&
-          budgetMs - (Date.now() - started) >= 8000) {
+      if (
+        canRetry &&
+        !signal?.aborted &&
+        report.error === "MODEL_TRANSIENT" &&
+        report.attempt !== "fallback" &&
+        typeof report.providerStatus === "number" &&
+        RETRYABLE_PROVIDER_STATUSES.has(report.providerStatus) &&
+        budgetMs - (Date.now() - started) >= 8000
+      ) {
         await pause(750, undefined, { signal });
         return send({ ...input, budgetMs: budgetMs - (Date.now() - started) }, signal, false);
       }

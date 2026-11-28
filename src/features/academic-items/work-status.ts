@@ -8,16 +8,19 @@ const DATE_SUBMITTED_FORMATTER = new Intl.DateTimeFormat("en-US", {
 });
 
 /** True only for student-authored personal tasks (manual progress is never allowed on LMS items). */
-export function isPersonalTask(item: Pick<AcademicItem, "source">): boolean {
-  return item.source === "personal";
+export function isPersonalTask(item: Pick<AcademicItem, "source" | "type">): boolean {
+  return item.source === "personal" && item.type === "personal_task";
 }
 
 /** Canonical completion check distinguishing personal checklists from provider-verified submissions. */
 export function isWorkItemDone(
-  item: Pick<AcademicItem, "source" | "personalProgress" | "officialStatus" | "simulated">
+  item: Pick<AcademicItem, "source" | "personalProgress" | "officialStatus" | "providerCompletion" | "simulated">
 ): boolean {
   if (item.source === "personal") {
     return item.personalProgress === "done";
+  }
+  if (item.source === "google_classroom" && item.providerCompletion) {
+    return item.providerCompletion === "done";
   }
   if (item.source === "google_classroom" || item.source === "microsoft_teams") {
     return item.officialStatus === "submitted" || item.officialStatus === "returned";
@@ -33,7 +36,7 @@ export function isWorkItemDone(
 
 /** Returns the truthful submission/completion timestamp for done items, or undefined otherwise. */
 export function getWorkItemSubmittedAt(
-  item: Pick<AcademicItem, "source" | "personalProgress" | "completedAt" | "officialStatus" | "simulated" | "submittedAt">
+  item: Pick<AcademicItem, "source" | "personalProgress" | "completedAt" | "officialStatus" | "providerCompletion" | "simulated" | "submittedAt">
 ): Date | undefined {
   if (item.source === "personal") {
     return item.personalProgress === "done" ? item.completedAt : undefined;

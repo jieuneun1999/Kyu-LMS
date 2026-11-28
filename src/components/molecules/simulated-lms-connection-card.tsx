@@ -59,6 +59,10 @@ export function SimulatedLmsConnectionCard() {
 
   const account = state?.accounts.find(a => a.status !== "not_connected");
   const connected = account?.status === "connected";
+  const hasNoClasses = useAcademicStore(store =>
+    store.ownerId === student.id && store.taskStatus === "ready" &&
+    !store.courses.some(course => course.provider === "simulated_lms" && !course.stale),
+  );
   const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
   const label = busy === "connect" ? "Awaiting authorization" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
     : !state ? "Checking connection" : !state.available ? "Not configured" : !account ? "Not connected" : !connected ? "Reconnect required"
@@ -144,7 +148,10 @@ export function SimulatedLmsConnectionCard() {
           )}
         </div>
       )}
-      <p>CourseBridge is a local practice LMS. Syncs classes, deadlines, materials, and announcements, with file turn-ins. Receipts read “Simulation confirmed”, never an official status.</p>
+      <p>CourseBridge syncs classes, deadlines, materials, and announcements. File turn-ins appear as “Simulation confirmed”.</p>
+      {connected && account.syncState === "succeeded" && hasNoClasses && (
+        <p>Join a class in CourseBridge with a code from your instructor, then select Sync now here.</p>
+      )}
       {state && !state.available && <p>The simulated LMS is not configured on this Kyu server.</p>}
       {notice && <p role="status" className="rounded-xl border border-info-border/60 bg-info-bg/50 px-3 py-2 text-textPrimary">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-danger-border/60 bg-danger-bg/60 px-3 py-2 text-danger">{error}</p>}

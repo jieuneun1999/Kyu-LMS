@@ -1,7 +1,7 @@
 export type AuthFormState =
   | { status: "idle" }
-  | { status: "error"; message: string }
-  | { status: "success"; message: string };
+  | { status: "error"; message: string; unconfirmedEmail?: string }
+  | { status: "success"; message: string; confirmationEmail?: string };
 
 export function readCredentials(form: FormData) {
   const email = form.get("email");

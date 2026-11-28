@@ -2,20 +2,67 @@ import "server-only";
 import { isObject, isUuid, manilaDate } from "@/features/personal-tasks/contract";
 import { taskSnapshot } from "@/features/personal-tasks/client";
 import { AcademicError } from "@/server/integrations/google-classroom/request";
+import { GoogleConnectionError } from "@/server/integrations/google-classroom/oauth";
+import {
+  CLASSROOM_MATERIALS_READ_SCOPE,
+  GOOGLE_DRIVE_READ_SCOPE,
+} from "@/server/integrations/google-classroom/scopes";
 import { courseStudyReply, STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
+import { isHiddenProviderItem } from "@/server/workspace-catalogue";
 import { nvidiaEmbedder } from "./embeddings";
 import { n8nAnswerClient } from "./n8n-answer";
-import { checkDocumentSource, documentSourceAllowed, knowledge, knowledgeEnabled, parseDocumentSource, syntheticOwner } from "./knowledge";
-import { classroomPdfOwner } from "@/server/integrations/google-classroom/pdf-policy";
-import { syntheticStudyQuestion, type VerifiedStudyTurn } from "./study-context";
+import {
+  checkDocumentSource,
+  documentSourceAllowed,
+  knowledge,
+  knowledgeEnabled,
+  parseDocumentSource,
+  revokeGoogleAccess,
+} from "./knowledge";
+import { validFreeformStudyQuestion, type VerifiedStudyTurn } from "./study-context";
 
 export type Mode = "plan" | "learn" | "practice";
+
+export type AiStudyStatus =
+  | "grounded_answer"
+  | "disconnected"
+  | "missing_permission"
+  | "expired"
+  | "no_materials"
+  | "pending_indexing"
+  | "unsupported"
+  | "retrieval_failed"
+  | "model_unavailable";
+
+export type CourseDiagnosticsCounts = {
+  indexed: number;
+  queued: number;
+  processing: number;
+  awaitingPermission: number;
+  retryableFailure: number;
+  unsupported: number;
+  inaccessible: number;
+  superseded: number;
+};
+
+export type CourseDiagnostics = {
+  connectionStatus: string;
+  scopes: string[];
+  courseStale: boolean;
+  counts: CourseDiagnosticsCounts;
+};
+
+export type GroundedCourseMeta = {
+  provider?: string;
+  externalCourseId?: string;
+  stale?: boolean;
+};
 
 export function planning(snapshot: ReturnType<typeof taskSnapshot>, courseId: string | null, now: Date) {
   const today = manilaDate(now.toISOString());
   const next = manilaDate(new Date(now.getTime() + 6 * 86_400_000).toISOString());
   const pending = snapshot.tasks.filter(item => !item.stale && (item.source !== "personal" || item.personalProgress !== "done") &&
-    !["submitted", "returned"].includes(item.officialStatus ?? "unknown") &&
+    (item.source === "google_classroom" ? item.providerCompletion !== "done" : !["submitted", "returned"].includes(item.officialStatus ?? "unknown")) &&
     !["turned_in", "returned"].includes(item.simulated?.state ?? "") && (!courseId || item.courseId === courseId));
   const due = pending.filter(item => item.dueAt && manilaDate(item.dueAt.toISOString()) <= next)
     .sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime());
@@ -36,52 +83,347 @@ const sourceVersion = (passage: Citation) => `${passage.itemId}:${passage.hash}`
 
 const embeddingOutages = new Set(["EMBEDDING_UNAVAILABLE", "EMBEDDING_RATE_LIMIT", "EMBEDDING_AUTH", "EMBEDDING_REJECTED"]);
 
-async function retrieveCoursePassages(ownerId: string, courseId: string, query: string, signal: AbortSignal) {
-  const embedder = nvidiaEmbedder();
+const retrievalFailedError = () =>
+  new AcademicError(
+    "RETRIEVAL_FAILED",
+    "Course materials could not be retrieved right now. Try again shortly.",
+    503,
+    { aiStatus: "retrieval_failed" },
+  );
+
+function countValue(counts: Record<string, unknown>, key: keyof CourseDiagnosticsCounts): number {
+  const value = counts[key];
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+export function parseCourseDiagnostics(raw: unknown): CourseDiagnostics | null {
+  if (!isObject(raw) || typeof raw.connectionStatus !== "string") return null;
+  const rawCounts = isObject(raw.counts) ? raw.counts : {};
+  const scopes = Array.isArray(raw.scopes) ? raw.scopes.filter((s): s is string => typeof s === "string") : [];
+  return {
+    connectionStatus: raw.connectionStatus,
+    scopes,
+    courseStale: raw.courseStale === true,
+    counts: {
+      indexed: countValue(rawCounts, "indexed"),
+      queued: countValue(rawCounts, "queued"),
+      processing: countValue(rawCounts, "processing"),
+      awaitingPermission: countValue(rawCounts, "awaitingPermission"),
+      retryableFailure: countValue(rawCounts, "retryableFailure"),
+      unsupported: countValue(rawCounts, "unsupported"),
+      inaccessible: countValue(rawCounts, "inaccessible"),
+      superseded: countValue(rawCounts, "superseded"),
+    },
+  };
+}
+
+export function totalDiagnosticsSources(counts: CourseDiagnosticsCounts): number {
+  return counts.indexed + counts.queued + counts.processing + counts.awaitingPermission +
+    counts.retryableFailure + counts.unsupported + counts.inaccessible + counts.superseded;
+}
+
+function missingClassroomPdfScopes(scopes: readonly string[]): string[] {
+  const missing: string[] = [];
+  if (!scopes.includes(CLASSROOM_MATERIALS_READ_SCOPE)) missing.push(CLASSROOM_MATERIALS_READ_SCOPE);
+  if (!scopes.includes(GOOGLE_DRIVE_READ_SCOPE)) missing.push(GOOGLE_DRIVE_READ_SCOPE);
+  return missing;
+}
+
+function classifyUnindexedCourse(provider: string, diagnostics: CourseDiagnostics) {
+  const { counts, scopes } = diagnostics;
+  if (counts.queued + counts.processing + counts.retryableFailure > 0) {
+    return {
+      status: "pending_indexing" as const,
+      content: "This course’s materials are synced and still being indexed for study. Try again shortly.",
+      actions: [] as { label: string; href: string }[],
+      basis: "Course materials",
+      sources: [] as string[],
+      diagnostics: counts,
+    };
+  }
+  const missingScopes = provider === "google_classroom" ? missingClassroomPdfScopes(scopes) : [];
+  if (
+    counts.awaitingPermission > 0 ||
+    (provider === "google_classroom" && missingScopes.length > 0 && counts.unsupported === 0 && counts.inaccessible === 0)
+  ) {
+    throw new AcademicError(
+      "MISSING_PERMISSION",
+      "Kyu needs read permission for this course’s Google Drive PDFs. Reconnect Google Classroom and grant Drive read access.",
+      403,
+      { aiStatus: "missing_permission", details: { provider, missingScopes } },
+    );
+  }
+  if (counts.unsupported > 0) {
+    return {
+      status: "unsupported" as const,
+      content: "This course only has unsupported attachments (such as links, Forms, or files without a readable text layer) that Kyu cannot study yet.",
+      actions: [] as { label: string; href: string }[],
+      basis: "Course materials",
+      sources: [] as string[],
+      diagnostics: counts,
+    };
+  }
+  return {
+    status: "no_materials" as const,
+    content: "This course doesn’t have any readable study materials synced yet.",
+    actions: [] as { label: string; href: string }[],
+    basis: "Course materials",
+    sources: [] as string[],
+    diagnostics: counts,
+  };
+}
+
+async function retrieveCoursePassages(
+  ownerId: string,
+  courseId: string,
+  query: string,
+  counts: CourseDiagnosticsCounts,
+  signal: AbortSignal,
+) {
+  if (counts.indexed <= 0) return [];
+  let embedder: ReturnType<typeof nvidiaEmbedder>;
+  try {
+    embedder = nvidiaEmbedder();
+  } catch {
+    throw retrievalFailedError();
+  }
   const embedDeadline = AbortSignal.timeout(6_000);
   const embedding = await embedder?.embed([query], "query", AbortSignal.any([signal, embedDeadline])).catch((error: unknown) => {
     signal.throwIfAborted();
-    if (!embedDeadline.aborted && (!(error instanceof Error) || !embeddingOutages.has(error.message))) throw error;
+    if (!embedDeadline.aborted && (!(error instanceof Error) || !embeddingOutages.has(error.message))) {
+      throw retrievalFailedError();
+    }
     return null;
   });
   if (embedder && embedding) {
     const result = await knowledge("retrieve", ownerId, {
       courseId, query, vector: embedding.vectors[0], model: embedder.identity, dimensions: embedder.dimensions,
-    }, signal);
-    if (!Array.isArray(result) || result.length) return result;
+    }, signal).catch((error: unknown) => {
+      signal.throwIfAborted();
+      if (error instanceof AcademicError && error.code === "KNOWLEDGE_UNAVAILABLE") throw retrievalFailedError();
+      throw error;
+    });
+    if (!Array.isArray(result)) throw retrievalFailedError();
+    if (result.length) return result;
   }
-  return knowledge("retrieve_lexical", ownerId, { courseId, query }, signal);
+  const lexical = await knowledge("retrieve_lexical", ownerId, { courseId, query }, signal).catch((error: unknown) => {
+    signal.throwIfAborted();
+    if (error instanceof AcademicError && error.code === "KNOWLEDGE_UNAVAILABLE") throw retrievalFailedError();
+    throw error;
+  });
+  if (!Array.isArray(lexical)) throw retrievalFailedError();
+  return lexical;
 }
 
-export async function grounded(ownerId: string, mode: "learn" | "practice", courseId: string, query: string,
-  signal = AbortSignal.timeout(STUDY_DEADLINE_MS), previous?: VerifiedStudyTurn, deadline = Date.now() + STUDY_DEADLINE_MS) {
-  if (!knowledgeEnabled() || (!syntheticOwner(ownerId) && !classroomPdfOwner(ownerId))) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
-  if (!syntheticStudyQuestion(query)) throw new AcademicError("SYNTHETIC_QUESTION_REQUIRED", "Learn and Practice use approved sample questions during the pilot.", 400);
+export async function grounded(
+  ownerId: string,
+  mode: "learn" | "practice",
+  courseId: string,
+  query: string,
+  signal = AbortSignal.timeout(STUDY_DEADLINE_MS),
+  previous?: VerifiedStudyTurn,
+  deadline = Date.now() + STUDY_DEADLINE_MS,
+  courseMeta?: GroundedCourseMeta,
+) {
+  if (!knowledgeEnabled() || !isUuid(ownerId)) {
+    throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.", 503, {
+      aiStatus: "retrieval_failed",
+    });
+  }
+  const provider = courseMeta?.provider ?? "simulated_lms";
+  if (!validFreeformStudyQuestion(query)) {
+    throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
+  }
+
+  const rawDiagnostics = await knowledge("course_diagnostics", ownerId, { courseId }, signal).catch((error: unknown) => {
+    signal.throwIfAborted();
+    if (error instanceof AcademicError && error.code === "KNOWLEDGE_UNAVAILABLE") throw retrievalFailedError();
+    throw retrievalFailedError();
+  });
+  const diagnostics = parseCourseDiagnostics(rawDiagnostics);
+  if (!diagnostics || diagnostics.connectionStatus === "not_connected") {
+    throw new AcademicError(
+      "PROVIDER_DISCONNECTED",
+      "This course’s provider is disconnected. Reconnect it to study its materials.",
+      409,
+      { aiStatus: "disconnected", details: { provider } },
+    );
+  }
+  if (diagnostics.connectionStatus === "expired") {
+    throw new AcademicError(
+      "PROVIDER_EXPIRED",
+      "Your course authorization expired. Reconnect it and try again.",
+      409,
+      { aiStatus: "expired", details: { provider } },
+    );
+  }
+  if (diagnostics.connectionStatus !== "connected" && diagnostics.connectionStatus !== "read_only") {
+    throw new AcademicError(
+      "PROVIDER_DISCONNECTED",
+      "This course’s provider is disconnected. Reconnect it to study its materials.",
+      409,
+      { aiStatus: "disconnected", details: { provider } },
+    );
+  }
+
+  if (diagnostics.counts.indexed === 0) {
+    return classifyUnindexedCourse(provider, diagnostics);
+  }
+
   const retrievalQuery = previous ? `${query}\n${previous.question}`.slice(0, STUDY_QUESTION_LIMIT) : query;
-  const result = await retrieveCoursePassages(ownerId, courseId, retrievalQuery, signal);
-  if (!Array.isArray(result)) throw new AcademicError("KNOWLEDGE_UNAVAILABLE", "Course knowledge is unavailable right now.");
+  const result = await retrieveCoursePassages(ownerId, courseId, retrievalQuery, diagnostics.counts, signal);
   const passages: Citation[] = result.flatMap(value => {
     const source = parseDocumentSource(value);
-    return source && documentSourceAllowed(ownerId, source) && isObject(value) && isUuid(value.itemId) &&
+    return source && isObject(value) && isUuid(value.itemId) &&
+      !isHiddenProviderItem(ownerId, value.itemId) &&
+      documentSourceAllowed(ownerId, source) &&
       typeof value.snippet === "string"
       ? [{ ...source, itemId: value.itemId, snippet: value.snippet }] : [];
   });
 
   const matches = Array.from(new Map(passages.map(passage => [passage.itemId, passage])).values());
-  const entitlement = await Promise.all(matches.map(async passage => [passage.itemId,
-    await checkDocumentSource(ownerId, passage, signal).then(() => true, () => false)] as const));
+  let sawExpired = false;
+  let sawMissingPermission = false;
+  let sawRevoked = false;
+  let sawUnsupported = false;
+  let sawTransientFailure = false;
+
+  const entitlement = await Promise.all(matches.map(async passage => {
+    try {
+      await checkDocumentSource(ownerId, passage, signal);
+      return [passage.itemId, true] as const;
+    } catch (error) {
+      signal.throwIfAborted();
+      if ((error instanceof GoogleConnectionError || error instanceof AcademicError) && error.code === "RECONNECT_REQUIRED") {
+        sawExpired = true;
+      } else {
+        const code = error instanceof Error ? error.message : "SOURCE_UNAVAILABLE";
+        if (code === "AWAITING_PERMISSION") {
+          sawMissingPermission = true;
+          if (passage.provider === "google_classroom") {
+            await revokeGoogleAccess(ownerId, {
+              accountId: passage.accountId,
+              itemId: passage.itemId,
+              state: "awaiting_permission",
+              failureCode: code,
+            }, signal).catch(() => null);
+          }
+        } else if (code === "ACCESS_REQUIRED" || code === "SOURCE_CHANGED") {
+          sawRevoked = true;
+          if (passage.provider === "google_classroom") {
+            await revokeGoogleAccess(ownerId, {
+              accountId: passage.accountId,
+              itemId: passage.itemId,
+              state: "inaccessible",
+              failureCode: code,
+            }, signal).catch(() => null);
+          }
+        } else if (code === "UNSUPPORTED") {
+          sawUnsupported = true;
+          if (passage.provider === "google_classroom") {
+            await revokeGoogleAccess(ownerId, {
+              accountId: passage.accountId,
+              itemId: passage.itemId,
+              state: "unsupported",
+              failureCode: code,
+            }, signal).catch(() => null);
+          }
+        } else {
+          sawTransientFailure = true;
+        }
+      }
+      return [passage.itemId, false] as const;
+    }
+  }));
   signal.throwIfAborted();
   const valid = new Map(entitlement);
   const authorized = passages.filter(passage => valid.get(passage.itemId));
-  if (!authorized.length) return { content: "I couldn’t find an indexed source you can access for that question.", actions: [], basis: "Course materials", sources: [] };
+
+  if (!authorized.length) {
+    if (sawExpired) {
+      throw new AcademicError(
+        "PROVIDER_EXPIRED",
+        "Your course authorization expired. Reconnect it and try again.",
+        409,
+        { aiStatus: "expired", details: { provider } },
+      );
+    }
+    if (sawMissingPermission) {
+      throw new AcademicError(
+        "MISSING_PERMISSION",
+        "Kyu needs read permission for this course’s Google Drive PDFs. Reconnect Google Classroom and grant Drive read access.",
+        403,
+        { aiStatus: "missing_permission", details: { provider, missingScopes: missingClassroomPdfScopes(diagnostics.scopes) } },
+      );
+    }
+    if (sawTransientFailure) throw retrievalFailedError();
+    if (sawRevoked || sawUnsupported) {
+      const refreshed = parseCourseDiagnostics(await knowledge("course_diagnostics", ownerId, { courseId }, signal).catch(() => null));
+      if (refreshed && refreshed.counts.indexed === 0) {
+        return classifyUnindexedCourse(provider, refreshed);
+      }
+      if (sawUnsupported && !sawRevoked) {
+        return {
+          status: "unsupported" as const,
+          content: "The matching course material is not in a readable PDF format that Kyu can study.",
+          actions: [],
+          basis: "Course materials",
+          sources: [],
+        };
+      }
+      return {
+        status: "no_materials" as const,
+        content: "I couldn’t find an indexed source you can access for that question.",
+        actions: [],
+        basis: "Course materials",
+        sources: [],
+      };
+    }
+    if (diagnostics.counts.queued + diagnostics.counts.processing + diagnostics.counts.retryableFailure > 0) {
+      return {
+        status: "pending_indexing" as const,
+        content: "This course’s materials are still being indexed for study, and no indexed source matched that question yet. Try again shortly.",
+        actions: [],
+        basis: "Course materials",
+        sources: [],
+        diagnostics: diagnostics.counts,
+      };
+    }
+    return {
+      status: "grounded_answer" as const,
+      outcome: "insufficient" as const,
+      content: "I couldn’t find an indexed source you can access for that question.",
+      actions: [],
+      basis: "Course materials",
+      sources: [],
+    };
+  }
+
   const selected = authorized.map((p, i) => ({ source: i + 1, text: p.snippet }));
   const versions = new Set(authorized.map(sourceVersion));
   const context = previous?.sources.every(source => versions.has(source)) ? { question: previous.question, answer: previous.answer } : undefined;
   const resultAnswer = await n8nAnswerClient()({ mode, query, passages: selected, previous: context, budgetMs: deadline - Date.now() }, signal);
-  if (!resultAnswer.citations.length) return { content: resultAnswer.content, actions: [], basis: "Course materials", sources: [] };
+  if (!resultAnswer.citations.length) {
+    return {
+      status: "grounded_answer" as const,
+      content: resultAnswer.content,
+      actions: [],
+      basis: "Course materials",
+      sources: [],
+    };
+  }
   const { content, citations } = resultAnswer;
   const lesson = courseStudyReply(content);
-  if (!lesson) throw new AcademicError("MODEL_UNAVAILABLE", "The study model did not return an explanation. Try again shortly.");
-  return { content: lesson, actions: [], basis: "Indexed course materials",
-    sources: [...new Set(citations.map(source => sourceVersion(authorized[source - 1])))] };
+  if (!lesson) {
+    throw new AcademicError("MODEL_UNAVAILABLE", "The study model did not return an explanation. Try again shortly.", 503, {
+      aiStatus: "model_unavailable",
+    });
+  }
+  return {
+    status: "grounded_answer" as const,
+    content: lesson,
+    actions: [],
+    basis: "Indexed course materials",
+    sources: [...new Set(citations.map(source => sourceVersion(authorized[source - 1])))],
+  };
 }

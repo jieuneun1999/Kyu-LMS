@@ -56,25 +56,45 @@ export interface StoredAttachmentPayload {
 }
 
 export async function addTaskAttachment(
-  client: Client,
+  ownerId: string,
   itemId: string,
   requestId: string,
   file: { name: string; type: string; bytes: Buffer }
 ) {
   try {
     const validated = validatePersonalAttachmentFile(file.name, file.type, file.bytes);
-    const { data, error } = await client.rpc("m2_add_personal_task_attachment", {
-      p_item_id: itemId,
-      p_request_id: requestId,
-      p_file_name: validated.fileName,
-      p_mime_type: validated.mimeType,
-      p_size_bytes: validated.sizeBytes,
-      p_content_base64: validated.contentBase64,
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !key) throw new TaskError("UNAVAILABLE", "Attachment storage is unavailable.", 503);
+    const response = await fetch(new URL("/rest/v1/rpc/m2_add_validated_task_attachment", url), {
+      method: "POST",
+      headers: {
+        apikey: key,
+        "Content-Type": "application/json",
+        ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+      },
+      body: JSON.stringify({
+        p_owner: ownerId,
+        p_item_id: itemId,
+        p_request_id: requestId,
+        p_file_name: validated.fileName,
+        p_mime_type: validated.mimeType,
+        p_size_bytes: validated.sizeBytes,
+        p_content_base64: validated.contentBase64,
+      }),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
     });
-    if (error?.message?.includes("Maximum attachments reached")) {
+    const data: unknown = await response.json();
+    const error = !response.ok && isObject(data) ? data : undefined;
+    if (error?.code === "PT409") {
+      throw new TaskError("CONFLICT", "This upload request already belongs to another file. Choose the file again.", 409);
+    }
+    if (typeof error?.message === "string" && error.message.includes("Maximum attachments reached")) {
       throw new TaskError("INVALID_INPUT", "Each personal task can have up to 10 attachments.", 400);
     }
-    databaseError(error);
+    if (!response.ok) databaseError({ code: typeof error?.code === "string" ? error.code : "UNAVAILABLE" });
     return saved(data);
   } catch (err) {
     if (err instanceof AttachmentFileError) {

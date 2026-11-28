@@ -7,10 +7,23 @@ import { taskOwnerMatches } from "@/features/personal-tasks/contract";
 import { GoogleConnectionError, requireSameOrigin } from "./oauth";
 import { GoogleReadError } from "./read";
 
+export type AcademicErrorOptions = {
+  aiStatus?: string;
+  details?: Record<string, unknown>;
+};
+
 export class AcademicError extends Error {
   readonly code: string;
   readonly status: number;
-  constructor(code: string, message: string, status = 503) { super(message); this.code = code; this.status = status; }
+  readonly aiStatus?: string;
+  readonly details?: Record<string, unknown>;
+  constructor(code: string, message: string, status = 503, options?: AcademicErrorOptions) {
+    super(message);
+    this.code = code;
+    this.status = status;
+    this.aiStatus = options?.aiStatus;
+    this.details = options?.details;
+  }
 }
 
 export async function academicRequest<T>(request: Request, mutation: boolean, action: (ownerId: string, client: Awaited<ReturnType<typeof createClient>>) => Promise<T>) {
@@ -26,6 +39,14 @@ export async function academicRequest<T>(request: Request, mutation: boolean, ac
       : error instanceof GoogleConnectionError ? new AcademicError(error.code, error.message, error.code === "INVALID_INPUT" ? 400 : 503)
       : error instanceof GoogleReadError ? new AcademicError(error.code, error.code === "RECONNECT_REQUIRED" ? "Google authorization expired. Reconnect Google Classroom." : error.message, error.code === "FORBIDDEN" ? 403 : 503)
       : new AcademicError("UNAVAILABLE", "Your academic data could not be loaded. Saved records have been retained.");
-    return NextResponse.json({ ok: false, error: { code: safe.code, message: safe.message } }, { status: safe.status, headers });
+    return NextResponse.json({
+      ok: false,
+      error: {
+        code: safe.code,
+        message: safe.message,
+        ...(safe.aiStatus ? { status: safe.aiStatus } : {}),
+        ...(safe.details ? { details: safe.details } : {}),
+      },
+    }, { status: safe.status, headers });
   }
 }

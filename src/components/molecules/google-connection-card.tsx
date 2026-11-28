@@ -15,7 +15,13 @@ export function googleConnectionState(value: unknown) {
     return { id: row.id, displayName: typeof row.display_name === "string" ? row.display_name : "Google account", status: row.connection_status,
       syncedAt: row.last_sync_at, syncState: typeof row.sync_state === "string" ? row.sync_state : "idle", attemptedAt: typeof row.last_attempt_at === "string" ? row.last_attempt_at : null };
   });
-  return { accounts, syncAvailable: value.syncAvailable, pdfAccessRequired: value.pdfAccessRequired === true };
+  const capabilities = isObject(value.capabilities) ? value.capabilities : undefined;
+  const missingOptionalScopes = Array.isArray(value.missingOptionalScopes)
+    ? value.missingOptionalScopes.filter((scope): scope is string => typeof scope === "string")
+    : [];
+  const pdfAccessRequired = value.pdfAccessRequired === true ||
+    (capabilities !== undefined && (capabilities.materials === false || capabilities.driveRead === false));
+  return { accounts, syncAvailable: value.syncAvailable, pdfAccessRequired, missingOptionalScopes };
 }
 
 const callbackMessages: Record<string, string> = {
@@ -48,7 +54,8 @@ export function GoogleConnectionCard() {
     window.addEventListener("focus", refresh);
     return () => { alive.current = false; window.removeEventListener("focus", refresh); };
   }, [load]);
-  const account = state?.accounts.find(a => a.status !== "not_connected");
+  const account = state?.accounts.find(a => a.status === "read_only" || a.status === "connected")
+    ?? state?.accounts.find(a => a.status !== "not_connected");
   const connected = account?.status === "read_only" || account?.status === "connected";
   const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
   const label = busy === "connect" ? "Awaiting Google authorization" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
@@ -65,11 +72,12 @@ export function GoogleConnectionCard() {
     : account.syncedAt ? { pill: "bg-success-bg text-success border-success-border", dot: "bg-success" }
     : { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" };
 
-  async function perform(action: "connect" | "sync" | "disconnect") {
+  async function perform(action: "connect" | "sync" | "disconnect", mode: "read" | "drive" | "optional" = "read") {
     if (operation.current) return;
     operation.current = true; setBusy(action); setError(null); setNotice(null);
     try {
-      const result = await workspaceApi(student.id, "/api/connections/google/" + (action === "connect" ? "authorize" : action), "POST", undefined, action === "sync" ? 115000 : 20000);
+      const route = action === "connect" ? `authorize?mode=${mode}` : action;
+      const result = await workspaceApi(student.id, "/api/connections/google/" + route, "POST", undefined, action === "sync" ? 115000 : 20000);
       if (!alive.current) return;
       if (action === "connect") {
         if (!isObject(result) || typeof result.authorizationUrl !== "string" || new URL(result.authorizationUrl).origin !== "https://accounts.google.com") throw new Error("Google authorization could not be started.");
@@ -117,9 +125,11 @@ export function GoogleConnectionCard() {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [confirmDisconnect]);
-  const hasTwoPrimaryRowActions = Boolean(account) && !(connected && state?.pdfAccessRequired);
+  const upgrade = connected && state?.pdfAccessRequired ? "drive"
+    : connected && state?.missingOptionalScopes.length ? "optional" : null;
+  const hasTwoPrimaryRowActions = Boolean(account) && !upgrade;
   const actionGridClass =
-    connected && state?.pdfAccessRequired
+    upgrade
       ? "grid grid-cols-1 sm:grid-cols-3 gap-2.5 border-t border-border/70 pt-3"
       : hasTwoPrimaryRowActions
       ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3"
@@ -154,8 +164,10 @@ export function GoogleConnectionCard() {
     <div className={actionGridClass}>
       {!connected && <button type="button" disabled={!!busy || !state} onClick={() => void perform("connect")} className={primaryButton}>{account ? "Reconnect Google" : "Connect Google Classroom"}</button>}
       {connected && <button type="button" disabled={!!busy || !state?.syncAvailable} onClick={() => void perform("sync")} className={primaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
-      {connected && state?.pdfAccessRequired && (
-        <button type="button" disabled={!!busy} onClick={() => void perform("connect")} className={secondaryButton}>Allow PDF access</button>
+      {upgrade && (
+        <button type="button" disabled={!!busy} onClick={() => void perform("connect", upgrade)} className={secondaryButton}>
+          {upgrade === "drive" ? "Allow PDF access" : "Allow more class content"}
+        </button>
       )}
       {account && (
         <button

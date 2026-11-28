@@ -83,7 +83,7 @@ function PersonalTaskForm({item}:{item?:AcademicItem}) {
   const originalVersion=useRef(item?.version);
   const stagedRef=useRef<StagedAttachment[]>([]);
   const liveSavedItem=useAcademicStore(state=>activeTaskId ? state.items.find(task=>task.id===activeTaskId) : undefined);
-  const savedAttachments=(liveSavedItem?.attachments ?? item?.attachments ?? []).filter(att=>!removedIds.includes(att.id));
+  const savedAttachments=(liveSavedItem?.personalAttachments ?? item?.personalAttachments ?? []).filter(att=>!removedIds.includes(att.id));
   const pending=uploadingFiles || pendingIds.includes(activeTaskId ?? "new");
 
   useEffect(()=>{

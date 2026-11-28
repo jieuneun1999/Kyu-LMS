@@ -6,7 +6,7 @@ import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
-import { workspaceApi } from "@/features/personal-tasks/client";
+import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { STUDY_COOLDOWN_MS, STUDY_DEADLINE_MS, studyActionHref } from "@/features/personal-tasks/study-chat";
 import {
@@ -20,6 +20,23 @@ import {
 import { SoftDropdown, type DropdownOption } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
+import type { AiStudyStatus } from "@/server/ai/assistant";
+
+const studyGuidance = {
+  disconnected: "Connect the course platform in Settings, then sync your classes.",
+  expired: "Reconnect the course platform in Settings, then sync your classes.",
+  missing_permission: "Allow PDF access in Settings, then sync the course again.",
+  no_materials: "Kyu has no study materials for this course yet. Sync again after your instructor shares a file.",
+  pending_indexing: "Kyu is preparing the course materials. Try again in a few minutes.",
+  unsupported: "The saved materials can’t be used for study. Ask your instructor for a text-readable PDF.",
+  retrieval_failed: "Kyu couldn’t read the course materials right now. Try again shortly.",
+  model_unavailable: "The study assistant is temporarily unavailable. Try again shortly.",
+} satisfies Record<Exclude<AiStudyStatus, "grounded_answer">, string>;
+
+function studyStatusGuidance(status: unknown): string | undefined {
+  return typeof status === "string" && Object.hasOwn(studyGuidance, status)
+    ? studyGuidance[status as keyof typeof studyGuidance] : undefined;
+}
 
 interface ActionButton {
   label: string;
@@ -351,14 +368,19 @@ function StudyConversation({
         typeof link.label === "string" && typeof link.href === "string" &&
         (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href) || /^\/courses\/[0-9a-f-]+\/lectures\/[0-9a-f-]+#segment-[1-9]\d{0,2}$/.test(link.href))
         ? [{ label: link.label, href: link.href }] : []);
-      const content = response.content;
+      const content = studyStatusGuidance(response.status) ?? (
+        response.outcome === "insufficient" && !response.content.trim()
+          ? "Kyu couldn’t find enough in this course’s materials to answer that. Try a more specific topic."
+          : response.content
+      );
       contextTokensRef.current[targetKey] = typeof response.contextToken === "string" ? response.contextToken : undefined;
       const replyId = crypto.randomUUID();
       setFreshReply(replyId);
       updateMessages(targetKey, old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
     } catch (error) {
       updateMessages(targetKey, old => old.filter(message => message.id !== messageId));
-      setFailure(error instanceof Error && error.name === "Error" ? error.message : "Kyu couldn’t answer. Try again.");
+      setFailure(error instanceof TaskApiError ? studyStatusGuidance(error.status) ?? error.message
+        : error instanceof Error && error.name === "Error" ? error.message : "Kyu couldn’t answer. Try again.");
       setInput(draft => draft || question);
     } finally {
       finishSend();
