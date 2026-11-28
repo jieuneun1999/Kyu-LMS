@@ -15,6 +15,7 @@ export interface TeacherSubmissionRecord {
   activityTitle: string;
   studentName: string;
   studentEmail?: string;
+  grading?: { studentId: string; expectedUpdatedAt: string };
   provider: Provider;
   rawState: string;
   status: TeacherSubmissionStatus;
@@ -96,30 +97,26 @@ export function studentSubmissionsSyncState(course: Course | undefined): Resourc
 
 /**
  * Normalizes provider submission state into Kyu's strict 3-bucket taxonomy:
- * Submitted (turned in awaiting grading), Graded (returned or assigned numeric grade), Not submitted.
+ * Submitted, Graded or Not submitted. Graded needs an assigned score (zero counts); a returned submission
+ * without one stays Submitted and is labelled "Returned without grade" where it is shown.
  */
 export function normalizeTeacherSubmissionStatus(
   rawState: string,
   assignedGrade?: number | null
 ): TeacherSubmissionStatus {
-  if (typeof assignedGrade === "number" && Number.isFinite(assignedGrade)) {
-    return "graded";
-  }
-  if (rawState === "RETURNED") {
-    return "graded";
-  }
-  if (rawState === "TURNED_IN" || rawState === "turned_in") {
-    return "submitted";
-  }
+  const state = rawState.toUpperCase();
+  const hasGrade = typeof assignedGrade === "number" && Number.isFinite(assignedGrade);
+  if (state === "RETURNED" || state === "TURNED_IN") return hasGrade ? "graded" : "submitted";
   return "not_submitted";
 }
 
 export function summarizeActivitySubmissions(
   course: Course | undefined,
-  submissions: readonly TeacherSubmissionRecord[]
+  submissions: readonly TeacherSubmissionRecord[],
+  rosterComplete = false,
 ): SubmissionCountsSummary {
-  const familyStatus = studentSubmissionsSyncState(course);
-  const syncSupported = familyStatus === "complete" && submissions.length > 0;
+  const familyStatus = rosterComplete ? "complete" : studentSubmissionsSyncState(course);
+  const syncSupported = rosterComplete || (familyStatus === "complete" && submissions.length > 0);
   if (!syncSupported) {
     return {
       syncSupported: false,

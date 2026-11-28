@@ -2,11 +2,12 @@ import "server-only";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import type { createClient } from "@/lib/supabase/server";
 import { markClassroomCourseDue } from "@/server/sync/service";
+import { isHiddenCourse, isHiddenProviderItem } from "@/server/workspace-catalogue";
 import { googleConnection } from "./connection";
 import { classroomTeacherSubmission, gradeValue, sendClassroomGrade } from "./grading-provider";
 import { GoogleConnectionError } from "./oauth";
 import { AcademicError } from "./request";
-import { CLASSROOM_TEACHER_WORK_WRITE_SCOPE, classroomCapabilities } from "./scopes";
+import { CLASSROOM_ENROLL_SCOPE, CLASSROOM_TEACHER_WORK_WRITE_SCOPE, classroomCapabilities } from "./scopes";
 import { GoogleSubmissionProvider, ProviderError, courseworkPath, providerId, providerRecord } from "./submission-provider";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -15,7 +16,7 @@ async function teacherTarget(ownerId: string, client: Client, itemId: string, wr
   const { data: item, error } = await client.from("academic_items").select("course_id,connected_account_id,external_id,external_post_id,stale")
     .eq("user_id", ownerId).eq("id", itemId).eq("provider", "google_classroom").eq("type", "assignment").maybeSingle();
   if (error) throw new AcademicError("UNAVAILABLE", "Kyu could not check this assignment.");
-  if (!item?.course_id || item.stale) throw new AcademicError("NOT_FOUND", "This assignment is unavailable.", 404);
+  if (!item?.course_id || item.stale || isHiddenProviderItem(ownerId, itemId) || isHiddenCourse(ownerId, item.course_id)) throw new AcademicError("NOT_FOUND", "This assignment is unavailable.", 404);
   const { data: course, error: courseError } = await client.from("courses")
     .select("connected_account_id,external_course_id,classroom_role,course_state,stale")
     .eq("user_id", ownerId).eq("id", item.course_id).eq("provider", "google_classroom").maybeSingle();
@@ -57,9 +58,10 @@ async function teacherTarget(ownerId: string, client: Client, itemId: string, wr
   }
   const url = new URL("https://classroom.google.com/");
   const candidate = typeof work.alternateLink === "string" && URL.canParse(work.alternateLink) ? new URL(work.alternateLink) : null;
-  const classroomUrl = candidate?.origin === url.origin ? candidate.href : url.href;
+  const classroomUrl = candidate?.origin === url.origin && !candidate.username && !candidate.password ? candidate.href : url.href;
   const maxPoints = gradeValue(work.maxPoints);
   return { connection, courseId, workId, path, provider, maxPoints, classroomUrl,
+    canReadNames: grant.scopes.includes(CLASSROOM_ENROLL_SCOPE) || grant.scopes.includes("https://www.googleapis.com/auth/classroom.rosters.readonly"),
     canGrade: maxPoints !== null && maxPoints > 0 && work.associatedWithDeveloper === true &&
       grant.scopes.includes(CLASSROOM_TEACHER_WORK_WRITE_SCOPE) };
 }
@@ -91,8 +93,25 @@ export async function listClassroomTeacherSubmissions(ownerId: string, client: C
     const list = await target.provider.request("classroom", `${target.path}/studentSubmissions?${params}`);
     const entries = list.studentSubmissions ?? [];
     if (!Array.isArray(entries) || entries.length > 50) throw new ProviderError(502);
+    const submissions = entries.map(raw => ({ ...classroomTeacherSubmission(providerRecord(raw), target.courseId, target.workId),
+      studentName: null as string | null }));
+    if (target.canReadNames) {
+      const rosterParams = new URLSearchParams({ pageSize: "100", fields: "students(courseId,userId,profile(id,name(fullName)))" });
+      const roster = await target.provider.request("classroom", `courses/${target.courseId}/students?${rosterParams}`).catch(() => null);
+      const names = new Map<string, string>();
+      if (Array.isArray(roster?.students)) {
+        for (const student of roster.students) {
+          if (!isObject(student) || student.courseId !== target.courseId || typeof student.userId !== "string" ||
+            !isObject(student.profile) || student.profile.id !== student.userId || !isObject(student.profile.name) ||
+            typeof student.profile.name.fullName !== "string") continue;
+          const name = student.profile.name.fullName.trim();
+          if (name) names.set(student.userId, name.slice(0, 300));
+        }
+      }
+      for (const submission of submissions) submission.studentName = names.get(submission.studentId) ?? null;
+    }
     return {
-      submissions: entries.map(raw => classroomTeacherSubmission(providerRecord(raw), target.courseId, target.workId)),
+      submissions,
       maxPoints: target.maxPoints,
       canGrade: target.canGrade,
       classroomUrl: target.classroomUrl,

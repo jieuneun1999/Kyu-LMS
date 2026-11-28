@@ -146,6 +146,10 @@ test("submission taxonomy separates Submitted, Not submitted, and Graded without
   assert.equal(normalizeTeacherSubmissionStatus("TURNED_IN", 88), "graded");
   assert.equal(normalizeTeacherSubmissionStatus("CREATED", null), "not_submitted");
   assert.equal(normalizeTeacherSubmissionStatus("RECLAIMED_BY_STUDENT", null), "not_submitted");
+  // Returned work without an assigned score is not Graded (feedback-only return); a score of zero is.
+  assert.equal(normalizeTeacherSubmissionStatus("RETURNED", null), "submitted");
+  assert.equal(normalizeTeacherSubmissionStatus("RETURNED", 0), "graded");
+  assert.equal(normalizeTeacherSubmissionStatus("returned", 0), "graded");
 
   const rows = [
     {

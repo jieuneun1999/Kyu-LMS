@@ -1,3 +1,6 @@
+import { isObject } from "@/features/personal-tasks/contract";
+import { normalizeGoogleAttachments } from "./material-discovery";
+import { submissionTurnInTime } from "./read";
 import { GoogleSubmissionProvider, ProviderError, providerId } from "./submission-provider";
 
 type Target = { courseId: string; workId: string; submissionId: string; studentId: string };
@@ -14,9 +17,17 @@ export function classroomTeacherSubmission(raw: Record<string, unknown>, courseI
     throw new ProviderError(502);
   }
   const updatedAt = typeof raw.updateTime === "string" && Number.isFinite(Date.parse(raw.updateTime)) ? raw.updateTime : null;
+  const id = providerId(raw.id);
+  const attachments = isObject(raw.assignmentSubmission) && Array.isArray(raw.assignmentSubmission.attachments)
+    ? raw.assignmentSubmission.attachments.slice(0, 20).map(entry =>
+        isObject(entry) && isObject(entry.driveFile) ? { ...entry, driveFile: { driveFile: entry.driveFile } } : entry)
+    : [];
   return {
-    id: providerId(raw.id),
+    id,
     studentId: providerId(raw.userId),
+    submittedAt: raw.state === "TURNED_IN" || raw.state === "RETURNED" ? submissionTurnInTime(raw.submissionHistory) : null,
+    late: typeof raw.late === "boolean" ? raw.late : null,
+    attachments: normalizeGoogleAttachments({ id, state: "PUBLISHED", courseId, materials: attachments }, courseId),
     associated: raw.associatedWithDeveloper === true,
     state: String(raw.state),
     updatedAt,
