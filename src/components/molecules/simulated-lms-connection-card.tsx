@@ -224,7 +224,7 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
     </div>
     )}
     {joining && connected && (
-      <SimulatedLmsJoinDialog initialCode={joining.code} onClose={() => setJoining(null)} onAllow={(code) => {
+      <SimulatedLmsJoinDialog initialCode={joining.code} returnTo={returnTo} onClose={() => setJoining(null)} onAllow={(code) => {
         try { if (code) sessionStorage.setItem(PENDING_JOIN_KEY, code); } catch {}
         setJoining(null);
         void perform("connect");

@@ -17,7 +17,7 @@ function toView(readback: SimulatedReadback, verifiedAt: string): GoogleSubmissi
   const done = readback?.state === "turned_in" || readback?.state === "returned";
   return {
     capability: "eligible",
-    state: done ? "TURNED_IN" : null,
+    state: readback?.state === "returned" ? "RETURNED" : done ? "TURNED_IN" : null,
     verifiedAt: done ? verifiedAt : null,
     file: done && readback?.fileName ? { name: readback.fileName, state: "attached" } : null,
     pending: false,
@@ -51,7 +51,7 @@ export function useSimulatedSubmission(itemId: string | null): LiveSubmission {
   // Background sync updates the stored state; re-read the receipt when it changes (for example, returned with feedback).
   const syncedStamp = useAcademicStore((store) => {
     const synced = itemId ? store.items.find((item) => item.id === itemId)?.simulated : undefined;
-    return synced ? `${synced.state}|${synced.feedback?.at ?? ""}` : "";
+    return synced ? `${synced.state}|${synced.feedback?.at ?? synced.grade?.publishedAt ?? ""}` : "";
   });
 
   useEffect(() => {
@@ -97,6 +97,7 @@ export function useSimulatedSubmission(itemId: string | null): LiveSubmission {
   return {
     result, file, setFile, phase, error, perform,
     feedback: readback?.feedback ?? null,
+    grade: readback?.grade ?? null,
     returned: readback?.state === "returned",
     submittedAt: readback?.submittedAt ?? null,
     late: readback?.late ?? false,

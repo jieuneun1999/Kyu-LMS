@@ -41,6 +41,10 @@ async function login(email, password) {
 const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in through Kyu, teacher returns and edits the deadline', async (t) => {
+  assert.equal(new URL(CB).hostname, "127.0.0.1", "Use an isolated loopback CourseBridge.");
+  const health = await fetch(`${CB}/api/health`, { signal: AbortSignal.timeout(10_000) });
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).backend, "pglite", "This test creates coursework. Use a disposable PGlite instance.");
   // --- Kyu database (all migrations) and a minimal Supabase RPC stand-in ---------------------------------------------
   const pg = new PGlite({ extensions: { vector } });
   t.after(() => pg.close());
@@ -95,7 +99,8 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
     };
     const root = async (sql, params = []) => { await pg.exec('reset role'); return (await pg.query(sql, params)).rows; };
 
-    const password = seedPassword(await readFile(new URL('../../coursebridge/.env.local', import.meta.url), 'utf8'));
+    const password = process.env.COURSEBRIDGE_SEED_PASSWORD ??
+      seedPassword(await readFile(new URL('../../coursebridge/.env.local', import.meta.url), 'utf8'));
     const teacher = await login('teacher@coursebridge.test', password);
     const alex = await login('alex.reyes@coursebridge.test', password);
     const tag = randomBytes(3).toString('hex').toUpperCase();
@@ -137,7 +142,7 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.equal(back.pathname, '/api/connections/simulated-lms/callback'); assert.equal(back.searchParams.get('state'), flow.state);
       const saved = await connection.callback(OWNER, flow.state, back.searchParams.get('code'));
       assert.equal(saved.displayName, 'Alex Reyes');
-      await assert.rejects(connection.callback(OWNER, flow.state, back.searchParams.get('code')), { code: 'INVALID_INPUT' }, 'state cannot be replayed');
+      await assert.rejects(connection.callback(OWNER, flow.state, back.searchParams.get('code')), { code: 'AUTHORIZATION_EXPIRED' }, 'consumed state cannot be replayed');
       const [row] = await root("select token_ciphertext from kyu_private.simulated_lms_connections where user_id=$1", [OWNER]);
       assert.match(row.token_ciphertext, /^v1\./, 'tokens are sealed at rest');
     });
@@ -295,17 +300,26 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.equal(observationLabel(parsed.tasks.find((i) => i.id === itemId).simulated), 'Simulation confirmed');
     });
 
-    await t.test('6. teacher returns feedback; Kyu shows it after sync and on direct readback', async () => {
-      const res = await teacher(`/api/v1/teacher/submissions/${receipt.submissionId}/return`, json({ feedback: `Strong proposal ${tag}. Tighten the objectives.` }));
+    await t.test('6. teacher returns a numerical grade and feedback; Kyu shows both after sync and direct readback', async () => {
+      const response = await teacher(`/api/v1/teacher/assignments/${assignment.id}/submissions`);
+      assert.equal(response.status, 200);
+      const { rows } = await response.json();
+      const submission = rows.find(row => row.submission?.id === receipt.submissionId)?.submission;
+      assert.ok(submission);
+      const res = await teacher(`/api/v1/teacher/submissions/${receipt.submissionId}/return`, json({
+        grade: 0, submissionVersion: submission.version, feedback: `Tighten the objectives in the ${tag} proposal.`,
+      }));
       assert.equal(res.status, 200);
       await syncSimulatedLms(OWNER);
       const { parsed } = await snapshot();
       const work = parsed.tasks.find((i) => i.id === itemId);
       assert.equal(work.simulated.state, 'returned'); assert.ok(work.simulated.confirmedAt);
-      assert.match(work.simulated.feedback.text, new RegExp(`Strong proposal ${tag}`));
+      assert.match(work.simulated.feedback.text, new RegExp(`Tighten the objectives in the ${tag} proposal`));
+      assert.deepEqual([work.simulated.grade.score, work.simulated.grade.maxPoints], [0, 100]);
       assert.equal(observationLabel(work.simulated), 'Returned · Simulation confirmed');
       const direct = await inspectSimulatedSubmission(OWNER, itemId);
       assert.equal(direct.submission.state, 'returned');
+      assert.deepEqual(direct.submission.grade, work.simulated.grade);
     });
 
     await t.test('7. teacher deadline edit updates the same Kyu item, without a duplicate', async () => {
@@ -422,6 +436,18 @@ test('M3B end-to-end: teacher publishes, student connects Kyu, syncs, turns in t
       assert.ok(freshWork2);
       assert.equal((await inspectSimulatedSubmission(freshOwner2, freshWork2.id)).submission, null, 'student 2 sees no submission from student 1');
       await assert.rejects(inspectSimulatedSubmission(freshOwner2, freshWork1.id), { status: 404 });
+
+      const wrong = await connection.begin(freshOwner1);
+      const wrongDecision = new URLSearchParams(new URL(wrong.url).searchParams);
+      wrongDecision.set('decision', 'allow');
+      const wrongConsent = await cb2('/oauth/authorize/decision', {
+        method: 'POST', body: wrongDecision, headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
+      assert.equal(wrongConsent.status, 303);
+      const wrongCode = new URL(wrongConsent.headers.get('location')).searchParams.get('code');
+      await assert.rejects(connection.callback(freshOwner1, wrong.state, wrongCode), { code: 'WRONG_ACCOUNT' });
+      assert.equal((await inspectSimulatedSubmission(freshOwner1, freshWork1.id)).submission.state, 'returned');
+      assert.equal((await syncSimulatedLms(freshOwner2)).status, 'succeeded', "the other student's existing grant survives");
     });
 
     await t.test('negative paths: wrong file type, foreign item, disconnect revokes upstream access', async () => {

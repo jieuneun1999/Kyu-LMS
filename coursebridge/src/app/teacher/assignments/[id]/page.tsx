@@ -48,7 +48,7 @@ export default async function TeacherAssignment({ params }: { params: Promise<{ 
                     <span><span className={badge(r.status)}>{LABEL[r.status]}</span>{s?.late && <span className="td-s"> · late</span>}</span>
                     <span className="td-s">{s?.submittedAt ? fmtDateTime(s.submittedAt) : "—"}</span>
                     <span style={{ display: "flex", justifyContent: "flex-end" }}>
-                      <ReviewButton row={r as RosterRow} title={a.title} label={!s || s.status === "assigned" ? "View" : s.status === "returned" ? "View feedback" : "Review"} primary={s?.status === "turned_in"} />
+                      <ReviewButton row={r as RosterRow} title={a.title} maxPoints={a.maxPoints} label={!s || s.status === "assigned" ? "View" : s.status === "returned" ? "View feedback" : "Review"} primary={s?.status === "turned_in"} />
                     </span>
                   </div>
                 );

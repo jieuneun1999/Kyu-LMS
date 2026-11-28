@@ -34,6 +34,8 @@ export const CLASSROOM_OPTIONAL_READ_SCOPES = [
   CLASSROOM_PDF_SCOPES[1],
 ] as const;
 
+export const CLASSROOM_ENROLL_SCOPE = "https://www.googleapis.com/auth/classroom.rosters";
+
 export const GOOGLE_AUTH_MODES = [
   "read",
   "optional",
@@ -41,6 +43,7 @@ export const GOOGLE_AUTH_MODES = [
   "teacher",
   "submission",
   "assignments",
+  "enroll",
 ] as const;
 export type GoogleAuthMode = typeof GOOGLE_AUTH_MODES[number];
 

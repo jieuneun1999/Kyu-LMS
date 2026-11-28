@@ -242,7 +242,7 @@ function transitionTime(value: unknown) {
   return { iso, order: BigInt(Date.parse(iso)) * BigInt(1_000_000) + BigInt(remainder) };
 }
 
-function submissionTurnInTime(history: unknown): string | null {
+export function submissionTurnInTime(history: unknown): string | null {
   if (!Array.isArray(history)) return null;
   let turnInAt: ReturnType<typeof transitionTime> | undefined;
   let reopenedAt: bigint | undefined;
@@ -500,7 +500,7 @@ export class GoogleClassroomReader {
     }
   }
 
-  async snapshot(discovery?: GoogleDiscovery, options?: { scopes?: readonly string[] }): Promise<GoogleSnapshot> {
+  async snapshot(discovery?: GoogleDiscovery, options?: { scopes?: readonly string[]; observeTeacherCourses?: (courses: unknown[]) => void }): Promise<GoogleSnapshot> {
     const scopes = options?.scopes ?? discovery?.scopes ?? this.scopes ?? [];
     const courses = (await this.pages("courses", "courses", { studentId: "me" })).map(parseGoogleCourse);
     const studentIds = new Set(courses.map(course => course.externalId));
@@ -520,8 +520,10 @@ export class GoogleClassroomReader {
       await this.readCourseResources(course, "student", scopes, result);
     }
     try {
-      const teaching = (await this.pages("courses", "courses", { teacherId: "me" })).map(parseGoogleCourse);
+      const teacherCourses = await this.pages("courses", "courses", { teacherId: "me" });
+      const teaching = teacherCourses.map(parseGoogleCourse);
       if (new Set(teaching.map(course => course.externalId)).size !== teaching.length) throw new GoogleReadError("INVALID_PROVIDER_DATA");
+      options?.observeTeacherCourses?.(teacherCourses);
       for (const course of teaching) {
         if (studentIds.has(course.externalId)) continue;
         result.courses.push({ ...course, classroomRole: "teacher" });

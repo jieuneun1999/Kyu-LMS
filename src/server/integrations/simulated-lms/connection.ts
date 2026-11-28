@@ -64,17 +64,14 @@ export function simulatedLmsConnection() {
       if (!SIMULATED_SCOPES.every((s) => tokens.scopes.includes(s))) throw new SimulatedLmsError("RECONNECT_REQUIRED");
       const me = await new CourseBridgeClient(config.baseUrl, tokens.accessToken).me();
       if (typeof flow.expected_student === "string" && flow.expected_student !== me.id) {
-        await revokeRequest(config.baseUrl, config.clientId, tokens.refreshToken);
+        // This provider revokes every grant for the student and client. Discard the new response without touching existing grants.
         throw new SimulatedLmsError("WRONG_ACCOUNT");
       }
       const saved = await storage(userId, "save", {
         flow_id: flow.flow_id, student_id: me.id, display_name: me.displayName, scopes: tokens.scopes,
         ciphertext: encrypt(userId, me.id, tokens),
       });
-      if (!saved || typeof saved.account_id !== "string") {
-        await revokeRequest(config.baseUrl, config.clientId, tokens.refreshToken);
-        throw new SimulatedLmsError("WRONG_ACCOUNT");
-      }
+      if (!saved || typeof saved.account_id !== "string") throw new SimulatedLmsError("WRONG_ACCOUNT");
       return { accountId: saved.account_id, displayName: me.displayName, scopes: tokens.scopes };
     },
     /** Returns a usable access token, rotating the refresh token when the access token is near expiry. */

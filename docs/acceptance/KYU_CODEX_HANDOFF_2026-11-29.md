@@ -146,4 +146,8 @@ Follow `docs/acceptance/KYU_STABILIZATION_DEPLOYMENT_MANIFEST.md`, adding these:
 | CourseBridge connect and join | `src/server/integrations/simulated-lms/{connection,enrollment,client,config}.ts`, `src/app/api/connections/simulated-lms/*`, `src/components/molecules/simulated-lms-*.tsx` |
 | CourseBridge server side | `coursebridge/src/app/{login,register,oauth/authorize}`, `coursebridge/src/app/api/v1/enrollments`, `coursebridge/src/server/{auth,student}.ts` |
 | Sync cadence and scheduler | `src/server/sync/service.ts`, `scripts/academic-sync-worker.mjs` |
+
+## Codex functional implementation continuation
+
+Continue from the [functional checkpoint](../../checkpoints/checkpoint-KYU-FINAL-FUNCTIONAL-IMPLEMENTATION.md) and [execution plan](../KYU_FINAL_FUNCTIONAL_EXECPLAN.md). The signed-in onboarding account already had both providers connected. The current-source preview can demonstrate the shared join dialog and provider fallback. Native enrollment and grading remain gated on the listed migrations, approved test fixtures, and the approved Teaching layout.
 | Return-to-start for both providers | `kyu_google_return` and `kyu_simulated_lms_return` cookies, set in each provider's `authorize` route and read in its `callback` |

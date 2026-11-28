@@ -3,7 +3,7 @@ import {
   GOOGLE_FILE_LIMIT, GOOGLE_SUBMISSION_STATES, STUDENT_WRITE_SCOPES,
   type GoogleCapability, type GoogleSubmissionState,
 } from "@/features/submissions/google-pilot";
-import { googleDueAt, GoogleReadError } from "./read";
+import { googleDueAt, GoogleReadError, submissionTurnInTime } from "./read";
 
 export class ProviderError extends Error {
   readonly status: number;
@@ -132,6 +132,8 @@ export function courseworkPath(courseId: string, workId: string) {
 export type VerifiedSubmission = {
   id: string; userId: string; state: GoogleSubmissionState; associated: boolean;
   attachmentIds: string[]; attachmentCount: number; verifiedAt: string;
+  submittedAt?: string;
+  assignedGrade?: number;
 };
 
 export async function getStudentSubmission(provider: GoogleSubmissionProvider, workPath: string,
@@ -149,8 +151,13 @@ export async function getStudentSubmission(provider: GoogleSubmissionProvider, w
     const attachment = providerRecord(value);
     return attachment.driveFile === undefined ? [] : [providerId(providerRecord(attachment.driveFile).id)];
   });
+  const submittedAt = state === "TURNED_IN" || state === "RETURNED" ? submissionTurnInTime(data.submissionHistory) : null;
   return { id: binding.id, userId: binding.userId, state, associated: data.associatedWithDeveloper === true,
-    attachmentIds, attachmentCount: attachments.length, verifiedAt };
+    attachmentIds, attachmentCount: attachments.length, verifiedAt,
+    ...(submittedAt ? { submittedAt } : {}),
+    ...(state === "RETURNED" && typeof data.assignedGrade === "number" && Number.isFinite(data.assignedGrade)
+      ? { assignedGrade: data.assignedGrade } : {}),
+  };
 }
 
 export type SubmissionInspection = { capability: GoogleCapability; submission: VerifiedSubmission | null };

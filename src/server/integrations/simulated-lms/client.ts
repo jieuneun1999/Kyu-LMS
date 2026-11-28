@@ -1,6 +1,7 @@
 import "server-only";
 import { parseRetryAfterHeader } from "@/server/sync/service";
 import { SimulatedLmsError } from "./config";
+import { parseSimulatedGrade, type SimulatedGrade } from "@/features/simulated-lms/contract";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 type Json = Record<string, unknown>;
@@ -21,6 +22,7 @@ export type CbSubmission = {
   id: string; assignmentId: string; studentId: string; status: "assigned" | "turned_in" | "returned"; late: boolean;
   submittedAt: string | null; returnedAt: string | null; feedback: { text: string; at: string } | null;
   attachment: { fileName: string; mimeType: string; sizeBytes: number; sha256: string } | null; version: number; simulated: true;
+  grade: SimulatedGrade | null;
 };
 
 function obj(v: unknown): Json {
@@ -50,8 +52,12 @@ const announcement = (n: Json): CbAnnouncement => { uuid(n.id); uuid(n.courseId)
 export const submission = (s: Json): CbSubmission => {
   uuid(s.id); uuid(s.assignmentId); uuid(s.studentId);
   if (s.simulated !== true || !["assigned", "turned_in", "returned"].includes(s.status as string)) throw new SimulatedLmsError("UNAVAILABLE");
-  return s as unknown as CbSubmission;
+  return { ...s, grade: s.status === "returned" ? parseSimulatedGrade(s.grade) : null } as unknown as CbSubmission;
 };
+
+export function submissionFeedbackMetadata(s: CbSubmission) {
+  return s.grade ? { ...s.feedback, grade: s.grade } : s.feedback;
+}
 
 type ClientOptions = {
   signal?: AbortSignal;

@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { joinGoogleClass } from "@/server/integrations/google-classroom/enrollment";
+import { AcademicError } from "@/server/integrations/google-classroom/request";
 import { authenticatedStudent } from "@/server/auth/identity";
 import { apiError } from "@/server/http";
 import { googleConnection } from "@/server/integrations/google-classroom/connection";
@@ -12,6 +15,8 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   let response: NextResponse;
   let outcome = "connected";
+  let enrollmentReturn: "connect" | "settings" | undefined;
+  let joinedCourseId: string | null = null;
   try {
     const student = await authenticatedStudent();
     if (!student) {
@@ -23,9 +28,21 @@ export async function GET(request: NextRequest) {
       requireRequestOrigin(request, connection.config.origin);
       const state = request.nextUrl.searchParams.get("state");
       if (!state) throw new GoogleConnectionError("INVALID_INPUT");
-      const result = await connection.callback(student.id, state, code);
+      const { enrollment, ...result } = await connection.callback(student.id, state, code);
+      enrollmentReturn = enrollment?.returnTo;
       let initialSync: { status: string } | undefined;
-      if (result.purpose === "submission") {
+      if (enrollment) {
+        try {
+          const joined = await joinGoogleClass(student.id, await createClient(), { ...enrollment, accountId: result.accountId });
+          if (joined.status !== "enrolled") throw new GoogleConnectionError("INVALID_INPUT");
+          joinedCourseId = joined.course.id;
+          outcome = joined.synced ? "class_joined" : "class_joined_syncing";
+          initialSync = { status: joined.synced ? "succeeded" : "pending" };
+        } catch (error) {
+          outcome = error instanceof AcademicError && error.code === "CLASSROOM_JOIN_UNCONFIRMED"
+            ? "class_join_unconfirmed" : "class_join_fallback";
+        }
+      } else if (result.purpose === "submission") {
         outcome = "submission_connected";
       } else {
         try {
@@ -47,7 +64,7 @@ export async function GET(request: NextRequest) {
         }
       }
       response = NextResponse.json(
-        { ok: true, data: initialSync ? { ...result, initialSync } : result },
+        { ok: true, data: { ...result, ...(initialSync ? { initialSync } : {}), ...(enrollment ? { enrollmentOutcome: outcome } : {}) } },
         { headers: googleResponseHeaders },
       );
     }
@@ -56,9 +73,11 @@ export async function GET(request: NextRequest) {
     response = connectionError(error);
   }
   if (request.headers.get("accept")?.includes("text/html")) {
-    const toConnect = request.cookies.get(GOOGLE_RETURN_COOKIE)?.value === "connect";
-    const destination = new URL(toConnect ? "/connect" : "/settings", siteUrl());
-    destination.search = new URLSearchParams(toConnect ? { google: outcome } : { tab: "account-connections", google: outcome }).toString();
+    const toConnect = (enrollmentReturn ?? request.cookies.get(GOOGLE_RETURN_COOKIE)?.value) === "connect";
+    const destination = new URL(joinedCourseId ? `/courses/${joinedCourseId}` : toConnect ? "/connect" : "/settings", siteUrl());
+    if (!joinedCourseId) {
+      destination.search = new URLSearchParams(toConnect ? { google: outcome } : { tab: "account-connections", google: outcome }).toString();
+    }
     response = NextResponse.redirect(destination, { status: 303, headers: googleResponseHeaders });
   }
   response.headers.set("Referrer-Policy", "no-referrer");

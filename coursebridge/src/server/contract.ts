@@ -48,6 +48,7 @@ export const toAnnouncement = (r: AnnouncementRow) => ({
 export type SubmissionRow = {
   id: string; assignment_id: string; student_id: string; status: "assigned" | "turned_in" | "returned";
   submitted_at: string | null; returned_at: string | null; feedback: { text: string; at: string } | null; version: number;
+  grade_score?: string | number | null; grade_max_points?: number | null; grade_published_at?: string | null;
   due_at: string; file_name: string | null; mime_type: string | null; size_bytes: string | number | null; sha256: string | null;
 };
 export const toSubmission = (r: SubmissionRow) => ({
@@ -55,6 +56,9 @@ export const toSubmission = (r: SubmissionRow) => ({
   late: r.submitted_at !== null && new Date(r.submitted_at) > new Date(r.due_at),
   submittedAt: iso(r.submitted_at), returnedAt: iso(r.returned_at),
   feedback: r.feedback ? { text: r.feedback.text, at: iso(r.feedback.at)! } : null,
+  grade: r.status === "returned" && r.grade_score != null && r.grade_max_points != null && r.grade_published_at
+    ? { score: Number(r.grade_score), maxPoints: r.grade_max_points, publishedAt: iso(r.grade_published_at)! }
+    : null,
   attachment: r.file_name && r.sha256
     ? { fileName: r.file_name, mimeType: r.mime_type!, sizeBytes: Number(r.size_bytes), sha256: r.sha256 }
     : null,
@@ -67,7 +71,9 @@ export const MATERIAL_SELECT = `
     from cb_materials m join cb_material_versions v on v.material_id = m.id and v.version = m.current_version`;
 
 export const SUBMISSION_SELECT = `
-  select s.*, a.due_at, f.file_name, f.mime_type, f.size_bytes, f.sha256
+  select s.*, a.due_at, f.file_name, f.mime_type, f.size_bytes, f.sha256,
+         g.score as grade_score, g.max_points as grade_max_points, g.published_at as grade_published_at
     from cb_submissions s
     join cb_assignments a on a.id = s.assignment_id
+    left join cb_submission_grades g on g.submission_id = s.id
     left join lateral (select * from cb_submission_files sf where sf.submission_id = s.id order by sf.created_at desc limit 1) f on true`;

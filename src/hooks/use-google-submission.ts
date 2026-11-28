@@ -26,6 +26,10 @@ function parseView(value: unknown): GoogleSubmissionView {
   }
   return {
     capability, state, pending, verifiedAt: typeof verifiedAt === "string" ? verifiedAt : null,
+    ...(typeof value.submittedAt === "string" && Number.isFinite(Date.parse(value.submittedAt))
+      ? { submittedAt: value.submittedAt } : {}),
+    ...(state === "RETURNED" && typeof value.assignedGrade === "number" && Number.isFinite(value.assignedGrade)
+      ? { assignedGrade: value.assignedGrade } : {}),
     file: isObject(file) && typeof file.name === "string" && fileState ? { name: file.name, state: fileState } : null,
   };
 }

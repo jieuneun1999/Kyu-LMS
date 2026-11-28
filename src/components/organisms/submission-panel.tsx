@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import type { SimulatedGrade } from "@/features/simulated-lms/contract";
 import type { AcademicItem } from "@/features/academic-items/types";
 import {
   ExternalLink,
@@ -37,6 +38,7 @@ export type LiveSubmission = {
   error: string | null;
   perform: (action: "refresh" | "reconnect" | "submit") => Promise<void>;
   feedback?: { text: string; at: string } | null;
+  grade?: SimulatedGrade | null;
   returned?: boolean;
   submittedAt?: string | null;
   late?: boolean;
@@ -67,8 +69,11 @@ export function SubmissionPanel({
   const verifiedAt = result?.verifiedAt ? new Date(result.verifiedAt) : receipt?.observedAt;
   const verified = (providerState === "TURNED_IN" || providerState === "RETURNED") && !!verifiedAt;
   const returned = live?.returned || providerState === "RETURNED";
-  const submittedAt = live?.submittedAt ? new Date(live.submittedAt) : receipt?.submittedAt;
+  const submissionTime = live?.submittedAt ?? result?.submittedAt;
+  const submittedAt = submissionTime ? new Date(submissionTime) : receipt?.submittedAt;
   const late = live?.late ?? receipt?.late;
+  const grade = returned ? live?.grade?.score ?? result?.assignedGrade ?? receipt?.assignedGrade : undefined;
+  const gradeMaximum = live?.grade?.maxPoints ?? item.maxPoints;
   const writing = live?.phase === "upload" || live?.phase === "attach" || live?.phase === "turn_in";
   const step: LedgerState = verified ? "05_receipt"
     : !live ? "08_not_eligible"
@@ -562,9 +567,9 @@ export function SubmissionPanel({
                 <span className="text-textSecondary font-normal">Timing</span>
                 <span className="font-normal text-textPrimary">{late ? "Late" : "On time"}</span>
               </div>}
-              {typeof receipt?.assignedGrade === "number" && <div className="flex items-center justify-between py-1.5">
+              {typeof grade === "number" && <div className="flex items-center justify-between py-1.5">
                 <span className="text-textSecondary font-normal">Grade</span>
-                <span className="font-normal text-textPrimary">{receipt.assignedGrade}{item.maxPoints ? ` / ${item.maxPoints}` : ""}</span>
+                <span className="font-normal text-textPrimary">{grade}{typeof gradeMaximum === "number" ? ` / ${gradeMaximum}` : ""}</span>
               </div>}
               {providerFile?.state === "attached" && <div className="flex items-center justify-between py-1.5">
                 <span className="text-textSecondary font-normal">File</span>

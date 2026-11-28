@@ -9,6 +9,16 @@ Candidate `89511955b3f1a1f8c1c4503f14587ab673d49f66`. Production Cloudflare Page
 
 Private service endpoints, auth credentials and provider tokens are outside this manifest. These are rollout steps for a separate authorized session.
 
+## Final functional candidate schema order
+
+A November 29 readback showed Kyu through `20261128160000`. The four schema objects below were absent. CourseBridge's grade queries depend on their grade table, so apply the schema before restarting either candidate app.
+
+1. Rehearse and apply the approved Kyu posting receipt `20261128170000`, enrollment registry `20261129100000`, and Google grading lease `20261129120000`.
+2. Apply CourseBridge `20261129110000` to the shared project’s `coursebridge` schema. Confirm the table and row policies under the dedicated CourseBridge roles. Existing feedback and returned submissions need no backfill.
+3. Configure `KYU_GOOGLE_CLASS_ENROLLMENT_KEY` as a separate server-only 32-byte key and ensure the scheduler uses that same key and version. Use the authorized loopback callback on port 3444 for real consent. Google requests roster permission only during direct join. Verify a teacher's opt-in and sync before the designated student test.
+4. Verify provider readback of membership, assignment, file, grade and return status, plus student-facing Kyu sync. Re-enter a different score in native Classroom when a different assigned grade already exists. There is no approved Kyu grade workflow for externally created assignments.
+5. Roll back application versions with the additive schema left in place. Disabling the server enrollment key restores the official Classroom join fallback. Return to the previous worker configuration only through the coordinated release plan. No live worker changes are included in the local checkpoint.
+
 ## M-STAB-6 continuation rollout
 
 The hosted ledger contains all seven prior Kyu revisions through `20261128160000` and CourseBridge `20261128120000`. The local candidate adds `20261128170000_classroom_teacher_post_requests.sql`. The new Kyu teacher-post route depends on that RPC and the matching frontend request ID.

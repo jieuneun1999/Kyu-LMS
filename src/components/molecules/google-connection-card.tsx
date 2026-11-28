@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SimulatedLmsJoinDialog } from "./simulated-lms-join-dialog";
 import { GoogleClassroomLogo } from "@/components/atoms";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
@@ -26,6 +27,9 @@ export function googleConnectionState(value: unknown) {
 
 const callbackMessages: Record<string, string> = {
   connected: "Google Classroom connected with read-only access. Use Sync now to retrieve your coursework.",
+  class_joined_syncing: "You’ve joined the class. We’re syncing your coursework.",
+  class_join_fallback: "Kyu could not join this class. Open Google Classroom to enter your class code.",
+  class_join_unconfirmed: "Classroom did not confirm enrollment. Check your classes in Google Classroom before trying again.",
   submission_connected: "Google permissions updated. Reopen the assignment to check submission availability.",
   reconnect_required: "Google consent was canceled, expired, or required permissions were not granted. Try connecting again.",
   wrong_account: "Use the Google account already linked here. Disconnect before choosing a different account.",
@@ -42,6 +46,9 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [optIn, setOptIn] = useState<boolean | null>(null);
+  const [savingOptIn, setSavingOptIn] = useState(false);
   const alive = useRef(true), operation = useRef(false);
   const load = useCallback(async () => {
     const result = googleConnectionState(await workspaceApi(student.id, "/api/connections/google"));
@@ -58,6 +65,30 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
   const account = state?.accounts.find(a => a.status === "read_only" || a.status === "connected")
     ?? state?.accounts.find(a => a.status !== "not_connected");
   const connected = account?.status === "read_only" || account?.status === "connected";
+  useEffect(() => {
+    if (!connected) return;
+    let active = true;
+    void workspaceApi(student.id, "/api/connections/google/enrollment-opt-in").then(result => {
+      if (active && isObject(result) && result.available === true && typeof result.enabled === "boolean") setOptIn(result.enabled);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [connected, student.id, account?.syncedAt]);
+
+  async function toggleOptIn() {
+    if (savingOptIn || optIn === null) return;
+    setSavingOptIn(true);
+    setError(null);
+    try {
+      const result = await workspaceApi(student.id, "/api/connections/google/enrollment-opt-in", "POST", { enabled: !optIn });
+      if (!isObject(result) || typeof result.enabled !== "boolean") throw new Error("The class join preference could not be saved.");
+      if (alive.current) setOptIn(result.enabled);
+    } catch (error) {
+      if (alive.current) setError(error instanceof Error ? error.message : "The class join preference could not be saved.");
+    } finally {
+      if (alive.current) setSavingOptIn(false);
+    }
+  }
+
   const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
   const label = busy === "connect" ? "Awaiting Google authorization" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
     : !state ? "Checking connection" : !account ? "Not connected" : !connected ? "Reconnect required"
@@ -184,6 +215,14 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
           {busy === "disconnect" ? "Disconnecting…" : confirmDisconnect ? "Are you sure?" : "Disconnect"}
         </button>
       )}
+      <button type="button" disabled={!!busy || !state} onClick={() => setJoining(true)} className={secondaryButton}>Join a class</button>
     </div>
+    {connected && optIn !== null && (
+      <label className="flex min-h-[44px] items-center gap-2 border-t border-border/70 pt-3 text-xs text-textSecondary">
+        <input type="checkbox" checked={optIn} disabled={savingOptIn} onChange={() => void toggleOptIn()} />
+        Let students join your Google Classroom classes in Kyu with a class code
+      </label>
+    )}
+    {joining && <SimulatedLmsJoinDialog initialProvider="google" returnTo={returnTo} onClose={() => setJoining(false)} />}
   </section>;
 }

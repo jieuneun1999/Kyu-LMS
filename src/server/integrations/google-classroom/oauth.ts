@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEq
 import { STUDENT_WRITE_SCOPE, STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
 import {
   CLASSROOM_COURSES_READ_SCOPE,
+  CLASSROOM_ENROLL_SCOPE,
   CLASSROOM_OPTIONAL_READ_SCOPES,
   CLASSROOM_PDF_SCOPES,
   CLASSROOM_STUDENT_SUBMISSIONS_READ_SCOPE,
@@ -70,8 +71,14 @@ export function hashState(state: string) {
   return createHash("sha256").update(state).digest("hex");
 }
 
-function scopesForAuthMode(mode: GoogleAuthMode): string[] {
+function scopesForAuthMode(mode: GoogleAuthMode, existingScopes: readonly string[]): string[] {
   switch (mode) {
+    case "enroll":
+      return [
+        ...(hasStudentReadScopes(existingScopes) ? [GOOGLE_IDENTITY_BASE_SCOPE] : STUDENT_READ_SCOPES),
+        ...(existingScopes.length ? [] : CLASSROOM_OPTIONAL_READ_SCOPES),
+        CLASSROOM_ENROLL_SCOPE,
+      ];
     case "submission":
       return [
         ...STUDENT_READ_SCOPES.slice(0, 2),
@@ -121,7 +128,7 @@ function scopesForAuthMode(mode: GoogleAuthMode): string[] {
 export function authorizationRequest(
   config: OAuthConfig,
   mode: GoogleAuthMode = "read",
-  options?: { loginHint?: string },
+  options?: { loginHint?: string; existingScopes?: readonly string[] },
 ) {
   const state = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
@@ -133,7 +140,7 @@ export function authorizationRequest(
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: scopesForAuthMode(mode).join(" "),
+    scope: scopesForAuthMode(mode, options?.existingScopes ?? []).join(" "),
     access_type: "offline",
     prompt: loginHint ? "consent" : "consent select_account",
     include_granted_scopes: "true",

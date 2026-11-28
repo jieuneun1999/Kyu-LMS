@@ -6,6 +6,7 @@ import {
   GoogleConnectionError,
   GoogleOAuth,
   hasClassroomReadScopes,
+  hasStudentReadScopes,
   hashState,
   object,
   parseStoredTokens,
@@ -13,8 +14,12 @@ import {
   unseal,
   type GoogleTokens,
 } from "./oauth";
-import { CLASSROOM_TEACHER_WORK_WRITE_SCOPE, GOOGLE_AUTH_MODES, mergeGrantedScopes, type GoogleAuthMode } from "./scopes";
+import { CLASSROOM_ENROLL_SCOPE, CLASSROOM_TEACHER_WORK_WRITE_SCOPE, GOOGLE_AUTH_MODES, mergeGrantedScopes, type GoogleAuthMode } from "./scopes";
 import { STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
+
+import { classroomJoinCode } from "./enrollment-provider";
+
+type EnrollmentContinuation = { joinCode: string; courseId: string; returnTo: "connect" | "settings" };
 
 function normalizeMode(value: unknown): GoogleAuthMode {
   return typeof value === "string" && (GOOGLE_AUTH_MODES as readonly string[]).includes(value)
@@ -50,11 +55,12 @@ export function googleConnection() {
 
   return {
     config,
-    async begin(userId: string, mode: GoogleAuthMode = "read") {
+    async begin(userId: string, mode: GoogleAuthMode = "read", enrollment?: EnrollmentContinuation) {
+      if ((mode === "enroll") !== Boolean(enrollment)) throw new GoogleConnectionError("INVALID_INPUT");
       if (mode === "submission" && !googleSubmissionsEnabled()) throw new GoogleConnectionError("UNAVAILABLE");
       const current = await storage.command(userId, { action: "read" }).catch(() => null);
       const existing = readExistingTokens(userId, current);
-      const request = authorizationRequest(config, mode, { loginHint: existing?.loginHint });
+      const request = authorizationRequest(config, mode, { loginHint: existing?.loginHint, existingScopes: existing?.scopes });
       const result = await storage.command(userId, { action: "begin", args: {
         state_hash: hashState(request.state),
         ciphertext: encrypt(userId, "flow", {
@@ -62,6 +68,7 @@ export function googleConnection() {
           purpose: mode === "submission" ? "submission" : "read",
           mode,
           existingScopes: existing?.scopes ?? [],
+          enrollment,
         }),
       } });
       if (!result) throw new GoogleConnectionError("UNAVAILABLE");
@@ -73,6 +80,16 @@ export function googleConnection() {
       const secret = object(decrypt(userId, "flow", flow.ciphertext));
       if (typeof secret.verifier !== "string") throw new GoogleConnectionError("UNAVAILABLE");
       const mode = secret.purpose === "submission" ? "submission" : normalizeMode(secret.mode);
+      let enrollment: EnrollmentContinuation | undefined;
+      if (mode === "enroll") {
+        const pending = object(secret.enrollment);
+        const joinCode = classroomJoinCode(pending.joinCode);
+        if (!joinCode || typeof pending.courseId !== "string" ||
+          (pending.returnTo !== "connect" && pending.returnTo !== "settings")) {
+          throw new GoogleConnectionError("INVALID_INPUT");
+        }
+        enrollment = { joinCode, courseId: pending.courseId, returnTo: pending.returnTo };
+      }
       const current = flow.expected_sub !== null
         ? await storage.command(userId, { action: "read" }).catch(() => null)
         : null;
@@ -97,6 +114,9 @@ export function googleConnection() {
       if (mode === "submission" && !STUDENT_WRITE_SCOPES.every(scope => mergedScopes.includes(scope))) {
         throw new GoogleConnectionError("RECONNECT_REQUIRED");
       }
+      if (mode === "enroll" && (!grant.tokens.scopes.includes(CLASSROOM_ENROLL_SCOPE) || !hasStudentReadScopes(mergedScopes))) {
+        throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      }
       if (mode === "assignments" && !mergedScopes.includes(CLASSROOM_TEACHER_WORK_WRITE_SCOPE)) {
         throw new GoogleConnectionError("RECONNECT_REQUIRED");
       }
@@ -119,6 +139,7 @@ export function googleConnection() {
         canSubmit: false,
         purpose: mode === "submission" ? "submission" : "read",
         mode,
+        enrollment,
       };
     },
     async accessGrant(userId: string) {
