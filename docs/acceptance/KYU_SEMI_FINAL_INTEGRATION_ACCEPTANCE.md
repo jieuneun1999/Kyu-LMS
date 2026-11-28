@@ -122,3 +122,38 @@ New and changed tests: `tests/contracts/teacher-grades-client.test.mjs` (grade z
 1. Test new and existing accounts on both platforms (the plan below).
 2. Decide the catalogue cleanup scope, including `KYU_HIDDEN_COURSES` entries and the acceptance content (`KYU-CB-ACC`, Kyu Onboard C, D and E, "Structured Grade Check", "Onboarding Acceptance Reflection").
 3. Final AI acceptance after the cleanup (P3 in the Codex handoff), then the production rollout under the deployment manifest. The hosted deployment needs the enrollment key.
+
+## Follow-up on November 29: full course cleanup and one automatic assistant
+
+**Cleanup (owner-approved, permanent).** Before deleting, a backup was written to the ignored `docs/evidence/local/cleanup-backup-2026-11-29/`. It holds every affected row, all 49 stored files, the AI index metadata and the removed config lines.
+
+Deleted, for every account:
+
+| System | What was deleted |
+| --- | --- |
+| Kyu courses and work | All courses (62), synced items and submission receipts, their task states, topics, sync families, the class-code registry and teacher post requests |
+| Kyu AI index | All sources, jobs and chunks |
+| Lecture Companion | All lecture sessions, with their recordings, segments, notes, summaries and bookmarks, plus the lecture scope |
+| CourseBridge | All 13 classes, with their enrollments, assignments, materials, announcements, submissions, files, grades and activity |
+| Storage | All 49 objects in `coursebridge-materials`, `coursebridge-submissions` and `kyu-study-chunks` |
+| Config | `KYU_HIDDEN_COURSES` and `KYU_CLASSROOM_STUDY_SOURCES` removed from both worktrees' `.env.local` |
+
+Readback showed every one of those at 0. Kept:
+
+- All 15 Kyu provider connections.
+- The 9 personal tasks with their states.
+- All 7 CourseBridge accounts.
+- jieunminn's class-code opt-in.
+
+**One automatic assistant (`259f1a3`).** The study-action and course pickers are removed. Kyu routes each question to Plan, Learn or Practice by itself.
+
+For Learn and Practice without a course page in context, the server picks the class in this order:
+
+1. A class the question names, by name, code or initials.
+2. The class this conversation is about.
+3. The only class with indexed materials.
+4. Otherwise it asks which class, and never guesses.
+
+Course-page context, grounding, entitlement and continuity are unchanged. Covered by `tests/contracts/study-course-resolver.test.mjs`; contracts are 189/189. In the browser the drawer shows no pickers, and a course question with no classes returns "You don't have any classes in Kyu yet…" without calling the model.
+
+**Knowledge worker.** It must run for new materials to embed. Start it locally with `docs/evidence/local/m-stab-6/start-knowledge-worker.ps1 -WorkerArgs '--only=google'` and again with `'--only=coursebridge'`. The agent was not permitted to start it.
