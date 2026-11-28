@@ -11,6 +11,7 @@ import { classroomStudySource, isHiddenCourse } from "@/server/workspace-catalog
 import { readWorkspaceSnapshot } from "@/server/academic-snapshot";
 
 import { askLecture } from "@/server/lectures/study";
+import { chooseStudyCourse } from "@/server/ai/course-resolver";
 
 export const runtime = "nodejs";
 
@@ -33,7 +34,8 @@ export async function POST(request: Request) {
     if (!isObject(body) || (body.mode !== "plan" && body.mode !== "learn" && body.mode !== "practice") ||
         typeof body.question !== "string" || !body.question.trim() || body.question.length > STUDY_QUESTION_LIMIT ||
         (body.courseId !== null && !isUuid(body.courseId)) || (body.lectureId !== undefined && !isUuid(body.lectureId)) ||
-        (body.recordingId !== undefined && (!isUuid(body.recordingId) || body.lectureId === undefined))) throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
+        (body.recordingId !== undefined && (!isUuid(body.recordingId) || body.lectureId === undefined)) ||
+        (body.lastCourseId !== undefined && body.lastCourseId !== null && !isUuid(body.lastCourseId))) throw new AcademicError("INVALID_INPUT", "Choose a mode and enter a question.", 400);
 
     let courseMeta: { id: string; provider: string; stale: boolean; external_course_id: string } | null = null;
     if (body.courseId) {
@@ -51,8 +53,32 @@ export async function POST(request: Request) {
       const summary = await n8nPlan(counts, signal);
       return { status: "grounded_answer" as const, content: [...summary, ...lines].join("\n"), actions, basis: "Saved coursework and personal tasks" };
     }
-    if (!body.courseId || !courseMeta) throw new AcademicError("COURSE_REQUIRED", "Choose a course to use its materials.", 400);
-    const scope = { ownerId, courseId: body.courseId, mode: body.mode } as const;
+    // Without a course context, pick the course the question is about instead of asking the student to choose one.
+    if (!courseMeta) {
+      const enrolled = await client.from("courses").select("id,name,code,provider,stale,external_course_id")
+        .eq("user_id", ownerId).eq("stale", false).in("provider", ["google_classroom", "simulated_lms"]);
+      if (enrolled.error) throw new AcademicError("UNAVAILABLE", "Your courses could not be read.");
+      const candidates = (enrolled.data ?? []).filter(course => !isHiddenCourse(ownerId, course.id));
+      if (!candidates.length) {
+        return { status: "grounded_answer" as const, outcome: "clarify", actions: [],
+          content: "You don’t have any classes in Kyu yet. Join a class from Settings, then ask again." };
+      }
+      const choice = await chooseStudyCourse(body.question, candidates,
+        isUuid(body.lastCourseId) ? body.lastCourseId : null,
+        async courseId => {
+          if (!knowledgeEnabled()) return false;
+          const diagnostics = parseCourseDiagnostics(await knowledge("course_diagnostics", ownerId, { courseId }, signal));
+          return !!diagnostics && diagnostics.counts.indexed > 0;
+        });
+      if (choice.kind === "clarify") {
+        const names = choice.courses.slice(0, 8).map(course => course.name).join(", ");
+        return { status: "grounded_answer" as const, outcome: "clarify", actions: [],
+          content: `Which class is this about? Mention it in your question, for example: ${names}.` };
+      }
+      courseMeta = candidates.find(course => course.id === choice.courseId) ?? null;
+    }
+    if (!courseMeta) throw new AcademicError("COURSE_REQUIRED", "Mention the class your question is about.", 400);
+    const scope = { ownerId, courseId: courseMeta.id, mode: body.mode } as const;
     const question = body.question.trim();
     const lectureId = body.lectureId;
     const contextToken = body.contextToken;
@@ -93,7 +119,8 @@ export async function POST(request: Request) {
           deadline,
           { provider: effectiveProvider, externalCourseId: courseMeta.external_course_id, stale: courseMeta.stale },
         );
-        return { ...result, contextToken: sources.length ? signStudyContext(scope, question, result.content, sources) : undefined };
+        return { ...result, courseId: scope.courseId,
+          contextToken: sources.length ? signStudyContext(scope, question, result.content, sources) : undefined };
       });
     } catch (error) {
       if (signal.aborted) {

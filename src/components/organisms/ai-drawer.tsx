@@ -17,7 +17,6 @@ import {
   SoftArrowRightIcon,
   SoftPinIcon,
 } from "@/components/atoms";
-import { SoftDropdown, type DropdownOption } from "@/components/molecules";
 import { cn } from "@/lib/utils";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import type { AiStudyStatus } from "@/server/ai/assistant";
@@ -54,12 +53,8 @@ interface ChatMessage {
 }
 
 type SendStatus = "sending" | number;
-const STUDY_OPTIONS = [
-  { value: "auto", label: "Automatic" },
-  { value: "plan", label: "Plan deadlines" },
-  { value: "learn", label: "Learn a concept" },
-  { value: "practice", label: "Practice a concept" },
-] satisfies (DropdownOption & { value: StudyModeSelection })[];
+// One assistant: Kyu reads each question to plan, explain, or quiz, and picks the class it is about.
+const SELECTION: StudyModeSelection = "auto";
 const SUGGESTED_QUERIES = [
   { mode: "plan", text: "What’s due in the next seven days?" },
   { mode: "learn", text: "Explain the main ideas from the course materials." },
@@ -82,11 +77,12 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const { aiContext, aiDrawerOpen, setAIDrawerOpen } = useUIStore();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { items } = useAcademicStore();
-  const [selection, setSelection] = useState<StudyModeSelection>("auto");
-  const [courseId, setCourseId] = useState("");
+  const selection = SELECTION;
   const [messagesByContext, setMessagesByContext] = useState<Record<string, ChatMessage[]>>({});
   const contextTokensRef = useRef<Record<string, string | undefined>>({});
   const previousModesRef = useRef<Record<string, Exclude<StudyMode, "plan"> | undefined>>({});
+  // The class the server answered from, per conversation, so follow-ups stay on it.
+  const resolvedCourseRef = useRef<Record<string, string | undefined>>({});
   const nextSendAt = useRef(0);
   const [sendStatus, setSendStatus] = useState<SendStatus>(0);
   const countingDown = typeof sendStatus === "number" && sendStatus > 0;
@@ -94,7 +90,7 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const courseContext = (aiContext?.courseId && isUuid(aiContext.courseId) ? aiContext.courseId : undefined) ??
     aiContext?.url?.match(/^\/courses\/([0-9a-f-]+)(?:\/lectures\/[^/]+)?$/i)?.[1];
   const activeCourse = (pinned && isUuid(pinned) ? pinned : "") ||
-    (courseContext && isUuid(courseContext) ? courseContext : "") || courseId;
+    (courseContext && isUuid(courseContext) ? courseContext : "");
   const contextKey = `${activeCourse}:${aiContext?.lectureId ?? aiContext?.itemId ?? ""}:${aiContext?.recordingId ?? ""}`;
   const messages = messagesByContext[contextKey] ?? INITIAL_MESSAGES;
 
@@ -152,8 +148,7 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
       studentId={studentId}
       selection={selection}
       activeCourse={activeCourse}
-      setSelection={setSelection}
-      setCourseId={setCourseId}
+      resolvedCourseRef={resolvedCourseRef}
       triggerRef={triggerRef}
       messages={messages}
       updateMessages={updateMessages}
@@ -171,8 +166,7 @@ function StudyConversation({
   studentId,
   selection,
   activeCourse,
-  setSelection,
-  setCourseId,
+  resolvedCourseRef,
   triggerRef,
   messages,
   updateMessages,
@@ -186,8 +180,7 @@ function StudyConversation({
   studentId: string;
   selection: StudyModeSelection;
   activeCourse: string;
-  setSelection: (selection: StudyModeSelection) => void;
-  setCourseId: (id: string) => void;
+  resolvedCourseRef: RefObject<Record<string, string | undefined>>;
   triggerRef: RefObject<HTMLButtonElement | null>;
   messages: ChatMessage[];
   updateMessages: (targetKey: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => void;
@@ -198,7 +191,6 @@ function StudyConversation({
   finishSend: () => void;
 }) {
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
-  const { courses } = useAcademicStore();
   const [failure, setFailure] = useState("");
   const sendBlocked = sendStatus !== 0;
 
@@ -351,10 +343,6 @@ function StudyConversation({
     const question = textToSend.trim();
     if (!question || sendBlocked) return;
     const mode = resolveStudyMode(question, requested ?? selection, previousModesRef.current[contextKey]);
-    if (mode !== "plan" && !activeCourse) {
-      setFailure("Choose a course to use its materials.");
-      return;
-    }
     if (!beginSend()) return;
     const targetKey = contextKey;
     isNearBottomRef.current = true;
@@ -367,7 +355,8 @@ function StudyConversation({
     }]);
     try {
       const response = await workspaceApi(studentId, "/api/ai/chat", "POST", {
-        mode, question, courseId: activeCourse || null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined,
+        mode, question, courseId: activeCourse || null,
+        lastCourseId: activeCourse ? undefined : resolvedCourseRef.current[contextKey] ?? null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined,
         recordingId: mode !== "plan" && aiContext?.courseId === activeCourse && aiContext?.lectureId ? aiContext?.recordingId : undefined, contextToken: mode === "plan" ? undefined : contextTokensRef.current[targetKey],
       }, STUDY_DEADLINE_MS + 2000);
       if (!isObject(response) || typeof response.content !== "string" || !Array.isArray(response.actions)) {
@@ -384,6 +373,7 @@ function StudyConversation({
       );
       if (mode !== "plan") {
         previousModesRef.current[targetKey] = mode;
+        if (typeof response.courseId === "string" && isUuid(response.courseId)) resolvedCourseRef.current[targetKey] = response.courseId;
         if (typeof response.contextToken === "string") contextTokensRef.current[targetKey] = response.contextToken;
       }
       const replyId = crypto.randomUUID();
@@ -399,19 +389,6 @@ function StudyConversation({
       setIsTyping(false);
     }
   };
-
-  const courseOptions: DropdownOption[] = [
-    {
-      value: "",
-      label: "All courses",
-    },
-    ...courses
-      .filter(course => !course.isDemo && isUuid(course.id))
-      .map(course => ({
-        value: course.id,
-        label: course.name,
-      })),
-  ];
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -454,38 +431,6 @@ function StudyConversation({
         >
           <SoftCloseIcon className="h-4 w-4" />
         </button>
-      </div>
-
-      <div className="relative z-20 border-b border-border bg-canvas/40 px-3.5 py-2.5 shrink-0">
-        <SoftDropdown
-          label="Study action"
-          ariaLabel="Study action"
-          value={selection}
-          options={STUDY_OPTIONS}
-          disabled={isTyping}
-          fullWidth
-          compact
-          onChange={value => {
-            const option = STUDY_OPTIONS.find(candidate => candidate.value === value);
-            if (option) setSelection(option.value);
-          }}
-        />
-        <div className="mt-2.5">
-          <SoftDropdown
-            label="Course context"
-            ariaLabel="Course context"
-            value={activeCourse}
-            options={courseOptions}
-            disabled={isTyping}
-            fullWidth
-            variant="default"
-            compact
-            onChange={(val) => {
-              setCourseId(val);
-              setAIContext(null);
-            }}
-          />
-        </div>
       </div>
 
       {/* Pinned Context Badge */}
@@ -586,7 +531,7 @@ function StudyConversation({
                       Suggested questions
                     </p>
                     <div className="flex flex-wrap gap-2 mt-2">
-                      {SUGGESTED_QUERIES.filter(query => selection === "auto" || query.mode === selection).map(query => (
+                      {SUGGESTED_QUERIES.map(query => (
                         <button
                           key={query.mode}
                           type="button"
