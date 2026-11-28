@@ -21,6 +21,7 @@ import { sourceLabel } from "@/features/academic-items/provider-label";
 import {
   filterTeacherSubmissions,
   isManagedClassroom,
+  normalizeTeacherSubmissionStatus,
   summarizeActivitySubmissions,
   teacherProviderUrl,
   teacherReviewLabel,
@@ -29,6 +30,7 @@ import {
 } from "@/features/teaching/workspace-data";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
+import { isObject } from "@/features/personal-tasks/contract";
 import { workspaceApi } from "@/features/personal-tasks/client";
 import { classroomSubmissionPage, returnedWithoutGrade, type ClassroomSubmissionPage } from "@/features/teaching/grades-client";
 import { cn } from "@/lib/utils";
@@ -106,9 +108,15 @@ export function ActivitySubmissionsView({
 
   async function sendGrade(row: TeacherSubmissionRecord, grade: number) {
     if (!row.grading) throw new Error("This submission cannot be graded from Kyu.");
-    await workspaceApi(student.id, "/api/teaching/grades", "POST", {
+    const result = await workspaceApi(student.id, "/api/teaching/grades", "POST", {
       itemId, submissionId: row.id, studentId: row.grading.studentId, grade, expectedUpdatedAt: row.grading.expectedUpdatedAt,
     }, 45000);
+    // The drawer shows Google's own readback; the list refreshes from Classroom separately.
+    const confirmed = isObject(result) && isObject(result.submission) ? result.submission : null;
+    if (confirmed && typeof confirmed.assignedGrade === "number" && typeof confirmed.state === "string") {
+      setSelectedSubmission({ ...row, rawState: confirmed.state, assignedGrade: confirmed.assignedGrade,
+        status: normalizeTeacherSubmissionStatus(confirmed.state, confirmed.assignedGrade), grading: undefined });
+    }
     reload();
   }
 
