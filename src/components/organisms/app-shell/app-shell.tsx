@@ -89,7 +89,8 @@ export function AppShell({ children, canTeach, hasStudentCourses = true }: AppSh
 
       {/* Global Contextual Modals & Overlays */}
       <SearchDialog />
-      {!inTeacherWorkspace && <AIDrawer />}
+      {/* Kept mounted (hidden) in Teacher Workspace so the student conversation survives a workspace switch. */}
+      <div className={inTeacherWorkspace ? "hidden" : "contents"}><AIDrawer /></div>
       <PersonalTaskSheet />
       {canTeach && teacherAssignmentModalOpen && classroomTeacherCourses.length > 0 && (
         <TeacherAssignmentForm
