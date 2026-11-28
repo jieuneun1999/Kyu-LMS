@@ -1,13 +1,9 @@
 import "server-only";
 import { GoogleConnectionError } from "./oauth";
-import { isUuid } from "@/features/personal-tasks/contract";
 
-export function googleSubmissionPilot() {
-  const { GOOGLE_SUBMISSION_PILOT_ENABLED: enabled, GOOGLE_SUBMISSION_PILOT_OWNER: owner,
-    GOOGLE_SUBMISSION_PILOT_COURSE: course, GOOGLE_SUBMISSION_PILOT_SUB: sub } = process.env;
-  if (enabled !== "true" || !isUuid(owner) || !course || !/^[0-9]{1,32}$/.test(course) ||
-    !sub || !/^[0-9]{1,32}$/.test(sub)) return null;
-  return { owner, course, sub };
+/** Student turn-in through Kyu. Google still decides per assignment (Kyu-created ASSIGNMENT, owned submission). */
+export function googleSubmissionsEnabled() {
+  return process.env.GOOGLE_CLASSROOM_SUBMISSIONS_ENABLED === "true";
 }
 
 const SITE_URL_ENV = "NEXT_PUBLIC_SITE_URL";

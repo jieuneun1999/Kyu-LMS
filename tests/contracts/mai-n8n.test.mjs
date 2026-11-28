@@ -106,3 +106,12 @@ test('fallback exhaustion and exhausted deadlines do not retry, while primary tr
   assert.deepEqual((await transportRetry({ ...input, budgetMs: 12000 })).citations, [1]);
   assert.equal(transportAttempts, 2);
 });
+
+test('Kyu keeps the reported model only when it is a known study model', async () => {
+  for (const model of ['deepseek/deepseek-v4.1-flash', 'gemini-3.5-flash']) {
+    const answer = createN8nAnswerClient(settings, async () => Response.json({ content: 'A VLAN is a Layer 2 broadcast domain [1].', model }));
+    assert.equal((await answer(input)).model, model);
+  }
+  const unknown = createN8nAnswerClient(settings, async () => Response.json({ content: 'A VLAN is a Layer 2 broadcast domain [1].', model: 'some/other-model' }));
+  assert.equal((await unknown(input)).model, undefined);
+});

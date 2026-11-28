@@ -5,6 +5,7 @@ import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { ThisWeekSummaryCard } from "@/components/organisms/this-week-summary-card";
 import { ThisWeekSection } from "@/components/organisms/this-week-section";
 import { LatestUpdates } from "@/components/organisms/latest-updates";
+import { TeacherAssignmentCard } from "@/components/organisms/teacher-assignment-card";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, manilaDay } from "@/features/academic-items/schedule";
 import { currentWorkItems } from "@/features/academic-items/current-work";
@@ -81,6 +82,8 @@ export default function HomePage() {
           <ThisWeekSummaryCard items={items} />
         </div>
       </div>
+
+      <TeacherAssignmentCard />
 
       {/* ============================================================== */}
       {/* SECTION 2: LATEST UPDATES (FULL WIDTH FOLDERS GRID)            */}

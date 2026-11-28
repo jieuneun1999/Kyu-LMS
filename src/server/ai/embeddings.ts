@@ -70,7 +70,8 @@ export function nvidiaEmbedder() {
   if (!apiKey && relayUrl && secret && secret.trim().length >= 32) {
     try {
       const url = new URL(relayUrl);
-      if (url.origin === "http://127.0.0.1:5678" && /^\/webhook(?:-test)?\/kyu-[a-z0-9-]+$/.test(url.pathname) &&
+      // Loopback only; the port varies because Windows can reserve n8n's default.
+      if (url.protocol === "http:" && url.hostname === "127.0.0.1" && /^\/webhook(?:-test)?\/kyu-[a-z0-9-]+$/.test(url.pathname) &&
           !url.username && !url.password && !url.search && !url.hash) relay = { url, secret };
     } catch { return null; }
   }

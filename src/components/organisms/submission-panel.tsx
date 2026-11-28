@@ -70,8 +70,8 @@ export function SubmissionPanel({
   const submittedAt = live?.submittedAt ? new Date(live.submittedAt) : receipt?.submittedAt;
   const late = live?.late ?? receipt?.late;
   const writing = live?.phase === "upload" || live?.phase === "attach" || live?.phase === "turn_in";
-  const step: LedgerState = !live ? "08_not_eligible"
-    : verified ? "05_receipt"
+  const step: LedgerState = verified ? "05_receipt"
+    : !live ? "08_not_eligible"
     : writing ? "04_turning_in"
     : live.phase === "refresh" || live.phase === "reconnect" || (!result && !live.error) ? "09_checking"
     : live.error || result?.pending || result?.capability === "provider_unavailable" ? "07_couldnt_confirm"
@@ -185,9 +185,9 @@ export function SubmissionPanel({
         </div>
 
         {/* ============================================================== */}
-        {/* THE 4-STEP TRACK (Omitted completely in State 08 Not Eligible)  */}
+        {/* THE 4-STEP TRACK                                               */}
         {/* ============================================================== */}
-        {step !== "08_not_eligible" && step !== "09_checking" && (
+        {step !== "09_checking" && (
           <div className="mt-5 grid grid-cols-4 gap-2">
             {trackLabels.map((t) => {
               // Track coloring logic per exact state
@@ -220,6 +220,8 @@ export function SubmissionPanel({
                   barColor = "bg-primary";
                   labelClass = "text-textPrimary font-bold";
                 }
+              } else if (step === "08_not_eligible") {
+                if (t.num === 2) labelClass = "text-textPrimary font-bold";
               } else if (step === "04_turning_in") {
                 if (t.num === 1 || t.num === 2) barColor = "bg-primary";
                 if (t.num === 3) {

@@ -235,7 +235,7 @@ test('Classroom topics, activities, announcements, resources, freshness, and rec
     }],
   });
 
-  assert.equal(snap.courses[0].code, 'COURSE');
+  assert.equal(snap.courses[0].code, 'Database Systems');
   assert.equal(snap.courses[0].section, 'BSIT 2A');
   assert.equal(snap.courses[0].classroomRole, 'student');
   assert.equal(snap.courses[0].lectureRole, 'student');

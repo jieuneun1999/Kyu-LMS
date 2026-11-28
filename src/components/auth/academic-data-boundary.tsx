@@ -18,7 +18,9 @@ export function AcademicDataBoundary({userId,children}:{userId:string;children:R
     const onStorage=(event:StorageEvent)=>{if(event.key==="kyu-workspace-owner" && event.newValue!==userId)useAcademicStore.getState().sessionChanged();else if(event.key==="kyu-task-refresh") refresh();};
     window.addEventListener("focus",refresh);
     window.addEventListener("storage",onStorage);
-    return ()=>{window.removeEventListener("focus",refresh);window.removeEventListener("storage",onStorage);if(useAcademicStore.getState().ownerId===userId) useAcademicStore.getState().resetSession();};
+    // Background sync lands new coursework in the database; a visible tab picks it up within half a minute.
+    const poll=window.setInterval(()=>{if(document.visibilityState==="visible") refresh();},30_000);
+    return ()=>{window.clearInterval(poll);window.removeEventListener("focus",refresh);window.removeEventListener("storage",onStorage);if(useAcademicStore.getState().ownerId===userId) useAcademicStore.getState().resetSession();};
   },[userId]);
   if(status==="signed-out") return <div className="min-h-screen bg-canvas p-8 text-ink"><p>Your account changed or session expired.</p><Link href="/sign-in" className="text-link underline">Sign in again</Link></div>;
   if(ownerId!==userId || status==="idle" || status==="loading") return <WorkspaceSkeleton />;

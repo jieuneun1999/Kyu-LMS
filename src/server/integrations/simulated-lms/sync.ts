@@ -118,6 +118,7 @@ export async function syncSimulatedLms(ownerId: string, options?: SyncOptions) {
       runId,
       leaseId,
       trigger,
+      ...(options?.nextSyncAt ? { nextSyncAt: options.nextSyncAt } : {}),
       syncWatermark: {
         lastSyncedAt: new Date().toISOString(),
         courseCount: snapshot.courses.length,

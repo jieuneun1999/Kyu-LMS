@@ -15,6 +15,7 @@ import {
   CLASSROOM_COURSES_READ_SCOPE,
   CLASSROOM_MATERIALS_READ_SCOPE,
   CLASSROOM_STUDENT_WORK_READ_SCOPE,
+  CLASSROOM_TEACHER_WORK_WRITE_SCOPE,
   GOOGLE_DRIVE_READ_SCOPE,
 } from '../../src/server/integrations/google-classroom/scopes.ts';
 import { GoogleClassroomReader } from '../../src/server/integrations/google-classroom/read.ts';
@@ -188,7 +189,7 @@ test('provider-backed authorization works for arbitrary new users without pilot 
   }
 });
 
-test('syncGoogleClassroom discovers assignment/material PDFs, classifies awaiting_permission/unsupported, and strips allowlists', async () => {
+test('only a teacher sync discovers assignment/material PDFs, classifies unsupported files, and strips allowlists', async () => {
   const ownerId = randomUUID();
   const accountId = randomUUID();
   const runId = randomUUID();
@@ -207,8 +208,10 @@ test('syncGoogleClassroom discovers assignment/material PDFs, classifies awaitin
     accessToken: 'student-access-token',
     refreshToken: 'student-refresh-token',
     expiresAt: Date.now() + 3600_000,
-    scopes: ['openid', CLASSROOM_COURSES_READ_SCOPE, CLASSROOM_STUDENT_WORK_READ_SCOPE, CLASSROOM_MATERIALS_READ_SCOPE, GOOGLE_DRIVE_READ_SCOPE],
+    scopes: ['openid', CLASSROOM_COURSES_READ_SCOPE, CLASSROOM_STUDENT_WORK_READ_SCOPE, CLASSROOM_TEACHER_WORK_WRITE_SCOPE,
+      CLASSROOM_MATERIALS_READ_SCOPE, GOOGLE_DRIVE_READ_SCOPE],
   }), tokenKey, `kyu:google:${ownerId}:${clientId}:sub-1`);
+  let teaching = true;
 
   Object.assign(process.env, {
     GOOGLE_CLASSROOM_PILOT_ENABLED: 'true',
@@ -258,10 +261,9 @@ test('syncGoogleClassroom discovers assignment/material PDFs, classifies awaitin
         }
       }
       if (url.origin === 'https://classroom.googleapis.com') {
-        if (url.pathname === '/v1/courses' && url.searchParams.get('studentId') === 'me') {
-          return Response.json({ courses: [{ id: '99', name: 'OOP', courseState: 'ACTIVE' }] });
-        }
-        if (url.pathname === '/v1/courses' && url.searchParams.get('teacherId') === 'me') return Response.json({});
+        const oop = { courses: [{ id: '99', name: 'OOP', courseState: 'ACTIVE' }] };
+        if (url.pathname === '/v1/courses' && url.searchParams.get('studentId') === 'me') return Response.json(teaching ? {} : oop);
+        if (url.pathname === '/v1/courses' && url.searchParams.get('teacherId') === 'me') return Response.json(teaching ? oop : {});
         if (url.pathname === '/v1/courses/99/courseWork') {
           return Response.json({
             courseWork: [{
@@ -312,6 +314,11 @@ test('syncGoogleClassroom discovers assignment/material PDFs, classifies awaitin
         ['material:mat1:1', 'unsupported', null, 'UNSUPPORTED_ATTACHMENT'],
       ],
     );
+
+    teaching = false;
+    discoveryPayloads.length = 0;
+    assert.equal((await syncGoogleClassroom(ownerId, { trigger: 'scheduled' })).status, 'succeeded');
+    assert.deepEqual(discoveryPayloads.flatMap(payload => payload.materials), [], 'a student sync never queues course files');
 
     await revokeGoogleAccess(ownerId, { itemId: randomUUID(), state: 'inaccessible', failureCode: 'ACCESS_REQUIRED' });
     assert.equal(revocations.length, 1);

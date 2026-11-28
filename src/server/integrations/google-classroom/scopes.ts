@@ -40,6 +40,7 @@ export const GOOGLE_AUTH_MODES = [
   "drive",
   "teacher",
   "submission",
+  "assignments",
 ] as const;
 export type GoogleAuthMode = typeof GOOGLE_AUTH_MODES[number];
 

@@ -29,7 +29,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { sourceLabel } from "@/features/academic-items/provider-label";
+import { sourceLabel, workKindLabel } from "@/features/academic-items/provider-label";
 import { isPersonalTask } from "@/features/academic-items/work-status";
 import {
   formatAttachmentSize,
@@ -450,7 +450,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                 {item.courseName}
               </span>
               <span className="text-xs text-textTertiary font-medium">
-                {`Assignment · ${providerLabel}`}
+                {`${workKindLabel(item)} · ${providerLabel}`}
               </span>
             </div>
 

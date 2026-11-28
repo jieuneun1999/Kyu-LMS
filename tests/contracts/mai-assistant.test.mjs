@@ -53,11 +53,13 @@ test('Google material discovery honors publication, course identity, and link or
       { driveFile: { driveFile: { id: 'file', title: 'Guide', alternateLink: 'https://drive.google.com/file/d/file/view' } } },
       { driveFile: { driveFile: { id: 'other', alternateLink: 'https://drive.google.com.example.test/file' } } },
       { link: { url: 'https://example.test/private' } },
+      { form: { title: 'Blank Quiz', formUrl: 'https://docs.google.com/forms/d/e/quiz/viewform' } },
     ] };
   assert.deepEqual(googleAttachments(value, '123', 'assignment'), [
     { key: 'assignment:work:file', courseId: '123', title: 'Guide', url: 'https://drive.google.com/file/d/file/view', state: 'permission_required' },
     { key: 'assignment:work:other', courseId: '123', title: 'Google Drive file', url: null, state: 'permission_required' },
     { key: 'assignment:work:2', courseId: '123', title: 'Classroom attachment', url: 'https://classroom.google.com/c/123', state: 'unsupported' },
+    { key: 'assignment:work:3', courseId: '123', title: 'Blank Quiz', url: 'https://classroom.google.com/c/123', state: 'unsupported' },
   ]);
   assert.deepEqual(googleAttachments(value, '456', 'assignment'), []);
   assert.deepEqual(googleAttachments({ ...value, state: 'DRAFT' }, '123', 'assignment'), []);

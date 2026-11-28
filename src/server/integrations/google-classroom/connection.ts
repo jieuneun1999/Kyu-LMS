@@ -1,5 +1,5 @@
 import "server-only";
-import { googleConfig, googleSubmissionPilot } from "./config";
+import { googleConfig, googleSubmissionsEnabled } from "./config";
 import { GoogleCredentialStorage } from "./storage";
 import {
   authorizationRequest,
@@ -13,7 +13,7 @@ import {
   unseal,
   type GoogleTokens,
 } from "./oauth";
-import { GOOGLE_AUTH_MODES, mergeGrantedScopes, type GoogleAuthMode } from "./scopes";
+import { CLASSROOM_TEACHER_WORK_WRITE_SCOPE, GOOGLE_AUTH_MODES, mergeGrantedScopes, type GoogleAuthMode } from "./scopes";
 import { STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
 
 function normalizeMode(value: unknown): GoogleAuthMode {
@@ -51,7 +51,7 @@ export function googleConnection() {
   return {
     config,
     async begin(userId: string, mode: GoogleAuthMode = "read") {
-      if (mode === "submission" && googleSubmissionPilot()?.owner !== userId) throw new GoogleConnectionError("UNAVAILABLE");
+      if (mode === "submission" && !googleSubmissionsEnabled()) throw new GoogleConnectionError("UNAVAILABLE");
       const current = await storage.command(userId, { action: "read" }).catch(() => null);
       const existing = readExistingTokens(userId, current);
       const request = authorizationRequest(config, mode, { loginHint: existing?.loginHint });
@@ -94,10 +94,11 @@ export function googleConnection() {
         ? mergeGrantedScopes(existingScopes, grant.tokens.scopes)
         : grant.tokens.scopes;
       if (!hasClassroomReadScopes(mergedScopes)) throw new GoogleConnectionError("RECONNECT_REQUIRED");
-      if (mode === "submission") {
-        const pilot = googleSubmissionPilot();
-        if (!pilot || pilot.owner !== userId || pilot.sub !== grant.identity.sub) throw new GoogleConnectionError("WRONG_ACCOUNT");
-        if (!STUDENT_WRITE_SCOPES.every(scope => mergedScopes.includes(scope))) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      if (mode === "submission" && !STUDENT_WRITE_SCOPES.every(scope => mergedScopes.includes(scope))) {
+        throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      }
+      if (mode === "assignments" && !mergedScopes.includes(CLASSROOM_TEACHER_WORK_WRITE_SCOPE)) {
+        throw new GoogleConnectionError("RECONNECT_REQUIRED");
       }
       const loginHint = grant.identity.email ?? existing?.loginHint;
       const tokensToSave: GoogleTokens = {

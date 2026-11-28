@@ -73,7 +73,10 @@ test('the local n8n relay defaults to NVIDIA 3.5 2048d and rejects external rela
     assert.equal(adapter.identity, CANONICAL_EMBEDDING_IDENTITY);
     assert.equal(adapter.identity, 'nvidia:nvidia/nemotron-3.5-embed-1b:2048');
     assert.equal((await adapter.embed(['synthetic networking question'], 'query')).vectors[0].length, 2048);
+    process.env.KYU_AI_N8N_EMBEDDING_URL = 'http://127.0.0.1:15678/webhook/kyu-nvidia-local';
+    assert.ok(nvidiaEmbedder(), 'loopback n8n on a non-default port is accepted');
     for (const url of ['https://example.test/webhook/kyu-nvidia-local', 'http://127.0.0.1:5678/rest/credentials',
+      'http://localhost.example.test:15678/webhook/kyu-nvidia-local', 'http://10.0.0.5:15678/webhook/kyu-nvidia-local',
       'http://127.0.0.1:5678/webhook/kyu-nvidia-local?token=unsafe']) {
       process.env.KYU_AI_N8N_EMBEDDING_URL = url;
       assert.equal(nvidiaEmbedder(), null);

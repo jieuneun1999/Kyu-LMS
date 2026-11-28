@@ -6,8 +6,13 @@ import {
   BASE_SYNC_INTERVAL_MS,
   classifySyncFailure,
   computeNextSyncDelayMs,
+  ACTIVE_SYNC_INTERVAL_MS,
+  IDLE_SYNC_INTERVAL_MS,
+  markClassroomCourseDue,
   MAX_SYNC_BACKOFF_MS,
   parseRetryAfterHeader,
+  recordWorkspaceActivity,
+  successfulSyncDelayMs,
   syncConnectedAccount,
 } from "../../src/server/sync/service.ts";
 import { runDueAccountSyncBatch } from "../../src/server/sync/scheduler.ts";
@@ -320,4 +325,91 @@ test("academic sync worker and systemd units stay decoupled from embeddings and 
   assert.match(syncTimer, /OnUnitInactiveSec=5min/);
   assert.match(syncTimer, /Unit=kyu-academic-sync\.service/);
   assert.equal(/--sync-first/.test(knowledgeService), false);
+});
+
+test("people using Kyu sync about every minute and quiet accounts every quarter hour", () => {
+  const now = Date.parse("2026-11-28T08:00:00Z");
+  const noJitter = () => 0;
+  assert.equal(successfulSyncDelayMs("2026-11-28T07:50:00Z", now, noJitter), ACTIVE_SYNC_INTERVAL_MS);
+  assert.equal(successfulSyncDelayMs("2026-11-28T05:00:00Z", now, noJitter), IDLE_SYNC_INTERVAL_MS);
+  assert.equal(successfulSyncDelayMs(null, now, noJitter), IDLE_SYNC_INTERVAL_MS);
+  assert.equal(successfulSyncDelayMs("not a date", now, noJitter), IDLE_SYNC_INTERVAL_MS);
+  assert.equal(successfulSyncDelayMs("2026-11-28T07:50:00Z", now, () => 1), ACTIVE_SYNC_INTERVAL_MS * 1.1, "jitter stays within 10%");
+});
+
+test("a successful sync carries the next due time chosen from recent activity", async () => {
+  const seen = [];
+  const supabase = {
+    failClaim: async () => {}, scheduleAccountBackoff: async () => {},
+    lastSeenAt: async () => new Date(Date.now() - 60_000).toISOString(),
+  };
+  const before = Date.now();
+  await syncConnectedAccount({
+    userId: randomUUID(), provider: "google_classroom", trigger: "scheduled", supabase,
+    runners: { google_classroom: async (_owner, options) => { seen.push(options.nextSyncAt); return { status: "succeeded" }; } },
+  });
+  const delay = Date.parse(seen[0]) - before;
+  assert.ok(delay >= ACTIVE_SYNC_INTERVAL_MS - 1000 && delay <= ACTIVE_SYNC_INTERVAL_MS * 1.1 + 1000, `active delay ${delay}`);
+});
+
+async function withServiceFetch(run) {
+  const saved = { url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY, fetch: globalThis.fetch };
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://supabase.example.test";
+  process.env.SUPABASE_SECRET_KEY = "test-service-secret";
+  const requests = [];
+  try {
+    await run(requests, handler => {
+      globalThis.fetch = async (url, init = {}) => {
+        const parsed = new URL(String(url));
+        requests.push({ method: init.method ?? "GET", path: parsed.pathname, query: Object.fromEntries(parsed.searchParams), body: init.body ? JSON.parse(init.body) : null });
+        return handler(parsed, init);
+      };
+    });
+  } finally {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = saved.url;
+    process.env.SUPABASE_SECRET_KEY = saved.key;
+    globalThis.fetch = saved.fetch;
+  }
+}
+
+test("opening the workspace marks activity and pulls stale live connections forward, never expired ones", async () => {
+  await withServiceFetch(async (requests, stub) => {
+    stub(() => new Response(null, { status: 204 }));
+    const user = randomUUID();
+    const now = Date.parse("2026-11-28T08:00:00Z");
+    await recordWorkspaceActivity(user, now);
+    const profile = requests.find(r => r.path === "/rest/v1/profiles");
+    assert.equal(profile.method, "PATCH");
+    assert.equal(profile.query.user_id, `eq.${user}`);
+    assert.equal(profile.query.or, "(last_seen_at.is.null,last_seen_at.lt.2026-11-28T07:59:00.000Z)");
+    const accounts = requests.find(r => r.path === "/rest/v1/connected_accounts");
+    assert.deepEqual(accounts.query, {
+      user_id: `eq.${user}`, connection_status: "in.(connected,read_only)", next_sync_at: "gt.2026-11-28T08:00:00.000Z",
+      or: "(last_sync_at.is.null,last_sync_at.lt.2026-11-28T07:59:00.000Z)",
+    });
+    assert.deepEqual(accounts.body, { next_sync_at: "2026-11-28T08:00:00.000Z" });
+    requests.length = 0;
+    await recordWorkspaceActivity("not-a-user", now);
+    assert.equal(requests.length, 0);
+  });
+});
+
+test("a Kyu-posted assignment makes enrolled students due now, not the teacher", async () => {
+  await withServiceFetch(async (requests, stub) => {
+    const teacher = randomUUID();
+    const [a, b] = [randomUUID(), randomUUID()];
+    stub(url => url.pathname === "/rest/v1/courses"
+      ? Response.json([{ connected_account_id: a }, { connected_account_id: b }, { connected_account_id: a }])
+      : new Response(null, { status: 204 }));
+    await markClassroomCourseDue("893820325898", teacher);
+    const [read, patch] = requests;
+    assert.equal(read.query.external_course_id, "eq.893820325898");
+    assert.equal(read.query.user_id, `neq.${teacher}`);
+    assert.equal(patch.method, "PATCH");
+    assert.equal(patch.query.id, `in.(${a},${b})`);
+    assert.equal(patch.query.next_sync_at, "not.is.null");
+    requests.length = 0;
+    await markClassroomCourseDue("not-a-course", teacher);
+    assert.equal(requests.length, 0);
+  });
 });

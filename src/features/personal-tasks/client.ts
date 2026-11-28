@@ -196,7 +196,7 @@ export function taskSnapshot(input: unknown) {
       : topTopics.filter(t => t.courseId === courseId);
     const resourceFamilies = parseResourceFamilies(course.resource_families ?? course.resourceFamilies);
     return {
-      id:courseId,name:course.name,code:course.code ?? "COURSE",source:course.provider,provider:course.provider,itemCount:0,upcomingCount:0,isDemo:false,stale:course.stale===true,sourceUrl,
+      id:courseId,name:course.name,code:course.code ?? course.name,source:course.provider,provider:course.provider,itemCount:0,upcomingCount:0,isDemo:false,stale:course.stale===true,sourceUrl,
       providerLink:course.provider==="simulated_lms" ? `/api/courses/${courseId}/provider` : undefined,
       lastSyncedAt:optionalDate(course.synced_at),
       ...(section !== undefined ? { section } : {}),

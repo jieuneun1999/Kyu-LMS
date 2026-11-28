@@ -11,7 +11,12 @@ type StudyInput = {
   previous?: StudyTurn;
   budgetMs?: number;
 };
-type StudyAnswer = { content: string; citations: number[]; model?: "gemini-3.5-flash-lite" | "gemma-4-26b-a4b-it" };
+/** Models the study workflow may report. Older names stay while hosted n8n still runs the earlier workflow. */
+export const STUDY_ANSWER_MODELS = [
+  "deepseek/deepseek-v4.1-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemma-4-26b-a4b-it",
+] as const;
+type StudyAnswerModel = typeof STUDY_ANSWER_MODELS[number];
+type StudyAnswer = { content: string; citations: number[]; model?: StudyAnswerModel };
 
 const unavailable = () =>
   new AcademicError("MODEL_UNAVAILABLE", "The study model is unavailable. Try again later.", 503, {
@@ -109,7 +114,8 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
       throw invalidCitation();
     }
     const model = isObject(result) ? result.model : null;
-    return { content, citations, ...(model === "gemini-3.5-flash-lite" || model === "gemma-4-26b-a4b-it" ? { model } : {}) };
+    const known = STUDY_ANSWER_MODELS.find(name => name === model);
+    return { content, citations, ...(known ? { model: known } : {}) };
   }
   return (input: StudyInput, signal?: AbortSignal) => send(input, signal, true);
 }

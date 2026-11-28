@@ -111,6 +111,8 @@ export function googleAttachments(value: unknown, courseId: string, kind: Google
       return [{ key: `${kind}:${value.id}:${drive.id}`, courseId, title: typeof drive.title === "string" ? drive.title.slice(0, 300) : "Google Drive file",
         url: approvedUrl(drive.alternateLink), state: "permission_required" } satisfies GoogleMaterial];
     }
-    return [{ key: `${kind}:${value.id}:${index}`, courseId, title: "Classroom attachment", url: approvedUrl(value.alternateLink), state: "unsupported" } satisfies GoogleMaterial];
+    const named = [material.link, material.form, material.youtubeVideo].find(isObject);
+    return [{ key: `${kind}:${value.id}:${index}`, courseId, title: attachmentTitle(named?.title, "Classroom attachment"),
+      url: approvedUrl(value.alternateLink), state: "unsupported" } satisfies GoogleMaterial];
   });
 }

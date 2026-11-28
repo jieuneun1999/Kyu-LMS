@@ -8,6 +8,8 @@ export type SyncOptions = {
   trigger?: SyncTrigger;
   claim?: SyncClaim;
   signal?: AbortSignal;
+  /** When the scheduler should sync this account again after a successful run. */
+  nextSyncAt?: string;
 };
 export type SyncFailureKind = "RECONNECT_REQUIRED" | "RATE_LIMITED" | "SYNC_BUSY" | "TRANSIENT" | "REJECTED";
 
@@ -39,6 +41,7 @@ export type SyncSupabaseAdapter = {
     retryAfterSeconds?: number;
     signal?: AbortSignal;
   }) => Promise<void>;
+  lastSeenAt?: (userId: string, signal?: AbortSignal) => Promise<string | null>;
 };
 
 export type SyncConnectedAccountParams = {
@@ -52,6 +55,19 @@ export type SyncConnectedAccountParams = {
 };
 
 export const BASE_SYNC_INTERVAL_MS = 5 * 60_000;
+export const ACTIVE_SYNC_INTERVAL_MS = 60_000;
+export const IDLE_SYNC_INTERVAL_MS = 15 * 60_000;
+export const ACTIVE_WINDOW_MS = 2 * 60 * 60_000;
+const ACTIVITY_THROTTLE_MS = 60_000;
+
+/** Next sync after a success: about a minute for people using Kyu now, a quarter hour for quiet accounts. */
+export function successfulSyncDelayMs(lastSeenAt: string | null, nowMs = Date.now(), random: () => number = Math.random): number {
+  const seen = lastSeenAt ? Date.parse(lastSeenAt) : Number.NaN;
+  const active = Number.isFinite(seen) && nowMs - seen <= ACTIVE_WINDOW_MS;
+  const baseMs = active ? ACTIVE_SYNC_INTERVAL_MS : IDLE_SYNC_INTERVAL_MS;
+  const sample = random();
+  return baseMs + Math.round(baseMs * 0.1 * (Number.isFinite(sample) ? Math.min(1, Math.max(0, sample)) : 0));
+}
 export const MAX_SYNC_BACKOFF_MS = 6 * 60 * 60_000;
 export const MIN_RETRY_AFTER_SECONDS = 15;
 export const MAX_RETRY_AFTER_SECONDS = 3600;
@@ -267,7 +283,69 @@ function createDefaultSupabaseAdapter(): SyncSupabaseAdapter {
         signal: timeoutSignal,
       }).catch(() => {});
     },
+    async lastSeenAt(userId, signal) {
+      const cfg = supabaseServiceConfig();
+      if (!cfg || !isUuid(userId)) return null;
+      const url = new URL("/rest/v1/profiles", cfg.url);
+      url.search = new URLSearchParams({ user_id: `eq.${userId}`, select: "last_seen_at", limit: "1" }).toString();
+      const response = await fetch(url, {
+        headers: supabaseHeaders(cfg.key), cache: "no-store", redirect: "error",
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5_000)]) : AbortSignal.timeout(5_000),
+      }).catch(() => null);
+      if (!response?.ok) return null;
+      const rows = (await response.json().catch(() => null)) as Array<{ last_seen_at?: string | null }> | null;
+      return Array.isArray(rows) && typeof rows[0]?.last_seen_at === "string" ? rows[0].last_seen_at : null;
+    },
   };
+}
+
+async function patchRows(table: string, filters: Record<string, string>, body: Record<string, unknown>) {
+  const cfg = supabaseServiceConfig();
+  if (!cfg) return;
+  const url = new URL(`/rest/v1/${table}`, cfg.url);
+  url.search = new URLSearchParams(filters).toString();
+  await fetch(url, {
+    method: "PATCH", headers: { ...supabaseHeaders(cfg.key), Prefer: "return=minimal" }, body: JSON.stringify(body),
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5_000),
+  }).catch(() => {});
+}
+
+/**
+ * Called when a student opens their workspace. Marks them active (at most once a minute) and pulls any account
+ * that has not synced in the last minute forward to "due now". Expired connections (no next_sync_at) stay paused.
+ */
+export async function recordWorkspaceActivity(userId: string, nowMs = Date.now()) {
+  if (!isUuid(userId)) return;
+  const now = new Date(nowMs).toISOString();
+  const stale = new Date(nowMs - ACTIVITY_THROTTLE_MS).toISOString();
+  await Promise.all([
+    patchRows("profiles", { user_id: `eq.${userId}`, or: `(last_seen_at.is.null,last_seen_at.lt.${stale})` }, { last_seen_at: now }),
+    patchRows("connected_accounts", {
+      user_id: `eq.${userId}`, connection_status: "in.(connected,read_only)", next_sync_at: `gt.${now}`,
+      or: `(last_sync_at.is.null,last_sync_at.lt.${stale})`,
+    }, { next_sync_at: now }),
+  ]);
+}
+
+/** After a teacher posts from Kyu, every enrolled student's Classroom account syncs on the scheduler's next tick. */
+export async function markClassroomCourseDue(externalCourseId: string, teacherId: string) {
+  const cfg = supabaseServiceConfig();
+  if (!cfg || !/^[0-9]{1,32}$/.test(externalCourseId) || !isUuid(teacherId)) return;
+  const url = new URL("/rest/v1/courses", cfg.url);
+  url.search = new URLSearchParams({
+    provider: "eq.google_classroom", external_course_id: `eq.${externalCourseId}`, user_id: `neq.${teacherId}`,
+    stale: "is.false", select: "connected_account_id",
+  }).toString();
+  const response = await fetch(url, {
+    headers: supabaseHeaders(cfg.key), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5_000),
+  }).catch(() => null);
+  if (!response?.ok) return;
+  const rows = (await response.json().catch(() => null)) as Array<{ connected_account_id?: string }> | null;
+  const ids = [...new Set((rows ?? []).map(row => row.connected_account_id).filter(isUuid))];
+  if (!ids.length) return;
+  await patchRows("connected_accounts", {
+    id: `in.(${ids.join(",")})`, connection_status: "in.(connected,read_only)", next_sync_at: "not.is.null",
+  }, { next_sync_at: new Date().toISOString() });
 }
 
 async function resolveDefaultRunner(provider: SyncProvider): Promise<ProviderSyncRunner> {
@@ -282,9 +360,13 @@ async function resolveDefaultRunner(provider: SyncProvider): Promise<ProviderSyn
 export async function syncConnectedAccount(params: SyncConnectedAccountParams): Promise<Record<string, unknown>> {
   const trigger: SyncTrigger = params.trigger ?? (params.claim ? "scheduled" : "manual");
   const runner = params.runners?.[params.provider] ?? (await resolveDefaultRunner(params.provider));
+  const adapter = params.supabase ?? createDefaultSupabaseAdapter();
+  const lastSeenAt = await adapter.lastSeenAt?.(params.userId, params.signal).catch(() => null) ?? null;
+  const nextSyncAt = new Date(Date.now() + successfulSyncDelayMs(lastSeenAt)).toISOString();
   try {
     return await runner(params.userId, {
       trigger,
+      nextSyncAt,
       ...(params.claim ? { claim: params.claim } : {}),
       ...(params.signal ? { signal: params.signal } : {}),
     });
@@ -292,7 +374,6 @@ export async function syncConnectedAccount(params: SyncConnectedAccountParams): 
     const classified = classifySyncFailure(error);
     if (classified.kind === "SYNC_BUSY") throw error;
 
-    const adapter = params.supabase ?? createDefaultSupabaseAdapter();
     if (params.claim) {
       const nextSyncAt = classified.expireConnection
         ? null

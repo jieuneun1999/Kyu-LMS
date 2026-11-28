@@ -87,6 +87,14 @@ function scopesForAuthMode(mode: GoogleAuthMode): string[] {
         ...CLASSROOM_OPTIONAL_READ_SCOPES,
         GOOGLE_IDENTITY_PROFILE_SCOPE,
       ];
+    case "assignments":
+      return [
+        GOOGLE_IDENTITY_BASE_SCOPE,
+        CLASSROOM_COURSES_READ_SCOPE,
+        CLASSROOM_TEACHER_WORK_WRITE_SCOPE,
+        ...CLASSROOM_OPTIONAL_READ_SCOPES,
+        GOOGLE_IDENTITY_PROFILE_SCOPE,
+      ];
     case "optional":
       return [
         GOOGLE_IDENTITY_BASE_SCOPE,

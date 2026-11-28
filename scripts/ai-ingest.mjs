@@ -28,9 +28,13 @@ const courseBridgePdfArgs = {
   ...(courseBridgeCourses.length ? { courseIds: courseBridgeCourses } : {}),
 };
 
+// --only=google or --only=coursebridge limits a run to one provider's queue.
+const only = process.argv.find(arg => arg.startsWith('--only='))?.slice('--only='.length);
+if (only !== undefined && only !== 'google' && only !== 'coursebridge') throw new Error('Use --only=google or --only=coursebridge.');
 const queues = [
-  ...(ownerIds.length && hashes.length ? [['claim', { ownerIds, hashes }]] : []),
-  ...(knowledgeEnabled() ? [['claim_coursebridge_pdf', courseBridgePdfArgs], ['claim_google', {}]] : []),
+  ...(ownerIds.length && hashes.length && !only ? [['claim', { ownerIds, hashes }]] : []),
+  ...(knowledgeEnabled() && only !== 'google' ? [['claim_coursebridge_pdf', courseBridgePdfArgs]] : []),
+  ...(knowledgeEnabled() && only !== 'coursebridge' ? [['claim_google', {}]] : []),
 ];
 if (!queues.length) {
   throw new Error('Enable KYU_AI_KNOWLEDGE_ENABLED=true or configure CourseBridge indexing lists before starting ingestion.');

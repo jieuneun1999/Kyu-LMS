@@ -512,8 +512,9 @@ export class GoogleClassroomReader {
       issues: [],
       completedCourseIds: [],
     };
+    // Course files are indexed from the teacher's side only; students read that index through their enrolled posts.
     for (const course of courses) {
-      await this.readCourseResources(course, "student", scopes, result, discovery);
+      await this.readCourseResources(course, "student", scopes, result);
     }
     try {
       const teaching = (await this.pages("courses", "courses", { teacherId: "me" })).map(parseGoogleCourse);

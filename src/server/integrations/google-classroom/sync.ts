@@ -17,6 +17,7 @@ export type GoogleSyncOptions = {
   trigger?: GoogleSyncTrigger;
   claim?: GoogleSyncClaim;
   signal?: AbortSignal;
+  nextSyncAt?: string;
 };
 
 type DiscoveredMaterialPayload = {
@@ -225,6 +226,7 @@ export async function syncGoogleClassroom(ownerId: string, options?: GoogleSyncO
       runId,
       ...(leaseId ? { leaseId } : {}),
       trigger,
+      ...(options?.nextSyncAt ? { nextSyncAt: options.nextSyncAt } : {}),
     });
 
     if (discover) {

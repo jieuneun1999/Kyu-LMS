@@ -31,7 +31,7 @@ import { LectureList } from "@/components/lectures/lecture-list";
 import type { LectureListData } from "@/features/lectures/domain";
 import { presentLecture } from "@/features/lectures/presentation";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
-import { sourceLabel, workSubmissionStatus } from "@/features/academic-items/provider-label";
+import { sourceLabel, workKindLabel, workSubmissionStatus } from "@/features/academic-items/provider-label";
 import { isPersonalTask, isWorkItemDone } from "@/features/academic-items/work-status";
 import { observationLabel } from "@/features/simulated-lms/contract";
 import { openSimulatedMaterial } from "@/features/simulated-lms/client";
@@ -638,7 +638,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                             {item.title}
                           </Link>
                           <p className="mt-0.5 text-xs text-muted break-words">
-                            {(item.source === "personal" ? "Personal task" : "Assignment") +
+                            {workKindLabel(item) +
                               (item.dueAt ? " · Due " + academicDate(item.dueAt, { dateStyle: "medium" }) : "")}
                           </p>
                         </div>

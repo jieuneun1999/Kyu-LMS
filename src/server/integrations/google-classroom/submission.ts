@@ -4,7 +4,7 @@ import type { GoogleCapability, GoogleSubmissionView } from "@/features/submissi
 import type { createClient } from "@/lib/supabase/server";
 import { isHiddenCourse, isHiddenProviderItem } from "@/server/workspace-catalogue";
 import { googleConnection } from "./connection";
-import { googleSubmissionPilot } from "./config";
+import { googleSubmissionsEnabled } from "./config";
 import { GoogleConnectionError } from "./oauth";
 import { AcademicError } from "./request";
 import { readSubmissionFile, SubmissionFileError } from "./submission-file";
@@ -57,15 +57,13 @@ async function submissionContext(owner: string, client: Awaited<ReturnType<typeo
     .eq("id", itemId).eq("user_id", owner).eq("provider", "google_classroom").maybeSingle();
   if (error) throw new AcademicError("SUBMISSION_UNAVAILABLE", "Submission availability could not be verified.");
   if (!item || (item.course_id && isHiddenCourse(owner, item.course_id))) throw new AcademicError("NOT_FOUND", "Assignment unavailable.", 404);
-  const pilot = googleSubmissionPilot();
-  if (!pilot || pilot.owner !== owner || !isObject(item.provider_metadata) ||
-    item.provider_metadata.courseExternalId !== pilot.course) return { capability: "read_only" as const };
-  const courseId = pilot.course;
+  if (!googleSubmissionsEnabled() || !isObject(item.provider_metadata)) return { capability: "read_only" as const };
+  const courseId = providerId(item.provider_metadata.courseExternalId);
   const workId = providerId(item.provider_metadata.workId);
   if (item.external_id !== JSON.stringify([courseId, workId])) throw new AcademicError("SUBMISSION_UNAVAILABLE", "Assignment identity could not be verified.");
   const connection = googleConnection();
   const grant = await connection.accessGrant(owner);
-  if (grant.sub !== pilot.sub || grant.accountId !== item.connected_account_id) return { capability: "wrong_account" as const };
+  if (grant.accountId !== item.connected_account_id) return { capability: "wrong_account" as const };
   const provider = new GoogleSubmissionProvider(grant.accessToken);
   const target = { courseId, workId, sub: grant.sub, scopes: grant.scopes };
   let lease: string | null = null;

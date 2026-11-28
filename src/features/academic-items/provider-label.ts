@@ -14,7 +14,20 @@ export function sourceLabel(source: string | undefined, fallback = "Personal tas
   return (source && LABELS[source]) || fallback;
 }
 
-type WorkSubmissionStatus = { label: string; tone: "personal" | "submitted" | "assigned" | "muted" };
+const WORK_TYPE_LABELS: Record<string, string> = {
+  SHORT_ANSWER_QUESTION: "Short-answer question",
+  MULTIPLE_CHOICE_QUESTION: "Multiple-choice question",
+};
+
+/** What kind of coursework an item is, as Classroom defines it. A Forms attachment marks a quiz assignment. */
+export function workKindLabel(item: Pick<AcademicItem, "source" | "type" | "workType" | "attachments">) {
+  if (item.source === "personal") return "Personal task";
+  if (item.workType && WORK_TYPE_LABELS[item.workType]) return WORK_TYPE_LABELS[item.workType];
+  if (item.attachments?.some((attachment) => attachment.kind === "form")) return "Quiz assignment";
+  return item.type === "activity" ? "Activity" : "Assignment";
+}
+
+type WorkSubmissionStatus ={ label: string; tone: "personal" | "submitted" | "assigned" | "muted" };
 
 export function workSubmissionStatus(
   item: Pick<AcademicItem, "source" | "stale" | "officialStatus" | "lastVerifiedAt" | "simulated">,
