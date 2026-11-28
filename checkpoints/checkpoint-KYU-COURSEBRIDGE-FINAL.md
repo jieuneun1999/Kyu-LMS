@@ -8,4 +8,5 @@
 - **Hosted changes** No migration. Test content created in CourseBridge: class `KYU-CB-ACC` (code `97MCB3`) with one assignment, one announcement and one material, and students Kyu Onboard C, D and E. Brian's existing grant was upgraded through consent to include `enrollments.write`.
 - **Running locally** Kyu `:3444`, CourseBridge `:3555`, n8n `:15678`, the scheduler loop.
 - **Protected gates closed** No deploy, no hosted migration, no SMTP, Google or n8n change, no merge to `main`, no catalogue cleanup.
-- **Exact next action** The owner runs the planned academic catalogue cleanup, then the final AI assistant acceptance. Before Azure rollout, apply `20261128170000` for Classroom teacher posting and deploy CourseBridge and Kyu together.
+- **Handoff** [Codex handoff](../docs/acceptance/KYU_CODEX_HANDOFF_2026-11-29.md) with the run guide, verification commands and work packets P1 to P6.
+- **Exact next action** Codex runs P1 (the new-account check on `/connect` with the owner), then P2 (catalogue cleanup) and P3 (final AI assistant acceptance). Before Azure rollout, apply `20261128170000` for Classroom teacher posting and deploy CourseBridge and Kyu together.

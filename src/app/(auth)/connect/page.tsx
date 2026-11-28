@@ -41,7 +41,7 @@ export default function ConnectSourcesPage() {
 
         {/* Source Cards */}
         <div className="space-y-3 text-xs">
-          <GoogleConnectionCard key={student.id} />
+          <GoogleConnectionCard key={student.id} returnTo="connect" />
           {!student.teachingRequested && <SimulatedLmsConnectionCard key={`cb-${student.id}`} returnTo="connect" />}
 
         </div>

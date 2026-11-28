@@ -34,7 +34,8 @@ const callbackMessages: Record<string, string> = {
   sign_in_required: "Sign in to Kyu before connecting Google Classroom.",
 };
 
-export function GoogleConnectionCard() {
+/** `returnTo` picks where Google sends the student back: Settings, or the post-sign-up connect page. */
+export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "settings" | "connect" } = {}) {
   const student = useStudent(), now = useStudentNow();
   const [state, setState] = useState<ReturnType<typeof googleConnectionState> | null>(null);
   const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
@@ -76,7 +77,7 @@ export function GoogleConnectionCard() {
     if (operation.current) return;
     operation.current = true; setBusy(action); setError(null); setNotice(null);
     try {
-      const route = action === "connect" ? `authorize?mode=${mode}` : action;
+      const route = action === "connect" ? `authorize?mode=${mode}&return=${returnTo}` : action;
       const result = await workspaceApi(student.id, "/api/connections/google/" + route, "POST", undefined, action === "sync" ? 115000 : 20000);
       if (!alive.current) return;
       if (action === "connect") {

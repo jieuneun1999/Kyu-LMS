@@ -70,6 +70,7 @@ Accounts are named by alias. Generated passwords for the three new test students
 | E. Cancel at consent | New Kyu account | "You cancelled in CourseBridge. Nothing was connected." | — | Pass |
 | E. Expired authorization | Callback without the flow cookie, and Alex's real late approval | "The connection request expired…" The connection and the CourseBridge session were kept, and the retry went straight to consent | — | Pass |
 | E. Missing enrollment permission | Brian | See A | — | Pass |
+| Google returns to the starting page | Brian | A Google flow started on `/connect` came back to `/connect?google=…`; one started without `return` came back to Settings. Brian's Google link was untouched | — | Pass |
 | New Kyu account onboarding page | Brian on `/connect` | The CourseBridge card shows beside Google with live connection data. A flow started there came back to `/connect` with its outcome | Log `start` → `callback` with `returnTo: connect` | Pass |
 | Mobile | Register at 375 px | Single column, no horizontal scroll | — | Pass |
 
@@ -119,7 +120,6 @@ New tests: `coursebridge/tests/enrollment.test.mjs` (4), `tests/contracts/course
 - A step-up re-consent leaves the previous refresh token valid until it expires after 30 days. The new token replaces it in Kyu. CourseBridge revocation is per student and client, so revoking the old token would also revoke the new one.
 - Kyu teacher posting to Google Classroom from `d30f173` still needs hosted migration `20261128170000`. It is unrelated to CourseBridge and was not applied.
 - Older clients still trigger CourseBridge syncs. "Manual" syncs of Brian's account run every few minutes from outside this local build. Likely sources are the older public build or the Codex acceptance driver processes still running since Nov 28 evening. Each one resets the next scheduled sync to 5 minutes. The local 60-second scheduler still runs, and the returned grade arrived on its own. Stop those drivers, and roll Azure forward, to keep the 60-second cadence.
-- The Google Classroom callback still returns to Settings, even when the student started on `/connect`. CourseBridge now returns to the page it started from. Google was left unchanged in this milestone.
 - Test content stays in CourseBridge for the owner's planned cleanup: class `KYU-CB-ACC` and students Kyu Onboard C, D and E.
 
 ## Owner testing

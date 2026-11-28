@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { GoogleConnectionError } from "./oauth";
 
 export const GOOGLE_STATE_COOKIE = "kyu_google_state";
+/** Which page the student started the Google connection from, so the callback can send them back there. */
+export const GOOGLE_RETURN_COOKIE = "kyu_google_return";
 export const googleResponseHeaders = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
 
 export function connectionError(error: unknown) {
