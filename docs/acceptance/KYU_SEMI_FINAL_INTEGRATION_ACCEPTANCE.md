@@ -1,0 +1,124 @@
+# Kyu semi-final integration acceptance
+
+**Verdict** `KYU_SEMI_FINAL_INTEGRATED_WITH_OWNER_GATES`.
+
+Mae's semi-final UI and the Kyu stabilization are merged. Teacher grading, class-code enrollment and structured grades work against real accounts in a browser. Two owner gates remain:
+
+- Fresh-account onboarding on `/connect`, which the owner is about to test personally.
+- The decision about `KYU_HIDDEN_COURSES`, the class-retirement list, which belongs to the catalogue cleanup.
+
+Executed by Claude Code on November 29, 2026, continuing Codex's interrupted session. Branch `codex/kyu-semi-final-integration` in the worktree `Projects/LMS-semi-final-integration`.
+
+## Source and history
+
+| Item | Value |
+| --- | --- |
+| Mae's semi-final UI (first parent) | `1c4ad5fe5d1f82144da4a141e80fb83932e5b4ef` |
+| Kyu stabilization (second parent) | `114bcdf650b95cdf73749ac91093abfce0495e4c` |
+| Common ancestor | `a58d8af5646708c8258ee30b0cfa16a51146bd9b` |
+| Merge commit | `8de2264` (parents `1c4ad5f` and `114bcdf`) |
+| Tested candidate | `58d2d1c`, then the docs commit on top |
+
+## Recovering Codex's session
+
+Evidence came from git state, the reflog, worktree metadata and the tail of the Codex session log, with secrets redacted and no other session read.
+
+| Question | Finding |
+| --- | --- |
+| Worktree and branch | `LMS-semi-final-integration`, `codex/kyu-semi-final-integration`, never pushed |
+| Merge | Started with `git merge --no-ff --no-commit 114bcdf` on `1c4ad5f`. `MERGE_HEAD` was present, there were no unmerged paths, and nothing was committed |
+| Conflicts | None. The three files changed on both sides merged automatically |
+| Last phase reached | Start of Phase 2. At 18:05 UTC on Nov 28, uncommitted edits to `grading-provider.ts`, `teacher-grades.ts` and `workspace-data.ts`, plus an untracked `docs/KYU_SEMI_FINAL_INTEGRATION_EXECPLAN.md` |
+| Teacher UI binding, grading UI | Not started |
+| Migrations | None applied hosted. The ledger was unchanged |
+| New configuration | None. The enrollment key had never been provisioned anywhere |
+| Browser acceptance | None for the integration |
+| Leftover processes | The `:3447` preview and a restarted `kyu-acceptance-live-driver.js`. Both were stopped. The Codex app itself had been idle for 37 minutes |
+| Snapshot before changes | `docs/evidence/local/semi-final-recovery/` (ignored): the staged merge patch, the unstaged Phase 2 patch and the exec plan |
+
+Scenarios B (merged but not committed) and D (functional work begun) applied, so the merge was resumed rather than recreated.
+
+## What was kept, corrected and added
+
+| Change | Commit | Why |
+| --- | --- | --- |
+| Codex's merge resolution, committed as staged | `8de2264` | It was correct. The three overlaps are additive: Mae's responsive classes, Kyu's receipts and posting request IDs, and the owner-bound client |
+| Codex's grading readback: submitted time, late flag, attachments, roster names only when the grant allows roster reads, and hidden catalogue items excluded | `ae46302` | Kept as written |
+| Codex's status rule, corrected | `ae46302` | Codex made turned-in work with an assigned score count as Submitted, which broke Mae's test. Graded now needs an assigned score, zero included, for turned-in or returned work. A returned submission without a score stays Submitted and is labelled "Returned without grade". Drafts are never shown |
+| Mae's activity view bound to `GET /api/teaching/grades` | `ae46302` | Before this, the list was always empty. It now has loading, error with retry, and Load more in pages of 50 |
+| Send grade in Mae's drawer | `ae46302`, `58d2d1c` | Offered only for turned-in work on Kyu-posted assignments when the grant may grade. It shows Google's confirmed grade after sending. Everything else keeps Mae's review-in-LMS link |
+| Student assistant kept mounted in Teacher Workspace | `8adbc09` | Mae's shell unmounted it, which erased the student's conversation on a workspace switch |
+| Migration approval packet | `8adbc09` | `docs/acceptance/KYU_SEMI_FINAL_MIGRATION_APPROVAL.md` |
+
+Visual authority: 42 of Mae's 50 changed files are byte-identical to `1c4ad5f` in the candidate. The other 8 differ only by the functional additions above.
+
+## Hosted migrations (owner-approved November 29)
+
+| Migration | Ledger | Objects verified |
+| --- | --- | --- |
+| `20261128170000_classroom_teacher_post_requests` | Kyu | Table and `kyu_classroom_teacher_post_request` |
+| `20261129100000_classroom_enrollment` | Kyu | Three tables, `kyu_classroom_enrollment`, disconnect trigger |
+| `20261129110000_submission_grades` | CourseBridge, with sha256 | `cb_submission_grades` with forced RLS |
+| `20261129120000_classroom_grade_leases` | Kyu | Table and `kyu_classroom_grade_lease` |
+
+All 12 baseline row counts matched after applying. `anon` and `authenticated` cannot execute the new functions; `service_role` can. The security advisor showed no new warnings. Its only new entries are informational notes that the new private tables are deny-all, which is intended.
+
+Configuration: `KYU_GOOGLE_CLASS_ENROLLMENT_KEY` (32 bytes hex, version 1) was added to the integration worktree's ignored `.env.local` and never printed. Hosted rollout will need the same key.
+
+## Runtime
+
+One local stack runs from `LMS-semi-final-integration`:
+
+| Service | Address |
+| --- | --- |
+| Kyu | `http://127.0.0.1:3444` |
+| CourseBridge | `http://127.0.0.1:3555` |
+| Scheduler | 4 lanes, log in `docs/evidence/local/m-stab-6/scheduler.log` |
+| n8n | `127.0.0.1:15678` (unchanged) |
+
+The earlier Kyu, CourseBridge and scheduler from the Claude worktree, and Codex's `:3447` preview, were stopped.
+
+## Real-browser acceptance
+
+Screenshots are in the ignored `docs/evidence/local/semi-final/`.
+
+| Journey | Account | Observed | Readback | Result |
+| --- | --- | --- | --- | --- |
+| A. Existing student | Brian | Mae's Home with both connections and every class, synced "just now". My Work and Settings render | Scheduler runs succeed | Pass |
+| E. Student denied teacher pages | Brian | `/teacher` and an activity URL render Kyu's 404 page | `GET` and `POST /api/teaching/grades` return `NOT_FOUND`. Brian has no teacher courses or instructor memberships | Pass |
+| E. Teacher workspace | jieunminn | Teacher Home: 7 classes, 19 activities, "To review: In LMS". RIZAL activity loads 5 live students (1 submitted, 4 not submitted). Classes and Calendar render at phone width | Live Classroom list | Pass |
+| F. Google grading | jieunminn, then Brian | Drawer showed Brian's `ETHICS_Group Project.pdf` and accepted Send grade of 92/100. The table changed to Graded with 92/100. Brian's receipt shows Returned, grade 92/100, confirmed by Classroom read-back, without Sync now | `provider_submissions`: `RETURNED`, assigned 92, no draft | Pass |
+| C. Google class-code enrollment | jieunminn, then Brian | Teacher opt-in in Settings registered her 6 owned classes as digests (40-minute freshness). Brian picked Google Classroom, typed the code, approved Google's one-time roster permission and returned with `class_joined` | `courses`: "Kyu G2 Read Sync Pilot", student, not stale, 8 live items. The grant now includes roster access | Pass, see the visibility gap below |
+| G. CourseBridge structured grade | Brian, then Prof. Lea | Brian turned in `Structured_Grade_Check_Brian.pdf` from Kyu. Lea saw the same file, ID and hash and sent 0/50 with feedback. Brian's open page updated by itself about 90 s later to Returned, grade 0/50, with feedback | `cb_submission_grades`: score 0.00 of 50, status `returned` | Pass |
+| H. AI assistant | Brian | Unified assistant (Automatic, Discrete Mathematics) gave a grounded answer from the lesson with an invented illustration labelled as such. The conversation persisted across navigation | — | Pass |
+| H. Lecture Companion | Brian | 5 past lectures in Mae's date-tile list. One lecture opens with recording, history (6), notes, transcript and summary, and an honest "Partly saved" | — | Pass |
+| Visual | Brian | My Work at 1440×900 light and dark, Home at 375 px light, teacher screens at phone width, Join dialog. The Home greeting no longer breaks at narrow width | — | Pass |
+| B. Fresh account on `/connect` | Owner | Not run. The owner will test with a new account | — | Owner gate |
+
+Gap found in C: Brian had been in "Kyu G2 Read Sync Pilot" before, and its ID is in `KYU_HIDDEN_COURSES` (the owner's retirement list in `.env.local`). The join succeeded, but Kyu hides the class. The dialog reports success while the class stays invisible. Fix this with the catalogue cleanup: either un-hide the class or have rejoining a hidden class say so.
+
+## Regression on the candidate
+
+| Suite | Result |
+| --- | --- |
+| Kyu contracts | 186/186 |
+| Kyu database (every migration in order on PGlite with fixtures) | 64/64 |
+| Lecture contracts and database | 6/6 and 5/5 |
+| Kyu typecheck and lint | Clean. 0 errors and one existing warning in `tests/database/mai-knowledge.test.mjs` |
+| CourseBridge | 35 pass, 0 fail, 2 skipped. The native PostgreSQL tests need `COURSEBRIDGE_TEST_DATABASE_URL`, which this host lacks. Typecheck and lint are clean |
+| Production builds | Clean builds of both apps |
+
+New and changed tests: `tests/contracts/teacher-grades-client.test.mjs` (grade zero, returned without grade, drafts hidden, Send grade eligibility, review-link allow-list), and `tests/contracts/teacher-workspace.test.mjs` (status rule, with its rationale).
+
+## Not done in this milestone
+
+- Pixel-level side-by-side against a running build of Mae's branch. Instead, a code-level identity check of all 50 of her files plus screenshots of the integrated screens.
+- Classroom roster names for teachers. They need the teacher to grant roster access; until then rows say "Name not shared by Classroom".
+- Native Kyu teacher grading for CourseBridge. Kyu's CourseBridge grant is student-only, so teachers grade in CourseBridge, and Kyu shows the result.
+- The CourseBridge HTTP integration suite (`npm run test:e2e:m3b`). It drives seeded accounts on the shared hosted schema, so it was not run.
+
+## Owner next steps
+
+1. Test new and existing accounts on both platforms (the plan below).
+2. Decide the catalogue cleanup scope, including `KYU_HIDDEN_COURSES` entries and the acceptance content (`KYU-CB-ACC`, Kyu Onboard C, D and E, "Structured Grade Check", "Onboarding Acceptance Reflection").
+3. Final AI acceptance after the cleanup (P3 in the Codex handoff), then the production rollout under the deployment manifest. The hosted deployment needs the enrollment key.
