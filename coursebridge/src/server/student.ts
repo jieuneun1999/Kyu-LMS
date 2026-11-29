@@ -4,6 +4,7 @@ import { ACCEPTED_MIME, MAX_UPLOAD_BYTES } from "./config.ts";
 import { asService, asUser, asUserInTransaction, CommitOutcomeUnknown, lockSubmissionWrite, many, one, type Tx } from "./db.ts";
 import { sha256 } from "./crypto.ts";
 import { hitRateLimit } from "./auth.ts";
+import { notifyKyu } from "./kyu-notify.ts";
 import { isFileProblem, putPrivate, readPrivate, removePrivate, validateUpload } from "./files.ts";
 import {
   MATERIAL_SELECT, SUBMISSION_SELECT, toAnnouncement, toAssignment, toCourse, toMaterial, toSubmission,
@@ -217,6 +218,7 @@ export async function createSubmission(sid: string, idempotencyKey: string | nul
           [assignmentId, sid],
         );
         const row = await one<SubmissionRow>(tx, `${SUBMISSION_SELECT} where s.id = $1`, [sub!.id]);
+        notifyKyu({ studentId: sid });
         return { status: 201, body: { submission: toSubmission(row!) } };
       });
       if (!result) return explainInvisible(tx, sid, assignmentId);
@@ -245,6 +247,7 @@ export async function unsubmit(sid: string, submissionId: string) {
     return files.map((f) => f.storage_path);
   });
   await Promise.all(paths.map(removePrivate));
+  notifyKyu({ studentId: sid });
   return getSubmission(sid, submissionId);
 }
 
@@ -264,6 +267,7 @@ export async function joinClass(sid: string, joinCode: string) {
     const r = await one<{ id: string | null }>(tx, "select cb_join_class($1) as id", [joinCode]);
     if (!r?.id) throw new ApiError("NOT_FOUND", "No active class uses that code. Check it with your instructor.");
     const row = await one<ClassRow>(tx, "select * from cb_classes where id = $1", [r.id]);
+    notifyKyu({ studentId: sid });
     return { course: toCourse(row!), alreadyEnrolled: before?.status === "active" };
   });
 }

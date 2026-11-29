@@ -349,6 +349,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
   const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
   const isDark = useResolvedDarkMode();
   const { openAIWithContext } = useUIStore();
+  const assistantEnabled = useUIStore(state => state.assistantEnabled);
   const mobileSheet = useRef<HTMLDialogElement>(null);
   const isDesktop = useIsDesktop();
   useEffect(() => { if (isDesktop) mobileSheet.current?.close(); }, [isDesktop]);
@@ -502,6 +503,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
 
             {/* AI Rubric Explanation Helper */}
             <div className="pt-1">
+              {assistantEnabled && (
               <button
                 type="button"
                 onClick={() =>
@@ -517,6 +519,7 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-link" />
                 <span>Explain rubric with AI</span>
               </button>
+              )}
             </div>
           </div>
 

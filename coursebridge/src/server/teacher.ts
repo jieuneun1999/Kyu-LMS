@@ -7,6 +7,7 @@ import {
   MATERIAL_SELECT, SUBMISSION_SELECT, toAnnouncement, toMaterial, toSubmission, toTeacherAssignment, toTeacherCourse,
   type AnnouncementRow, type AssignmentRow, type ClassRow, type MaterialRow, type SubmissionRow,
 } from "./contract.ts";
+import { notifyKyu } from "./kyu-notify.ts";
 
 const COURSE_SELECT = `select c.*, (select count(*)::int from cb_enrollments e where e.class_id = c.id and e.status = 'active') as enrollment_count from cb_classes c`;
 const ASSIGNMENT_SELECT = `
@@ -41,6 +42,7 @@ function maxPoints(v: unknown): number | null {
 
 async function activity(tx: Tx, tid: string, classId: string, kind: string, text: string) {
   await tx.query("insert into cb_activity (class_id, actor_id, kind, text) values ($1, $2, $3, $4)", [classId, tid, kind, text]);
+  notifyKyu({ classId });
 }
 
 async function ownedClass(tx: Tx, classId: string): Promise<ClassRow> {
@@ -460,6 +462,7 @@ export async function patchAnnouncement(tid: string, id: string, body: Record<st
     const title = body.title === undefined ? cur.title : str(body.title, "title");
     const text = body.body === undefined ? cur.body : str(body.body, "body", { max: 4000 });
     const row = await one<AnnouncementRow>(tx, "update cb_announcements set title = $2, body = $3, updated_at = now() where id = $1 returning *", [id, title, text]);
+    notifyKyu({ classId: cur.class_id });
     return toAnnouncement(row!);
   });
 }

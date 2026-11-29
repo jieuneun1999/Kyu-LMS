@@ -36,6 +36,11 @@ export function AppShell({ children, canTeach, hasStudentCourses = true }: AppSh
     (c) => c.classroomRole === "teacher" && !c.stale && !c.isDemo
   );
 
+  // Professor-only accounts never get the student study assistant.
+  const assistantEnabled = !(canTeach && !hasStudentCourses);
+  const setAssistantEnabled = useUIStore((s) => s.setAssistantEnabled);
+  useEffect(() => { setAssistantEnabled(assistantEnabled); }, [assistantEnabled, setAssistantEnabled]);
+
   // Close any open student AI Assistant drawer when entering the Teacher Workspace.
   useEffect(() => {
     if (inTeacherWorkspace && aiDrawerOpen) {
@@ -90,7 +95,7 @@ export function AppShell({ children, canTeach, hasStudentCourses = true }: AppSh
       {/* Global Contextual Modals & Overlays */}
       <SearchDialog />
       {/* Kept mounted (hidden) in Teacher Workspace so the student conversation survives a workspace switch. */}
-      <div className={inTeacherWorkspace ? "hidden" : "contents"}><AIDrawer /></div>
+      {assistantEnabled && <div className={inTeacherWorkspace ? "hidden" : "contents"}><AIDrawer /></div>}
       <PersonalTaskSheet />
       {canTeach && teacherAssignmentModalOpen && classroomTeacherCourses.length > 0 && (
         <TeacherAssignmentForm

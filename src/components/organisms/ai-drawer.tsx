@@ -8,6 +8,7 @@ import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { parseTaskIntent } from "@/features/personal-tasks/task-intent";
 import { STUDY_COOLDOWN_MS, STUDY_DEADLINE_MS, resolveStudyMode, studyActionHref, type StudyMode, type StudyModeSelection } from "@/features/personal-tasks/study-chat";
 import {
   SoftSparkleIcon,
@@ -49,7 +50,16 @@ interface ChatMessage {
   content: string;
   contextTag?: string;
   actions?: ActionButton[];
+  task?: TaskOffer;
   timestamp: Date;
+}
+
+/** A personal task Kyu drafted from the student's words; saved only when they press Add task. */
+interface TaskOffer {
+  title: string;
+  dueDate: string | null;
+  requestId: string;
+  outcome?: { kind: "added"; itemId: string } | { kind: "declined" };
 }
 
 type SendStatus = "sending" | number;
@@ -64,7 +74,7 @@ const SUGGESTED_QUERIES = [
 const INITIAL_MESSAGES: ChatMessage[] = [{
   id: "m-welcome",
   role: "assistant",
-  content: "Check deadlines, learn from course materials, or practice a concept.",
+  content: "Check deadlines, learn from course materials, practice a concept, or say “remind me to…” to add a task.",
   timestamp: new Date(),
 }];
 
@@ -342,6 +352,19 @@ function StudyConversation({
   const handleSendMessage = async (textToSend: string, requested?: StudyMode) => {
     const question = textToSend.trim();
     if (!question || sendBlocked) return;
+    const draft = requested ? null : parseTaskIntent(question);
+    if (draft) {
+      isNearBottomRef.current = true;
+      setFailure("");
+      setInput("");
+      const replyId = crypto.randomUUID();
+      setFreshReply(replyId);
+      updateMessages(contextKey, old => [...old.slice(-10),
+        { id: crypto.randomUUID(), role: "user", content: question, timestamp: new Date() },
+        { id: replyId, role: "assistant", content: "Here’s the task. Check it, then add it to your tasks.", task: { ...draft, requestId: crypto.randomUUID() }, timestamp: new Date() },
+      ]);
+      return;
+    }
     const mode = resolveStudyMode(question, requested ?? selection, previousModesRef.current[contextKey]);
     if (!beginSend()) return;
     const targetKey = contextKey;
@@ -418,7 +441,7 @@ function StudyConversation({
               </span>
             </h2>
             <p className="text-[10px] text-textSecondary leading-tight">
-              {isTyping ? "Kyu is on it…" : "Read-only study help"}
+              {isTyping ? "Kyu is on it…" : "Study help and tasks"}
             </p>
           </div>
         </div>
@@ -504,6 +527,15 @@ function StudyConversation({
                   <FormattedMessage
                     content={m.content}
                     className={m.id === freshReply ? "kyu-fade-in" : undefined}
+                  />
+                )}
+
+                {!isUser && m.task && (
+                  <TaskOfferCard
+                    offer={m.task}
+                    onOutcome={outcome => updateMessages(contextKey, old => old.map(message =>
+                      message.id === m.id && message.task ? { ...message, task: { ...message.task, outcome } } : message))}
+                    onOpen={() => setAIDrawerOpen(false)}
                   />
                 )}
 
@@ -763,6 +795,66 @@ const INLINE_TOKEN_RE = /(`[^`\n]+`|\*\*[^*\n]+(?:\*(?!\*)[^*\n]*)*\*\*)/g;
 const INLINE_CODE_RE = /(`[^`\n]+`)/g;
 const BULLET_LINE_RE = /^\s*(?:[-*•])\s+(.*)$/;
 const ORDERED_LINE_RE = /^\s*(\d+)\.\s+(.*)$/;
+
+function TaskOfferCard({ offer, onOutcome, onOpen }: {
+  offer: TaskOffer;
+  onOutcome: (outcome: NonNullable<TaskOffer["outcome"]>) => void;
+  onOpen: () => void;
+}) {
+  const saveTask = useAcademicStore(state => state.saveTask);
+  const [title, setTitle] = useState(offer.title);
+  const [dueDate, setDueDate] = useState(offer.dueDate ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  if (offer.outcome?.kind === "declined") return <p className="text-[11px] text-textSecondary">Not added.</p>;
+  if (offer.outcome?.kind === "added") return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/70 pt-2">
+      <span className="text-[11px] font-semibold text-textPrimary">Added to your tasks.</span>
+      <Link href={`/work/${offer.outcome.itemId}`} onClick={onOpen}
+        className="inline-flex items-center gap-1 rounded-lg border border-border bg-canvas px-2.5 py-1 text-[10px] font-semibold text-textPrimary transition-colors hover:border-primary hover:text-link">
+        Open task <SoftArrowRightIcon className="h-2.5 w-2.5" />
+      </Link>
+    </div>
+  );
+
+  const add = async () => {
+    if (saving || !title.trim()) return;
+    setSaving(true);
+    setError("");
+    // The request id stays the same for this offer, so a retry can never create a second task.
+    const item = await saveTask({ title: title.trim(), description: "", dueDate: dueDate || null, courseId: null, priority: "normal", progress: "todo" }, offer.requestId);
+    setSaving(false);
+    if (item) onOutcome({ kind: "added", itemId: item.id });
+    else setError(useAcademicStore.getState().taskError ?? "Kyu couldn’t add the task. Try again.");
+  };
+
+  return (
+    <form className="mt-2 space-y-2 border-t border-border/70 pt-2" onSubmit={event => { event.preventDefault(); void add(); }}>
+      <label className="block space-y-1">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Task</span>
+        <input value={title} onChange={event => setTitle(event.target.value)} maxLength={300} disabled={saving} required
+          className="w-full rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs text-textPrimary focus:border-primary focus:outline-hidden" />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Due date (optional)</span>
+        <input type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} disabled={saving}
+          className="w-full rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs text-textPrimary focus:border-primary focus:outline-hidden" />
+      </label>
+      {error && <p role="alert" className="text-[11px] text-danger">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving || !title.trim()}
+          className="rounded-lg bg-primary px-3 py-1.5 text-[11px] font-semibold text-primary-text transition-opacity enabled:cursor-pointer disabled:opacity-50">
+          {saving ? "Adding…" : "Add task"}
+        </button>
+        <button type="button" disabled={saving} onClick={() => onOutcome({ kind: "declined" })}
+          className="rounded-lg border border-border px-3 py-1.5 text-[11px] font-semibold text-textSecondary transition-colors hover:text-textPrimary enabled:cursor-pointer">
+          Not now
+        </button>
+      </div>
+    </form>
+  );
+}
 
 function hasMarkdownSyntax(text: string): boolean {
   return (

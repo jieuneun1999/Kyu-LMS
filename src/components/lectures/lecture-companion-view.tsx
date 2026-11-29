@@ -93,6 +93,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
     isDark,
   });
   const openAI = useUIStore(state => state.openAIWithContext);
+  const assistantEnabled = useUIStore(state => state.assistantEnabled);
   // Past lectures open on what exists: the transcript, unless the viewer has notes or is about to record.
   const [view, setView] = useState<CompanionView>(() => (typeof window !== "undefined" && window.location.hash.startsWith("#segment-"))
     || (detail.segments.length > 0 && !detail.note?.body && !canManage) ? "transcript" : "notes");
@@ -219,7 +220,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
     <PageContainer className="py-4 md:py-6">
       <div className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-5 xl:max-w-[1280px]">
         {(message || error) && <p role="status" className="rounded-xl border border-border bg-surface p-3 text-xs text-textPrimary">{message || error}</p>}
-        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={visuals} onOpenAI={inTeacherWorkspace ? undefined : ask} isInstructor={canManage} courseBaseHref={courseBaseHref} />
+        <LectureHeader courseId={course.id} courseCode={course.code} lecture={card} phase={card.phase} pastel={visuals} onOpenAI={inTeacherWorkspace || !assistantEnabled ? undefined : ask} isInstructor={canManage} courseBaseHref={courseBaseHref} />
         {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh}
           onSelect={select} onActivity={setActivity}
           history={recording ? <LectureRecordings embedded recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} /> : undefined}
@@ -269,7 +270,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
           {toast && <ToastNote key={toast} text={toast} onDone={setToast} />}
           <LectureSideRail courseCode={course.code} courseName={course.name} lecture={card} meta={meta}
             notesShortStatus={saveLabel} bookmarks={bookmarks} onRemoveBookmark={id => void mutate({ action: "unbookmark", id })}
-            onOpenAI={inTeacherWorkspace ? undefined : ask} onOpenSummary={() => setView("summary")} />
+            onOpenAI={inTeacherWorkspace || !assistantEnabled ? undefined : ask} onOpenSummary={() => setView("summary")} />
         </div>
       </div>
     </PageContainer>

@@ -59,6 +59,8 @@ export const ACTIVE_SYNC_INTERVAL_MS = 60_000;
 export const IDLE_SYNC_INTERVAL_MS = 15 * 60_000;
 export const ACTIVE_WINDOW_MS = 2 * 60 * 60_000;
 const ACTIVITY_THROTTLE_MS = 60_000;
+/** An open Kyu tab re-syncs its accounts once their last sync is this old (the "watching" tier). */
+export const WATCHING_SYNC_INTERVAL_MS = 20_000;
 
 /** Next sync after a success: about a minute for people using Kyu now, a quarter hour for quiet accounts. */
 export function successfulSyncDelayMs(lastSeenAt: string | null, nowMs = Date.now(), random: () => number = Math.random): number {
@@ -318,11 +320,12 @@ export async function recordWorkspaceActivity(userId: string, nowMs = Date.now()
   if (!isUuid(userId)) return;
   const now = new Date(nowMs).toISOString();
   const stale = new Date(nowMs - ACTIVITY_THROTTLE_MS).toISOString();
+  const watched = new Date(nowMs - WATCHING_SYNC_INTERVAL_MS).toISOString();
   await Promise.all([
     patchRows("profiles", { user_id: `eq.${userId}`, or: `(last_seen_at.is.null,last_seen_at.lt.${stale})` }, { last_seen_at: now }),
     patchRows("connected_accounts", {
       user_id: `eq.${userId}`, connection_status: "in.(connected,read_only)", next_sync_at: `gt.${now}`,
-      or: `(last_sync_at.is.null,last_sync_at.lt.${stale})`,
+      or: `(last_sync_at.is.null,last_sync_at.lt.${watched})`,
     }, { next_sync_at: now }),
   ]);
 }
@@ -346,6 +349,44 @@ export async function markClassroomCourseDue(externalCourseId: string, teacherId
   await patchRows("connected_accounts", {
     id: `in.(${ids.join(",")})`, connection_status: "in.(connected,read_only)", next_sync_at: "not.is.null",
   }, { next_sync_at: new Date().toISOString() });
+}
+
+async function selectIds(table: string, filters: Record<string, string>, column: string): Promise<string[]> {
+  const cfg = supabaseServiceConfig();
+  if (!cfg) return [];
+  const url = new URL(`/rest/v1/${table}`, cfg.url);
+  url.search = new URLSearchParams({ ...filters, select: column }).toString();
+  const response = await fetch(url, {
+    headers: supabaseHeaders(cfg.key), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5_000),
+  }).catch(() => null);
+  if (!response?.ok) return [];
+  const rows = (await response.json().catch(() => null)) as Array<Record<string, unknown>> | null;
+  return [...new Set((rows ?? []).map(row => row[column]).filter(isUuid))];
+}
+
+/**
+ * CourseBridge reported a change: sync every Kyu account enrolled in that class, or that one student's account, now.
+ * Returns how many accounts were pulled forward.
+ */
+export async function markCourseBridgeChangeDue(change: { classId: string } | { studentId: string }): Promise<number> {
+  const ids = "classId" in change
+    ? await selectIds("courses", { provider: "eq.simulated_lms", external_course_id: `eq.${change.classId}`, stale: "is.false" }, "connected_account_id")
+    : await selectIds("connected_accounts", { provider: "eq.simulated_lms", provider_user_id: `eq.${change.studentId}` }, "id");
+  if (!ids.length) return 0;
+  await patchRows("connected_accounts", {
+    id: `in.(${ids.join(",")})`, connection_status: "in.(connected,read_only)",
+  }, { next_sync_at: new Date().toISOString() });
+  return ids.length;
+}
+
+/** Tells the user's open Kyu tabs that new data was saved (private Realtime topic). Best-effort; never throws. */
+export async function notifyWorkspaceChanged(userId: string) {
+  const cfg = supabaseServiceConfig();
+  if (!cfg || !isUuid(userId)) return;
+  await fetch(new URL("/rest/v1/rpc/kyu_workspace_notify", cfg.url), {
+    method: "POST", headers: { ...supabaseHeaders(cfg.key), "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user: userId }), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5_000),
+  }).catch(() => {});
 }
 
 /** Pulls one connected account's next scheduled sync to now. Paused (expired) connections stay paused. */
@@ -372,12 +413,20 @@ export async function syncConnectedAccount(params: SyncConnectedAccountParams): 
   const lastSeenAt = await adapter.lastSeenAt?.(params.userId, params.signal).catch(() => null) ?? null;
   const nextSyncAt = new Date(Date.now() + successfulSyncDelayMs(lastSeenAt)).toISOString();
   try {
-    return await runner(params.userId, {
+    const result = await runner(params.userId, {
       trigger,
       nextSyncAt,
       ...(params.claim ? { claim: params.claim } : {}),
       ...(params.signal ? { signal: params.signal } : {}),
     });
+    if (result.status === "succeeded" || result.status === "partial") {
+      if (params.provider === "google_classroom" && !params.runners) {
+        const { provisionLectureAccess } = await import("@/server/lectures/provisioning");
+        await provisionLectureAccess(params.userId).catch(() => {});
+      }
+      await notifyWorkspaceChanged(params.userId);
+    }
+    return result;
   } catch (error) {
     const classified = classifySyncFailure(error);
     if (classified.kind === "SYNC_BUSY") throw error;

@@ -157,3 +157,19 @@ For Learn and Practice without a course page in context, the server picks the cl
 Course-page context, grounding, entitlement and continuity are unchanged. Covered by `tests/contracts/study-course-resolver.test.mjs`; contracts are 189/189. In the browser the drawer shows no pickers, and a course question with no classes returns "You don't have any classes in Kyu yet…" without calling the model.
 
 **Knowledge worker.** It must run for new materials to embed. Start it locally with `docs/evidence/local/m-stab-6/start-knowledge-worker.ps1 -WorkerArgs '--only=google'` and again with `'--only=coursebridge'`. The agent was not permitted to start it.
+
+The knowledge worker was later started at the owner's request for both providers.
+
+## Follow-up on November 29: faster sync, assistant tasks, professor view and lectures
+
+**Faster sync.** CourseBridge now sends Kyu a signed change signal about 0.75 s after a teacher or student change. Kyu verifies it, which is HMAC-SHA256 over `timestamp.body` with `KYU_SYNC_WEBHOOK_SECRET` and at most 5 minutes of skew. It then makes the affected accounts due now. The scheduler idles 3 s instead of 10 s. Open workspaces send a heartbeat every 15 s, and accounts not synced in the last 20 s are pulled forward. After each saved sync, the server sends one private Realtime broadcast to `kyu-workspace:<user id>` and the open page refreshes. The 30 s visible-tab poll remains as the fallback.
+
+**Hosted migration.** With owner approval, `20261129130000_workspace_realtime.sql` was applied to hosted Supabase in one transaction and recorded in the migration ledger under its file version. Readback shows the three `workspace_*` policies on `realtime.messages`. Only `service_role` may execute `kyu_workspace_notify`; `anon` and `authenticated` may not. Within minutes, the running scheduler's syncs had sent workspace broadcasts. A page receiving one was not observed directly.
+
+**Assistant tasks.** "Remind me to…" and "add a task to…" requests are recognized in the browser and drafted with a due date read in Manila time. Kyu shows an editable card and saves only when the student presses Add task. Saving goes through the existing idempotent personal-task create API with one request id per card. No model call is made.
+
+**Professor view.** Accounts that teach and have no student classes get no assistant drawer, Ask AI buttons or lecture ask action. The store also refuses to open the drawer for them.
+
+**Lectures.** Lecture memberships were only ever hand-provisioned, and the cleanup removed them, so Mae's Add lecture control disappeared. After each successful Google sync, Kyu now gives the class teacher instructor access and its students student access. It uses one lecture scope per Classroom class and revokes access for classes the account no longer has. Local transcription follows `KYU_LECTURE_STT_ENABLED=true` in `.env.local`.
+
+**Verification.** Contracts 194/194 and database 65/65 pass, including the new workspace Realtime, signal-signature and task-intent tests. CourseBridge passes 35/37 with 2 native-PG tests skipped. Both typechecks, lints and clean production builds pass. Against the running build, an unsigned signal returned 401 and a signed one returned 200. Hosted readback after the scheduler's Google syncs shows 9 of 9 live Google courses with memberships, 1 instructor and 8 student. In the browser as a student, "remind me to review chapter 3 by Friday" drafted "Review chapter 3" due 2026-12-04 with no `/api/ai/chat` request, and Not now left nothing saved. The professor view and the teacher Add lecture control were not checked in a browser, because that account was not signed in. Hosted data shows the teaching account has 0 student classes, so the professor-view rule applies to it.

@@ -299,6 +299,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
   const { courseColors, customCourseColors, workspaceTheme, workspaceFrame } = useThemeStore();
   const isDark = useResolvedDarkMode();
   const { openAIWithContext } = useUIStore();
+  const assistantEnabled = useUIStore(state => state.assistantEnabled);
 
   const [prevQueryTab, setPrevQueryTab] = useState<CourseTab>(queryTab);
   const [activeTab, setActiveTabState] = useState<CourseTab>(queryTab);
@@ -495,6 +496,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 <span>View in My Work</span>
               </Link>
 
+              {assistantEnabled && (
               <button
                 type="button"
                 onClick={() =>
@@ -509,6 +511,7 @@ function CourseWorkspaceContent({ params }: CourseWorkspacePageProps) {
                 <SoftSparkleIcon className="h-3.5 w-3.5 shrink-0 text-primary-text" />
                 <span>Ask AI about {course.code}</span>
               </button>
+              )}
             </div>
           </div>
         </div>

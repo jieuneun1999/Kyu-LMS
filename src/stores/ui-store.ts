@@ -38,6 +38,9 @@ interface UIStore {
   // AI drawer (S09)
   aiDrawerOpen: boolean;
   setAIDrawerOpen: (open: boolean) => void;
+  /** False for professor-only accounts: the student study assistant is not offered to them. */
+  assistantEnabled: boolean;
+  setAssistantEnabled: (enabled: boolean) => void;
   aiContext: AIContext | null;
   setAIContext: (context: AIContext | null) => void;
   openAIWithContext: (context?: AIContext | null) => void;
@@ -105,14 +108,16 @@ export const useUIStore = create<UIStore>((set) => ({
   setSearchOpen: (open) => set({ searchOpen: open }),
 
   aiDrawerOpen: false,
-  setAIDrawerOpen: (open) => set({ aiDrawerOpen: open }),
+  setAIDrawerOpen: (open) => set(state => ({ aiDrawerOpen: open && state.assistantEnabled })),
+  assistantEnabled: true,
+  setAssistantEnabled: (enabled) => set(state => ({ assistantEnabled: enabled, aiDrawerOpen: enabled && state.aiDrawerOpen })),
   aiContext: null,
   setAIContext: (context) => set({ aiContext: context }),
   openAIWithContext: (context) =>
-    set({
+    set(state => state.assistantEnabled ? {
       aiDrawerOpen: true,
       aiContext: context !== undefined ? context : null,
-    }),
+    } : {}),
 
   taskSheetOpen: false,
   editingTaskId: null,

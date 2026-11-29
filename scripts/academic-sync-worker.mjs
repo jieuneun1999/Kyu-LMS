@@ -31,7 +31,7 @@ const maxAccounts = intFlag('max-accounts', DEFAULT_MAX_ACCOUNTS, 1, 200);
 const maxWallMs = intFlag('max-wall-ms', DEFAULT_MAX_WALL_MS, 5_000, 300_000);
 const perAccountTimeoutMs = intFlag('per-account-timeout-ms', DEFAULT_PER_ACCOUNT_TIMEOUT_MS, 5_000, 180_000);
 const concurrency = intFlag('concurrency', 4, 1, 8);
-const idleMs = intFlag('idle-ms', 10_000, 1_000, 300_000);
+const idleMs = intFlag('idle-ms', 3_000, 1_000, 300_000);
 
 const shutdown = new AbortController();
 process.on('SIGINT', () => shutdown.abort(new Error('SIGINT')));

@@ -16,6 +16,8 @@ export function AITrigger({
   label = "Ask AI",
 }: AITriggerProps) {
   const openAIWithContext = useUIStore((s) => s.openAIWithContext);
+  const assistantEnabled = useUIStore((s) => s.assistantEnabled);
+  if (!assistantEnabled) return null;
 
   return (
     <button

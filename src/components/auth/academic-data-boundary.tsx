@@ -4,6 +4,7 @@ import { KyuMascot } from "@/components/mascot/kyu-mascot";
 import { useEffect } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
+import { createClient } from "@/lib/supabase/client";
 export function AcademicDataBoundary({userId,children}:{userId:string;children:React.ReactNode}) {
   const ownerId=useAcademicStore(s=>s.ownerId);
   const status=useAcademicStore(s=>s.taskStatus);
@@ -18,9 +19,22 @@ export function AcademicDataBoundary({userId,children}:{userId:string;children:R
     const onStorage=(event:StorageEvent)=>{if(event.key==="kyu-workspace-owner" && event.newValue!==userId)useAcademicStore.getState().sessionChanged();else if(event.key==="kyu-task-refresh") refresh();};
     window.addEventListener("focus",refresh);
     window.addEventListener("storage",onStorage);
-    // Background sync lands new coursework in the database; a visible tab picks it up within half a minute.
+    // Fallback: a visible tab re-reads its data every 30 s even if the live channel is unavailable.
     const poll=window.setInterval(()=>{if(document.visibilityState==="visible") refresh();},30_000);
-    return ()=>{window.clearInterval(poll);window.removeEventListener("focus",refresh);window.removeEventListener("storage",onStorage);if(useAcademicStore.getState().ownerId===userId) useAcademicStore.getState().resetSession();};
+    // Watching tier: while the tab is visible, keep this student's accounts on the fast sync cadence.
+    const beat=()=>{if(document.visibilityState==="visible") void fetch("/api/sync/heartbeat",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"X-Kyu-Student":userId}}).catch(()=>{});};
+    beat();
+    const heartbeat=window.setInterval(beat,15_000);
+    // Live: the server broadcasts on this student's private topic after each sync; refresh once per burst.
+    const supabase=createClient();
+    let disposed=false,pending:number|undefined,channel:ReturnType<typeof supabase.channel>|undefined;
+    void supabase.realtime.setAuth().then(()=>{
+      if(disposed) return;
+      channel=supabase.channel("kyu-workspace:"+userId,{config:{private:true}})
+        .on("broadcast",{event:"changed"},()=>{window.clearTimeout(pending);pending=window.setTimeout(refresh,500);});
+      channel.subscribe();
+    }).catch(()=>{});
+    return ()=>{disposed=true;window.clearTimeout(pending);if(channel) void supabase.removeChannel(channel);window.clearInterval(heartbeat);window.clearInterval(poll);window.removeEventListener("focus",refresh);window.removeEventListener("storage",onStorage);if(useAcademicStore.getState().ownerId===userId) useAcademicStore.getState().resetSession();};
   },[userId]);
   if(status==="signed-out") return <div className="min-h-screen bg-canvas p-8 text-ink"><p>Your account changed or session expired.</p><Link href="/sign-in" className="text-link underline">Sign in again</Link></div>;
   if(ownerId!==userId || status==="idle" || status==="loading") return <WorkspaceSkeleton />;

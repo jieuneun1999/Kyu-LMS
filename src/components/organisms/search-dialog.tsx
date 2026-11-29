@@ -121,6 +121,7 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
   const pathname = usePathname();
   const student = useStudent();
   const { setSearchOpen, openAIWithContext } = useUIStore();
+  const assistantEnabled = useUIStore(state => state.assistantEnabled);
   const { items, courses, events } = useAcademicStore();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -314,7 +315,7 @@ function SearchDialogPanel({ studentId }: { studentId: string }) {
         {/* Results Container */}
         <div className="flex-1 overflow-y-auto custom-scrollbar overscroll-contain p-3 space-y-4">
           {/* Ask AI prompt action (students only) */}
-          {!isTeacherMode && query.trim().length > 0 && (
+          {!isTeacherMode && assistantEnabled && query.trim().length > 0 && (
             <button
               type="button"
               onClick={handleAskAI}
