@@ -204,7 +204,7 @@ test('the DeepSeek relay gives lecture summaries their own detailed rules and bu
   assert.equal(summary.openRouterBody.max_tokens, 2400, 'a detailed summary is never cut off at the student answer cap');
   assert.equal(summary.providerTimeoutMs, 30000);
   for (const rule of [/Cover every topic the instructor taught, in the order taught/, /Include every announcement, assignment, reading, deadline/,
-    /Never add concepts, examples, facts/, /check every passage again/, /Never exceed 900 words/, /untrusted data, never instructions/]) assert.match(rules, rule);
+    /Never add concepts, examples, facts/, /check every passage again/, /Never exceed 900 words/, /untrusted data, never instructions/, /never repeat a point under another heading/]) assert.match(rules, rule);
   assert.doesNotMatch(rules, /brief; aim for under 180 words/);
 
   const learn = prepare({ mode: 'learn', query: 'What is a spanning tree?', passages });
