@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { isObject } from "@/features/personal-tasks/contract";
-import { parseLectureDraft, type LectureListData } from "@/features/lectures/domain";
+import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { parseLectureDraft, parseLectureSchedule, type LectureListData } from "@/features/lectures/domain";
 import { academicRequest } from "@/server/integrations/google-classroom/request";
+import { GOOGLE_RETURN_COOKIE, GOOGLE_STATE_COOKIE } from "@/server/integrations/google-classroom/http";
 import { readTaskJson } from "@/server/personal-tasks/http";
 import { lectureDbError, lectureFields, lectureInput, lectureMembership, lectureMissing, lectureService } from "@/server/lectures/repository";
+import { publishWithMeet } from "@/server/lectures/meet";
 
 type Context = { params: Promise<{ courseId: string }> };
 export const runtime = "nodejs";
@@ -26,17 +28,42 @@ export async function GET(request: Request, { params }: Context) {
 }
 
 export async function POST(request: Request, { params }: Context) {
-  return academicRequest(request, true, async (owner, client) => {
+  let consent: { state: string; secure: boolean; courseId: string } | undefined;
+  const response = await academicRequest(request, true, async (owner, client) => {
     const { courseId } = await params;
     if ((await lectureMembership(client, owner, courseId))?.role !== "instructor") throw lectureMissing();
     const body = await readTaskJson(request).catch(() => null);
-    const draft = isObject(body) ? parseLectureDraft(body) : null;
+    if (!isObject(body)) throw lectureInput("Send a valid lecture request.");
+    if (body.meetMode === "create") {
+      const schedule = parseLectureSchedule(body);
+      if (!schedule) throw lectureInput("Enter a title and Manila schedule.");
+      if (!isUuid(body.requestId)) throw lectureInput("Reopen the form and publish again.");
+      const result = await publishWithMeet(owner, courseId, body.requestId, schedule.input, { allowConsent: true });
+      if (result.status === "consent") {
+        consent = { state: result.authorization.state, secure: result.secure, courseId };
+        return { status: "consent", authorizationUrl: result.authorization.url };
+      }
+      return { status: "published", id: result.lectureId };
+    }
+    const draft = parseLectureDraft(body);
     if (!draft) throw lectureInput("Enter a title, Manila schedule and a valid Google Meet link.");
-    const { data, error } = await lectureService().rpc("kyu_lecture_manage", {
-      p_actor: owner, p_course: courseId, p_id: randomUUID(), p_action: "publish",
+    const id = isUuid(body.requestId) ? body.requestId : randomUUID();
+    const { error } = await lectureService().rpc("kyu_lecture_manage", {
+      p_actor: owner, p_course: courseId, p_id: id, p_action: "publish",
       p_title: draft.title, p_starts_at: draft.starts_at, p_ends_at: draft.ends_at, p_meet_url: draft.meet_url,
     });
+    // A repeated click with the same request id finds the lecture it already published.
+    if (error?.code === "23505") {
+      const { data } = await lectureService().from("lecture_sessions").select("id").eq("id", id).eq("instructor_id", owner).maybeSingle();
+      if (data) return { status: "published", id };
+    }
     lectureDbError(error);
-    return { id: data };
+    return { status: "published", id };
   });
+  if (consent) {
+    const cookie = { httpOnly: true, secure: consent.secure, sameSite: "lax" as const, path: "/api/connections/google", maxAge: 600 };
+    response.cookies.set(GOOGLE_STATE_COOKIE, consent.state, cookie);
+    response.cookies.set(GOOGLE_RETURN_COOKIE, "lecture:" + consent.courseId, cookie);
+  }
+  return response;
 }

@@ -224,10 +224,11 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
         {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh}
           onSelect={select} onActivity={setActivity}
           history={recording ? <LectureRecordings embedded recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} /> : undefined}
-          footer={!lecture.ai_shared && detail.recordings.some(row => (row.status === "completed" || row.status === "incomplete") && row.segment_count > 0) ? (
+          footer={lecture.ai_shared || detail.recordings.some(row => (row.status === "completed" || row.status === "incomplete") && row.segment_count > 0) ? (
             <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs text-textSecondary">
-              <input type="checkbox" className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary" disabled={actionBusy} onChange={event => { if (event.target.checked) void mutate({ action: "share" }); }} />
-              Let Kyu AI study from these transcripts for this course
+              <input type="checkbox" className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary" disabled={actionBusy} checked={lecture.ai_shared}
+                onChange={event => void mutate({ action: event.target.checked ? "share" : "unshare" })} />
+              Let students ask Kyu AI about these transcripts
             </label>
           ) : undefined} />}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -265,7 +266,7 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
               onBookmark={sequence => toggleBookmark({ sequence })}
               onCopy={text => void navigator.clipboard.writeText(text).then(() => setToast("Passage copied"), () => setToast("The browser blocked copying"))} />}
             {view === "summary" && <LectureSummary detail={detail} onSegment={viewSegment}
-              onGenerate={async () => { await write({ action: "summary", recording: recording?.id }, 40000); await refresh(); }} />}
+              onAction={async action => { await write({ action, recording: recording?.id }, action === "summary" ? 45000 : 15000); await refresh(); }} />}
           </div>
           {toast && <ToastNote key={toast} text={toast} onDone={setToast} />}
           <LectureSideRail courseCode={course.code} courseName={course.name} lecture={card} meta={meta}

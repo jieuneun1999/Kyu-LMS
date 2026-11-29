@@ -39,7 +39,11 @@ export type LectureSegment = {
   model: string;
 };
 
-export type LectureSummaryRecord = { content: string; citations: number[]; model: string; generated_at: string };
+export type LectureSummaryRecord = {
+  content: string; citations: number[]; model: string; generated_at: string;
+  /** Students only ever receive published summaries; the instructor also sees an unpublished draft. */
+  published: boolean; coverage: "full" | "sampled";
+};
 export type LectureNote = { body: string; updated_at: string };
 export type BookmarkRecord = { id: string; note_text: string | null; segment_sequence: number | null };
 export type BookmarkView = BookmarkRecord & { segment: { content: string; offset_ms: number; recording_id: string } | null };
@@ -54,6 +58,8 @@ export type LectureDetail = {
   captureLive: boolean;
   sttEnabled: boolean;
   canStudy: boolean;
+  /** The managing instructor may generate a summary for this finished recording. */
+  canSummarize: boolean;
   limits: { seconds: number; clipSeconds: number; clipBytes: number };
   usage: { usedMs: number; limitMs: number } | null;
   segments: LectureSegment[];
@@ -74,19 +80,31 @@ export function isFinished(status: RecordingStatus) {
   return status === "completed" || status === "incomplete" || status === "failed";
 }
 
-export function parseLectureDraft(raw: Record<string, unknown>) {
+/** The form fields as typed, before they become a stored schedule. */
+export type LectureScheduleInput = { title: string; date: string; start: string; end: string };
+
+/** Validates the title and Manila schedule on their own, independent of how the Meet link is obtained. */
+export function parseLectureSchedule(raw: Record<string, unknown>) {
   const title = typeof raw.title === "string" ? raw.title.trim() : "";
-  const url = typeof raw.meetUrl === "string" ? safeMeetUrl(raw.meetUrl) : null;
-  if (!title || title.length > 160 || !url || typeof raw.date !== "string" ||
-      typeof raw.start !== "string" || (raw.end !== "" && typeof raw.end !== "string")) return null;
+  const end = raw.end === undefined ? "" : raw.end;
+  if (!title || title.length > 160 || typeof raw.date !== "string" ||
+      typeof raw.start !== "string" || typeof end !== "string") return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.start) ||
-      (raw.end && !/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.end))) return null;
+      (end && !/^([01]\d|2[0-3]):[0-5]\d$/.test(end))) return null;
   const midnight = new Date(raw.date + "T00:00:00Z");
   if (!Number.isFinite(+midnight) || midnight.toISOString().slice(0, 10) !== raw.date) return null;
   const start = new Date(raw.date + "T" + raw.start + ":00+08:00");
-  const end = raw.end ? new Date(raw.date + "T" + raw.end + ":00+08:00") : null;
-  if (end && end <= start) return null;
-  return { title, meet_url: url, starts_at: start.toISOString(), ends_at: end?.toISOString() ?? null };
+  const finish = end ? new Date(raw.date + "T" + end + ":00+08:00") : null;
+  if (finish && finish <= start) return null;
+  const input: LectureScheduleInput = { title, date: raw.date, start: raw.start, end };
+  return { input, title, starts_at: start.toISOString(), ends_at: finish?.toISOString() ?? null };
+}
+
+export function parseLectureDraft(raw: Record<string, unknown>) {
+  const schedule = parseLectureSchedule(raw);
+  const url = typeof raw.meetUrl === "string" ? safeMeetUrl(raw.meetUrl) : null;
+  if (!schedule || !url) return null;
+  return { title: schedule.title, meet_url: url, starts_at: schedule.starts_at, ends_at: schedule.ends_at };
 }
 
 export function elapsedTime(offsetMs: number) {

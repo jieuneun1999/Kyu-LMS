@@ -121,7 +121,7 @@ export async function lectureDetail(client: LectureClient, owner: string, course
       : Promise.resolve({ data: [], error: null }),
     client.from("lecture_notes").select("body,updated_at").eq("lecture_id", lectureId).eq("user_id", owner).maybeSingle(),
     client.from("lecture_bookmarks").select("id,note_text,segment_sequence").eq("lecture_id", lectureId).eq("user_id", owner).order("created_at").limit(200),
-    chosen ? client.from("lecture_summaries").select("content,citations,model,generated_at").eq("recording_id", chosen.id).maybeSingle()
+    chosen ? client.from("lecture_summaries").select("content,citations,model,generated_at,published_at,coverage").eq("recording_id", chosen.id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
   for (const result of [index, segments, note, bookmarks, summary]) lectureDbError(result.error);
@@ -154,18 +154,22 @@ export async function lectureDetail(client: LectureClient, owner: string, course
   }
   const saved = summary.data;
   const phase = recording && recordingPhase(recording);
+  const lectureAi = process.env.KYU_LECTURE_AI_ENABLED === "true" && process.env.KYU_AI_KNOWLEDGE_ENABLED === "true";
+  const finished = (phase === "completed" || phase === "incomplete") && (segments.data?.length ?? 0) > 0;
   return {
     ...access,
     recordings,
     recording,
     captureLive: phase === "recording",
     sttEnabled: access.canManage && config.enabled,
-    canStudy: process.env.KYU_LECTURE_AI_ENABLED === "true" && process.env.KYU_AI_KNOWLEDGE_ENABLED === "true" && access.lecture.ai_shared
-      && (phase === "completed" || phase === "incomplete") && (segments.data?.length ?? 0) > 0,
+    canStudy: lectureAi && access.lecture.ai_shared && finished,
+    canSummarize: lectureAi && access.canManage && finished,
     limits: { seconds: config.seconds, clipSeconds: config.clipSeconds, clipBytes: config.clipBytes },
     usage,
     segments: segments.data ?? [], note: note.data, bookmarks: bookmarkViews,
-    summary: saved?.content && saved.model && saved.generated_at && saved.citations
-      ? { content: saved.content, model: saved.model, generated_at: saved.generated_at, citations: saved.citations } : null,
+    // RLS already hides drafts from students; the check below keeps a draft out of any non-instructor response regardless.
+    summary: saved?.content && saved.model && saved.generated_at && saved.citations && (saved.published_at || access.canManage)
+      ? { content: saved.content, model: saved.model, generated_at: saved.generated_at, citations: saved.citations,
+        published: Boolean(saved.published_at), coverage: saved.coverage === "sampled" ? "sampled" : "full" } : null,
   };
 }

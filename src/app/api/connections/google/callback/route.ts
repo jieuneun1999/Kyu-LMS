@@ -9,6 +9,14 @@ import { GoogleConnectionError, requireRequestOrigin, validateCallback } from "@
 import { connectionError, GOOGLE_RETURN_COOKIE, GOOGLE_STATE_COOKIE, googleResponseHeaders } from "@/server/integrations/google-classroom/http";
 import { siteUrl } from "@/lib/auth/site-url";
 import { classifySyncFailure, syncConnectedAccount } from "@/server/sync/service";
+import { publishWithMeet } from "@/server/lectures/meet";
+import { isUuid } from "@/features/personal-tasks/contract";
+
+/** Add lecture starts Meet consent with "lecture:<course id>", so cancellations also return to that class. */
+function lectureReturn(value: string | undefined) {
+  const courseId = value?.startsWith("lecture:") ? value.slice(8) : "";
+  return isUuid(courseId) ? courseId : null;
+}
 
 export const runtime = "nodejs";
 
@@ -17,6 +25,7 @@ export async function GET(request: NextRequest) {
   let outcome = "connected";
   let enrollmentReturn: "connect" | "settings" | undefined;
   let joinedCourseId: string | null = null;
+  let lectureCourseId = lectureReturn(request.cookies.get(GOOGLE_RETURN_COOKIE)?.value);
   try {
     const student = await authenticatedStudent();
     if (!student) {
@@ -28,10 +37,18 @@ export async function GET(request: NextRequest) {
       requireRequestOrigin(request, connection.config.origin);
       const state = request.nextUrl.searchParams.get("state");
       if (!state) throw new GoogleConnectionError("INVALID_INPUT");
-      const { enrollment, ...result } = await connection.callback(student.id, state, code);
+      const { enrollment, meet, ...result } = await connection.callback(student.id, state, code);
       enrollmentReturn = enrollment?.returnTo;
       let initialSync: { status: string } | undefined;
-      if (enrollment) {
+      if (meet) {
+        lectureCourseId = meet.courseId;
+        try {
+          await publishWithMeet(student.id, meet.courseId, meet.requestId, meet.draft, { allowConsent: false });
+          outcome = "meet_published";
+        } catch (error) {
+          outcome = error instanceof AcademicError && error.code === "MEET_UNCERTAIN" ? "meet_uncertain" : "meet_failed";
+        }
+      } else if (enrollment) {
         try {
           const joined = await joinGoogleClass(student.id, await createClient(), { ...enrollment, accountId: result.accountId });
           if (joined.status !== "enrolled") throw new GoogleConnectionError("INVALID_INPUT");
@@ -74,8 +91,10 @@ export async function GET(request: NextRequest) {
   }
   if (request.headers.get("accept")?.includes("text/html")) {
     const toConnect = (enrollmentReturn ?? request.cookies.get(GOOGLE_RETURN_COOKIE)?.value) === "connect";
-    const destination = new URL(joinedCourseId ? `/courses/${joinedCourseId}` : toConnect ? "/connect" : "/settings", siteUrl());
-    if (!joinedCourseId) {
+    const destination = new URL(lectureCourseId ? `/teacher/classes/${lectureCourseId}` : joinedCourseId ? `/courses/${joinedCourseId}` : toConnect ? "/connect" : "/settings", siteUrl());
+    if (lectureCourseId) {
+      destination.search = new URLSearchParams({ tab: "lectures", meet: outcome.startsWith("meet_") ? outcome.slice(5) : outcome === "wrong_account" ? "wrong_account" : "cancelled" }).toString();
+    } else if (!joinedCourseId) {
       destination.search = new URLSearchParams(toConnect ? { google: outcome } : { tab: "account-connections", google: outcome }).toString();
     }
     response = NextResponse.redirect(destination, { status: 303, headers: googleResponseHeaders });

@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 function parseAuthMode(searchParams: URLSearchParams): GoogleAuthMode {
   const modeParam = searchParams.get("mode");
   if (modeParam !== null) {
-    if (modeParam !== "enroll" && (GOOGLE_AUTH_MODES as readonly string[]).includes(modeParam)) {
+    if (modeParam !== "enroll" && modeParam !== "meet" && (GOOGLE_AUTH_MODES as readonly string[]).includes(modeParam)) {
       return modeParam as GoogleAuthMode;
     }
     throw new GoogleConnectionError("INVALID_INPUT");

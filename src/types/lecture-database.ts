@@ -12,6 +12,8 @@ export type LectureTables = {
   lecture_summaries: Table<{
     lecture_id: string; recording_id: string; claim_id: string; requested_at: string; generated_at: string | null;
     content: string | null; model: string | null; citations: number[] | null;
+    requested_by: string | null; published_at: string | null; published_by: string | null;
+    transcript_hash: string | null; coverage: "full" | "sampled" | null;
   }>;
   lecture_transcription_usage: Table<{
     lecture_id: string; recording_id: string; sequence: number; clip_id: string; duration_ms: number; offset_ms: number;
@@ -35,6 +37,13 @@ export type LectureFunctions = {
       p_recording?: string; p_source?: string; p_publisher?: string; p_budget_ms?: number; p_lost?: boolean;
     };
     Returns: { recording?: string; status: string; deadline?: string };
+  };
+  kyu_lecture_meet_request: {
+    Args: {
+      p_action: string; p_owner: string; p_course: string; p_request: string; p_hash: string; p_sub: string;
+      p_space?: string; p_url?: string;
+    };
+    Returns: unknown;
   };
   kyu_lecture_sweep: { Args: { p_lecture: string }; Returns: undefined };
   kyu_lecture_clip: {

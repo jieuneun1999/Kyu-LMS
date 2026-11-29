@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lectureFormValues, presentLecture } from "@/features/lectures/presentation";
 import type { Lecture, LectureListData } from "@/features/lectures/domain";
 import { workspaceApi } from "@/features/personal-tasks/client";
@@ -9,6 +9,43 @@ import { KyuMascot } from "@/components/mascot/kyu-mascot";
 
 const field = "w-full min-h-[40px] rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-textPrimary";
 const action = "rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text disabled:opacity-50";
+const choice = "flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-xs transition-colors";
+const DRAFT_KEY = "kyu:lecture-draft:";
+
+type LinkMode = "create" | "link";
+type Pending = "idle" | "authorizing" | "creating" | "publishing";
+type SavedDraft = { title: string; date: string; start: string; end: string; mode: LinkMode };
+
+const RETURN_MESSAGES: Record<string, string> = {
+  published: "Lecture published with a new Google Meet link.",
+  cancelled: "Google Meet access wasn’t granted, so nothing was published. Publish again, or use an existing link.",
+  wrong_account: "Use the Google account already connected to Kyu, or use an existing link.",
+  uncertain: "Google may have created a meeting, but Kyu didn’t get its link. Nothing was published. Use an existing link, or publish again.",
+  failed: "Kyu couldn’t create the Google Meet link. Your draft is kept below. Publish again, or use an existing link.",
+};
+
+function readMeetReturn(courseId: string) {
+  if (typeof window === "undefined") return null;
+  const outcome = new URLSearchParams(window.location.search).get("meet");
+  if (!outcome) return null;
+  const message = RETURN_MESSAGES[outcome] ?? RETURN_MESSAGES.failed;
+  let draft: SavedDraft | null = null;
+  try {
+    const saved = outcome === "published" ? null : sessionStorage.getItem(DRAFT_KEY + courseId);
+    draft = saved ? JSON.parse(saved) as SavedDraft : null;
+  } catch {
+    draft = null;
+  }
+  return { message, draft, mode: (outcome === "uncertain" ? "link" : draft?.mode ?? "create") as LinkMode };
+}
+
+function clearMeetReturn(courseId: string) {
+  const query = new URLSearchParams(window.location.search);
+  query.delete("meet");
+  const rest = query.toString();
+  window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : ""));
+  sessionStorage.removeItem(DRAFT_KEY + courseId);
+}
 
 export function LectureList({
   owner,
@@ -31,32 +68,82 @@ export function LectureList({
   onAddOpenChange?: (open: boolean) => void;
   hideAddButton?: boolean;
 }) {
-  const [form, setForm] = useState<Lecture | "new" | null>(null);
+  // A return from Google's Meet consent arrives as ?meet=<outcome>. Unless it published, the saved draft comes back.
+  const [returned] = useState(() => readMeetReturn(courseId));
+  const [form, setForm] = useState<Lecture | "new" | null>(() => returned?.draft && addOpen === undefined ? "new" : null);
   const [confirm, setConfirm] = useState<Lecture | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Pending>("idle");
+  const busy = pending !== "idle";
+  const [notice, setNotice] = useState(returned?.message ?? "");
+  const [linkMode, setLinkMode] = useState<LinkMode>(returned?.mode ?? "create");
+  const [restored, setRestored] = useState<SavedDraft | null>(returned?.draft ?? null);
+  // One id per opened form: a repeated click or a retry after a lost response publishes the same lecture once.
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const lastAttempt = useRef<string | null>(null);
   const path = "/api/lectures/" + courseId;
   const editing = form && form !== "new" ? form : undefined;
   const isAddingNew = addOpen !== undefined ? addOpen : form === "new";
 
+  useEffect(() => {
+    if (!returned) return;
+    clearMeetReturn(courseId);
+    if (returned.draft) onAddOpenChange?.(true);
+  }, [returned, courseId, onAddOpenChange]);
+
+  function finish() {
+    setForm(null);
+    onAddOpenChange?.(false);
+    setConfirm(null);
+    setRestored(null);
+    setRequestId(crypto.randomUUID());
+    lastAttempt.current = null;
+    onChange();
+  }
+
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const draft = Object.fromEntries(new FormData(event.currentTarget));
-    hold(editing ? path + "/" + editing.id : path, editing ? { ...draft, action: "edit" } : draft);
+    const fields = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    if (editing) return hold(path + "/" + editing.id, { ...fields, action: "edit" });
+    if (linkMode === "link") return hold(path, { ...fields, requestId, meetMode: "link" });
+    // Retrying the same draft reuses its request id; an edited draft is a new request.
+    const attempt = JSON.stringify([fields.title, fields.date, fields.start, fields.end ?? ""]);
+    let id = requestId;
+    if (lastAttempt.current && lastAttempt.current !== attempt) {
+      id = crypto.randomUUID();
+      setRequestId(id);
+    }
+    lastAttempt.current = attempt;
+    setPending("creating");
+    setError("");
+    setNotice("");
+    try {
+      const result = await workspaceApi(owner, path, "POST", { ...fields, requestId: id, meetMode: "create" }, 30000) as { status: string; authorizationUrl?: string };
+      if (result.status === "consent" && result.authorizationUrl) {
+        setPending("authorizing");
+        const draft: SavedDraft = { title: fields.title, date: fields.date, start: fields.start, end: fields.end ?? "", mode: "create" };
+        sessionStorage.setItem(DRAFT_KEY + courseId, JSON.stringify(draft));
+        window.location.assign(result.authorizationUrl);
+        return;
+      }
+      setNotice(RETURN_MESSAGES.published);
+      finish();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "The lecture could not be published.");
+    }
+    setPending("idle");
   }
   async function hold(target: string, payload: object) {
-    setBusy(true);
+    setPending("publishing");
     setError("");
+    setNotice("");
     try {
       await workspaceApi(owner, target, "POST", payload);
-      setForm(null);
-      onAddOpenChange?.(false);
-      setConfirm(null);
-      onChange();
+      finish();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "The lecture could not be saved.");
     } finally {
-      setBusy(false);
+      setPending("idle");
     }
   }
   useEffect(() => {
@@ -77,7 +164,8 @@ export function LectureList({
   const previous = sessions.filter(lecture => lecture.phase !== "scheduled");
 
   function renderLectureForm(target?: Lecture) {
-    const formValues = lectureFormValues(target);
+    const formValues = target ? lectureFormValues(target) : { ...lectureFormValues(), ...(restored ?? {}) };
+    const creating = !target && linkMode === "create";
     return (
       <form
         key={target?.id ?? "new"}
@@ -132,19 +220,42 @@ export function LectureList({
             />
           </label>
         </div>
-        <label className="block space-y-1 text-xs text-textSecondary">
-          Google Meet link
-          <input
-            name="meetUrl"
-            type="url"
-            required
-            defaultValue={formValues.meetUrl}
-            className={field}
-          />
-        </label>
+        {!target && (
+          <fieldset className="space-y-1.5">
+            <legend className="mb-1 text-xs text-textSecondary">Google Meet</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {([
+                ["create", "Create Google Meet", "Generate a meeting link automatically."],
+                ["link", "Use existing link", "Paste a Meet link you already have."],
+              ] as const).map(([value, label, hint]) => (
+                <label key={value} className={choice + (linkMode === value ? " border-primary bg-primary/5" : " border-border bg-canvas")}>
+                  <input type="radio" name="linkMode" value={value} checked={linkMode === value} disabled={busy}
+                    onChange={() => setLinkMode(value)} className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary" />
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-textPrimary">{label}</span>
+                    <span className="block text-textSecondary">{hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {!creating && (
+          <label className="block space-y-1 text-xs text-textSecondary">
+            Google Meet link
+            <input
+              name="meetUrl"
+              type="url"
+              required
+              defaultValue={formValues.meetUrl}
+              className={field}
+            />
+          </label>
+        )}
         <div className="flex flex-wrap items-center gap-2.5">
           <button type="submit" disabled={busy} className={action}>
-            {busy ? "Saving…" : target ? "Save changes" : "Publish"}
+            {pending === "authorizing" ? "Authorizing Google Meet…" : pending === "creating" ? "Creating meeting link…"
+              : pending === "publishing" ? (target ? "Saving…" : "Publishing lecture…") : target ? "Save changes" : "Publish"}
           </button>
           <button
             type="button"
@@ -186,6 +297,7 @@ export function LectureList({
         </button>
       )}
       {error && <p role="alert" className="text-sm text-warning">{error}</p>}
+      {notice && !error && <p role="status" className="text-sm text-textSecondary">{notice}</p>}
       {isAddingNew && renderLectureForm()}
       {sessions.length === 0 && (
         <div className="space-y-2.5 rounded-2xl border border-border/70 bg-surface p-8 text-center shadow-2xs">

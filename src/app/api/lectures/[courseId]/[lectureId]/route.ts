@@ -5,7 +5,7 @@ import { academicRequest } from "@/server/integrations/google-classroom/request"
 import { readTaskJson } from "@/server/personal-tasks/http";
 import { authorizedLecture, lectureConflict, lectureDbError, lectureDetail, lectureInput, lectureMissing, lectureService } from "@/server/lectures/repository";
 import { lectureSttConfig } from "@/server/lectures/stt-config";
-import { createLectureSummary } from "@/server/lectures/study";
+import { createLectureSummary, setLectureSummaryPublished } from "@/server/lectures/study";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ courseId: string; lectureId: string }> };
@@ -56,15 +56,17 @@ export async function POST(request: Request, { params }: Context) {
       lectureDbError(error);
       return bookmark;
     }
-    if (data.action === "summary") {
-      if (!isUuid(data.recording)) throw lectureInput("Choose a recording to summarize.");
-      return createLectureSummary(client, { owner, courseId, lectureId, recordingId: data.recording }, request.signal);
-    }
-
+    // Everything below is the managing instructor's: summaries, publication, study sharing and capture.
     if (!access.canManage) throw lectureMissing();
+    if (data.action === "summary" || data.action === "summary_publish" || data.action === "summary_unpublish") {
+      if (!isUuid(data.recording)) throw lectureInput("Choose a recording.");
+      const scope = { owner, courseId, lectureId, recordingId: data.recording };
+      if (data.action === "summary") return createLectureSummary(client, scope, request.signal);
+      return setLectureSummaryPublished(client, scope, data.action === "summary_publish");
+    }
     const action = data.action;
     const config = lectureSttConfig();
-    if (action === "edit" || action === "cancel" || action === "share") {
+    if (action === "edit" || action === "cancel" || action === "share" || action === "unshare") {
       const draft = action === "edit" ? parseLectureDraft(data) : null;
       if (action === "edit" && !draft) throw lectureInput("Enter a title, Manila schedule and a valid Google Meet link.");
       const { error } = await lectureService().rpc("kyu_lecture_manage", {

@@ -12,6 +12,7 @@ import {
   CLASSROOM_TEACHER_WORK_WRITE_SCOPE,
   GOOGLE_IDENTITY_BASE_SCOPE,
   GOOGLE_IDENTITY_PROFILE_SCOPE,
+  MEET_SPACE_CREATE_SCOPE,
   type GoogleAuthMode,
 } from "./scopes";
 
@@ -110,6 +111,8 @@ function scopesForAuthMode(mode: GoogleAuthMode, existingScopes: readonly string
         ...CLASSROOM_OPTIONAL_READ_SCOPES,
         GOOGLE_IDENTITY_PROFILE_SCOPE,
       ];
+    case "meet":
+      return [GOOGLE_IDENTITY_BASE_SCOPE, MEET_SPACE_CREATE_SCOPE];
     case "drive":
       return [
         GOOGLE_IDENTITY_BASE_SCOPE,
@@ -141,7 +144,7 @@ export function authorizationRequest(
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: withPushScope(scopesForAuthMode(mode, options?.existingScopes ?? [])).join(" "),
+    scope: (mode === "meet" ? scopesForAuthMode(mode, []) : withPushScope(scopesForAuthMode(mode, options?.existingScopes ?? []))).join(" "),
     access_type: "offline",
     prompt: loginHint ? "consent" : "consent select_account",
     include_granted_scopes: "true",

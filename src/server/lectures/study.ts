@@ -1,6 +1,7 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { elapsedTime, type LectureSegment } from "@/features/lectures/domain";
+import { buildSummaryPassages, SUMMARY_QUERY } from "@/features/lectures/summary-passages";
 import { isObject } from "@/features/personal-tasks/contract";
 import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import { n8nAnswerClient } from "@/server/ai/n8n-answer";
@@ -59,41 +60,81 @@ export async function askLecture(client: LectureClient, scope: Scope, mode: "lea
     .sort((a, b) => b.score - a.score || a.segment.sequence - b.segment.sequence)
     .slice(0, 5).map(item => item.segment);
   const answer = await n8nAnswerClient()({ mode, query, passages: passages(selected), budgetMs: deadline - Date.now() }, signal);
-  await authorizedLecture(client, scope.owner, scope.courseId, scope.lectureId);
+  // Revoked study access or a removed membership stops the answer even if the model already replied.
+  await approvedSegments(client, scope);
   return { content: answer.content, actions: answer.citations.map(n => citation(scope, selected[n - 1], n)), basis: "Approved Kyu lecture transcript" };
 }
 
-export async function createLectureSummary(client: LectureClient, scope: Scope & { recordingId: string }, signal: AbortSignal) {
-  const { recordingId, segments } = await approvedSegments(client, scope);
+type SummaryScope = Scope & { recordingId: string };
+
+function transcriptHash(segments: LectureSegment[]) {
+  return createHash("sha256").update(JSON.stringify(segments.map(segment => [segment.sequence, segment.content]))).digest("hex");
+}
+
+// Summaries are the instructor's decision: only the managing instructor of a finished recording may generate one.
+// This is independent of whether students may ask Kyu about the transcript (ai_shared).
+async function summaryTranscript(client: LectureClient, scope: SummaryScope) {
+  const { canManage } = await authorizedLecture(client, scope.owner, scope.courseId, scope.lectureId);
+  if (!canManage) throw lectureMissing();
+  if (!lectureAiEnabled()) throw lectureConflict("Lecture summaries are turned off in this environment.");
+  const { data: recording, error: recordingError } = await client.from("lecture_recordings").select("id,status")
+    .eq("lecture_id", scope.lectureId).eq("id", scope.recordingId).maybeSingle();
+  lectureDbError(recordingError);
+  if (!recording) throw lectureMissing();
+  if (recording.status !== "completed" && recording.status !== "incomplete") {
+    throw lectureConflict("A summary can be generated when the recording is complete.");
+  }
+  const { data, error } = await client.from("lecture_segments").select(segmentFields)
+    .eq("lecture_id", scope.lectureId).eq("recording_id", scope.recordingId).order("sequence").limit(360);
+  lectureDbError(error);
+  if (!data?.length) throw lectureConflict("This recording has no transcript to summarize.");
+  return { segments: data, hash: transcriptHash(data) };
+}
+
+export async function createLectureSummary(client: LectureClient, scope: SummaryScope, signal: AbortSignal) {
+  const { segments, hash } = await summaryTranscript(client, scope);
   const service = lectureService();
   const claim = randomUUID();
-  const previous = await service.from("lecture_summaries").select("generated_at").eq("recording_id", recordingId).maybeSingle();
+  const previous = await service.from("lecture_summaries").select("generated_at").eq("recording_id", scope.recordingId).maybeSingle();
   lectureDbError(previous.error);
   if (previous.data?.generated_at) return { saved: true };
-  const stale = await service.from("lecture_summaries").delete().eq("recording_id", recordingId)
+  const stale = await service.from("lecture_summaries").delete().eq("recording_id", scope.recordingId)
     .is("generated_at", null).lt("requested_at", new Date(Date.now() - 120000).toISOString());
   lectureDbError(stale.error);
-  const reservation = await service.from("lecture_summaries").insert({ lecture_id: scope.lectureId, recording_id: recordingId, claim_id: claim });
+  // One reservation per recording: a second click or tab gets a conflict instead of a second paid request.
+  const reservation = await service.from("lecture_summaries").insert({
+    lecture_id: scope.lectureId, recording_id: scope.recordingId, claim_id: claim, requested_by: scope.owner,
+  });
+  if (reservation.error?.code === "23505") throw lectureConflict("Kyu is already generating this summary.");
   lectureDbError(reservation.error);
   try {
     await rate(scope.owner, signal);
-    const count = Math.min(5, segments.length);
-    const selected = Array.from({ length: count }, (_, i) =>
-      segments[count === 1 ? 0 : Math.round(i * (segments.length - 1) / (count - 1))]);
-    const answer = await n8nAnswerClient()({
-      mode: "learn", query: "Summarize the concepts in the supplied lecture excerpts for review. Cite each concept with its source number.",
-      passages: passages(selected),
-    }, signal);
-    if (!answer.citations.length || !answer.model) throw lectureConflict("Kyu did not receive a source-grounded summary with model information.");
-    await approvedSegments(client, scope);
+    const built = buildSummaryPassages(segments);
+    const answer = await n8nAnswerClient()({ mode: "learn", query: SUMMARY_QUERY, passages: built.passages }, signal);
+    if (!answer.citations.length || !answer.model) throw lectureConflict("Kyu couldn’t write a summary grounded in this transcript. Try again in a minute.");
+    // Access, recording state and transcript are checked again before anything is saved.
+    if ((await summaryTranscript(client, scope)).hash !== hash) throw lectureConflict("The transcript changed while Kyu was summarizing. Try again.");
     const saved = await service.from("lecture_summaries").update({
-      content: answer.content, model: answer.model,
-      citations: selected.map(segment => segment.sequence), generated_at: new Date().toISOString(),
-    }).eq("recording_id", recordingId).eq("claim_id", claim);
+      content: answer.content, model: answer.model, citations: answer.citations.map(n => built.starts[n - 1]),
+      generated_at: new Date().toISOString(), transcript_hash: hash, coverage: built.coverage,
+    }).eq("recording_id", scope.recordingId).eq("claim_id", claim);
     lectureDbError(saved.error);
     return { saved: true };
   } catch (error) {
-    await service.from("lecture_summaries").delete().eq("recording_id", recordingId).eq("claim_id", claim).is("generated_at", null);
+    await service.from("lecture_summaries").delete().eq("recording_id", scope.recordingId).eq("claim_id", claim).is("generated_at", null);
     throw error;
   }
+}
+
+/** Publishing makes the saved summary visible to the lecture's members; unpublishing hides it again. */
+export async function setLectureSummaryPublished(client: LectureClient, scope: SummaryScope, published: boolean) {
+  const { canManage } = await authorizedLecture(client, scope.owner, scope.courseId, scope.lectureId);
+  if (!canManage) throw lectureMissing();
+  const { data, error } = await lectureService().from("lecture_summaries")
+    .update({ published_at: published ? new Date().toISOString() : null, published_by: published ? scope.owner : null })
+    .eq("recording_id", scope.recordingId).eq("lecture_id", scope.lectureId).not("generated_at", "is", null)
+    .select("recording_id");
+  lectureDbError(error);
+  if (!data?.length) throw lectureConflict("Generate the summary before publishing it.");
+  return { published };
 }
