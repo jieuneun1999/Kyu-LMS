@@ -150,3 +150,15 @@ Commit `ed9d6b3` on `main`. Owner-reported friction on the real lecture:
   - Azure: point both `current` links back to the `rd1335cf-*` releases.
   - Pages: roll back to `4746d484`.
   - Keep the migration. It is additive, and older releases never send `rename`.
+
+## Relay change (Nov 30): summarize whatever the recording holds
+
+The owner asked that summaries cover what a class actually was, including announcements, logistics and short tests, not only course content.
+
+- **Rule changes.** The relay's summary rules no longer refuse a recording (`KYU_INSUFFICIENT` removed from summary mode). They tell the model to summarize course topics, announcements, reminders, logistics, discussion or anything else said, without matching course materials. A recording with little substance is described briefly in the Overview.
+- **Unchanged.** Evidence rules (nothing outside the transcript), citations and the coverage guardrail stay. Student `learn` and `practice` modes are unchanged.
+- **Deploy.** Applied to the live workflow with the same backup, import, publish and readback procedure (backup `/var/lib/kyu-n8n/backups/20261129T190954Z-before.json`). The repo copy was patched with the same script.
+- **Live probes.**
+  - A made-up mic test returned a two-sentence summary saying it was a microphone check.
+  - A made-up announcements-only class returned the deadline with date and time, how to submit, group size, member-list date, and room change, each cited.
+- **Rollback.** Import the backup and publish it. No app release was needed.
