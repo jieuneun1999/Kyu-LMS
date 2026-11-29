@@ -96,3 +96,28 @@ The Nov 24 note that transcription was on in production is no longer true. OpenR
 - Roll Pages back to `d1642291`.
 - Keep the migration. It is additive, and the old release works with it.
 - The Meet API and scope can stay enabled; nothing requests the scope without the new release.
+
+## Follow-up release (Nov 30): detailed summaries and Kyu's working animations
+
+Commits `bb2d6ef` and `d1335cf` on `main`.
+
+- **Why summaries were thin.** Summaries went through the relay's student `learn` mode. Its rules asked for "brief; aim for under 180 words", banned headings and capped output at 600 tokens.
+- **Relay summary mode.** The live DeepSeek workflow (`Kyu | AI Assistant`, `MAnq0u2Xp08IrrXr`) now has a `summary` mode. Its rules require every topic, explanation, example, formula, number and announcement, in the order taught, with nothing outside the transcript and each point stated once under a fixed set of plain headings. The output budget is 2,400 tokens, at temperature 0.1, with a 30 s provider timeout. `learn` and `practice` are unchanged (600 tokens, 18 s).
+  - The same patch script was applied to `n8n/kyu-ai-assistant.deepseek-local.json` and to the live export, and every anchor matched once in both.
+  - Backups before each import are in `/var/lib/kyu-n8n/backups/20261129T181617Z-before.json` and `20261129T181843Z-before.json`.
+  - Readback showed the workflow active, with summary mode, the new budget and the new timeout present.
+- **Live probe.** A synthetic two-passage lecture returned a sectioned summary in 1.5 s. It kept every fact: definition, both algorithms, union-find, `O(E log V)`, uniqueness, the quiz date and the reading. It cited both passages and invented nothing. A `learn` probe still answered briefly.
+- **App guardrail.** `coversTranscript` refuses to save a summary that cites too few passages: at most one passage in four may go uncited, and markers that repeat or fall out of range don't count. The professor sees "Kyu’s summary left out parts of the lecture, so it wasn’t saved. Generate it again."
+- **UI.**
+  - While a summary generates, Kyu acts out the steps: reading the real transcript (a band of light passes through each line), finding the key ideas, then writing.
+  - The finished summary resolves word by word, and its `[N]` markers become inline links to that moment in the transcript. The separate citation chip row is gone.
+  - The assistant drawer's thinking state stages by request type, with the same pose crossfade and a working aura.
+  - Reduced motion gets static equivalents.
+- **Verification.** Contracts 215/215, database 74/74, lecture 6/6 and 5/5, typecheck and lint clean. The Impeccable detector found no issues. The rendered states were checked on desktop and mobile in the browser pane, and that check found and fixed a citation-splitting bug, which now has a regression test.
+- **Deploy.**
+  - Azure: `kyu` on `rd1335cf-DMAYSsprNro80WXQsSl-z` and `kyu-pages` on `rd1335cf-hlGumIpgFNRgMu6JkTVw1`, both sign-in 200 and anonymous chat 401.
+  - Pages: deployment `4746d484`, deployed from the package's `wrangler.json`. All 117 new assets matched by SHA-256 on the public URL, and the HTML serves build `hlGumIpgFNRgMu6JkTVw1`.
+- **Rollback.**
+  - Azure: point both `current` links back to the `ra6532bc-*` releases.
+  - Relay: import the later backup and publish it.
+  - Pages: roll back to `a124da36`.
