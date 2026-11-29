@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { parseLectureDraft, parseLectureSchedule } from "../../src/features/lectures/domain.ts";
-import { buildSummaryPassages, SUMMARY_PASSAGE_CHARS, SUMMARY_QUERY } from "../../src/features/lectures/summary-passages.ts";
+import { buildSummaryPassages, coversTranscript, SUMMARY_PASSAGE_CHARS, SUMMARY_QUERY, summaryParts } from "../../src/features/lectures/summary-passages.ts";
 import { authorizationRequest } from "../../src/server/integrations/google-classroom/oauth.ts";
 import { MEET_SPACE_CREATE_SCOPE } from "../../src/server/integrations/google-classroom/scopes.ts";
 import { createMeetSpace, draftHash, MeetCreateError } from "../../src/server/lectures/meet.ts";
@@ -98,6 +98,29 @@ test("summaries use the whole transcript in time order, within the relay's limit
   const sampled = buildSummaryPassages(huge);
   assert.equal(sampled.coverage, "sampled", "an oversized transcript is labelled, not silently truncated");
   assert.ok(sampled.passages.every(p => p.text.length <= SUMMARY_PASSAGE_CHARS));
+});
+
+test("a summary that skips parts of the lecture is refused before it is saved", () => {
+  assert.equal(coversTranscript(1, [1]), true);
+  assert.equal(coversTranscript(3, [1, 3]), false, "a short lecture must cite every part");
+  assert.equal(coversTranscript(5, [1, 2, 3, 4]), true, "one filler part in five is allowed");
+  assert.equal(coversTranscript(5, [1, 1, 2, 5]), false, "repeated markers do not count as coverage");
+  assert.equal(coversTranscript(5, [1, 2, 3, 9]), false, "an out-of-range marker does not count");
+});
+
+test("summaries ask the relay for its summary mode, and the guardrail runs before saving", async () => {
+  const study = await source("src/server/lectures/study.ts");
+  assert.match(study, /mode: "summary", query: SUMMARY_QUERY/);
+  assert.ok(study.indexOf("coversTranscript(") < study.indexOf('.update({\n      content: answer.content'), "coverage is checked before the summary is stored");
+});
+
+test("a summary splits into words and passage markers without losing or reordering text", () => {
+  const text = "Overview\nSpanning trees cover every vertex [1]. Kruskal adds edges [2][3], and decides sides.";
+  const parts = summaryParts(text);
+  assert.equal(parts.map(part => part.text).join(""), text, "every character survives in order");
+  assert.deepEqual(parts.filter(part => part.kind === "cite").map(part => part.passage), [1, 2, 3]);
+  assert.ok(parts.some(part => part.kind === "word" && part.text === "decides"), "letters like d and s never split a word");
+  assert.ok(parts.every(part => part.kind !== "word" || !/\s/.test(part.text)));
 });
 
 test("summary mutations are instructor-only on the server, and drafts never reach students", async () => {

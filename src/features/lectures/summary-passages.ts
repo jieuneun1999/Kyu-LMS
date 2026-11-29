@@ -4,14 +4,22 @@ import type { LectureSegment } from "./domain";
 export const SUMMARY_PASSAGES = 5;
 export const SUMMARY_PASSAGE_CHARS = 7600;
 
+/** The relay's summary mode carries the full rules; the query restates the task so it stands on its own. */
 export const SUMMARY_QUERY = [
-  "Write a study summary of this lecture recording for the class.",
-  "The passages are the recording's transcript in time order; each line starts with its time in the recording.",
-  "Use only what the transcript says. Never add concepts, examples, assignments or deadlines that are not in it.",
-  "Use short sections with plain headings, and include a section only when the transcript supports it:",
-  "Overview; Key concepts; Explanations and examples; Definitions or formulas; Takeaways; Follow-up the instructor mentioned.",
-  "Keep the instructor's terminology. Put [N] after each point, where N is the passage it came from.",
+  "Summarize this lecture recording for the class.",
+  "The passages are its whole transcript in time order, and each line starts with its time in the recording.",
+  "Cover every topic, explanation, example, formula and announcement the instructor gave, in order, using only the transcript.",
+  "Keep the instructor's terminology, and cite every passage that holds lecture content.",
 ].join(" ");
+
+/**
+ * A summary that cites too few passages has likely skipped part of the lecture. Passages are balanced by length,
+ * so each carries real content; one in four may still be filler, such as a greeting or the wrap-up.
+ */
+export function coversTranscript(passages: number, citations: number[]) {
+  const cited = new Set(citations.filter(source => source >= 1 && source <= passages));
+  return passages - cited.size <= Math.floor(passages / 4);
+}
 
 const label = (offsetMs: number) => {
   const seconds = Math.floor(offsetMs / 1000);
@@ -82,4 +90,15 @@ export function buildSummaryPassages(segments: LectureSegment[]): SummaryPassage
     starts: groups.map(group => group.first),
     coverage: kept.length === ordered.length ? "full" : "sampled",
   };
+}
+
+export type SummaryPart = { kind: "space" | "word"; text: string } | { kind: "cite"; text: string; passage: number };
+
+/** Splits a generated summary into words, whitespace and [N] passage markers, keeping every character in order. */
+export function summaryParts(text: string): SummaryPart[] {
+  return text.split(/(\[\d+\]|\s+)/).filter(Boolean).map(part => {
+    if (!part.trim()) return { kind: "space", text: part };
+    const marker = /^\[(\d+)\]$/.exec(part);
+    return marker ? { kind: "cite", text: part, passage: Number(marker[1]) } : { kind: "word", text: part };
+  });
 }

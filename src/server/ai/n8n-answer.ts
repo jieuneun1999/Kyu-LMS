@@ -5,7 +5,8 @@ import { AcademicError } from "@/server/integrations/google-classroom/request";
 import type { StudyTurn } from "@/features/personal-tasks/study-chat";
 
 type StudyInput = {
-  mode: "learn" | "practice";
+  /** "summary" selects the relay's lecture-summary rules and output budget. */
+  mode: "learn" | "practice" | "summary";
   query: string;
   passages: { source: number; text: string }[];
   previous?: StudyTurn;

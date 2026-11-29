@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { elapsedTime, type LectureSegment } from "@/features/lectures/domain";
-import { buildSummaryPassages, SUMMARY_QUERY } from "@/features/lectures/summary-passages";
+import { buildSummaryPassages, coversTranscript, SUMMARY_QUERY } from "@/features/lectures/summary-passages";
 import { isObject } from "@/features/personal-tasks/contract";
 import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import { n8nAnswerClient } from "@/server/ai/n8n-answer";
@@ -110,8 +110,11 @@ export async function createLectureSummary(client: LectureClient, scope: Summary
   try {
     await rate(scope.owner, signal);
     const built = buildSummaryPassages(segments);
-    const answer = await n8nAnswerClient()({ mode: "learn", query: SUMMARY_QUERY, passages: built.passages }, signal);
+    const answer = await n8nAnswerClient()({ mode: "summary", query: SUMMARY_QUERY, passages: built.passages, budgetMs: 34_000 }, signal);
     if (!answer.citations.length || !answer.model) throw lectureConflict("Kyu couldn’t write a summary grounded in this transcript. Try again in a minute.");
+    if (!coversTranscript(built.passages.length, answer.citations)) {
+      throw lectureConflict("Kyu’s summary left out parts of the lecture, so it wasn’t saved. Generate it again.");
+    }
     // Access, recording state and transcript are checked again before anything is saved.
     if ((await summaryTranscript(client, scope)).hash !== hash) throw lectureConflict("The transcript changed while Kyu was summarizing. Try again.");
     const saved = await service.from("lecture_summaries").update({

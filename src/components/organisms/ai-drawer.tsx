@@ -21,6 +21,7 @@ import {
 } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
+import { KyuThinking } from "./kyu-thinking";
 import type { AiStudyStatus } from "@/server/ai/assistant";
 
 const studyGuidance = {
@@ -210,7 +211,7 @@ function StudyConversation({
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [freshReply, setFreshReply] = useState<string | null>(null);
-  const [slow, setSlow] = useState(false);
+  const [thinking, setThinking] = useState<StudyMode>("learn");
   const [prevContextKey, setPrevContextKey] = useState(contextKey);
 
   if (prevContextKey !== contextKey) {
@@ -219,11 +220,6 @@ function StudyConversation({
     setFreshReply(null);
   }
 
-  useEffect(() => {
-    if (!isTyping) return;
-    const timer = window.setTimeout(() => setSlow(true), 7000);
-    return () => { window.clearTimeout(timer); setSlow(false); };
-  }, [isTyping]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mobileEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -388,6 +384,7 @@ function StudyConversation({
     isNearBottomRef.current = true;
     setFailure("");
     setInput("");
+    setThinking(mode);
     setIsTyping(true);
     const messageId = crypto.randomUUID();
     updateMessages(targetKey, old => [...old.slice(-11), {
@@ -613,19 +610,7 @@ function StudyConversation({
           );
         })}
 
-        {isTyping && (
-          <div className="flex items-start gap-2" role="status">
-            <KyuMascot pose="thinking" size={40} className="kyu-ponder -mt-1.5 shrink-0" />
-            <div className="w-[70%] space-y-2 rounded-2xl rounded-bl-xs border border-border bg-surface p-3 shadow-2xs">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-textSecondary">
-                {slow ? "Still working on it" : "Kyu is thinking"}
-                <span aria-hidden="true" className="kyu-dots flex gap-0.5"><i /><i /><i /></span>
-              </p>
-              <span aria-hidden="true" className="kyu-shimmer block h-2 w-[92%] rounded-full" />
-              <span aria-hidden="true" className="kyu-shimmer block h-2 w-[68%] rounded-full" />
-            </div>
-          </div>
-        )}
+        {isTyping && <KyuThinking mode={thinking} />}
 
         <div ref={isMobileView ? mobileEndRef : messagesEndRef} className="h-1" />
       </div>
@@ -1051,3 +1036,4 @@ function RevealedReply({ text }: { text: string }) {
     ? <span key={key} className="kyu-word" style={{ animationDelay: Math.round(index++ * step) + "ms" }}>{part}</span>
     : part)}</>;
 }
+

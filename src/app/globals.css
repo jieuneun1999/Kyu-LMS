@@ -763,12 +763,49 @@ body,
 .kyu-dots i:nth-child(2) { animation-delay: 140ms; }
 .kyu-dots i:nth-child(3) { animation-delay: 280ms; }
 
+/* Lecture summary: Kyu reads the real transcript, finds the key ideas, then writes. One request, staged by its usual shape. */
+.kyu-pose { opacity: 0; transform: translateY(6px) scale(0.94); transform-origin: 50% 100%;
+  transition: opacity 320ms ease-out, transform 520ms cubic-bezier(0.16, 1, 0.3, 1); }
+.kyu-pose[data-on] { opacity: 1; transform: none; }
+/* Reading sweep: a glowing caret crosses the active transcript line and leaves a soft tint behind it. */
+.kyu-tape { -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
+.kyu-read { transition: color 400ms ease-out; }
+.kyu-read[data-read] { color: var(--text-secondary); }
+/* A band of light passes through the words: ink settles behind it, unread text stays faint ahead of it. */
+.kyu-read[data-active] .kyu-read-text {
+  background: linear-gradient(90deg, var(--text-primary) 0 42%, var(--primary) 50%, var(--text-tertiary) 58% 100%);
+  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary) 28%, transparent));
+  animation: kyu-read-light var(--sweep, 750ms) cubic-bezier(0.45, 0, 0.55, 1) both; }
+.kyu-read[data-active] .kyu-read-time { color: var(--primary); }
+@keyframes kyu-read-light { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.kyu-tape-done { opacity: 0.55; transition: opacity 600ms ease-out; }
+@keyframes kyu-step-live { 50% { transform: scale(1.8); opacity: 0.55; } }
+.kyu-step-live { animation: kyu-step-live 1.2s ease-in-out infinite; }
+/* Working aura: a short arc of light travels around the edge of whatever Kyu is working in. */
+@property --kyu-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes kyu-aura { to { --kyu-angle: 360deg; } }
+.kyu-aura { box-shadow: 0 10px 28px -16px color-mix(in srgb, var(--primary) 45%, transparent); }
+.kyu-aura::before { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--kyu-angle), transparent 0 64%, color-mix(in srgb, var(--primary) 60%, transparent) 80%, transparent 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: kyu-aura 2.6s linear infinite; }
+@keyframes kyu-bar-live { 50% { opacity: 0.45; } }
+.kyu-bar-live { animation: kyu-bar-live 1.2s ease-in-out infinite; }
+@keyframes kyu-write { from { transform: scaleX(0); opacity: 0.3; } }
+.kyu-shimmer.kyu-write { transform-origin: 0 50%;
+  animation: kyu-shimmer 1.6s linear infinite, kyu-write 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
 /* A peeking Kyu that rises from behind the top edge of a card. */
 @keyframes kyu-peek-rise { 0% { opacity: 0; transform: translateY(42%); } 70% { opacity: 1; transform: translateY(-3%); } 100% { transform: none; } }
 .kyu-peek { animation: kyu-peek-rise 620ms 250ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .kyu-auth .kyu-rise, .kyu-auth .kyu-card, .kyu-slip, .kyu-fan, .kyu-peek, .kyu-hop, .kyu-ponder, .kyu-dots i { animation: none; }
+  .kyu-auth .kyu-rise, .kyu-auth .kyu-card, .kyu-slip, .kyu-fan, .kyu-peek, .kyu-hop, .kyu-ponder, .kyu-dots i, .kyu-step-live { animation: none; }
+  .kyu-read[data-active] .kyu-read-text { animation: none; background: none; color: var(--text-primary); filter: none; }
+  .kyu-aura::before, .kyu-bar-live { animation: none; }
+  .kyu-pose { transform: none; }
+  .kyu-shimmer.kyu-write { animation: none; }
   .kyu-slip { display: none; }
   .kyu-reveal, .kyu-rig img { transition: none; }
 }

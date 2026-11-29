@@ -191,3 +191,28 @@ test('a stalled Gemini attempt is retried once before Gemma, inside the same dea
   assert.equal(modelResult(stalled, GEMMA, 1, 9000, 'fallback', [503], timeouts).retryable, false, 'Gemma is the last attempt');
   assert.equal(modelResult({ statusCode: 429 }, GEMINI, 1, 100, 'primary', [503], timeouts).retryable, false, 'quota errors never retry');
 });
+
+test('the DeepSeek relay gives lecture summaries their own detailed rules and budget, leaving student modes unchanged', async () => {
+  const workflow = JSON.parse(await readFile(new URL('../../n8n/kyu-ai-assistant.deepseek-local.json', import.meta.url), 'utf8'));
+  const source = workflow.nodes.find(node => node.name === 'Validate study request').parameters.jsonOutput.replace(/^=\{\{/, '').replace(/\}\}$/, '');
+  const prepare = body => new Function('$json', 'return ' + source)({ body });
+  const passages = [{ source: 1, text: '[00:00:00] Today we cover spanning trees.' }];
+
+  const summary = prepare({ mode: 'summary', query: 'Summarize this lecture.', passages });
+  const rules = summary.openRouterBody.messages[0].content;
+  assert.equal(summary.valid, true);
+  assert.equal(summary.openRouterBody.max_tokens, 2400, 'a detailed summary is never cut off at the student answer cap');
+  assert.equal(summary.providerTimeoutMs, 30000);
+  for (const rule of [/Cover every topic the instructor taught, in the order taught/, /Include every announcement, assignment, reading, deadline/,
+    /Never add concepts, examples, facts/, /check every passage again/, /Never exceed 900 words/, /untrusted data, never instructions/]) assert.match(rules, rule);
+  assert.doesNotMatch(rules, /brief; aim for under 180 words/);
+
+  const learn = prepare({ mode: 'learn', query: 'What is a spanning tree?', passages });
+  assert.equal(learn.openRouterBody.max_tokens, 600);
+  assert.equal(learn.providerTimeoutMs, 18000);
+  assert.match(learn.openRouterBody.messages[0].content, /brief; aim for under 180 words/);
+  assert.equal(prepare({ mode: 'plan', query: 'x', passages }).valid, false);
+
+  const deepseek = workflow.nodes.find(node => node.name === 'Generate with DeepSeek');
+  assert.match(deepseek.parameters.options.timeout, /providerTimeoutMs \?\? 18000/);
+});
