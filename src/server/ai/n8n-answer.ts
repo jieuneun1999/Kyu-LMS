@@ -17,7 +17,8 @@ export const STUDY_ANSWER_MODELS = [
   "deepseek/deepseek-v4.1-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemma-4-26b-a4b-it",
 ] as const;
 type StudyAnswerModel = typeof STUDY_ANSWER_MODELS[number];
-type StudyAnswer = { content: string; citations: number[]; model?: StudyAnswerModel };
+/** `outcome` marks a reply the model declined: nothing in the passages answers it, or it is out of scope. */
+type StudyAnswer = { content: string; citations: number[]; model?: StudyAnswerModel; outcome?: "insufficient" | "out_of_scope" };
 
 const unavailable = () =>
   new AcademicError("MODEL_UNAVAILABLE", "The study model is unavailable. Try again later.", 503, {
@@ -102,10 +103,10 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
       throw unavailable();
     }
     if (isObject(result) && result.outcome === "insufficient") {
-      return { content: "I couldn’t find that in your class materials yet. Try naming the topic or lesson, and I’ll look again.", citations: [] };
+      return { content: "I couldn’t find that in your class materials yet. Try naming the topic or lesson, and I’ll look again.", citations: [], outcome: "insufficient" };
     }
     if (isObject(result) && result.outcome === "out_of_scope") {
-      return { content: "That one’s outside what I can help with. I stick to your course materials, practice questions and deadlines, and I can’t reveal private information or change or submit your work. Want me to explain a topic or quiz you instead?", citations: [] };
+      return { content: "That one’s outside what I can help with. I stick to your course materials, practice questions and deadlines, and I can’t reveal private information or change or submit your work. Want me to explain a topic or quiz you instead?", citations: [], outcome: "out_of_scope" };
     }
     const content = isObject(result) ? result.content : null;
     if (typeof content !== "string" || !content.trim() || content.length > 8000) throw unavailable();

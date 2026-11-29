@@ -20,7 +20,7 @@ import { LectureHeader } from "./lecture-header";
 import { LectureNotesEditor } from "./lecture-notes-editor";
 import { LectureRecordings, recordingWarning } from "./lecture-recordings";
 import { LectureSideRail } from "./lecture-side-rail";
-import { LectureSummary } from "./lecture-summary";
+import { LectureSummary, LectureSummaryStatus, useLectureSummary } from "./lecture-summary";
 import { LectureTranscript } from "./lecture-transcript";
 import { useLectureFeed } from "./use-lecture-feed";
 
@@ -153,6 +153,14 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
   }
 
   const recording = detail.recording;
+  const summaryState = useLectureSummary(detail, async action => {
+    await write({ action, recording: recording?.id }, action === "summary" ? 45000 : 15000);
+    await refresh();
+  });
+  function openSummary() {
+    setView("summary");
+    window.requestAnimationFrame(() => document.getElementById("lecture-summary")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
   const localCapture = activity.recording !== null && activity.recording === recording?.id;
   const live = detail.captureLive || (localCapture && activity.phase !== "finishing");
   const warning = recordingWarning(recording);
@@ -224,13 +232,15 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
         {canManage && lecture.status === "published" && <LectureCapture owner={owner} path={path} detail={detail} refresh={refresh}
           onSelect={select} onActivity={setActivity}
           history={recording ? <LectureRecordings embedded recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} /> : undefined}
-          footer={lecture.ai_shared || detail.recordings.some(row => (row.status === "completed" || row.status === "incomplete") && row.segment_count > 0) ? (
+          footer={<>
+            <LectureSummaryStatus detail={detail} state={summaryState} onOpen={openSummary} />
+            {(lecture.ai_shared || detail.recordings.some(row => (row.status === "completed" || row.status === "incomplete") && row.segment_count > 0)) && (
             <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs text-textSecondary">
               <input type="checkbox" className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary" disabled={actionBusy} checked={lecture.ai_shared}
                 onChange={event => void mutate({ action: event.target.checked ? "share" : "unshare" })} />
               Let students ask Kyu AI about these transcripts
-            </label>
-          ) : undefined} />}
+            </label>)}
+          </>} />}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex min-w-0 flex-col gap-3.5">
             {!canManage && <LectureRecordings recordings={detail.recordings} selected={recording} onSelect={id => void select(id)} />}
@@ -265,13 +275,12 @@ function LectureWorkspace({ course, owner, path, detail, error, connected, refre
               bookmarked={new Set(detail.bookmarks.flatMap(entry => entry.segment_sequence === null ? [] : [entry.segment_sequence]))}
               onBookmark={sequence => toggleBookmark({ sequence })}
               onCopy={text => void navigator.clipboard.writeText(text).then(() => setToast("Passage copied"), () => setToast("The browser blocked copying"))} />}
-            {view === "summary" && <LectureSummary detail={detail} onSegment={viewSegment}
-              onAction={async action => { await write({ action, recording: recording?.id }, action === "summary" ? 45000 : 15000); await refresh(); }} />}
+            {view === "summary" && <LectureSummary detail={detail} state={summaryState} onSegment={viewSegment} />}
           </div>
           {toast && <ToastNote key={toast} text={toast} onDone={setToast} />}
           <LectureSideRail courseCode={course.code} courseName={course.name} lecture={card} meta={meta}
             notesShortStatus={saveLabel} bookmarks={bookmarks} onRemoveBookmark={id => void mutate({ action: "unbookmark", id })}
-            onOpenAI={inTeacherWorkspace || !assistantEnabled ? undefined : ask} onOpenSummary={() => setView("summary")} />
+            onOpenAI={inTeacherWorkspace || !assistantEnabled ? undefined : ask} onOpenSummary={canManage ? undefined : openSummary} summaryPublished={Boolean(detail.summary?.published)} />
         </div>
       </div>
     </PageContainer>

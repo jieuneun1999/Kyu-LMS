@@ -66,12 +66,15 @@ export async function POST(request: Request, { params }: Context) {
     }
     const action = data.action;
     const config = lectureSttConfig();
-    if (action === "edit" || action === "cancel" || action === "share" || action === "unshare") {
+    if (action === "edit" || action === "rename" || action === "cancel" || action === "share" || action === "unshare") {
       const draft = action === "edit" ? parseLectureDraft(data) : null;
       if (action === "edit" && !draft) throw lectureInput("Enter a title, Manila schedule and a valid Google Meet link.");
+      // A recorded lecture keeps its schedule and link; only the title can change.
+      const title = action === "rename" && typeof data.title === "string" ? data.title.trim() : "";
+      if (action === "rename" && (title.length < 1 || title.length > 160)) throw lectureInput("Enter a title of up to 160 characters.");
       const { error } = await lectureService().rpc("kyu_lecture_manage", {
         p_actor: owner, p_course: courseId, p_id: lectureId, p_action: action,
-        p_title: draft?.title, p_starts_at: draft?.starts_at, p_ends_at: draft?.ends_at, p_meet_url: draft?.meet_url,
+        p_title: action === "rename" ? title : draft?.title, p_starts_at: draft?.starts_at, p_ends_at: draft?.ends_at, p_meet_url: draft?.meet_url,
       });
       lectureDbError(error);
       return { id: lectureId };

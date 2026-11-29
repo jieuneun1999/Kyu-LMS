@@ -157,4 +157,22 @@ test("Meet receipts are idempotent and summaries stay private until the instruct
     await assert.rejects(pg.query("select public.kyu_lecture_meet_request('reserve',$1,$2,$3,$4,'sub')", [instructor, courses.get(instructor), randomUUID(), HASH]),
       error => error.code === "42501");
   });
+
+  await t.test("a recorded lecture can be renamed, but its schedule and link stay and it cannot be cancelled", async () => {
+    await as("");
+    await pg.exec(await migration("20261130100000_lecture_rename_after_recording.sql"));
+    await as("service_role");
+    const before = (await pg.query("select starts_at, ends_at, meet_url from public.lecture_sessions where id=$1", [legacyLecture])).rows[0];
+    await pg.query("select public.kyu_lecture_manage($1,$2,$3,'rename','Spanning trees, corrected')", [instructor, courses.get(instructor), legacyLecture]);
+    const after = (await pg.query("select title, starts_at, ends_at, meet_url from public.lecture_sessions where id=$1", [legacyLecture])).rows[0];
+    assert.equal(after.title, "Spanning trees, corrected");
+    assert.deepEqual({ starts_at: after.starts_at, ends_at: after.ends_at, meet_url: after.meet_url }, before, "rename never moves the schedule or link");
+    for (const action of ["edit", "cancel"]) {
+      await assert.rejects(manage(legacyLecture, action), error => error.code === "L0409", action + " stays locked once recorded");
+    }
+    await assert.rejects(pg.query("select public.kyu_lecture_manage($1,$2,$3,'rename','Hijacked')", [student, courses.get(student), legacyLecture]),
+      error => error.code === "L0404", "students cannot rename");
+    await assert.rejects(pg.query("select public.kyu_lecture_manage($1,$2,$3,'rename','   ')", [instructor, courses.get(instructor), legacyLecture]),
+      error => error.code === "23514", "a blank title is refused by the table check");
+  });
 });

@@ -111,6 +111,8 @@ export async function createLectureSummary(client: LectureClient, scope: Summary
     await rate(scope.owner, signal);
     const built = buildSummaryPassages(segments);
     const answer = await n8nAnswerClient()({ mode: "summary", query: SUMMARY_QUERY, passages: built.passages, budgetMs: 34_000 }, signal);
+    // The model found no lecture content (a mic check, silence, small talk); retrying the same transcript cannot help.
+    if (answer.outcome) throw lectureConflict("This recording doesn’t have lecture content to summarize yet. Kyu only summarizes what was taught, so record the lecture, then generate the summary.");
     if (!answer.citations.length || !answer.model) throw lectureConflict("Kyu couldn’t write a summary grounded in this transcript. Try again in a minute.");
     if (!coversTranscript(built.passages.length, answer.citations)) {
       throw lectureConflict("Kyu’s summary left out parts of the lecture, so it wasn’t saved. Generate it again.");

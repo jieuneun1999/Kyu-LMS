@@ -14,7 +14,9 @@ interface LectureSideRailProps {
   bookmarks: LectureBookmark[];
   onRemoveBookmark: (id: string) => void;
   onOpenAI?: () => void;
-  onOpenSummary: () => void;
+  /** Students only; professors manage the summary from the recording card. */
+  onOpenSummary?: () => void;
+  summaryPublished?: boolean;
 }
 
 export function LectureSideRail({
@@ -27,6 +29,7 @@ export function LectureSideRail({
   onRemoveBookmark,
   onOpenAI,
   onOpenSummary,
+  summaryPublished = false,
 }: LectureSideRailProps) {
   return (
     <aside aria-label="Lecture details" className="flex flex-col gap-4 min-w-0">
@@ -170,30 +173,30 @@ export function LectureSideRail({
               <span className="sm:hidden">Ask Kyu about this lecture</span>
             </button>
 
-            <button
+            {onOpenSummary && summaryPublished && <button
               type="button"
               onClick={onOpenSummary}
               className="hidden min-h-[34px] flex-1 items-center justify-center rounded-xl border border-border/80 bg-surface px-4 py-2 text-xs font-bold text-textPrimary shadow-2xs transition-colors hover:border-divider-dash hover:bg-canvas cursor-pointer sm:inline-flex"
             >
               Open summary
-            </button>
+            </button>}
           </div>
         </section>
-      ) : (
+      ) : onOpenSummary && (
         <section className="rounded-2xl border border-border/70 bg-surface p-4 sm:px-[18px] sm:py-4 shadow-2xs space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[13px] font-bold text-textPrimary">Session summary</h2>
           </div>
           <p className="text-xs leading-relaxed text-textSecondary">
-            Inspect transcript coverage and the saved lecture summary directly in the companion view.
+            {summaryPublished ? "Your professor published a study summary of this recording." : "Your professor hasn’t published a summary of this recording yet."}
           </p>
-          <button
+          {summaryPublished && <button
             type="button"
             onClick={onOpenSummary}
             className="inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-border/80 bg-surface px-4 py-2 text-xs font-bold text-textPrimary shadow-2xs transition-colors hover:border-divider-dash hover:bg-canvas cursor-pointer"
           >
             Open summary
-          </button>
+          </button>}
         </section>
       )}
     </aside>

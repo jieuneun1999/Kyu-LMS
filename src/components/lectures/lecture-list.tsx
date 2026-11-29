@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { lectureFormValues, presentLecture } from "@/features/lectures/presentation";
-import type { Lecture, LectureListData } from "@/features/lectures/domain";
+import type { Lecture, LectureListData, LectureListItem } from "@/features/lectures/domain";
 import { workspaceApi } from "@/features/personal-tasks/client";
 import { LectureRow } from "./lecture-row";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
@@ -72,7 +72,7 @@ export function LectureList({
 }) {
   // A return from Google's Meet consent arrives as ?meet=<outcome>. Unless it published, the saved draft comes back.
   const [returned] = useState(() => readMeetReturn(courseId));
-  const [form, setForm] = useState<Lecture | "new" | null>(() => returned?.draft && addOpen === undefined ? "new" : null);
+  const [form, setForm] = useState<LectureListItem | "new" | null>(() => returned?.draft && addOpen === undefined ? "new" : null);
   const [confirm, setConfirm] = useState<Lecture | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending>("idle");
@@ -106,6 +106,8 @@ export function LectureList({
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    // A recorded lecture keeps its schedule and link; only its title can change.
+    if (editing?.recorded) return hold(path + "/" + editing.id, { title: fields.title, action: "rename" });
     if (editing) return hold(path + "/" + editing.id, { ...fields, action: "edit" });
     // Retrying the same draft and method reuses its request id; an edited draft or a switched method is a new request.
     const attempt = JSON.stringify([linkMode, fields.title, fields.date, fields.start, fields.end ?? "", fields.meetUrl ?? ""]);
@@ -165,7 +167,7 @@ export function LectureList({
   const upcoming = sessions.filter(lecture => lecture.phase === "scheduled").reverse();
   const previous = sessions.filter(lecture => lecture.phase !== "scheduled");
 
-  function renderLectureForm(target?: Lecture) {
+  function renderLectureForm(target?: LectureListItem) {
     const formValues = target ? lectureFormValues(target) : { ...lectureFormValues(), ...(restored ?? {}) };
     const creating = !target && linkMode === "create";
     return (
@@ -181,6 +183,11 @@ export function LectureList({
         <h3 className="text-sm font-bold text-textPrimary">
           {target ? "Edit lecture" : "Add lecture"}
         </h3>
+        {target?.recorded && (
+          <p className="text-xs leading-relaxed text-textSecondary">
+            This lecture has a recording, so its date, times and Meet link stay as recorded. You can still change the title.
+          </p>
+        )}
         <label className="block space-y-1 text-xs text-textSecondary">
           Title
           <input
@@ -196,6 +203,7 @@ export function LectureList({
             Date (Manila)
             <input
               name="date"
+              disabled={Boolean(target?.recorded)}
               type="date"
               required
               defaultValue={formValues.date}
@@ -206,6 +214,7 @@ export function LectureList({
             Start time
             <input
               name="start"
+              disabled={Boolean(target?.recorded)}
               type="time"
               required
               defaultValue={formValues.start}
@@ -216,6 +225,7 @@ export function LectureList({
             End time (optional)
             <input
               name="end"
+              disabled={Boolean(target?.recorded)}
               type="time"
               defaultValue={formValues.end}
               className={field}
@@ -247,6 +257,7 @@ export function LectureList({
             Google Meet link
             <input
               name="meetUrl"
+              disabled={Boolean(target?.recorded)}
               type="url"
               required
               defaultValue={formValues.meetUrl}
@@ -320,12 +331,10 @@ export function LectureList({
               const isEditingThis = Boolean(editing && record && editing.id === record.id);
               const isCancellingThis = Boolean(confirm && record && confirm.id === record.id);
               const canManage = Boolean(
-                record &&
-                  record.instructor_id === owner &&
-                  data.canPublish &&
-                  record.status === "published" &&
-                  !record.recorded
+                record && record.instructor_id === owner && data.canPublish && record.status === "published"
               );
+              // A lecture that was recorded already happened, so it can be renamed but never cancelled.
+              const canCancel = canManage && !record?.recorded;
               return (
                 <div key={lecture.id}>
                   <LectureRow
@@ -344,7 +353,7 @@ export function LectureList({
                         : undefined
                     }
                     onCancel={
-                      canManage && record
+                      canCancel && record
                         ? () => {
                             setForm(null);
                             onAddOpenChange?.(false);

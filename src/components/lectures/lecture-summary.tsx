@@ -4,38 +4,51 @@ import { useState } from "react";
 import { elapsedTime, isFinished, recordingPhase, type LectureDetail, type LectureSegment } from "@/features/lectures/domain";
 import { summaryParts } from "@/features/lectures/summary-passages";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
+import { cn } from "@/lib/utils";
 import { LecturePill } from "./lecture-pill";
 import { LectureSummaryProgress } from "./lecture-summary-progress";
 
-type SummaryAction = "summary" | "summary_publish" | "summary_unpublish";
+export type SummaryAction = "summary" | "summary_publish" | "summary_unpublish";
 const primary = "rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-text disabled:opacity-50";
 const secondary = "inline-flex min-h-[34px] items-center rounded-xl border border-border/80 bg-surface px-3.5 py-1.5 text-xs font-semibold text-textSecondary transition-colors hover:bg-canvas hover:text-textPrimary disabled:opacity-50";
 const pendingLabel = {
   summary_publish: "Publishing…", summary_unpublish: "Unpublishing…",
 };
 
-export function LectureSummary({ detail, onAction, onSegment }: {
-  detail: LectureDetail; onAction: (action: SummaryAction) => Promise<void>; onSegment: (sequence: number) => void;
-}) {
-  const [pending, setPending] = useState<SummaryAction | null>(null);
-  const [error, setError] = useState("");
-  // Only a summary generated on this screen is revealed; one that already existed renders at rest.
-  const [fresh, setFresh] = useState(false);
-  const { summary, canManage, recording } = detail;
-  const finished = recording ? isFinished(recordingPhase(recording)) : false;
-  const generating = pending === "summary";
+/**
+ * One summary workflow per recording, shared by the recording card and the Summary panel, so either can start
+ * generation and both show the same progress and error. State from another recording never leaks into this one.
+ */
+export function useLectureSummary(detail: LectureDetail, onAction: (action: SummaryAction) => Promise<void>) {
+  const key = detail.recording?.id ?? null;
+  const [state, setState] = useState<{ key: string | null; pending: SummaryAction | null; error: string; fresh: boolean }>(
+    { key, pending: null, error: "", fresh: false });
+  const current = state.key === key ? state : { key, pending: null, error: "", fresh: false };
+  const finished = detail.recording ? isFinished(recordingPhase(detail.recording)) : false;
+  const canGenerate = detail.canManage && detail.canSummarize && finished && detail.segments.length > 0 && !detail.summary;
 
   async function run(action: SummaryAction) {
-    if (pending) return;
-    setPending(action);
-    setError("");
+    if (current.pending) return;
+    setState({ ...current, pending: action, error: "" });
     try {
       await onAction(action);
-      if (action === "summary") setFresh(true);
+      // Only a summary generated on this screen is revealed; one that already existed renders at rest.
+      setState(old => old.key === key ? { ...old, pending: null, fresh: old.fresh || action === "summary" } : old);
+    } catch (failure) {
+      const error = failure instanceof Error ? failure.message : "That didn’t work. Try again.";
+      setState(old => old.key === key ? { ...old, pending: null, error } : old);
     }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "That didn’t work. Try again."); }
-    finally { setPending(null); }
   }
+  return { ...current, finished, canGenerate, run };
+}
+export type LectureSummaryState = ReturnType<typeof useLectureSummary>;
+
+export function LectureSummary({ detail, state, onSegment }: {
+  detail: LectureDetail; state: LectureSummaryState; onSegment: (sequence: number) => void;
+}) {
+  const { pending, error, fresh, finished, canGenerate, run } = state;
+  const { summary, canManage, recording } = detail;
+  const generating = pending === "summary";
 
   let empty: string;
   if (!canManage) empty = "Your professor has not published a summary for this recording yet.";
@@ -45,7 +58,7 @@ export function LectureSummary({ detail, onAction, onSegment }: {
   else empty = "Generate a summary from this recording’s full transcript. Only you can see it until you publish it.";
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-surface shadow-2xs" aria-label="Lecture summary" aria-busy={pending !== null}>
+    <section id="lecture-summary" className="scroll-mt-6 rounded-2xl border border-border/70 bg-surface shadow-2xs" aria-label="Lecture summary" aria-busy={pending !== null}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-bold">
           Lecture summary
@@ -76,7 +89,7 @@ export function LectureSummary({ detail, onAction, onSegment }: {
           </div>}
         </> : generating ? <LectureSummaryProgress segments={detail.segments} /> : <>
           <p className="text-xs text-textSecondary">{empty}</p>
-          {canManage && detail.canSummarize && (
+          {canGenerate && (
             <button type="button" disabled={pending !== null} className={primary} onClick={() => void run("summary")}>
               Generate summary
             </button>
@@ -85,6 +98,45 @@ export function LectureSummary({ detail, onAction, onSegment }: {
         {error && <p role="alert" className="text-xs text-warning">{error}</p>}
       </div>
     </section>
+  );
+}
+
+/**
+ * The summary's state and next step, shown in the recording card where the professor finishes recording,
+ * so generating, reviewing and publishing never start with a hunt for the Summary tab.
+ */
+export function LectureSummaryStatus({ detail, state, onOpen }: {
+  detail: LectureDetail; state: LectureSummaryState; onOpen: () => void;
+}) {
+  const { summary } = detail;
+  const { pending, error, finished, canGenerate, run } = state;
+  if (!detail.canManage || !detail.recording || !finished || !detail.segments.length) return null;
+
+  const row = summary
+    ? summary.published
+      ? { pose: "done" as const, text: "Published to students.", action: "View summary", primary: false }
+      : { pose: "clipboard" as const, text: "Draft ready. Only you can see it until you publish.", action: "Review and publish", primary: true }
+    : pending === "summary"
+      ? { pose: "study" as const, text: "Kyu is writing the summary", action: "View progress", primary: false }
+      : canGenerate
+        ? { pose: "notes" as const, text: "Kyu writes a private draft from this recording’s full transcript.", action: "Generate summary", primary: true }
+        : { pose: "notes" as const, text: "Lecture summaries are turned off right now.", action: null, primary: false };
+
+  function act() {
+    onOpen();
+    if (!summary && canGenerate && pending === null) void run("summary");
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <KyuMascot pose={row.pose} size={30} className={cn("shrink-0", pending === "summary" && "kyu-ponder")} />
+      <p className="min-w-0 flex-1 text-xs text-textSecondary" role="status">
+        <span className="mr-1.5 font-bold text-textPrimary">Summary</span>
+        {error && !summary && pending === null ? <span className="text-warning">The last attempt didn’t produce a summary. The Summary panel says why.</span> : row.text}
+        {pending === "summary" && <span aria-hidden="true" className="kyu-dots ml-1.5 inline-flex gap-0.5 align-middle"><i /><i /><i /></span>}
+      </p>
+      {row.action && <button type="button" onClick={act}
+        className={row.primary ? cn(primary, "min-h-[34px]") : secondary}>{row.action}</button>}
+    </div>
   );
 }
 

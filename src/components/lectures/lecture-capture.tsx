@@ -285,7 +285,7 @@ export function LectureCapture({ owner, path, detail, refresh, onSelect, onActiv
     : elsewherePhase === "processing" ? "Saving the last recording…"
     : !detail.sttEnabled ? "Transcription is off for this course"
     : remainingMs < 5000 ? "Transcription time used up"
-    : "Off";
+    : "Not recording";
   const usedShare = usage ? Math.min(1, usage.usedMs / usage.limitMs) : 0;
   const choices = microphones.filter(entry => entry.deviceId && entry.deviceId !== "default" && entry.deviceId !== "communications");
 
@@ -369,7 +369,7 @@ export function LectureCapture({ owner, path, detail, refresh, onSelect, onActiv
         </div>
       )}
       {history && <div className="border-t border-border">{history}</div>}
-      {footer && <div className="border-t border-border px-4 py-2.5">{footer}</div>}
+      {footer && <div className="space-y-2.5 border-t border-border px-4 py-2.5 empty:hidden">{footer}</div>}
     </section>
   );
 

@@ -133,3 +133,21 @@ test("summary mutations are instructor-only on the server, and drafts never reac
   assert.match(study, /requested_by: scope\.owner/);
   assert.doesNotMatch(study.slice(study.indexOf("async function summaryTranscript")), /ai_shared/, "summaries do not depend on student study sharing");
 });
+
+test("recorded lectures can be renamed but not cancelled, and the route sends only the title", async () => {
+  const list = await source("src/components/lectures/lecture-list.tsx");
+  assert.match(list, /const canCancel = canManage && !record\?\.recorded;/);
+  assert.doesNotMatch(list, /record\.status === "published" &&\s*!record\.recorded/, "recording no longer hides editing");
+  assert.match(list, /editing\?\.recorded\) return hold\(path \+ "\/" \+ editing\.id, \{ title: fields\.title, action: "rename" \}\)/);
+  const route = await source("src/app/api/lectures/[courseId]/[lectureId]/route.ts");
+  assert.match(route, /p_title: action === "rename" \? title : draft\?\.title/);
+});
+
+test("a recording with no lecture content gets a clear answer instead of a retry prompt", async () => {
+  const study = await source("src/server/lectures/study.ts");
+  const declined = study.indexOf("if (answer.outcome) throw lectureConflict(");
+  assert.ok(declined > 0 && declined < study.indexOf("coversTranscript("), "a declined summary is explained before any other check");
+  assert.match(study, /doesn’t have lecture content to summarize yet/);
+  const relay = await source("src/server/ai/n8n-answer.ts");
+  assert.match(relay, /citations: \[\], outcome: "insufficient" \}/);
+});
