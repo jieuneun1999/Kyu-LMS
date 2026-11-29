@@ -7,7 +7,7 @@ import { simulatedLmsConnection } from "./connection";
 const ALLOWED = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
 
-/** Streams a CourseBridge material through Kyu so the student's CourseBridge token never reaches the browser. */
+/** Streams a Simulated Microsoft Teams material through Kyu so the student's Simulated Microsoft Teams token never reaches the browser. */
 export async function simulatedMaterial(ownerId: string, client: Awaited<ReturnType<typeof createClient>>, itemId: string) {
   if (!isUuid(itemId)) throw new SimulatedLmsError("INVALID_INPUT", "Unknown material.", 404);
   const { data, error } = await client.from("academic_items").select("provider_metadata, stale")

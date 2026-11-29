@@ -52,7 +52,7 @@ export function RegisterForm({ next, defaultEmail }: { next: string; defaultEmai
     <form ref={formRef} style={{ display: "flex", flexDirection: "column", gap: 14 }} onSubmit={(e) => { e.preventDefault(); void create(false); }}>
       {problem?.kind === "email" && (
         <div className="form-err" role="alert" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <span>That email already has a CourseBridge account. Sign in to it instead.</span>
+          <span>That email already has a Simulated Microsoft Teams account. Sign in to it instead.</span>
           <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={signInInstead}>Sign in instead</button>
         </div>
       )}

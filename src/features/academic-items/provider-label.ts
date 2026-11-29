@@ -41,8 +41,8 @@ export function workSubmissionStatus(
       return { label: "Not submitted", tone: "assigned" };
     }
     if (observation?.confirmedAt) {
-      if (observation.state === "turned_in") return { label: "Submitted to CourseBridge", tone: "submitted" };
-      if (observation.state === "returned") return { label: "Returned in CourseBridge", tone: "muted" };
+      if (observation.state === "turned_in") return { label: "Submitted to Simulated Microsoft Teams", tone: "submitted" };
+      if (observation.state === "returned") return { label: "Returned in Simulated Microsoft Teams", tone: "muted" };
     }
   }
 

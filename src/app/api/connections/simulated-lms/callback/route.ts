@@ -12,7 +12,7 @@ function sameState(a: string | null, b: string | undefined) {
   return !!a && !!b && /^[A-Za-z0-9_-]{43}$/.test(a) && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
 
-/** Browser lands here from CourseBridge consent; always redirects back to Settings with an outcome code, never tokens. */
+/** Browser lands here from Simulated Microsoft Teams consent; always redirects back to Settings with an outcome code, never tokens. */
 export async function GET(request: NextRequest) {
   let outcome = "connected";
   try {

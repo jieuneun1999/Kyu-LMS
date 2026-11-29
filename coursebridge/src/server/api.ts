@@ -48,7 +48,7 @@ export function errorResponse(err: unknown): NextResponse {
   }
   // Driver/provider errors may contain credentials, request headers or connection URLs.
   console.error("[coursebridge] request failed (UNAVAILABLE)");
-  return NextResponse.json({ error: { code: "UNAVAILABLE", message: "CourseBridge could not complete the request." } }, { status: 503, headers: NO_STORE });
+  return NextResponse.json({ error: { code: "UNAVAILABLE", message: "Simulated Microsoft Teams could not complete the request." } }, { status: 503, headers: NO_STORE });
 }
 
 export type TokenContext = { studentId: string; scopes: Set<string>; clientId: string };
@@ -97,7 +97,7 @@ export function sameHost(origin: string, req: Request) {
   try { return new URL(origin).host === (req.headers.get("host") ?? new URL(req.url).host); } catch { return false; }
 }
 
-/** Same-origin cookie-session routes used by the CourseBridge UI. Rejects cross-site writes. */
+/** Same-origin cookie-session routes used by the Simulated Microsoft Teams UI. Rejects cross-site writes. */
 export function sessionRoute<P>(role: Person["role"], handler: (req: Request, person: Person, params: P) => Promise<Response>) {
   return async (req: Request, { params }: { params: Promise<P> }) => {
     try {
@@ -109,7 +109,7 @@ export function sessionRoute<P>(role: Person["role"], handler: (req: Request, pe
         }
       }
       const person = await currentPerson();
-      if (!person) throw new ApiError("INVALID_TOKEN", "Sign in to CourseBridge.");
+      if (!person) throw new ApiError("INVALID_TOKEN", "Sign in to Simulated Microsoft Teams.");
       if (person.role !== role) throw new ApiError("NOT_FOUND", "Not found.");
       return await handler(req, person, await params);
     } catch (err) {

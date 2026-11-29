@@ -244,7 +244,7 @@ export function providerItems(input: unknown, courses: Course[], receiptInput: u
 
 const TYPES = ["assignment", "resource", "announcement"] as const;
 
-/** CourseBridge rows: the course must be a simulated_lms course; official status stays unknown. */
+/** Simulated Microsoft Teams rows: the course must be a simulated_lms course; official status stays unknown. */
 function simulatedItem(row: Record<string, unknown>, courses: Course[]): AcademicItem {
   const meta = row.provider_metadata;
   const type = TYPES.find(t => t === row.type);

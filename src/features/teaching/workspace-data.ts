@@ -1,6 +1,7 @@
 import type { AcademicItem, ClassroomAttachment, ItemSource, Provider } from "@/features/academic-items/types";
 import type { Course, ResourceFamilyStatusValue } from "@/features/courses/types";
 import { sourceLabel } from "@/features/academic-items/provider-label";
+import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 import { manilaDay } from "@/features/academic-items/schedule";
 import type { ActivityEvent } from "@/features/updates/types";
 
@@ -189,7 +190,7 @@ export function teacherProviderUrl(
 
 export function teacherReviewLabel(source: ItemSource | Provider | undefined, scope: "classroom" | "assignment" | "submission" = "assignment"): string {
   const label = source === "simulated_lms"
-    ? "CourseBridge"
+    ? SIMULATED_LABEL
     : sourceLabel(source, "Google Classroom");
   if (scope === "classroom") return `Open in ${label}`;
   if (scope === "submission") return `Review in ${label}`;

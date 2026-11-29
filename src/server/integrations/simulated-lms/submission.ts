@@ -26,7 +26,7 @@ async function record(ownerId: string, itemId: string, config: Parameters<typeof
   if (!saved) throw new SimulatedLmsError("VERIFICATION_FAILED");
 }
 
-/** GET: re-reads the student's own submission from CourseBridge and refreshes Kyu's receipt. */
+/** GET: re-reads the student's own submission from Simulated Microsoft Teams and refreshes Kyu's receipt. */
 export async function inspectSimulatedSubmission(ownerId: string, itemId: string) {
   const { connection, grant, assignmentId, client } = await context(ownerId, itemId);
   const mine = (await client.submissions()).find((s) => s.assignmentId === assignmentId && s.studentId === grant.studentId) ?? null;
@@ -34,7 +34,7 @@ export async function inspectSimulatedSubmission(ownerId: string, itemId: string
   return { submission: mine && { id: mine.id, state: mine.status, late: mine.late, submittedAt: mine.submittedAt, returnedAt: mine.returnedAt, feedback: mine.feedback, grade: mine.grade, attachment: mine.attachment } };
 }
 
-/** PUT: uploads one file to CourseBridge, then confirms it only from an independent read of the stored submission. */
+/** PUT: uploads one file to Simulated Microsoft Teams, then confirms it only from an independent read of the stored submission. */
 export async function submitToSimulatedLms(ownerId: string, itemId: string, request: Request): Promise<SimulatedReceipt> {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > SIMULATED_MAX_BYTES + 64 * 1024) throw new SimulatedLmsError("INVALID_INPUT", "Files must be 10 MB or smaller.", 413);

@@ -19,7 +19,7 @@ function parseTokens(value: unknown): Tokens {
   return t as Tokens;
 }
 
-/** OAuth-lite (authorization code + PKCE S256) against CourseBridge; tokens are sealed before they reach the database. */
+/** OAuth-lite (authorization code + PKCE S256) against Simulated Microsoft Teams; tokens are sealed before they reach the database. */
 export function simulatedLmsConnection() {
   const config = simulatedLmsConfig();
   const context = (userId: string, purpose: string) => `kyu:simulated-lms:${userId}:${config.clientId}:${purpose}`;

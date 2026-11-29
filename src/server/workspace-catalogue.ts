@@ -51,7 +51,7 @@ export function visibleCatalogue(snapshot: unknown, ownerId: string): unknown {
       if (!hidden.has(classroom) && active.get(classroom) === "google_classroom" && active.get(source) === "simulated_lms") hidden.add(source);
     }
   }
-  // Switching CourseBridge students keeps each old connection's copy of a class. Show one copy per class:
+  // Switching Simulated Microsoft Teams students keeps each old connection's copy of a class. Show one copy per class:
   // the live one, otherwise the most recently synced.
   const keep = new Map<string, { id: string; rank: string }>();
   const duplicates: string[] = [];

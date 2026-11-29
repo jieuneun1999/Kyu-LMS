@@ -22,7 +22,7 @@ export async function api<T>(method: string, url: string, body?: unknown, header
     if (!res.ok) return { ok: false, status: res.status, message: json?.error?.message ?? "Something went wrong.", fields: json?.error?.fields };
     return { ok: true, data: json as T };
   } catch {
-    return { ok: false, status: 0, message: "CourseBridge could not be reached. Check your connection and try again." };
+    return { ok: false, status: 0, message: "Simulated Microsoft Teams could not be reached. Check your connection and try again." };
   }
 }
 

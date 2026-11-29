@@ -14,7 +14,7 @@ export function parseJoinCode(value: unknown): string {
 }
 
 /**
- * Joins a CourseBridge class for the linked student, then syncs right away. CourseBridge takes the student from the
+ * Joins a Simulated Microsoft Teams class for the linked student, then syncs right away. Simulated Microsoft Teams takes the student from the
  * token, never from Kyu. If the inline sync does not finish, the scheduler picks the account up on its next tick.
  */
 export async function joinSimulatedClass(userId: string, joinCode: string) {

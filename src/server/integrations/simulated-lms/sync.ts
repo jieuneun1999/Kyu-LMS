@@ -14,7 +14,7 @@ import {
 const httpsOrNull = (url: string) => (url.startsWith("https://") ? url : null);
 const IDENTITY = { mode: "simulation", style: "teams_style" } as const;
 
-/** Reads everything the student can see in CourseBridge and hands it to Kyu's atomic sync function. */
+/** Reads everything the student can see in Simulated Microsoft Teams and hands it to Kyu's atomic sync function. */
 export async function readSimulatedSnapshot(client: CourseBridgeClient, signal?: AbortSignal) {
   signal?.throwIfAborted();
   const courses = await client.courses();

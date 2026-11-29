@@ -21,8 +21,8 @@ test('My Work requires provider confirmation before showing a submission outcome
   assert.equal(workSubmissionStatus({ ...bridge, simulated: observation('assigned') }).label, 'Not submitted');
   assert.equal(workSubmissionStatus({ ...bridge, simulated: observation('assigned', { verifiedAt: null }) }).label, 'Status unverified');
   assert.equal(workSubmissionStatus({ ...bridge, simulated: observation('turned_in') }).label, 'Status unverified');
-  assert.equal(workSubmissionStatus({ ...bridge, simulated: observation('turned_in', confirmed) }).label, 'Submitted to CourseBridge');
-  assert.equal(workSubmissionStatus({ ...bridge, simulated: observation('returned', confirmed) }).label, 'Returned in CourseBridge');
+  assert.equal(workSubmissionStatus({ ...bridge, simulated: observation('turned_in', confirmed) }).label, 'Submitted to Simulated Microsoft Teams');
+  assert.equal(workSubmissionStatus({ ...bridge, simulated: observation('returned', confirmed) }).label, 'Returned in Simulated Microsoft Teams');
   assert.equal(workSubmissionStatus({ ...bridge, stale: true, simulated: observation('turned_in', confirmed) }).label, 'Saved · may be stale');
   assert.equal(workSubmissionStatus({ ...classroom, officialStatus: 'not_submitted' }).label, 'Open in Classroom');
   assert.equal(workSubmissionStatus({ ...classroom, officialStatus: 'unknown', lastVerifiedAt: verifiedAt }).label, 'Open in Classroom');

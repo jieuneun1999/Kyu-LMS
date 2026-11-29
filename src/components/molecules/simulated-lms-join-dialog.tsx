@@ -30,7 +30,7 @@ function joinedGoogle(value: unknown): Joined {
 
 function joined(value: unknown): Joined {
   if (!isObject(value) || !isObject(value.course) || typeof value.course.title !== "string" || typeof value.course.code !== "string" ||
-    typeof value.alreadyEnrolled !== "boolean" || typeof value.synced !== "boolean") throw new Error("CourseBridge did not confirm the class.");
+    typeof value.alreadyEnrolled !== "boolean" || typeof value.synced !== "boolean") throw new Error("Simulated Microsoft Teams did not confirm the class.");
   return value as Joined;
 }
 
@@ -96,11 +96,11 @@ export function SimulatedLmsJoinDialog({ initialCode = "", initialProvider = "co
     try {
       const value = await workspaceApi(student.id, `/api/connections/simulated-lms/authorize?screen=sign_in&return=${returnTo}`, "POST");
       if (!isObject(value) || typeof value.authorizationUrl !== "string" ||
-        new URL(value.authorizationUrl).pathname !== "/oauth/authorize") throw new Error("CourseBridge authorization could not be started.");
+        new URL(value.authorizationUrl).pathname !== "/oauth/authorize") throw new Error("Simulated Microsoft Teams authorization could not be started.");
       try { sessionStorage.setItem(PENDING_JOIN_KEY, code.trim().toUpperCase()); } catch {}
       window.location.assign(value.authorizationUrl);
     } catch {
-      setError({ message: "CourseBridge authorization could not be started. Try again.", permission: true });
+      setError({ message: "Simulated Microsoft Teams authorization could not be started. Try again.", permission: true });
     } finally {
       setPending(false);
     }
@@ -148,7 +148,7 @@ export function SimulatedLmsJoinDialog({ initialCode = "", initialProvider = "co
                     setError(null);
                   }}
                   className="w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3 text-base sm:text-sm text-ink">
-                  <option value="coursebridge">CourseBridge</option>
+                  <option value="coursebridge">Simulated Microsoft Teams</option>
                   <option value="google">Google Classroom</option>
                 </select>
               </div>
@@ -165,7 +165,7 @@ export function SimulatedLmsJoinDialog({ initialCode = "", initialProvider = "co
                   {error.permission && (
                     <button type="button" onClick={() => void allowCourseBridge()}
                       className="min-h-[44px] rounded-xl border border-hairline bg-surface px-3 py-2 font-semibold text-link hover:bg-canvas cursor-pointer">
-                      Allow class joining in CourseBridge
+                      Allow class joining in Simulated Microsoft Teams
                     </button>
                   )}
                 </div>

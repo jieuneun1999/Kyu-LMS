@@ -29,7 +29,7 @@ export function Shell({ person, active, crumbs, children }: { person: Person; ac
         <aside className="side" aria-label="Primary navigation">
           <Link href={base} className="brand" style={{ textDecoration: "none", color: "inherit" }}>
             <span className="mark" aria-hidden="true"><Logo /></span>
-            <span className="brand-t"><strong>CourseBridge</strong><span>Education Workspace</span></span>
+            <span className="brand-t"><strong>Simulated Microsoft Teams</strong><span>Kyu practice environment</span></span>
           </Link>
           <nav className="nav">
             <span className="nav-lbl">{person.role === "teacher" ? "Teaching" : "Learning"}</span>
@@ -49,7 +49,7 @@ export function Shell({ person, active, crumbs, children }: { person: Person; ac
         <div className="main">
           <header className="top">
             <div className="crumbs">
-              <span>CourseBridge</span>
+              <span>Simulated Microsoft Teams</span>
               {crumbs.map((c, i) => (
                 <span key={i} style={{ display: "contents" }}>
                   <span aria-hidden="true">/</span>

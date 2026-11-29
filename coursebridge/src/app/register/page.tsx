@@ -3,7 +3,7 @@ import { Logo } from "@/components/icons";
 import { isConnectFlow, sanitizeNext, withNext } from "@/server/next-url.ts";
 import { RegisterForm } from "./register-form";
 
-export const metadata = { title: "Create student account — CourseBridge (Simulation)" };
+export const metadata = { title: "Create student account — Simulated Microsoft Teams" };
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string; email?: string }> }) {
   const { next, email } = await searchParams;
@@ -15,11 +15,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         <div className="card">
           <div className="brand">
             <span className="mark" aria-hidden="true"><Logo /></span>
-            <span className="brand-t"><strong>CourseBridge</strong><span>Education Workspace</span></span>
+            <span className="brand-t"><strong>Simulated Microsoft Teams</strong><span>Kyu practice environment</span></span>
           </div>
           <div>
             <h1 style={{ fontSize: 20, fontWeight: 600 }}>{connect ? "Create an account to connect Kyu" : "Create student account"}</h1>
-            <p className="sub">{connect ? "A separate CourseBridge student account with its own password. You return to Kyu after you allow access." : "Sign up as a student to join classes and connect Kyu."}</p>
+            <p className="sub">{connect ? "A separate Simulated Microsoft Teams student account with its own password. You return to Kyu after you allow access." : "Sign up as a student to join classes and connect Kyu."}</p>
           </div>
           <RegisterForm next={safeNext} defaultEmail={email ?? ""} />
           <p className="sub" style={{ marginTop: 0 }}>

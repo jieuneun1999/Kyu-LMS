@@ -4,7 +4,7 @@ import { currentPerson } from "@/server/auth.ts";
 import { redirectWith, validateAuthorize } from "@/server/oauth.ts";
 import { SwitchAccount } from "./switch-account";
 
-export const metadata = { title: "Connect to CourseBridge (Simulation)" };
+export const metadata = { title: "Connect to Simulated Microsoft Teams" };
 
 const SCOPE_TEXT: Record<string, string> = {
   "coursework.read": "Sync your classes, assignments, announcements and submission status",
@@ -14,7 +14,7 @@ const SCOPE_TEXT: Record<string, string> = {
 };
 
 const Brand = () => (
-  <div className="brand"><span className="mark" aria-hidden="true"><Logo /></span><span className="brand-t"><strong>CourseBridge</strong><span>Education Workspace</span></span></div>
+  <div className="brand"><span className="mark" aria-hidden="true"><Logo /></span><span className="brand-t"><strong>Simulated Microsoft Teams</strong><span>Kyu practice environment</span></span></div>
 );
 
 export default async function Authorize({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -51,7 +51,7 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
         <form className="card" method="post" action="/oauth/authorize/decision">
           <Brand />
           <div>
-            <h1 style={{ fontSize: 20, fontWeight: 600 }}>Allow {v.clientName} to use your CourseBridge account?</h1>
+            <h1 style={{ fontSize: 20, fontWeight: 600 }}>Allow {v.clientName} to use your Simulated Microsoft Teams account?</h1>
             <p className="sub" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "baseline" }}>
               <span>Connecting <strong style={{ color: "var(--ink)" }}>{person.displayName}</strong> ({person.email}).</span>
               <SwitchAccount next={here} create={q.get("prompt") === "create"} label="Not you? Switch account" />
@@ -60,7 +60,7 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
           <ul className="consent-scopes" aria-label={`${v.clientName} will be able to`}>
             {v.scope.split(" ").map((s) => <li key={s}><span aria-hidden="true" style={{ color: "var(--ok-fg)", flex: "none" }}>✓</span><span>{SCOPE_TEXT[s] ?? s}</span></li>)}
           </ul>
-          <div className="note">CourseBridge is a simulated LMS for the Kyu capstone. It is not Microsoft Teams and gives no Microsoft or school-account access.</div>
+          <div className="note">Simulated Microsoft Teams is a personalized environment built for Kyu to replicate the Microsoft Teams class experience. It is not Microsoft’s service and gives no Microsoft or school-account access.</div>
           {Object.entries({ client_id: v.clientId, redirect_uri: v.redirectUri, scope: v.scope, state: v.state, code_challenge: v.codeChallenge, response_type: "code", code_challenge_method: "S256" })
             .map(([k, val]) => <input key={k} type="hidden" name={k} value={val} />)}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>

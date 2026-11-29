@@ -44,7 +44,7 @@ export function ClassDrawerButton({ course, label = "New class", primary = false
     <>
       <button className={`btn${primary ? " btn-primary" : ""}${course ? " btn-sm" : ""}`} onClick={() => setOpen(true)}>{!course && <IPlus />}{label}</button>
       {open && (
-        <Drawer title={course ? "Edit class" : "New class"} sub="Synthetic class for the CourseBridge demo." onClose={close}
+        <Drawer title={course ? "Edit class" : "New class"} sub="Practice class in Simulated Microsoft Teams." onClose={close}
           footer={<><button className="btn btn-ghost" onClick={close}>Cancel</button><button className="btn btn-primary" form="class-form" disabled={m.busy}>{course ? "Save changes" : "Create class"}</button></>}>
           <form id="class-form" style={{ display: "contents" }} onSubmit={(e) => {
             e.preventDefault();
@@ -189,7 +189,7 @@ export function ReviewButton({ row, title, label, primary, maxPoints }: {
           footer={<><button className="btn btn-ghost" onClick={close}>Close</button>{canReturn && <button className="btn btn-primary" form="rev-form" disabled={m.busy}>{maxPoints === null ? "Return with feedback" : "Send grade"}</button>}</>}>
           {sub?.attachment ? (
             <>
-              <span className="sim-label">Simulated submission — CourseBridge Demo</span>
+              <span className="sim-label">Simulated submission</span>
               <div className="file">
                 <span className="ftag">{sub.attachment.fileName.split(".").pop()?.toUpperCase()}</span>
                 <div className="file-t"><strong>{sub.attachment.fileName}</strong><span>{(sub.attachment.sizeBytes / 1024).toFixed(1)} KB{sub.late ? " · late" : ""}</span></div>
@@ -227,7 +227,7 @@ export function ReviewButton({ row, title, label, primary, maxPoints }: {
                 </Field>
               )}
               <Field id="r-fb" label="Feedback" error={m.errors.feedback}><textarea id="r-fb" name="feedback" className={`input${m.errors.feedback ? " bad" : ""}`} style={{ minHeight: 100 }} maxLength={4000} placeholder="Brief, specific feedback for the student" /></Field>
-              <div className="note">The student can see the grade and any feedback in CourseBridge after you return the work.</div>
+              <div className="note">The student can see the grade and any feedback in Simulated Microsoft Teams after you return the work.</div>
             </form>
           )}
         </Drawer>
@@ -249,7 +249,7 @@ export function MaterialDrawerButton({ courseId, assignments }: { courseId: stri
     <>
       <button className="btn btn-primary" onClick={() => setOpen(true)}><IPlus />Add material</button>
       {open && (
-        <Drawer title="Add material" sub="Files are stored privately; enrolled students download through CourseBridge." onClose={close}
+        <Drawer title="Add material" sub="Files are stored privately; enrolled students download through Simulated Microsoft Teams." onClose={close}
           footer={<><button className="btn btn-ghost" onClick={close}>Cancel</button><button className="btn btn-primary" form="mat-form" disabled={m.busy}>Add material</button></>}>
           <form id="mat-form" style={{ display: "contents" }} onSubmit={(e) => {
             e.preventDefault();
@@ -285,7 +285,7 @@ export function MaterialDrawerButton({ courseId, assignments }: { courseId: stri
             ) : (
               <Field id="m-file" label="File" error={m.errors.file} hint="PDF, DOCX or PPTX up to 10 MB">
                 <label className="drop"><input id="m-file" className="sr" type="file" accept=".pdf,.docx,.pptx" onChange={(e) => setPicked(e.target.files?.[0] ?? null)} />
-                  <span className="di"><IUpload /></span><strong>{picked ? picked.name : "Choose a file"}</strong><span>{picked ? `${(picked.size / 1024).toFixed(1)} KB` : "Stored in CourseBridge private storage"}</span></label>
+                  <span className="di"><IUpload /></span><strong>{picked ? picked.name : "Choose a file"}</strong><span>{picked ? `${(picked.size / 1024).toFixed(1)} KB` : "Stored in Simulated Microsoft Teams private storage"}</span></label>
               </Field>
             )}
             <Field id="m-desc" label="Description" optional><textarea id="m-desc" name="description" className="input" style={{ minHeight: 70 }} maxLength={2000} /></Field>

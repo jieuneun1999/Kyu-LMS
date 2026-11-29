@@ -725,7 +725,7 @@ export function WorkList() {
               Personal ≠ Official
             </h4>
             <p className="text-xs text-warning leading-relaxed font-normal">
-              Personal tasks use your checklist in Kyu. Synced Classroom, Teams, and CourseBridge items move to Done only when confirmed submitted.
+              Personal tasks use your checklist in Kyu. Synced Google Classroom and Simulated Microsoft Teams items move to Done only when confirmed submitted.
             </p>
           </div>
         </div>

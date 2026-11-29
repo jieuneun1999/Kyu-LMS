@@ -6,7 +6,7 @@ export const PROVIDER = {
   id: "coursebridge",
   mode: "simulation",
   style: "teams_style",
-  label: "CourseBridge — Teams-style Simulated LMS",
+  label: "Simulated Microsoft Teams",
 } as const;
 
 export const SCOPES = ["coursework.read", "materials.read", "submissions.write", "enrollments.write"] as const;

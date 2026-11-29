@@ -43,7 +43,7 @@ export async function readSimulated(ownerId: string, itemId: string): Promise<Si
   return { state: o.state, late: s.late === true, submittedAt: typeof s.submittedAt === "string" ? s.submittedAt : null, feedback: o.feedback, grade: o.grade, fileName: attachment };
 }
 
-/** Downloads a CourseBridge material via Kyu's proxy and saves it with its original name. */
+/** Downloads a Simulated Microsoft Teams material via Kyu's proxy and saves it with its original name. */
 export async function openSimulatedMaterial(ownerId: string, itemId: string, fileName: string) {
   const response = await fetch(base(itemId) + "/simulated-material", {
     credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(30_000), headers: { "X-Kyu-Student": ownerId },

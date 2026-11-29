@@ -42,7 +42,7 @@ export function getWorkItemSubmittedAt(
     return item.personalProgress === "done" ? item.completedAt : undefined;
   }
   if (!isWorkItemDone(item)) return undefined;
-  // CourseBridge receipts record when Kyu confirmed the turn-in by read-back.
+  // Simulated Microsoft Teams receipts record when Kyu confirmed the turn-in by read-back.
   if (item.submittedAt) return item.submittedAt;
   return item.source === "simulated_lms" && item.simulated?.confirmedAt ? new Date(item.simulated.confirmedAt) : undefined;
 }

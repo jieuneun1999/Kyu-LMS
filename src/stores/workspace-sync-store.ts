@@ -40,7 +40,7 @@ async function readProviders(owner: string) {
   if (lms.status === "fulfilled" && lms.value.available) {
     const account = lms.value.accounts.find(entry => entry.status !== "not_connected");
     if (account) providers.push({
-      key: "simulated-lms", label: "CourseBridge", syncedAt: account.syncedAt, canSync: account.status === "connected",
+      key: "simulated-lms", label: "Simulated Microsoft Teams", syncedAt: account.syncedAt, canSync: account.status === "connected",
       needsAttention: account.status !== "connected" || account.syncState === "failed",
     });
   }

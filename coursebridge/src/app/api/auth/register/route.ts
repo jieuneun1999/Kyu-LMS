@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     }
     console.error("[coursebridge] register failed (UNAVAILABLE)");
     return NextResponse.json(
-      { error: { code: "UNAVAILABLE", message: "CourseBridge could not complete the request." } },
+      { error: { code: "UNAVAILABLE", message: "Simulated Microsoft Teams could not complete the request." } },
       { status: 503, headers: NO_STORE },
     );
   }

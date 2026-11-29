@@ -26,7 +26,7 @@ test("unexpected provider errors do not expose credentials in diagnostics or HTT
     }));
     assert.equal(response.status, 503);
     assert.deepEqual(logged, [["[coursebridge] request failed (UNAVAILABLE)"]]);
-    assert.deepEqual(await response.json(), { error: { code: "UNAVAILABLE", message: "CourseBridge could not complete the request." } });
+    assert.deepEqual(await response.json(), { error: { code: "UNAVAILABLE", message: "Simulated Microsoft Teams could not complete the request." } });
     assert.equal(response.headers.get("cache-control"), "no-store");
   } finally { console.error = original; }
 });

@@ -63,3 +63,22 @@ test('Teams branding keeps CourseBridge explicitly simulated', () => {
   assert.equal(observationLabel(null), 'Not turned in');
   assert.equal(parseObservation({ state: 'submitted' }), null);
 });
+
+test('no screen in Kyu or the simulated Teams app calls it CourseBridge any more', async () => {
+  const { readdir, readFile: read } = await import('node:fs/promises');
+  const root = new URL('../../', import.meta.url);
+  async function files(dir) {
+    const entries = await readdir(new URL(dir, root), { withFileTypes: true });
+    const nested = await Promise.all(entries.map(entry => entry.isDirectory() ? files(dir + entry.name + '/') : [dir + entry.name]));
+    return nested.flat().filter(name => /\.(tsx?|css)$/.test(name));
+  }
+  const userFacing = [...await files('src/'), ...await files('coursebridge/src/app/'), ...await files('coursebridge/src/components/'), 'coursebridge/src/server/api.ts'];
+  const offenders = [];
+  for (const name of userFacing) {
+    const text = await read(new URL(name, root), 'utf8');
+    if (/(?<![A-Za-z])CourseBridge(?![A-Za-z(])/.test(text)) offenders.push(name);
+  }
+  assert.deepEqual(offenders, [], 'internal identifiers such as CourseBridgeClient may stay; the word itself may not');
+  const consent = await read(new URL('coursebridge/src/app/oauth/authorize/page.tsx', root), 'utf8');
+  assert.match(consent, /It is not Microsoft’s service and gives no Microsoft or school-account access/, 'the simulation stays disclosed');
+});

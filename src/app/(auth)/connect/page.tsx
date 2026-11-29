@@ -32,7 +32,7 @@ export default function ConnectSourcesPage() {
           <p className="text-xs text-muted max-w-sm mx-auto">
             {student.teachingRequested
               ? "Connect the Google Classroom account you teach with. Kyu requires a verified course grant before you can publish lectures."
-              : "Connect Google Classroom, CourseBridge or both to bring in your classes and coursework. You can also continue with personal tasks."}
+              : "Connect Google Classroom, Simulated Microsoft Teams or both to bring in your classes and coursework. You can also continue with personal tasks."}
           </p>
           <div className="inline-block rounded bg-surface px-2 py-0.5 text-[10px] text-faint border border-hairline">
             Read-only Classroom pilot

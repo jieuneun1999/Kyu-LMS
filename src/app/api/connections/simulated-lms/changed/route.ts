@@ -5,7 +5,7 @@ import { verifyCourseBridgeChange } from "@/server/integrations/simulated-lms/ch
 
 export const runtime = "nodejs";
 
-/** CourseBridge calls this after a class or student changes, so the affected Kyu accounts sync within seconds. */
+/** Simulated Microsoft Teams calls this after a class or student changes, so the affected Kyu accounts sync within seconds. */
 export async function POST(request: Request) {
   const body = await request.text();
   if (body.length > 1_000 || !verifyCourseBridgeChange(process.env.KYU_SYNC_WEBHOOK_SECRET,

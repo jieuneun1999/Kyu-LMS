@@ -366,7 +366,7 @@ async function selectIds(table: string, filters: Record<string, string>, column:
 }
 
 /**
- * CourseBridge reported a change: sync every Kyu account enrolled in that class, or that one student's account, now.
+ * Simulated Microsoft Teams reported a change: sync every Kyu account enrolled in that class, or that one student's account, now.
  * Returns how many accounts were pulled forward.
  */
 export async function markCourseBridgeChangeDue(change: { classId: string } | { studentId: string }): Promise<number> {

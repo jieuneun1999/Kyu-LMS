@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "CourseBridge — Education Workspace (Simulation)",
+  title: "Simulated Microsoft Teams — Kyu practice environment",
   description: "Independent Teams-style simulated LMS for the Kyu capstone demo. Not Microsoft Teams.",
   robots: { index: false, follow: false },
 };

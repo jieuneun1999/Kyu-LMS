@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/components/client";
 
-/** Ends only the CourseBridge browser session, then returns to sign-in with the same pending authorization. */
+/** Ends only the Simulated Microsoft Teams browser session, then returns to sign-in with the same pending authorization. */
 export function SwitchAccount({ next, label = "Switch account", create = false }: { next: string; label?: string; create?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

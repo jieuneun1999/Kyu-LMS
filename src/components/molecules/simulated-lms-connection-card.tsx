@@ -23,19 +23,19 @@ export function simulatedLmsConnectionState(value: unknown) {
 }
 
 const callbackMessages: Record<string, string> = {
-  connected: "CourseBridge connected. Your classes are ready.",
-  connected_sync_pending: "CourseBridge connected. Your classes are still syncing and will appear within a minute.",
-  connected_sync_failed: "CourseBridge connected. Your classes are still syncing and will appear within a minute.",
-  authorization_expired: "The connection request expired. Select Connect CourseBridge again. Your CourseBridge account and sign-in are kept.",
-  denied: "You cancelled in CourseBridge. Nothing was connected.",
+  connected: "Simulated Microsoft Teams connected. Your classes are ready.",
+  connected_sync_pending: "Simulated Microsoft Teams connected. Your classes are still syncing and will appear within a minute.",
+  connected_sync_failed: "Simulated Microsoft Teams connected. Your classes are still syncing and will appear within a minute.",
+  authorization_expired: "The connection request expired. Select Connect Simulated Microsoft Teams again. Your Simulated Microsoft Teams account and sign-in are kept.",
+  denied: "You cancelled in Simulated Microsoft Teams. Nothing was connected.",
   reconnect_required: "The simulated LMS authorization expired or was incomplete. Try connecting again.",
   wrong_account: "Use the simulated student already linked here. Disconnect before choosing a different student.",
   invalid_input: "The simulated LMS authorization could not be validated. Start the connection again.",
-  unavailable: "The simulated LMS is unavailable. Check that CourseBridge is running, then try again.",
+  unavailable: "Simulated Microsoft Teams is unavailable right now. Try again in a moment.",
   sign_in_required: "Sign in to Kyu before connecting the simulated LMS.",
 };
 
-/** `returnTo` picks where CourseBridge sends the student back: Settings, or the post-sign-up connect page. */
+/** `returnTo` picks where Simulated Microsoft Teams sends the student back: Settings, or the post-sign-up connect page. */
 export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo?: "settings" | "connect" } = {}) {
   const student = useStudent(), now = useStudentNow();
   const [state, setState] = useState<ReturnType<typeof simulatedLmsConnectionState> | null>(null);
@@ -90,7 +90,7 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
     return () => window.clearInterval(timer);
   }, [syncing, load]);
   const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
-  const label = busy === "connect" ? "Opening CourseBridge" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
+  const label = busy === "connect" ? "Opening Simulated Microsoft Teams" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
     : !state ? "Checking connection" : !state.available ? "Unavailable" : !account ? "Not connected" : !connected ? "Reconnect required"
     : interrupted || account.syncState === "failed" ? "Sync delayed — retrying"
     : account.syncState === "syncing" || !account.syncedAt ? "Connected — synchronizing"
@@ -177,7 +177,7 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
           )}
         </div>
       )}
-      <p>CourseBridge syncs classes, deadlines, materials, and announcements. File turn-ins appear as “Simulation confirmed”.</p>
+      <p>Simulated Microsoft Teams syncs classes, deadlines, materials, and announcements. File turn-ins appear as “Simulation confirmed”.</p>
       {connected && account.syncedAt && account.syncState !== "syncing" && hasNoClasses && !outcome && (
         <p className="font-medium text-textPrimary">You’re connected. Join your first class using the code from your instructor.</p>
       )}
@@ -195,7 +195,7 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
     </div>
     {!account && choosing ? (
       <div className="space-y-2.5 border-t border-border/70 pt-3">
-        <p className="text-xs font-semibold text-textPrimary">Do you already have a CourseBridge account?</p>
+        <p className="text-xs font-semibold text-textPrimary">Do you already have a Simulated Microsoft Teams account?</p>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <button type="button" disabled={!!busy} onClick={() => void perform("connect", "sign_in")} className={primaryButton}>Sign in</button>
           <button type="button" disabled={!!busy} onClick={() => void perform("connect", "create_account")} className={secondaryButton}>Create account</button>
@@ -204,7 +204,7 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
       </div>
     ) : (
     <div className={connected ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3 sm:grid-cols-3" : account ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3" : "grid grid-cols-1 gap-2.5 border-t border-border/70 pt-3"}>
-      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => account ? void perform("connect") : setChoosing(true)} className={primaryButton}>{account ? "Reconnect CourseBridge" : "Connect CourseBridge"}</button>}
+      {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => account ? void perform("connect") : setChoosing(true)} className={primaryButton}>{account ? "Reconnect Simulated Microsoft Teams" : "Connect Simulated Microsoft Teams"}</button>}
       {connected && <button type="button" disabled={!!busy} onClick={() => setJoining({ code: "" })} className={`${primaryButton} col-span-2 sm:col-span-1`}>Join a class</button>}
       {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={secondaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
       {account && (

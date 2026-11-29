@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!email || !password) return fail("VALIDATION_FAILED", "Enter your email and password.", 400);
   if (await loginThrottled(email, clientRateKey(req))) return fail("RATE_LIMITED", "Too many sign-in attempts. Wait a few minutes and try again.", 429);
   const person = await authenticate(email, password);
-  if (!person) return fail("INVALID_TOKEN", "That email and password do not match a CourseBridge account.", 401);
+  if (!person) return fail("INVALID_TOKEN", "That email and password do not match a Simulated Microsoft Teams account.", 401);
   await startSession(person.id);
 
   let enrollment: Enrollment | undefined;

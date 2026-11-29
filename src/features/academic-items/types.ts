@@ -63,9 +63,9 @@ export interface AcademicItem {
   authorName?: string;
   attachments?: ClassroomAttachment[];
   submissionReceipt?: SubmissionReceipt | null;
-  /** simulated_lms only: what Kyu last observed in CourseBridge. Never an official state. */
+  /** simulated_lms only: what Kyu last observed in Simulated Microsoft Teams. Never an official state. */
   simulated?: SimulatedObservation | null;
-  /** simulated_lms only: local deep link into CourseBridge (may be http on localhost, so never sourceUrl). */
+  /** simulated_lms only: local deep link into Simulated Microsoft Teams (may be http on localhost, so never sourceUrl). */
   providerLink?: string;
   /** simulated_lms resources only. */
   material?: { materialId: string; assignmentId: string | null; category: string; fileName: string | null; version: number };

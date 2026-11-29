@@ -1,7 +1,7 @@
-// Kyu labels CourseBridge as a simulation so provider receipts retain their provenance.
+// Kyu labels Simulated Microsoft Teams as a simulation so provider receipts retain their provenance.
 export const SIMULATED_PROVIDER = "simulated_lms" as const;
 export const SIMULATED_LABEL = "Simulated Microsoft Teams";
-export const SIMULATED_DISCLAIMER = "CourseBridge practice environment";
+export const SIMULATED_DISCLAIMER = "Simulated Microsoft Teams practice environment";
 export const SIMULATED_RECEIPT_LABEL = "Simulation confirmed";
 
 export type SimulatedState = "assigned" | "turned_in" | "returned";

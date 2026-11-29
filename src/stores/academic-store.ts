@@ -24,7 +24,7 @@ interface AcademicStore {
   items:AcademicItem[];
   courses:Course[];
   events:ActivityEvent[];
-  /** CourseBridge materials with Kyu download routes. */
+  /** Simulated Microsoft Teams materials with Kyu download routes. */
   materials:AcademicItem[];
   classroomMaterials:AcademicItem[];
   topics:CourseTopic[];

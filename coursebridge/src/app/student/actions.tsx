@@ -40,7 +40,7 @@ type Sub = {
 const ACCEPT = ".pdf,.docx,.pptx";
 const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
 
-/** Attach → Confirm → Turned in. The file bytes are uploaded to CourseBridge private storage. */
+/** Attach → Confirm → Turned in. The file bytes are uploaded to Simulated Microsoft Teams private storage. */
 export function TurnIn({ assignmentId, title, sub, maxBytes, fmt }: { assignmentId: string; title: string; sub: Sub | null; maxBytes: number; fmt: { submitted?: string; returned?: string } }) {
   const router = useRouter();
   const toast = useToast();
@@ -102,18 +102,18 @@ export function TurnIn({ assignmentId, title, sub, maxBytes, fmt }: { assignment
           {confirming ? (
             <div className="confirm" role="alertdialog" aria-label="Confirm simulated turn in">
               <strong style={{ fontSize: 14 }}>Turn in “{title}”?</strong>
-              <span className="td-s">This uploads your file to CourseBridge and records a simulated submission. It is not sent to Microsoft Teams or any school system.</span>
+              <span className="td-s">This uploads your file to Simulated Microsoft Teams and records a simulated submission. It is not sent to Microsoft’s Teams service or any school system.</span>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button className="btn btn-primary btn-sm" disabled={busy} onClick={turnIn}>{busy ? "Turning in…" : "Confirm turn in"}</button><button className="btn btn-sm btn-ghost" onClick={() => setConfirming(false)}>Cancel</button></div>
             </div>
           ) : (
             <button className="btn btn-primary btn-block" disabled={!picked} onClick={() => setConfirming(true)}>Turn in</button>
           )}
-          <span className="hint">Simulated submission — CourseBridge Demo. Your teacher sees it in CourseBridge.</span>
+          <span className="hint">Simulated submission. Your teacher sees it here.</span>
         </>
       )}
       {done && sub && (
         <>
-          <span className="sim-label">Simulated submission — CourseBridge Demo</span>
+          <span className="sim-label">Simulated submission</span>
           {sub.attachment && <div className="file"><span className="ftag">{sub.attachment.fileName.split(".").pop()?.toUpperCase()}</span><div className="file-t"><strong>{sub.attachment.fileName}</strong><span>{kb(sub.attachment.sizeBytes)}{sub.late ? " · late" : ""}</span></div></div>}
           <div className="dl">
             <div className="dl-r"><span>Turned in</span><span>{fmt.submitted ?? "—"}</span></div>

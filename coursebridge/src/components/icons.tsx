@@ -1,4 +1,5 @@
-// Stroke icons ported from the CourseBridge prototype.
+import { useId } from "react";
+// Stroke icons for the simulated Teams workspace.
 type P = { size?: number };
 const S = ({ size = 16, children, sw = 2 }: P & { children: React.ReactNode; sw?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -6,12 +7,75 @@ const S = ({ size = 16, children, sw = 2 }: P & { children: React.ReactNode; sw?
   </svg>
 );
 
-export const Logo = () => (
-  <S size={18}>
-    <path d="M3 16c3-6 15-6 18 0" />
-    <path d="M7 12.5V19M12 11v8M17 12.5V19M3 19h18" />
-  </S>
-);
+/** The Microsoft Teams mark, shown because this is Kyu’s simulated Teams environment. */
+export function Logo() {
+  const gradient = useId();
+  return (
+    <svg
+      viewBox="0 0 256 239"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      width={22}
+      height={21}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id={gradient}
+          x1="17.37%"
+          y1="-6.51%"
+          x2="82.63%"
+          y2="106.51%"
+        >
+          <stop stopColor="#5A62C3" offset="0%" />
+          <stop stopColor="#4D55BD" offset="50%" />
+          <stop stopColor="#3940AB" offset="100%" />
+        </linearGradient>
+      </defs>
+      <g>
+        {/* Right figure body */}
+        <path
+          d="M178.563 89.302h66.125C250.936 89.302 256 94.367 256 100.614v60.231c0 22.96-18.613 41.573-41.573 41.573h-.197c-22.96 0-41.576-18.61-41.579-41.57v-65.634c0-3.265 2.647-5.912 5.912-5.912z"
+          fill="#5059C9"
+        />
+        {/* Right figure head */}
+        <circle cx="223.256" cy="50.605" r="26.791" fill="#5059C9" />
+        {/* Left figure head */}
+        <circle cx="139.907" cy="38.698" r="38.698" fill="#7B83EB" />
+        {/* Center figure body */}
+        <path
+          d="M191.506 89.302H82.355c-6.173.153-11.056 5.276-10.913 11.449v68.697c-.862 37.044 28.445 67.785 65.488 68.692 37.043-.907 66.35-31.648 65.488-68.692v-68.697c.143-6.173-4.74-11.296-10.912-11.449z"
+          fill="#7B83EB"
+        />
+        {/* Subtle depth shadows */}
+        <path
+          d="M142.884 89.302v96.268c-.03 4.415-2.705 8.381-6.787 10.062a11.16 11.16 0 01-4.108.833H76.681c-.774-1.964-1.488-3.929-2.084-5.953-2.084-6.832-3.147-13.934-3.155-21.076V100.733c-.143-6.163 4.732-11.278 10.895-11.431h60.547z"
+          fill="#000000"
+          opacity="0.1"
+        />
+        <path
+          d="M136.93 89.302v102.222c0 1.411-.284 2.808-.834 4.108-1.68 4.082-5.646 6.757-10.061 6.787H79.48c-1.013-1.965-1.965-3.93-2.8-5.954-.833-2.024-1.488-3.929-2.083-5.953-2.084-6.832-3.148-13.934-3.156-21.076V100.733c-.143-6.163 4.732-11.278 10.895-11.431H136.93z"
+          fill="#000000"
+          opacity="0.2"
+        />
+        {/* Foreground badge with gradient */}
+        <rect
+          x="0"
+          y="53.581"
+          width="130.977"
+          height="130.977"
+          rx="10.913"
+          fill={"url(#" + gradient + ")"}
+        />
+        {/* Monogram "T" */}
+        <polygon
+          points="94.208 95.125 72.388 95.125 72.388 154.541 58.487 154.541 58.487 95.125 36.769 95.125 36.769 83.599 94.208 83.599"
+          fill="#FFFFFF"
+        />
+      </g>
+    </svg>
+  );
+}
 export const IOverview = () => (
   <S>
     <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />

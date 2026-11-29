@@ -26,7 +26,7 @@ function toView(readback: SimulatedReadback, verifiedAt: string): GoogleSubmissi
 
 const reconnectView: GoogleSubmissionView = { capability: "reconnect_required", state: null, verifiedAt: null, file: null, pending: false };
 
-/** Drives SubmissionPanel for a CourseBridge item. "Turned in" appears only after Kyu's own readback. */
+/** Drives SubmissionPanel for a Simulated Microsoft Teams item. "Turned in" appears only after Kyu's own readback. */
 export function useSimulatedSubmission(itemId: string | null): LiveSubmission {
   const { id: ownerId } = useStudent();
   const router = useRouter();
