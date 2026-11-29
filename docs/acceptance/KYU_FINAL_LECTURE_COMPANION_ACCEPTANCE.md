@@ -6,7 +6,7 @@
 | --- | --- |
 | Starting commit | `1267e19` (remote `main`, fetched Nov 29) |
 | Implementation commits | `9a904da` (feature), `a6532bc` (review fixes), on local branch `claude/lecture-meet-summary` in `LMS-semi-final-integration`. Not pushed. |
-| Migration | `supabase/migrations/20261129160000_lecture_meet_and_summary_control.sql`. Not applied. Hosted ledger ends at `20261129140000`. |
+| Migration | `supabase/migrations/20261129160000_lecture_meet_and_summary_control.sql`. Applied Nov 30 by the owner's instruction with `supabase db push --linked` (dry run first showed only this file pending). Readback: ledger `20261129160000`; 5 new summary columns, the receipt table, 3 functions and the new read policy present; `authenticated` cannot execute `kyu_lecture_meet_request`; 1 lecture kept, 0 summaries. The running `9f732f4` stayed healthy (sign-in 200, anonymous chat 401). Contracts 211/211 and db 74/74 rerun after the apply. |
 | Release candidate | Built on the Azure VM from `git archive a6532bc` (SHA-256 `db23d8c6…`). Not activated. |
 
 ## What changed
