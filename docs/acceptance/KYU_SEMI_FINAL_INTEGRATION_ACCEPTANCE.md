@@ -203,3 +203,35 @@ The owner authorized pushing to `main` and deploying to Cloudflare and Azure. Gi
 **Not verified on production.** No signed-in production session was available to the agent, so the in-app mascot placements, the task card and a live assistant answer on the public site have not been seen there. They were verified on the local build. The Google `classroom.push-notifications` scope was then added in Google Auth Platform for Kyu Dev, under Data access, from the owner's signed-in console. It is listed as a non-sensitive scope and persisted after a reload. Each Google user reconnects once to grant it, and their next sync registers their courses for push.
 
 **Rollback.** Point each `/srv/kyu/<app>/current` back to the kept release and restart only that unit. Restore `/etc/kyu` from the backup folder. For n8n, stop the service, restore the backup database files and start it. Disable `kyu-academic-sync.service`. Earlier Pages deployments remain available in the Cloudflare dashboard.
+
+## Assistant voice and overdue fix (Nov 29)
+
+The owner asked for a natural, friendly assistant that stays within its approved scope, opens without spending tokens, and stops repeating a stale July item when asked about overdue work. The owner authorized deploying to Azure and Cloudflare and committing to `main`.
+
+**Cause.** The July item is a real personal task, "Data structures test", created on November 29 with a due date of July 12, 2026 and still marked to do. The planner counted every past-due item as overdue regardless of age, and it led every deadline answer. The `stale` column defaults to `true` for personal tasks but never reaches the planner, so it was not the cause.
+
+**Change (`9f732f4`).**
+
+| Area | Behavior |
+| --- | --- |
+| Planner | Answers the window the question asks about: overdue, today, tomorrow or this week. Work more than 14 days past due is named once as older, with "mark it done in My Work and I’ll stop bringing it up." When nothing is due, it names the next deadline even beyond seven days. The text is built in Kyu, so the n8n `kyu-plan-local` count summary is no longer called. The hosted workflow node is untouched. |
+| Routing | Natural deadline questions ("am I behind?", "what should I work on?", "any homework due tomorrow?") and short plan follow-ups ("what about tomorrow?") go to the planner. Learn-verb questions still go to the study assistant. |
+| Local replies | Greetings, thanks, goodbyes, acknowledgements and "what can you do" get friendly answers with no model call or cooldown. Requests to do or submit graded work, change grades, see other students' work, or off-topic requests such as weather get a scoped redirect. |
+| Voice | The drawer opens with "Hi, I’m Kyu! What do you need today?". About a third of replies, chosen by a stable hash of the reply id, end with a short meow. Status guidance and clarifying questions never do. The clarify, insufficient-evidence and out-of-scope texts were rewritten in a friendlier voice. |
+| Task card | The due-date field no longer accepts a date before today in Manila. |
+
+Conversation memory is unchanged. The study assistant still carries one signed previous turn, and the drawer keeps the recent messages and last mode per context. A longer model-side history would need an n8n workflow change and more tokens per question.
+
+**Verification.** Contracts 206/206 (7 new in `assistant-voice.test.mjs`), typecheck and lint passed on the worktree. The planner was run against the account's real items: "what’s overdue?" lists only the July task with the clear-it note; "do I have anything due this week?" says all clear, names Testing activity 1 OOP on Dec 7, the undated sample task, and the July task once as older.
+
+**Rollout.**
+
+| Surface | Readback |
+| --- | --- |
+| Source | `git archive` of `9f732f4`, SHA-256 `c5a6a8f8…`, built on the VM against the unchanged dependency tree. Private build `RwnYYrqRZOrwG3Wv6dIZO`, public build `md0OCFy7uKzuWWxwT-KPg`. CourseBridge, settings, workers and n8n unchanged. |
+| Cloudflare Pages, Kyu | Production `d1642291`, assembled from the `4327231` package plus the new build's 117 assets (26 new uploads). All 117 matched by SHA-256 on the public URL. `_worker.js`, `_routes.json` and `_headers` unchanged. The new welcome text is in the student layout chunk. Sign-in 200, anonymous academic-data 401, anonymous chat 401. |
+| Azure Kyu | Private `r9f732f4-RwnYYrqRZOrwG3Wv6dIZO` on 3445 and public `r9f732f4-md0OCFy7uKzuWWxwT-KPg` on 3447. Both sign-in 200 and anonymous chat 401 after restart. The `r4327231-*` releases are kept. |
+
+**Not verified on production.** No signed-in session was available to the agent, so the rendered drawer and a live answer have not been seen on the public site.
+
+**Rollback.** Point `/srv/kyu/kyu/current` and `/srv/kyu/kyu-pages/current` back to `releases/r4327231-RQYIcyEm9KmaFpmWpqfFY` and `releases/r4327231-ttmy0BXIh2p7URooR1L5P` and restart those two units. Roll Pages back to `f2882b42` in the Cloudflare dashboard.
