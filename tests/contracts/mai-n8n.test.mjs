@@ -34,7 +34,7 @@ test('n8n can decline for insufficient evidence without supplying a citation or 
     return Response.json({ outcome: 'insufficient', content: 'Fake claim [1].' });
   });
   const result = await answer({ ...input, budgetMs: 39000 });
-  assert.match(result.content, /enough information/);
+  assert.match(result.content, /couldn’t find that in your class materials/);
   assert.deepEqual(result.citations, []);
   await assert.rejects(answer({ ...input, budgetMs: 100 }), { code: 'MODEL_UNAVAILABLE' });
 });

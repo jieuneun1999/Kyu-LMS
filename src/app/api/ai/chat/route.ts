@@ -6,7 +6,7 @@ import { knowledge, knowledgeEnabled } from "@/server/ai/knowledge";
 import { STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
 import { readStudyContext, signStudyContext } from "@/server/ai/study-context";
 import { withStudyCooldown } from "@/server/ai/study-cooldown";
-import { n8nPlan } from "@/server/ai/n8n-answer";
+import { planFocus } from "@/features/personal-tasks/assistant-voice";
 import { classroomStudySource, isHiddenCourse } from "@/server/workspace-catalogue";
 import { readWorkspaceSnapshot } from "@/server/academic-snapshot";
 
@@ -49,9 +49,8 @@ export async function POST(request: Request) {
       const result = await client.rpc("m3a_academic_snapshot");
       if (result.error) throw new AcademicError("UNAVAILABLE", "Your coursework could not be read.");
       const snapshot = taskSnapshot(await readWorkspaceSnapshot(result.data, ownerId, client, signal));
-      const { counts, lines, actions } = planning(snapshot, body.courseId, new Date());
-      const summary = await n8nPlan(counts, signal);
-      return { status: "grounded_answer" as const, content: [...summary, ...lines].join("\n"), actions, basis: "Saved coursework and personal tasks" };
+      const { content, actions } = planning(snapshot, body.courseId, new Date(), planFocus(body.question));
+      return { status: "grounded_answer" as const, content, actions, basis: "Saved coursework and personal tasks" };
     }
     // Without a course context, pick the course the question is about instead of asking the student to choose one.
     if (!courseMeta) {
@@ -61,7 +60,7 @@ export async function POST(request: Request) {
       const candidates = (enrolled.data ?? []).filter(course => !isHiddenCourse(ownerId, course.id));
       if (!candidates.length) {
         return { status: "grounded_answer" as const, outcome: "clarify", actions: [],
-          content: "You don’t have any classes in Kyu yet. Join a class from Settings, then ask again." };
+          content: "You don’t have any classes in Kyu yet. Join one from Settings and I’ll be able to help with its materials. I can still check your deadlines or add a reminder for you." };
       }
       const choice = await chooseStudyCourse(body.question, candidates,
         isUuid(body.lastCourseId) ? body.lastCourseId : null,
@@ -71,9 +70,10 @@ export async function POST(request: Request) {
           return !!diagnostics && diagnostics.counts.indexed > 0;
         });
       if (choice.kind === "clarify") {
-        const names = choice.courses.slice(0, 8).map(course => course.name).join(", ");
+        const names = choice.courses.slice(0, 8).map(course => course.name);
+        const options = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0];
         return { status: "grounded_answer" as const, outcome: "clarify", actions: [],
-          content: `Which class is this about? Mention it in your question, for example: ${names}.` };
+          content: `Happy to help with that! Which class is it for? You can just name it, like ${options}.` };
       }
       courseMeta = candidates.find(course => course.id === choice.courseId) ?? null;
     }

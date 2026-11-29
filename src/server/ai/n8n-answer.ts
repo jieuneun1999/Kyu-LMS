@@ -101,10 +101,10 @@ export function createN8nAnswerClient(settings: { url: string; secret: string },
       throw unavailable();
     }
     if (isObject(result) && result.outcome === "insufficient") {
-      return { content: "I don’t have enough information in the available course materials to answer that.", citations: [] };
+      return { content: "I couldn’t find that in your class materials yet. Try naming the topic or lesson, and I’ll look again.", citations: [] };
     }
     if (isObject(result) && result.outcome === "out_of_scope") {
-      return { content: "I can explain your course materials, offer original practice, and give study feedback. Use Plan for saved deadlines. I can’t handle unrelated requests, reveal private information, or change or submit your work.", citations: [] };
+      return { content: "That one’s outside what I can help with. I stick to your course materials, practice questions and deadlines, and I can’t reveal private information or change or submit your work. Want me to explain a topic or quiz you instead?", citations: [] };
     }
     const content = isObject(result) ? result.content : null;
     if (typeof content !== "string" || !content.trim() || content.length > 8000) throw unavailable();
@@ -129,22 +129,4 @@ function relaySettings() {
 
 export function n8nAnswerClient() {
   return createN8nAnswerClient(relaySettings());
-}
-
-export async function n8nPlan(counts: { due: number; overdue: number; undated: number }, signal: AbortSignal) {
-  const settings = relaySettings();
-  const url = new URL("kyu-plan-local", relayUrl(settings));
-  const unavailablePlan = () => new AcademicError("PLAN_UNAVAILABLE", "Kyu couldn’t prepare your plan. Try again shortly.");
-  const response = await fetch(url, {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Kyu-Assistant-Token": settings.secret },
-    body: JSON.stringify(counts), cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
-  }).catch(() => null);
-  if (!response?.ok) {
-    await response?.body?.cancel().catch(() => null);
-    throw unavailablePlan();
-  }
-  const payload: unknown = await response.json().catch(() => null);
-  if (!isObject(payload) || !Array.isArray(payload.lines) || payload.lines.length < 1 || payload.lines.length > 2 ||
-      !payload.lines.every((line): line is string => typeof line === "string" && line.length > 0 && line.length <= 160)) throw unavailablePlan();
-  return payload.lines;
 }

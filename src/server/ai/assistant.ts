@@ -8,6 +8,7 @@ import {
   GOOGLE_DRIVE_READ_SCOPE,
 } from "@/server/integrations/google-classroom/scopes";
 import { courseStudyReply, STUDY_DEADLINE_MS, STUDY_QUESTION_LIMIT } from "@/features/personal-tasks/study-chat";
+import type { PlanFocus } from "@/features/personal-tasks/assistant-voice";
 import { isHiddenProviderItem } from "@/server/workspace-catalogue";
 import { nvidiaEmbedder } from "./embeddings";
 import { n8nAnswerClient } from "./n8n-answer";
@@ -58,22 +59,110 @@ export type GroundedCourseMeta = {
   stale?: boolean;
 };
 
-export function planning(snapshot: ReturnType<typeof taskSnapshot>, courseId: string | null, now: Date) {
+type PlanItem = ReturnType<typeof taskSnapshot>["tasks"][number];
+
+/** Past-due work older than this is still open, but it is named once as older work instead of leading every answer. */
+const OLDER_AFTER_DAYS = 14;
+const SHOWN_LIMIT = 8;
+const manilaTime = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
+const manilaDay = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", weekday: "short", month: "short", day: "numeric" });
+const manilaMonthDay = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" });
+const manilaMonth = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "long" });
+
+function addDays(date: string, days: number) {
+  const day = new Date(date + "T00:00:00Z");
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+/**
+ * Answers a deadline question from saved coursework, in Kyu's own words and without a model call.
+ * `counts` keeps its original meaning: due covers overdue work plus the next seven days.
+ */
+export function planning(snapshot: Pick<ReturnType<typeof taskSnapshot>, "tasks">, courseId: string | null, now: Date, focus: PlanFocus = "week") {
   const today = manilaDate(now.toISOString());
-  const next = manilaDate(new Date(now.getTime() + 6 * 86_400_000).toISOString());
+  const tomorrow = addDays(today, 1);
+  const next = addDays(today, 6);
+  const olderBefore = addDays(today, -OLDER_AFTER_DAYS);
+  const dayOf = (item: PlanItem) => manilaDate(item.dueAt!.toISOString());
   const pending = snapshot.tasks.filter(item => !item.stale && (item.source !== "personal" || item.personalProgress !== "done") &&
     (item.source === "google_classroom" ? item.providerCompletion !== "done" : !["submitted", "returned"].includes(item.officialStatus ?? "unknown")) &&
     !["turned_in", "returned"].includes(item.simulated?.state ?? "") && (!courseId || item.courseId === courseId));
-  const due = pending.filter(item => item.dueAt && manilaDate(item.dueAt.toISOString()) <= next)
-    .sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime());
-  const overdue = due.filter(item => manilaDate(item.dueAt!.toISOString()) < today).length;
+  const due = pending.filter(item => item.dueAt && dayOf(item) <= next).sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime());
+  const overdue = due.filter(item => dayOf(item) < today);
+  const older = overdue.filter(item => dayOf(item) < olderBefore);
+  const recent = overdue.filter(item => dayOf(item) >= olderBefore);
+  const upcoming = due.filter(item => dayOf(item) >= today);
   const undated = pending.filter(item => item.source === "personal" && !item.dueAt);
-  const shown = [...due, ...undated].slice(0, 8);
-  const formatter = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const lines = shown.map(item => `• ${item.title} (${item.courseName}) · ${item.dueAt ? formatter.format(item.dueAt) : "No due date"}`);
+
+  const when = (item: PlanItem) => {
+    if (!item.dueAt) return "no due date";
+    const day = dayOf(item);
+    if (day < today) return `was due ${manilaMonthDay.format(item.dueAt)}`;
+    if (day === today) return `due today at ${manilaTime.format(item.dueAt)}`;
+    if (day === tomorrow) return `due tomorrow at ${manilaTime.format(item.dueAt)}`;
+    return `due ${manilaDay.format(item.dueAt)} at ${manilaTime.format(item.dueAt)}`;
+  };
+  const label = (item: PlanItem) => item.courseName === "Personal Planning" ? "personal task" : item.courseName;
+  const shown: PlanItem[] = [];
+  const list = (items: PlanItem[]) => items.flatMap(item => {
+    if (shown.length >= SHOWN_LIMIT) return [];
+    shown.push(item);
+    return [`• **${item.title}** (${label(item)}) · ${when(item)}`];
+  });
+  const things = (count: number) => count === 1 ? "1 thing" : `${count} things`;
+  const months = (items: PlanItem[]) => [...new Set(items.map(item => manilaMonth.format(item.dueAt!)))];
+  const olderNote = (items: PlanItem[]) => {
+    if (!items.length) return [];
+    const [first] = months(items);
+    if (items.length === 1) return [`There’s also an older task still open from ${first}: **${items[0].title}**. If it’s done or no longer needed, mark it done in My Work and I’ll stop bringing it up.`];
+    return [`There are also ${items.length} older items still open since ${first}. If they’re done or no longer needed, mark them done in My Work and I’ll stop bringing them up.`];
+  };
+  const nextUp = pending.filter(item => item.dueAt && item.dueAt.getTime() > now.getTime())
+    .sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime())[0];
+  const nextAfter = (day: string) => pending.filter(item => item.dueAt && dayOf(item) > day)
+    .sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime())[0];
+
+  const parts: string[] = [];
+  if (focus === "overdue") {
+    if (!overdue.length) {
+      parts.push("Nothing’s overdue. You’re right on track! 🎉");
+      if (nextUp) parts.push(`Next up is **${nextUp.title}** (${label(nextUp)}), ${when(nextUp)}.`);
+    } else {
+      parts.push(overdue.length === 1 ? "You have 1 thing past its deadline:" : `You have ${things(overdue.length)} past their deadlines, most recent first:`);
+      parts.push(...list([...recent].reverse()), ...list([...older].reverse()));
+      if (older.length) parts.push(older.length === 1
+        ? `${recent.length ? "The one from" : "It’s been open since"} ${months(older)[0]}${recent.length ? " is pretty old" : ""}. If it’s done or no longer needed, mark it done in My Work and I’ll stop bringing it up.`
+        : `${older.length} of these have been open since ${months(older)[0]}. If they’re done or no longer needed, mark them done in My Work and I’ll stop bringing them up.`);
+    }
+  } else if (focus === "today" || focus === "tomorrow") {
+    const target = focus === "today" ? today : tomorrow;
+    const onDay = upcoming.filter(item => dayOf(item) === target);
+    if (onDay.length) {
+      parts.push(`Here’s what’s due ${focus}:`, ...list(onDay));
+    } else {
+      parts.push(`Nothing due ${focus}! 🎉`);
+      const later = nextAfter(target);
+      if (later) parts.push(`The next deadline is **${later.title}** (${label(later)}), ${when(later)}.`);
+    }
+    if (recent.length) parts.push(`Heads up, ${things(recent.length)} ${recent.length === 1 ? "is" : "are"} also overdue. Ask “what’s overdue?” to see ${recent.length === 1 ? "it" : "them"}.`);
+  } else {
+    if (recent.length) parts.push(recent.length === 1 ? "First, 1 thing slipped past its deadline, so I’d start there:" : `First, ${things(recent.length)} slipped past their deadlines, so I’d start there:`, ...list(recent));
+    if (upcoming.length) parts.push(upcoming.length === 1 ? "Here’s what’s coming up this week:" : `You’ve got ${things(upcoming.length)} coming up this week:`, ...list(upcoming));
+    if (!recent.length && !upcoming.length) {
+      parts.push("You’re all clear for the next seven days. Nothing’s due! 🎉");
+      if (nextUp) parts.push(`The next deadline is **${nextUp.title}** (${label(nextUp)}), ${when(nextUp)}.`);
+    }
+    if (undated.length) parts.push(undated.length === 1 ? "You also have 1 personal task without a due date:" : `You also have ${undated.length} personal tasks without a due date:`, ...list(undated));
+    parts.push(...olderNote(older));
+  }
+  const listed = parts.filter(part => part.startsWith("• ")).length;
+  const total = focus === "overdue" ? overdue.length : focus === "week" ? recent.length + upcoming.length + undated.length : listed;
+  if (total > listed) parts.push(`That’s the first ${listed}. Open My Work to see everything.`);
+
   return {
-    counts: { due: due.length, overdue, undated: undated.length },
-    lines: due.length + undated.length > shown.length ? [...lines, `Showing the first ${shown.length} items.`] : lines,
+    counts: { due: due.length, overdue: overdue.length, undated: undated.length },
+    content: parts.join("\n"),
     actions: shown.map(item => ({ label: item.title, href: `/work/${item.id}` })),
   };
 }

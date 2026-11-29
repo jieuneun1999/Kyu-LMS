@@ -7,8 +7,9 @@ import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
-import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { isObject, isUuid, manilaDate } from "@/features/personal-tasks/contract";
 import { parseTaskIntent } from "@/features/personal-tasks/task-intent";
+import { quickReply, withMeow } from "@/features/personal-tasks/assistant-voice";
 import { STUDY_COOLDOWN_MS, STUDY_DEADLINE_MS, resolveStudyMode, studyActionHref, type StudyMode, type StudyModeSelection } from "@/features/personal-tasks/study-chat";
 import {
   SoftSparkleIcon,
@@ -74,7 +75,7 @@ const SUGGESTED_QUERIES = [
 const INITIAL_MESSAGES: ChatMessage[] = [{
   id: "m-welcome",
   role: "assistant",
-  content: "Check deadlines, learn from course materials, practice a concept, or say “remind me to…” to add a task.",
+  content: "Hi, I’m Kyu! 👋 What do you need today?\nI can check your deadlines, explain your class materials, quiz you, or add a reminder when you say “remind me to…”.",
   timestamp: new Date(),
 }];
 
@@ -90,7 +91,7 @@ function StudentAIDrawer({ studentId }: { studentId: string }) {
   const selection = SELECTION;
   const [messagesByContext, setMessagesByContext] = useState<Record<string, ChatMessage[]>>({});
   const contextTokensRef = useRef<Record<string, string | undefined>>({});
-  const previousModesRef = useRef<Record<string, Exclude<StudyMode, "plan"> | undefined>>({});
+  const previousModesRef = useRef<Record<string, StudyMode | undefined>>({});
   // The class the server answered from, per conversation, so follow-ups stay on it.
   const resolvedCourseRef = useRef<Record<string, string | undefined>>({});
   const nextSendAt = useRef(0);
@@ -195,7 +196,7 @@ function StudyConversation({
   messages: ChatMessage[];
   updateMessages: (targetKey: string, updater: (prev: ChatMessage[]) => ChatMessage[]) => void;
   contextTokensRef: RefObject<Record<string, string | undefined>>;
-  previousModesRef: RefObject<Record<string, Exclude<StudyMode, "plan"> | undefined>>;
+  previousModesRef: RefObject<Record<string, StudyMode | undefined>>;
   sendStatus: SendStatus;
   beginSend: () => boolean;
   finishSend: () => void;
@@ -367,6 +368,20 @@ function StudyConversation({
       ]);
       return;
     }
+    const local = requested ? null : quickReply(question);
+    if (local) {
+      // Small talk and guardrails are answered here, so they cost no model call and no cooldown.
+      isNearBottomRef.current = true;
+      setFailure("");
+      setInput("");
+      const replyId = crypto.randomUUID();
+      setFreshReply(replyId);
+      updateMessages(contextKey, old => [...old.slice(-10),
+        { id: crypto.randomUUID(), role: "user", content: question, timestamp: new Date() },
+        { id: replyId, role: "assistant", content: local.kind === "chat" ? withMeow(local.content, replyId) : local.content, timestamp: new Date() },
+      ]);
+      return;
+    }
     const mode = resolveStudyMode(question, requested ?? selection, previousModesRef.current[contextKey]);
     if (!beginSend()) return;
     const targetKey = contextKey;
@@ -394,18 +409,18 @@ function StudyConversation({
         typeof link.label === "string" && typeof link.href === "string" &&
         (/^\/work\/[0-9a-f-]+$/.test(link.href) || /^\/api\/ai\/citations\/[0-9a-f-]+(?:#page=[1-9]\d{0,2})?$/.test(link.href) || /^\/courses\/[0-9a-f-]+\/lectures\/[0-9a-f-]+#segment-[1-9]\d{0,2}$/.test(link.href))
         ? [{ label: link.label, href: link.href }] : []);
-      const content = studyStatusGuidance(response.status) ?? (
-        response.outcome === "insufficient" && !response.content.trim()
-          ? "Kyu couldn’t find enough in this course’s materials to answer that. Try a more specific topic."
-          : response.content
-      );
+      const guidance = studyStatusGuidance(response.status);
+      const answer = response.outcome === "insufficient" && !response.content.trim()
+        ? "I couldn’t find enough in this class’s materials to answer that. Try naming the topic or lesson."
+        : response.content;
+      const replyId = crypto.randomUUID();
+      const content = guidance ?? (response.outcome === "clarify" ? answer : withMeow(answer, replyId));
+      previousModesRef.current[targetKey] = mode;
       if (mode !== "plan") {
-        previousModesRef.current[targetKey] = mode;
         if (typeof response.courseId === "string" && isUuid(response.courseId)) resolvedCourseRef.current[targetKey] = response.courseId;
         if (typeof response.contextToken === "string") contextTokensRef.current[targetKey] = response.contextToken;
       }
       awaitingCourseRef.current[targetKey] = response.outcome === "clarify" ? awaiting ?? question : undefined;
-      const replyId = crypto.randomUUID();
       setFreshReply(replyId);
       updateMessages(targetKey, old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
     } catch (error) {
@@ -843,7 +858,7 @@ function TaskOfferCard({ offer, onOutcome, onOpen }: {
       </label>
       <label className="block space-y-1">
         <span className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Due date (optional)</span>
-        <input type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} disabled={saving}
+        <input type="date" value={dueDate} min={manilaDate(new Date().toISOString())} onChange={event => setDueDate(event.target.value)} disabled={saving}
           className="w-full rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs text-textPrimary focus:border-primary focus:outline-hidden" />
       </label>
       {error && <p role="alert" className="text-[11px] text-danger">{error}</p>}
