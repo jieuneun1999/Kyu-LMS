@@ -136,6 +136,15 @@ export async function publishWithMeet(owner: string, courseId: string, requestId
   }
   const args = { owner, courseId, requestId, hash: draftHash(courseId, schedule.input), sub: grant.sub };
   let state = await receipt("reserve", args);
+  if (state.status === "reserved") {
+    // An id already used for a lecture (for example by a manual-link publish) never reaches Google.
+    const { data: used, error: usedError } = await lectureService().from("lecture_sessions").select("id").eq("id", requestId).maybeSingle();
+    lectureDbError(usedError);
+    if (used) {
+      await receipt("reject", args);
+      throw lectureConflict("This lecture request was already used. Close the form and add the lecture again.");
+    }
+  }
   if (state.status === "denied") throw lectureMissing();
   if (state.status === "conflict") throw lectureConflict("This lecture request changed. Close the form and add the lecture again.");
   if (state.status === "pending") throw lectureConflict("Kyu is already creating this meeting. Wait a moment, then refresh.");

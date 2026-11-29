@@ -14,11 +14,13 @@ const DRAFT_KEY = "kyu:lecture-draft:";
 
 type LinkMode = "create" | "link";
 type Pending = "idle" | "authorizing" | "creating" | "publishing";
-type SavedDraft = { title: string; date: string; start: string; end: string; mode: LinkMode };
+/** The request id travels with the draft, so a retry after consent resumes the same receipt instead of creating a second meeting. */
+type SavedDraft = { title: string; date: string; start: string; end: string; mode: LinkMode; requestId: string; attempt: string };
 
 const RETURN_MESSAGES: Record<string, string> = {
   published: "Lecture published with a new Google Meet link.",
   cancelled: "Google Meet access wasn’t granted, so nothing was published. Publish again, or use an existing link.",
+  not_granted: "Kyu needs permission to create Google Meet links. Publish again and allow it, or use an existing link.",
   wrong_account: "Use the Google account already connected to Kyu, or use an existing link.",
   uncertain: "Google may have created a meeting, but Kyu didn’t get its link. Nothing was published. Use an existing link, or publish again.",
   failed: "Kyu couldn’t create the Google Meet link. Your draft is kept below. Publish again, or use an existing link.",
@@ -79,8 +81,8 @@ export function LectureList({
   const [linkMode, setLinkMode] = useState<LinkMode>(returned?.mode ?? "create");
   const [restored, setRestored] = useState<SavedDraft | null>(returned?.draft ?? null);
   // One id per opened form: a repeated click or a retry after a lost response publishes the same lecture once.
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const lastAttempt = useRef<string | null>(null);
+  const [requestId, setRequestId] = useState(() => returned?.draft?.requestId ?? crypto.randomUUID());
+  const lastAttempt = useRef<string | null>(returned?.draft?.attempt ?? null);
   const path = "/api/lectures/" + courseId;
   const editing = form && form !== "new" ? form : undefined;
   const isAddingNew = addOpen !== undefined ? addOpen : form === "new";
@@ -105,15 +107,15 @@ export function LectureList({
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     if (editing) return hold(path + "/" + editing.id, { ...fields, action: "edit" });
-    if (linkMode === "link") return hold(path, { ...fields, requestId, meetMode: "link" });
-    // Retrying the same draft reuses its request id; an edited draft is a new request.
-    const attempt = JSON.stringify([fields.title, fields.date, fields.start, fields.end ?? ""]);
+    // Retrying the same draft and method reuses its request id; an edited draft or a switched method is a new request.
+    const attempt = JSON.stringify([linkMode, fields.title, fields.date, fields.start, fields.end ?? "", fields.meetUrl ?? ""]);
     let id = requestId;
     if (lastAttempt.current && lastAttempt.current !== attempt) {
       id = crypto.randomUUID();
       setRequestId(id);
     }
     lastAttempt.current = attempt;
+    if (linkMode === "link") return hold(path, { ...fields, requestId: id, meetMode: "link" });
     setPending("creating");
     setError("");
     setNotice("");
@@ -121,7 +123,7 @@ export function LectureList({
       const result = await workspaceApi(owner, path, "POST", { ...fields, requestId: id, meetMode: "create" }, 30000) as { status: string; authorizationUrl?: string };
       if (result.status === "consent" && result.authorizationUrl) {
         setPending("authorizing");
-        const draft: SavedDraft = { title: fields.title, date: fields.date, start: fields.start, end: fields.end ?? "", mode: "create" };
+        const draft: SavedDraft = { title: fields.title, date: fields.date, start: fields.start, end: fields.end ?? "", mode: "create", requestId: id, attempt };
         sessionStorage.setItem(DRAFT_KEY + courseId, JSON.stringify(draft));
         window.location.assign(result.authorizationUrl);
         return;

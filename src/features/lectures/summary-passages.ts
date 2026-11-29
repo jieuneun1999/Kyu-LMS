@@ -17,7 +17,8 @@ const label = (offsetMs: number) => {
   const seconds = Math.floor(offsetMs / 1000);
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(part => String(part).padStart(2, "0")).join(":");
 };
-const line = (segment: LectureSegment) => "[" + label(segment.offset_ms) + "] " + segment.content.trim();
+// A single clip can hold up to 8,000 characters, so each line is capped to fit a passage on its own.
+const line = (segment: LectureSegment) => ("[" + label(segment.offset_ms) + "] " + segment.content.trim()).slice(0, SUMMARY_PASSAGE_CHARS);
 
 export type SummaryPassages = {
   passages: { source: number; text: string }[];
@@ -27,7 +28,22 @@ export type SummaryPassages = {
   coverage: "full" | "sampled";
 };
 
-function pack(segments: LectureSegment[]) {
+type Group = { first: number; text: string };
+const overflows = (groups: Group[]) => groups.some(group => group.text.length > SUMMARY_PASSAGE_CHARS);
+
+/** Fills passages in order up to the cap; used when the balanced split pushes one passage just over it. */
+function fill(segments: LectureSegment[]): Group[] {
+  const groups: Group[] = [];
+  for (const segment of segments) {
+    const text = line(segment);
+    const last = groups[groups.length - 1];
+    if (last && last.text.length + 1 + text.length <= SUMMARY_PASSAGE_CHARS) last.text += "\n" + text;
+    else groups.push({ first: segment.sequence, text });
+  }
+  return groups;
+}
+
+function pack(segments: LectureSegment[]): Group[] {
   const lines = segments.map(line);
   const total = lines.reduce((sum, text) => sum + text.length + 1, 0);
   const count = Math.min(SUMMARY_PASSAGES, segments.length);
@@ -48,15 +64,19 @@ function pack(segments: LectureSegment[]) {
 export function buildSummaryPassages(segments: LectureSegment[]): SummaryPassages {
   const ordered = [...segments].sort((a, b) => a.sequence - b.sequence).filter(segment => segment.content.trim());
   if (!ordered.length) return { passages: [], starts: [], coverage: "full" };
+  const arrange = (list: LectureSegment[]) => {
+    const balanced = pack(list);
+    if (!overflows(balanced)) return balanced;
+    const filled = fill(list);
+    return filled.length <= SUMMARY_PASSAGES ? filled : null;
+  };
   let kept = ordered;
-  let groups = pack(kept);
-  while (groups.some(group => group.text.length > SUMMARY_PASSAGE_CHARS)) {
-    const keep = Math.floor(kept.length * 0.85);
-    if (keep < 1) break;
+  let groups = arrange(kept);
+  while (!groups) {
+    const keep = Math.max(1, Math.floor(kept.length * 0.85));
     kept = Array.from({ length: keep }, (_, i) => ordered[Math.round(i * (ordered.length - 1) / Math.max(1, keep - 1))]);
-    groups = pack(kept);
+    groups = arrange(kept);
   }
-  groups = groups.map(group => ({ ...group, text: group.text.slice(0, SUMMARY_PASSAGE_CHARS) }));
   return {
     passages: groups.map((group, index) => ({ source: index + 1, text: group.text })),
     starts: groups.map(group => group.first),

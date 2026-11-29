@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
     const toConnect = (enrollmentReturn ?? request.cookies.get(GOOGLE_RETURN_COOKIE)?.value) === "connect";
     const destination = new URL(lectureCourseId ? `/teacher/classes/${lectureCourseId}` : joinedCourseId ? `/courses/${joinedCourseId}` : toConnect ? "/connect" : "/settings", siteUrl());
     if (lectureCourseId) {
-      destination.search = new URLSearchParams({ tab: "lectures", meet: outcome.startsWith("meet_") ? outcome.slice(5) : outcome === "wrong_account" ? "wrong_account" : "cancelled" }).toString();
+      destination.search = new URLSearchParams({ tab: "lectures", meet: outcome.startsWith("meet_") ? outcome.slice(5) : outcome === "wrong_account" ? "wrong_account" : outcome === "reconnect_required" ? "not_granted" : "cancelled" }).toString();
     } else if (!joinedCourseId) {
       destination.search = new URLSearchParams(toConnect ? { google: outcome } : { tab: "account-connections", google: outcome }).toString();
     }

@@ -83,6 +83,17 @@ test("summaries use the whole transcript in time order, within the relay's limit
   assert.ok(full.passages.every(p => p.text.length <= SUMMARY_PASSAGE_CHARS));
   assert.deepEqual(full.starts, [...full.starts].sort((a, b) => a - b));
 
+  const giantLast = [...Array.from({ length: 9 }, (_, i) => segment(i + 1, "Short point " + (i + 1) + ".")), segment(10, "y".repeat(8000))];
+  const capped = buildSummaryPassages(giantLast);
+  assert.equal(capped.coverage, "full", "one very long clip is capped, not a reason to drop the rest");
+  for (let i = 1; i <= 9; i++) assert.ok(capped.passages.some(p => p.text.includes("Short point " + i + ".")));
+  assert.ok(capped.passages.every(p => p.text.length <= SUMMARY_PASSAGE_CHARS));
+
+  const nearCap = Array.from({ length: 9 }, (_, i) => segment(i + 1, "z".repeat(i === 0 ? 7000 : 3000)));
+  const fitted = buildSummaryPassages(nearCap);
+  assert.equal(fitted.coverage, "full", "a transcript that fits five passages is never sampled");
+  assert.ok(fitted.passages.length <= 5 && fitted.passages.every(p => p.text.length <= SUMMARY_PASSAGE_CHARS));
+
   const huge = Array.from({ length: 360 }, (_, i) => segment(i + 1, "x".repeat(400)));
   const sampled = buildSummaryPassages(huge);
   assert.equal(sampled.coverage, "sampled", "an oversized transcript is labelled, not silently truncated");

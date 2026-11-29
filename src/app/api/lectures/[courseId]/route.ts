@@ -4,7 +4,7 @@ import { parseLectureDraft, parseLectureSchedule, type LectureListData } from "@
 import { academicRequest } from "@/server/integrations/google-classroom/request";
 import { GOOGLE_RETURN_COOKIE, GOOGLE_STATE_COOKIE } from "@/server/integrations/google-classroom/http";
 import { readTaskJson } from "@/server/personal-tasks/http";
-import { lectureDbError, lectureFields, lectureInput, lectureMembership, lectureMissing, lectureService } from "@/server/lectures/repository";
+import { lectureConflict, lectureDbError, lectureFields, lectureInput, lectureMembership, lectureMissing, lectureService } from "@/server/lectures/repository";
 import { publishWithMeet } from "@/server/lectures/meet";
 
 type Context = { params: Promise<{ courseId: string }> };
@@ -54,8 +54,14 @@ export async function POST(request: Request, { params }: Context) {
     });
     // A repeated click with the same request id finds the lecture it already published.
     if (error?.code === "23505") {
-      const { data } = await lectureService().from("lecture_sessions").select("id").eq("id", id).eq("instructor_id", owner).maybeSingle();
-      if (data) return { status: "published", id };
+      const member = await lectureMembership(client, owner, courseId);
+      const { data } = await lectureService().from("lecture_sessions").select("title,starts_at,ends_at,meet_url")
+        .eq("id", id).eq("instructor_id", owner).eq("scope_id", member?.scope_id ?? "").maybeSingle();
+      const same = data && data.title === draft.title && data.meet_url === draft.meet_url &&
+        Date.parse(data.starts_at) === Date.parse(draft.starts_at) &&
+        (data.ends_at === null ? draft.ends_at === null : draft.ends_at !== null && Date.parse(data.ends_at) === Date.parse(draft.ends_at));
+      if (same) return { status: "published", id };
+      throw lectureConflict("This lecture request was already used. Close the form and add the lecture again.");
     }
     lectureDbError(error);
     return { status: "published", id };
