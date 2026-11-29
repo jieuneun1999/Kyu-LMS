@@ -1,6 +1,6 @@
 # Kyu final Lecture Companion: native Meet creation and professor-controlled summaries
 
-**Result: `KYU_LECTURE_COMPANION_BLOCKED`.** The code is implemented, reviewed and tested, and the release is built. It is not deployed. The hosted migration is an owner gate: the agent's attempt to apply it was refused by the session's permission controls, and the new application cannot run against the old schema. Production still serves `9f732f4`, and nothing in production changed except the two Google Cloud settings below.
+**Result: `KYU_LECTURE_COMPANION_DEPLOYED_WITH_OWNER_GATES`.** The migration is applied, `main` is at `a34da6f`, and the release is live on Azure and Cloudflare Pages. Journeys A to E on real accounts are still open: they need the professor’s own Google consent and spoken audio.
 
 | Item | Value |
 | --- | --- |
@@ -71,13 +71,17 @@ The Nov 24 note that transcription was on in production is no longer true. OpenR
 | `npm run build` | Local production build passed. The VM built both origins from `a6532bc`. |
 | Independent review | A read-only reviewer found no security defects and five correctness or hardening items: request id lost across consent, manual-retry dedupe, mode switch reuse, packing edge cases, and outcome wording. All five are fixed in `a6532bc`. |
 
+## Deployment (Nov 30)
+
+- **Push.** `main` fast-forwarded `1267e19..a34da6f` before deploy.
+- **Azure.** One root run-command ran `flags.sh` (backup `/etc/kyu-backup-20261129T173346Z`) and `activate.sh`, with flags reverted automatically if activation failed. Result: `kyu` on `ra6532bc-ZECuuHEx-922DdXOBYLZ4` and `kyu-pages` on `ra6532bc-FVJG7lNB__2ErAVydBTmW`, both `active`, each sign-in 200 and anonymous chat 401. Both env files read back `KYU_LECTURE_STT_ENABLED="true"` and `KYU_LECTURE_AI_ENABLED="true"`.
+- **Cloudflare Pages.** The first upload pointed wrangler at the package root instead of `pages/`. Deployment `d60aea51` served 404 on the public URL for about two minutes. It was replaced by `a124da36`, deployed with the package’s `wrangler.json` (`pages_build_output_dir: ./pages`). The public URL then answered sign-in 200 and anonymous chat 401. All 117 new assets matched by SHA-256 on `https://kyu-academic-hub.pages.dev`, and the sign-in HTML references build `FVJG7lNB__2ErAVydBTmW`.
+
 ## Not done, and why
 
-- **Hosted migration, Azure activation and Cloudflare publish.** Blocked by the owner gate above. The Pages package (117 new assets on top of the live set, `_worker.js`, `_routes.json` and `_headers` unchanged) and both Azure builds are staged.
 - **Journeys A–E on real accounts.** These need the deployed release. Some also need the professor's own Google consent, which is the account owner's click, and spoken audio, which the agent cannot produce. No Meet link, transcript or summary was created, and none is claimed.
-- **Push to `main`.** The owner made it conditional on acceptance, so the commits stay local.
 
-## Release, once the migration is approved
+## Release steps (completed Nov 30)
 
 1. Apply `20261129160000_lecture_meet_and_summary_control.sql` and confirm the ledger. It is additive, and the running `9f732f4` stays compatible: lecture pages read the same columns, and its student summary path now fails closed at the guard.
 2. Run `flags.sh` on the VM. It backs up `/etc/kyu`, then sets `KYU_LECTURE_STT_ENABLED` and `KYU_LECTURE_AI_ENABLED` to `true` in both env files.
