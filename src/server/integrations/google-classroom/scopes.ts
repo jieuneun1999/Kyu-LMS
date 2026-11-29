@@ -34,6 +34,9 @@ export const CLASSROOM_OPTIONAL_READ_SCOPES = [
   CLASSROOM_PDF_SCOPES[1],
 ] as const;
 
+/** Lets Kyu register a course for Classroom change notifications; requested only when push is configured. */
+export const CLASSROOM_PUSH_SCOPE = "https://www.googleapis.com/auth/classroom.push-notifications";
+
 export const CLASSROOM_ENROLL_SCOPE = "https://www.googleapis.com/auth/classroom.rosters";
 
 export const GOOGLE_AUTH_MODES = [

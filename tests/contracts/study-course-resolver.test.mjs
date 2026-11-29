@@ -35,3 +35,15 @@ test('choice order: named, then the conversation course, then the only indexed c
   const unknownLast = await chooseStudyCourse('next?', all, 'gone', indexed(['c1']));
   assert.deepEqual(unknownLast, { kind: 'course', courseId: 'c1', reason: 'only_indexed' }, 'a stale conversation course is ignored');
 });
+
+test('partial and misspelled course names still pick one course, and never guess between two', () => {
+  const dsa = { id: 'c5', name: 'Data Structures and Algorithms', code: 'ABC123' };
+  const db = { id: 'c6', name: 'Database Systems', code: null };
+  const list = [...all, dsa, db];
+  assert.equal(courseNamedIn('Data structures, just a test', list), 'c5');
+  assert.equal(courseNamedIn('Data structuers and Algorithms', list), 'c5');
+  assert.equal(courseNamedIn('explain object oriented progamming', list), 'c1');
+  assert.equal(courseNamedIn('technopreneurshp quiz please', list), 'c3');
+  assert.equal(courseNamedIn('explain systems', list), null);
+  assert.equal(courseNamedIn('what is a data type', list), null);
+});

@@ -8,10 +8,13 @@ const MONTHS = ["january", "february", "march", "april", "may", "june", "july", 
 const WEEKDAY = "(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:day|nesday|rsday|urday)?";
 const MONTH = "(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?";
 
-const ASKS = [
-  /^(?:please\s+|can you\s+|could you\s+|kyu,?\s+)*(?:add|create|make|set|put|save|new)\s+(?:me\s+)?(?:up\s+)?(?:a\s+|an\s+)?(?:new\s+)?(?:personal\s+)?(?:task|to-?do|reminder)\b\s*(?:(?:to|for|called|named|that says)\b\s*)?[:\-–]?\s*/i,
-  /^(?:please\s+|can you\s+|could you\s+|kyu,?\s+)*remind me\s+(?:to\s+)?/i,
-];
+const LEAD = String.raw`^(?:(?:please|pls|hey|kyu|can you|could you|would you|will you|i want you to|i need you to|help me)[\s,]+)*`;
+const REMIND = new RegExp(String.raw`${LEAD}remind me\s+(?:to\s+)?`, "i");
+const VERB = new RegExp(String.raw`${LEAD}(?:add|create|make|put|set up|set|save|schedule|log|note down|note|write down|new)\b\s*`, "i");
+const TASK_WORD = /\b(?:task|to-?do|reminder)s?(?:\s+list)?\b/i;
+const FILLER = /^(?:(?:me|up|a|an|the|new|sample|test|quick|simple|personal|another|one)\s+)+/i;
+const PLACE = /\s*\b(?:on|in|into|to|under|for)\s+(?:my\s+)?(?:own\s+)?(?:personal\s+)?(?:work|my work|tasks?|to-?dos?(?:\s+list)?|list|planner|checklist|account)\b\s*/gi;
+const CONNECTOR = /^(?:to|for|called|named|titled|that says|saying|about|which is|:|-|–)\s*/i;
 
 function addDays(date: string, days: number): string {
   const day = new Date(date + "T00:00:00Z");
@@ -55,10 +58,12 @@ const DATE_RULES: DateRule[] = [
  * Dates are read in Asia/Manila. Anything else returns null and goes to the study assistant as usual.
  */
 export function parseTaskIntent(text: string, now: Date = new Date()): TaskProposal | null {
-  const question = text.trim().replace(/\s+/g, " ");
-  const ask = ASKS.map(pattern => pattern.exec(question)).find(Boolean);
-  if (!ask) return null;
-  let rest = question.slice(ask[0].length);
+  let rest = text.trim().replace(/\s+/g, " ");
+  const remind = REMIND.exec(rest);
+  const verb = remind ? null : VERB.exec(rest);
+  if (!remind && !(verb && TASK_WORD.test(rest.slice(verb[0].length)))) return null;
+  rest = rest.slice((remind ?? verb)![0].length);
+
   const today = manilaDate(now.toISOString());
   let dueDate: string | null = null;
   for (const rule of DATE_RULES) {
@@ -67,10 +72,18 @@ export function parseTaskIntent(text: string, now: Date = new Date()): TaskPropo
     const resolved = rule.resolve(match, today);
     if (!resolved) continue;
     dueDate = resolved;
-    rest = (rest.slice(0, match.index) + " " + rest.slice(match.index + match[0].length));
+    rest = rest.slice(0, match.index) + " " + rest.slice(match.index + match[0].length);
     break;
   }
-  const title = rest.replace(/\s+/g, " ").replace(/^[\s:,.\-–"']+|[\s:,.!?\-–"']+$/g, "").replace(/\s+(?:on|by|due|before|at)$/i, "").trim();
-  if (!title) return null;
-  return { title: [...(title[0].toUpperCase() + title.slice(1))].slice(0, 300).join(""), dueDate };
+
+  // "add a task to X", "add X to my tasks" and "remind me to X" all name the task on one side of the word "task".
+  let title = rest;
+  const word = remind ? null : TASK_WORD.exec(rest);
+  if (word) {
+    const after = rest.slice(word.index + word[0].length).replace(PLACE, " ").trim().replace(CONNECTOR, "").trim();
+    const before = rest.slice(0, word.index).replace(PLACE, " ").replace(FILLER, "").replace(/(?:\s*\b(?:on|in|into|to|under|for|a|an|my|the|personal|new|sample|test))+\s*$/i, "").trim();
+    title = after || before;
+  }
+  title = title.replace(PLACE, " ").replace(/\s+/g, " ").replace(/^[\s:,.\-–"']+|[\s:,.!?\-–"']+$/g, "").replace(/\s+(?:on|by|due|before|at)$/i, "").trim();
+  return { title: title ? [...(title[0].toUpperCase() + title.slice(1))].slice(0, 300).join("") : "", dueDate };
 }

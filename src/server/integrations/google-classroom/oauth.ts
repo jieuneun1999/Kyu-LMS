@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { STUDENT_WRITE_SCOPE, STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
+import { withPushScope } from "./push";
 import {
   CLASSROOM_COURSES_READ_SCOPE,
   CLASSROOM_ENROLL_SCOPE,
@@ -140,7 +141,7 @@ export function authorizationRequest(
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: scopesForAuthMode(mode, options?.existingScopes ?? []).join(" "),
+    scope: withPushScope(scopesForAuthMode(mode, options?.existingScopes ?? [])).join(" "),
     access_type: "offline",
     prompt: loginHint ? "consent" : "consent select_account",
     include_granted_scopes: "true",

@@ -203,6 +203,8 @@ function StudyConversation({
   const { aiDrawerOpen, setAIDrawerOpen, aiContext, setAIContext } = useUIStore();
   const [failure, setFailure] = useState("");
   const sendBlocked = sendStatus !== 0;
+  // The question Kyu asked "which class?" about, so the student's answer continues it instead of replacing it.
+  const awaitingCourseRef = useRef<Record<string, string | undefined>>({});
 
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -361,7 +363,7 @@ function StudyConversation({
       setFreshReply(replyId);
       updateMessages(contextKey, old => [...old.slice(-10),
         { id: crypto.randomUUID(), role: "user", content: question, timestamp: new Date() },
-        { id: replyId, role: "assistant", content: "Here’s the task. Check it, then add it to your tasks.", task: { ...draft, requestId: crypto.randomUUID() }, timestamp: new Date() },
+        { id: replyId, role: "assistant", content: draft.title ? "Here’s the task. Check it, then add it to your tasks." : "What should the task say? Type it below, then add it to your tasks.", task: { ...draft, requestId: crypto.randomUUID() }, timestamp: new Date() },
       ]);
       return;
     }
@@ -377,8 +379,11 @@ function StudyConversation({
       id: messageId, role: "user", content: question, timestamp: new Date(),
     }]);
     try {
+      const awaiting = awaitingCourseRef.current[targetKey];
+      const asked = awaiting ? `${awaiting.slice(0, 1200)}
+(${question.slice(0, 280)})` : question;
       const response = await workspaceApi(studentId, "/api/ai/chat", "POST", {
-        mode, question, courseId: activeCourse || null,
+        mode, question: asked, courseId: activeCourse || null,
         lastCourseId: activeCourse ? undefined : resolvedCourseRef.current[contextKey] ?? null, lectureId: mode !== "plan" && aiContext?.courseId === activeCourse ? aiContext?.lectureId : undefined,
         recordingId: mode !== "plan" && aiContext?.courseId === activeCourse && aiContext?.lectureId ? aiContext?.recordingId : undefined, contextToken: mode === "plan" ? undefined : contextTokensRef.current[targetKey],
       }, STUDY_DEADLINE_MS + 2000);
@@ -399,6 +404,7 @@ function StudyConversation({
         if (typeof response.courseId === "string" && isUuid(response.courseId)) resolvedCourseRef.current[targetKey] = response.courseId;
         if (typeof response.contextToken === "string") contextTokensRef.current[targetKey] = response.contextToken;
       }
+      awaitingCourseRef.current[targetKey] = response.outcome === "clarify" ? awaiting ?? question : undefined;
       const replyId = crypto.randomUUID();
       setFreshReply(replyId);
       updateMessages(targetKey, old => [...old.slice(-11), { id: replyId, role: "assistant", content, actions, timestamp: new Date() }]);
@@ -833,7 +839,7 @@ function TaskOfferCard({ offer, onOutcome, onOpen }: {
     <form className="mt-2 space-y-2 border-t border-border/70 pt-2" onSubmit={event => { event.preventDefault(); void add(); }}>
       <label className="block space-y-1">
         <span className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Task</span>
-        <input value={title} onChange={event => setTitle(event.target.value)} maxLength={300} disabled={saving} required
+        <input value={title} onChange={event => setTitle(event.target.value)} maxLength={300} disabled={saving} required autoFocus={!offer.title} placeholder="e.g. Review chapter 3"
           className="w-full rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs text-textPrimary focus:border-primary focus:outline-hidden" />
       </label>
       <label className="block space-y-1">

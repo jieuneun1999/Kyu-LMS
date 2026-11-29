@@ -22,8 +22,16 @@ test('weekday and month dates resolve forward from today in Manila', () => {
   assert.equal(parseTaskIntent('remind me to renew my ID on February 30', now).dueDate, null);
 });
 
+test('looser phrasings still become a card, with an empty title when none is given', () => {
+  assert.deepEqual(parseTaskIntent('can you add a sample personal task on my work', now), { title: '', dueDate: null });
+  assert.deepEqual(parseTaskIntent('add a task', now), { title: '', dueDate: null });
+  assert.deepEqual(parseTaskIntent('please add finish the essay to my tasks by Friday', now), { title: 'Finish the essay', dueDate: '2026-12-04' });
+  assert.deepEqual(parseTaskIntent('Could you put buy bond paper on my to-do list tomorrow', now), { title: 'Buy bond paper', dueDate: '2026-11-30' });
+  assert.deepEqual(parseTaskIntent('make a personal task called Group meeting on Monday', now), { title: 'Group meeting', dueDate: '2026-11-30' });
+});
+
 test('study questions are left for the assistant', () => {
-  for (const question of ['What is due tomorrow?', 'How do I add a task?', 'Explain recursion', 'Create a study plan for my exams', 'add a task', 'remind me']) {
+  for (const question of ['What is due tomorrow?', 'How do I add a task?', 'Explain recursion', 'Create a study plan for my exams', 'Data structures, just a test personal task', 'What tasks do I have?']) {
     assert.equal(parseTaskIntent(question, now), null, question);
   }
 });

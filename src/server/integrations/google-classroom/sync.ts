@@ -11,6 +11,7 @@ import { ClassroomPdfReader, parseClassroomPdf } from "./pdf";
 import { GOOGLE_DRIVE_READ_SCOPE, hasClassroomPdfScopes } from "./pdf-policy";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { enrollmentSync } from "./enrollment-registry";
+import { registerCourseWorkChanges } from "./push";
 
 export type GoogleSyncTrigger = "oauth_callback" | "manual" | "scheduled";
 export type GoogleSyncClaim = { accountId: string; runId: string; leaseId: string };
@@ -232,6 +233,8 @@ export async function syncGoogleClassroom(ownerId: string, options?: GoogleSyncO
     });
 
     await enrollment?.save().catch(() => console.error("Kyu Classroom enrollment registry refresh failed"));
+    await registerCourseWorkChanges(accountId, grant.accessToken, grant.scopes, snapshot.courses.map(course => course.externalId))
+      .catch(() => console.error("Kyu Classroom push registration failed"));
     if (discover) {
       await saveDiscoveredMaterials(ownerId, accountId, discovery, grant.accessToken, scanId, combinedSignal)
         .catch(() => console.error("Kyu Google material discovery failed after sync"));

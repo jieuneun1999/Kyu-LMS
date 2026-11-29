@@ -331,12 +331,13 @@ export async function recordWorkspaceActivity(userId: string, nowMs = Date.now()
 }
 
 /** After a teacher posts from Kyu, every enrolled student's Classroom account syncs on the scheduler's next tick. */
-export async function markClassroomCourseDue(externalCourseId: string, teacherId: string) {
+/** Makes every Kyu account in a Classroom course due now, except the user who made the change when they are known. */
+export async function markClassroomCourseDue(externalCourseId: string, exceptUserId?: string) {
   const cfg = supabaseServiceConfig();
-  if (!cfg || !/^[0-9]{1,32}$/.test(externalCourseId) || !isUuid(teacherId)) return;
+  if (!cfg || !/^[0-9]{1,32}$/.test(externalCourseId) || (exceptUserId !== undefined && !isUuid(exceptUserId))) return;
   const url = new URL("/rest/v1/courses", cfg.url);
   url.search = new URLSearchParams({
-    provider: "eq.google_classroom", external_course_id: `eq.${externalCourseId}`, user_id: `neq.${teacherId}`,
+    provider: "eq.google_classroom", external_course_id: `eq.${externalCourseId}`, ...(exceptUserId ? { user_id: `neq.${exceptUserId}` } : {}),
     stale: "is.false", select: "connected_account_id",
   }).toString();
   const response = await fetch(url, {
