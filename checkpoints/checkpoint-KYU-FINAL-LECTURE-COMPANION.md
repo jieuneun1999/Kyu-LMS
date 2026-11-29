@@ -2,7 +2,7 @@
 
 - **Project and workspace:** `Projects/LMS-semi-final-integration`, local branch `claude/lecture-meet-summary`, created from `origin/main` `1267e19`.
 - **Commits:** `9a904da` (feature) and `a6532bc` (review fixes), plus the record commit. Nothing has been pushed.
-- **Status:** `KYU_LECTURE_COMPANION_DEPLOYED_WITH_OWNER_GATES`. Live on d1335cf (Azure rd1335cf-*, Pages 4746d484, 117/117 assets matched) with the relay summary mode. Real-account summary journey still open.
+- **Status:** `KYU_LECTURE_COMPANION_DEPLOYED_WITH_OWNER_GATES`. Live on ed9d6b3 (Azure red9d6b3-*, Pages 3db69b84, 117/117 assets matched), relay summary mode, rename migration 20261130100000 applied. Real-lecture summary journey still open (the only recording is a mic test).
 - **Verified:**
   - Contracts 211/211, database 74/74, lecture 6/6 and 5/5.
   - Typecheck and lint are clean, and the local build plus both VM builds passed.

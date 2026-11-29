@@ -121,3 +121,32 @@ Commits `bb2d6ef` and `d1335cf` on `main`.
   - Azure: point both `current` links back to the `ra6532bc-*` releases.
   - Relay: import the later backup and publish it.
   - Pages: roll back to `a124da36`.
+
+## Follow-up release (Nov 30): summary from the recording card, empty transcripts, rename
+
+Commit `ed9d6b3` on `main`. Owner-reported friction on the real lecture:
+
+1. **Generation failed.** The recording was a 47 s mic test, so the relay correctly returned `KYU_INSUFFICIENT`. Kyu then showed "Try again in a minute".
+2. **The summary was hard to find.** It lived behind the third tab.
+3. **Edit and cancel disappeared.** Once the lecture was recorded, both buttons vanished.
+
+- **Empty transcripts.** The relay's declined outcome now reaches the summary path. Kyu says the recording has no lecture content to summarize yet, and asks the professor to record the lecture first.
+- **Summary row in the recording card.**
+  - It shows the summary's state and next step: Generate summary, View progress, Review and publish, or View summary.
+  - Each opens the Summary panel in place, and Generate starts generation there.
+  - Card and panel share one per-recording state.
+  - Generate no longer appears before a recording is finished.
+  - The rail's summary card is student-only and reflects whether a summary is published.
+  - The idle label "Off" now reads "Not recording".
+- **Rename after recording.** Migration `20261130100000_lecture_rename_after_recording.sql` adds a `rename` action to `kyu_lecture_manage`.
+  - Recorded lectures can be renamed. Date, times and Meet link stay locked, with a visible explanation.
+  - Cancel stays locked for recorded lectures, because cancelling would discard real academic data.
+  - The migration was applied with `supabase db push --linked` after a dry run showed only it pending. Readback: ledger `20261130100000`, function contains `rename`, 2 lectures kept.
+- **Verification.** Contracts 217/217, database 75/75 (a new rename and locks test), lecture 6/6 and 5/5, typecheck and lint clean, design detector clean. A local harness rendered all four row states plus the generate, failure and draft flow.
+- **Deploy.**
+  - Azure: `kyu` on `red9d6b3-r5MfXO5bJCbpil_IC9w1Q` and `kyu-pages` on `red9d6b3-i9MBPk1X3JuSnFl8AqYPp`, both sign-in 200 and anonymous chat 401.
+  - Pages: deployment `3db69b84`. All 117 new assets matched by SHA-256, and the HTML serves `i9MBPk1X3JuSnFl8AqYPp`.
+- **Rollback.**
+  - Azure: point both `current` links back to the `rd1335cf-*` releases.
+  - Pages: roll back to `4746d484`.
+  - Keep the migration. It is additive, and older releases never send `rename`.
