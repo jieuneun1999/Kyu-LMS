@@ -40,3 +40,24 @@ Carry over the approved server-only `KYU_HIDDEN_COURSES` mapping when deploying 
 Publish the immutable asset set first, then switch Node releases. Verify TLS, logins and refresh, provider sync, receipt and upload, a grounded answer with its exact private citation, and anonymous denial. Restart one service at a time and repeat health and persistence checks. If smoke checks fail, pause writes, point each app back to the last compatible release and retain both releases' CDN assets. For CDN loss, use a prebuilt same-origin candidate. Do not rewind Supabase or restore stale local CourseBridge data.
 
 Start evaluation at 2 vCPU and 8 GiB RAM, such as Standard_B2s_v2, with 32 GiB persistent disk as a planning floor. A Windows spot sample measured working sets of roughly 101 MiB for Kyu, 69 MiB for CourseBridge and 314 MiB for starting n8n. This is an idle/startup baseline. Measure peak RSS under concurrent uploads and assistant requests, logs and n8n retention, two retained releases, and Ubuntu overhead before sizing the VM. Monitor CPU credits, memory, disk headroom, database connections and outbound usage. Check regional pricing and quota before provisioning, then deallocate when idle and check continuing disk/IP charges. [Azure sizes](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/bsv2-series) · [n8n encryption key](https://docs.n8n.io/deploy/host-n8n/configure-n8n/basic-configuration/configuration-examples/set-a-custom-encryption-key/)
+
+## Google Classroom push notifications (set up Nov 29)
+
+Google Cloud project `ascendant-pixel-514208-e5` (Kyu Dev) is ready. It was created with gcloud and read back on Nov 29:
+
+- The topic `projects/ascendant-pixel-514208-e5/topics/kyu-classroom` has `classroom-notifications@system.gserviceaccount.com` as Pub/Sub Publisher.
+- The push service account `kyu-pubsub-push@ascendant-pixel-514208-e5.iam.gserviceaccount.com` has no project roles. The Pub/Sub service agent `service-451688859797@gcp-sa-pubsub.iam.gserviceaccount.com` holds Token Creator on it.
+- The push subscription `kyu-classroom-push` posts to `https://kyu-academic-hub.pages.dev/api/connections/google/changed` with an OIDC token for that audience. Its ack deadline is 20 s, it retains messages for 1 day and never expires, and it retries after 10 s up to 600 s.
+
+At Azure rollout:
+
+1. Set these Kyu app settings. None of them is a secret.
+   - `KYU_CLASSROOM_PUSH_TOPIC=projects/ascendant-pixel-514208-e5/topics/kyu-classroom`
+   - `KYU_PUBSUB_PUSH_AUDIENCE=https://kyu-academic-hub.pages.dev/api/connections/google/changed`
+   - `KYU_PUBSUB_PUSH_SERVICE_ACCOUNT=kyu-pubsub-push@ascendant-pixel-514208-e5.iam.gserviceaccount.com`
+2. In Google Auth Platform, under Data access, add `https://www.googleapis.com/auth/classroom.push-notifications`. gcloud cannot do this step.
+3. Make sure Cloudflare passes `POST /api/connections/google/changed` and its `Authorization` header to the Azure app.
+4. Each Google user reconnects once to grant the scope. Their next sync then registers their courses.
+5. Check the result. `classroom_push_registrations` gains rows. A new Classroom assignment marks the course's accounts due within seconds. The subscription's unacked message count stays near zero.
+
+Until then, Google publishes nothing, because no course is registered without the scope and the settings.
