@@ -34,7 +34,7 @@ export default function CoursesPage() {
       {/* 1. Header & Navigation: Balanced Layout (Title on Left, Filter Tabs on Right) */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b border-hairline pb-4">
         <div className="relative w-fit pr-[68px]">
-          <KyuMascot pose="reading" size={60} className="kyu-peek absolute bottom-0 right-0" />
+          <KyuMascot pose="study" size={66} flip className="kyu-peek absolute bottom-0 right-0" />
           <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
             Courses
           </h1>

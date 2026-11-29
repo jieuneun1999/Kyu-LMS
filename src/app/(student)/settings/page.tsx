@@ -160,7 +160,7 @@ function SettingsContent() {
       <div className="max-w-5xl xl:max-w-6xl mx-auto space-y-6 w-full">
         {/* Top Header */}
       <div className="relative w-fit pr-[68px]">
-        <KyuMascot pose="laptop" size={60} className="kyu-peek absolute bottom-0 right-0" />
+        <KyuMascot pose="support" size={60} flip className="kyu-peek absolute bottom-0 right-0" />
         <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
           Settings
         </h1>

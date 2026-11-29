@@ -10,7 +10,7 @@ export default function MyWorkPage() {
     <PageContainer className="space-y-6">
       {/* Top Header Row: Title */}
       <div className="relative w-fit pr-[68px]">
-        <KyuMascot pose="clipboard" size={60} className="kyu-peek absolute bottom-0 right-0" />
+        <KyuMascot pose="notes" size={60} flip className="kyu-peek absolute bottom-0 right-0" />
         <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
           My Work
         </h1>

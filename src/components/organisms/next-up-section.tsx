@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
+import { KyuEmptyState, KyuPeek } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
@@ -54,9 +54,9 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
       </div>
 
       {/* Horizontal Grid of 3 Task Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
-        {displayItems.length === 0 && <KyuEmptyState pose="confetti" className="md:col-span-3" title="You have no outstanding work.">Everything is turned in. Nice.</KyuEmptyState>}
-        {displayItems.map((item) => {
+      <div className="isolate grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
+        {displayItems.length === 0 && <KyuEmptyState pose="celebrate" className="md:col-span-3" title="You have no outstanding work.">Everything is turned in. Nice.</KyuEmptyState>}
+        {displayItems.map((item, index) => {
           const visuals = resolveCourseVisuals({
             course: {
               id: item.courseId,
@@ -87,6 +87,7 @@ export function NextUpSection({ items, className }: NextUpSectionProps) {
               key={item.id}
               className="group relative min-w-0 rounded-2xl bg-surface p-4 sm:p-5 transition-colors duration-300 shadow-sm border border-border flex flex-col justify-between"
             >
+              {index === 1 && <KyuPeek pose="peek" size={70} side="right" inset={18} flip={false} />}
               {/* Top Row: Course Tag + Due Date */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
                 <span

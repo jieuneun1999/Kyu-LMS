@@ -43,7 +43,7 @@ export function TeacherClassesView() {
     <PageContainer className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b border-hairline pb-4">
         <div className="relative w-fit pr-[68px]">
-          <KyuMascot pose="reading" size={60} className="kyu-peek absolute bottom-0 right-0" />
+          <KyuMascot pose="graduate" size={60} flip className="kyu-peek absolute bottom-0 right-0" />
           <h1 className="text-2xl font-black tracking-tight text-ink md:text-3xl">
             My Classes
           </h1>

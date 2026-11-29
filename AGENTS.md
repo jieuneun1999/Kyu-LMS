@@ -260,13 +260,3 @@ After completing a milestone ([AI/04 - Knowledge Extraction Protocol.md](file://
 * **Project State Template:** [AI/Templates/Project State Template.md](file:///D:/Heaven/Downloads/AI-Engineering-Manual-main/AI/Templates/Project%20State%20Template.md)
 * **ExecPlan Template:** [AI/Templates/Implementation ExecPlan Template.md](file:///D:/Heaven/Downloads/AI-Engineering-Manual-main/AI/Templates/Implementation%20ExecPlan%20Template.md)
 * **Diff Packet Review Tool:** [AI/Tools/review_context.py](file:///D:/Heaven/Downloads/AI-Engineering-Manual-main/AI/Tools/review_context.py)
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->

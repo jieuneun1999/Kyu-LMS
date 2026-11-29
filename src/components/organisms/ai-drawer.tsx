@@ -671,16 +671,15 @@ function StudyConversation({
           aria-hidden={aiDrawerOpen}
           tabIndex={aiDrawerOpen ? -1 : 0}
           className={cn(
-            "group relative flex h-10 w-10 md:h-14 md:w-14 items-center justify-center rounded-full bg-primary text-primary-text shadow-lg shadow-primary/25 transition-all duration-200 ease-out hover:scale-110 hover:-translate-y-1 hover:shadow-xl active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0",
+            "group relative flex h-14 w-14 md:h-[76px] md:w-[76px] items-end justify-center rounded-2xl bg-transparent transition-all duration-200 ease-out hover:scale-105 hover:-translate-y-1 active:scale-95 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:hover:scale-100 motion-reduce:hover:translate-y-0",
             aiDrawerOpen && "opacity-0 scale-90 pointer-events-none"
           )}
           title="Ask Kyu AI Assistant"
           aria-label="Ask Kyu AI Assistant"
           aria-expanded={aiDrawerOpen}
         >
-          <span className="absolute inset-0 flex items-end justify-center overflow-hidden rounded-full bg-kyu-gold-soft ring-2 ring-primary">
-            <KyuMascot pose="idle" size={54} priority className="translate-y-[6px] transition-transform duration-300 ease-out group-hover:translate-y-[2px] motion-reduce:transition-none" />
-          </span>
+          {/* No frame: the sticker is the button, with a soft shadow so it lifts off any background. */}
+          <KyuMascot pose="wave" size={76} priority className="h-auto w-full drop-shadow-[0_8px_14px_rgba(20,27,46,0.22)] transition-transform duration-300 ease-out group-hover:-rotate-3 motion-reduce:transition-none" />
         </button>
       </div>
 

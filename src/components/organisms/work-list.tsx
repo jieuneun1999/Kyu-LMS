@@ -28,7 +28,7 @@ import {
 } from "@/components/molecules/personal-task-row-actions";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
 import { cn } from "@/lib/utils";
-import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
+import { KyuEmptyState, KyuPeek } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -211,7 +211,7 @@ export function WorkList() {
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-6 pb-4 md:pb-0">
+    <div className="isolate space-y-5 sm:space-y-6 pb-4 md:pb-0">
       {/* Filter Row: Segmented Tabs (To do / Done) + Standardized Dropdowns */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap justify-between items-center gap-2 w-full lg:w-auto min-w-0">
@@ -298,7 +298,11 @@ export function WorkList() {
       </div>
 
       {/* Main Table Container: Responsive Table-to-Card Architecture */}
-      <div className="rounded-xl lg:rounded-2xl border border-border lg:border-border/70 bg-surface overflow-hidden shadow-xs lg:shadow-2xs">
+      {/* Zero-height anchor at the table card's top edge: Kyu sits behind it. */}
+      <div className="relative h-0" aria-hidden="true">
+        <KyuPeek pose="gaze" size={70} side="left" inset="44%" flip />
+      </div>
+      <div className="relative rounded-xl lg:rounded-2xl border border-border lg:border-border/70 bg-surface overflow-hidden shadow-xs lg:shadow-2xs">
         <table className="block w-full lg:table lg:table-auto border-collapse">
           {/* Desktop Table Header */}
           <thead className="hidden lg:table-header-group border-b border-border/70 bg-canvas text-[11px] font-bold text-textSecondary tracking-wider">

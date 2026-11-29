@@ -1,5 +1,6 @@
 "use client";
 
+import { KyuPeek } from "@/components/mascot/kyu-mascot";
 import { PageContainer } from "@/components/layouts/page-container";
 import { WorkspaceSyncChip } from "@/components/molecules/workspace-sync-chip";
 import { ThisWeekSummaryCard } from "@/components/organisms/this-week-summary-card";
@@ -31,7 +32,10 @@ export default function HomePage() {
       {/* ============================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
         {/* Left Container: Hero Banner ("Good evening, Alex") on the theme Today hero */}
-        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-hero text-hero-text p-5 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
+        <div className="relative isolate min-w-0 lg:col-span-8 flex">
+        {/* Kyu chases a butterfly behind the hero's top edge; the hero's background hides the rest. */}
+        <KyuPeek pose="butterfly" size={78} side="right" inset={72} flip />
+        <div className="relative flex-1 min-w-0 overflow-hidden rounded-3xl bg-hero text-hero-text p-5 sm:p-8 shadow-2xl shadow-hero/30 dark:shadow-black/60 border-[6px] border-surface ring-1 ring-border flex flex-col justify-between min-h-[220px] transition-colors duration-300">
           {/* Subtle Dotted Background Pattern */}
           <div
             className="absolute inset-0 pointer-events-none bg-hero-dot transition-colors duration-300"
@@ -76,6 +80,7 @@ export default function HomePage() {
           >
             {academicDate(now,{day:"numeric"})}
           </div>
+        </div>
         </div>
 
         {/* Right Container: Clean White Stats Card */}
