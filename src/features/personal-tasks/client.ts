@@ -12,6 +12,7 @@ import type {
 import { providerItems } from "@/features/academic-items/live-data";
 import { isWorkItemDone } from "@/features/academic-items/work-status";
 import type { ActivityEvent } from "@/features/updates/types";
+import { currentWorkItems } from "@/features/academic-items/current-work";
 
 const FAMILY_NAMES: readonly ResourceFamilyName[] = ["course_work", "student_submissions", "materials", "announcements", "topics"];
 const FAMILY_STATUSES: readonly ResourceFamilyStatusValue[] = ["complete", "partial", "missing_scope", "failed", "skipped"];
@@ -217,7 +218,7 @@ export function taskSnapshot(input: unknown) {
   // Preserve Mae's CourseMaterialsCard invariant: store.materials holds simulated_lms resources; Classroom resources use classroomMaterials.
   const materials=provider.filter(i=>i.type==="resource" && i.source==="simulated_lms");
   const classroomMaterials=provider.filter(i=>i.type==="resource" && i.source==="google_classroom");
-  const events: ActivityEvent[]=provider.filter(i=>i.type==="announcement").map(i=>({
+  const events: ActivityEvent[]=currentWorkItems(provider.filter(i=>i.type==="announcement"),courses).map(i=>({
     id:i.id,
     title:announcementTitle(i.title, i.description),
     content:i.description,

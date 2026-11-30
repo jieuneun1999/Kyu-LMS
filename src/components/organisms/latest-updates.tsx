@@ -7,11 +7,16 @@ import { SoftArrowRightIcon, SoftDocumentIcon } from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 import type { ActivityEvent } from "@/features/updates/types";
+import type { AnnouncementAccess } from "@/features/updates/announcements";
+import { AnnouncementAccessNotice } from "@/components/molecules/announcement-access-notice";
+import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
+import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
 
 interface LatestUpdatesProps {
   events: ActivityEvent[];
+  access?: AnnouncementAccess;
   className?: string;
   title?: string;
   subtitle?: string;
@@ -21,6 +26,7 @@ interface LatestUpdatesProps {
 
 export function LatestUpdates({
   events,
+  access = "available",
   className,
   title = "Latest Updates",
   subtitle = "Recent announcements from your courses.",
@@ -29,6 +35,7 @@ export function LatestUpdates({
 }: LatestUpdatesProps) {
   const [filter, setFilter] = useState<"unread" | "all">("unread");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const setEventsRead = useAcademicStore((s) => s.setEventsRead);
   const courseColors = useThemeStore((s) => s.courseColors);
   const customCourseColors = useThemeStore((s) => s.customCourseColors);
   const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
@@ -40,13 +47,15 @@ export function LatestUpdates({
       e.preventDefault();
       e.stopPropagation();
     }
+    if (!expandedIds[id]) setEventsRead([id], true);
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const unreadCount = events.filter((e) => !e.isRead).length;
 
+  // Opening a card marks it read; keep it in the Unread list until it is closed.
   const displayedEvents =
-    filter === "unread" ? events.filter((e) => !e.isRead) : events;
+    filter === "unread" ? events.filter((e) => !e.isRead || expandedIds[e.id]) : events;
 
   return (
     <section className={className}>
@@ -112,6 +121,17 @@ export function LatestUpdates({
         </div>
       </div>
 
+      <div className="space-y-3">
+        <AnnouncementAccessNotice access={access} />
+        {displayedEvents.length === 0 && (events.length > 0 || access === "available") && (
+          <div className="rounded-2xl border border-border/70 bg-surface p-5 shadow-2xs">
+            <KyuEmptyState pose="bell" title={events.length ? "You’re all caught up" : "No announcements yet"}>
+              <p>{events.length ? "Choose All to see announcements you have read." : "New announcements from your classes will appear here."}</p>
+            </KyuEmptyState>
+          </div>
+        )}
+      </div>
+
       {/* 3-Column Updates Folder-Type Cards Grid with Solid Pastel Wash Binding */}
       <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3 pt-1 w-full transition-all duration-300 ease-in-out">
         {displayedEvents.map((event) => {
@@ -171,6 +191,8 @@ export function LatestUpdates({
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
+                // Enter on the Next link must follow the link, not toggle the card.
+                if (e.target !== e.currentTarget) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   toggleExpand(event.id);

@@ -12,6 +12,7 @@ import { academicDate, manilaDay } from "@/features/academic-items/schedule";
 import { currentWorkItems } from "@/features/academic-items/current-work";
 import { isWorkItemDone } from "@/features/academic-items/work-status";
 import { useAcademicStore } from "@/stores/academic-store";
+import { workspaceAnnouncementAccess } from "@/features/updates/announcements";
 
 export default function HomePage() {
   const { items: savedItems, courses, events } = useAcademicStore();
@@ -94,7 +95,7 @@ export default function HomePage() {
       {/* ============================================================== */}
       {/* SECTION 2: LATEST UPDATES (FULL WIDTH FOLDERS GRID)            */}
       {/* ============================================================== */}
-      <LatestUpdates events={events} />
+      <LatestUpdates events={events} access={workspaceAnnouncementAccess(courses)} />
 
       {/* ============================================================== */}
       {/* SECTION 3: CALENDAR & MOMENTUM (LEFT CALENDAR + RIGHT MOMENTUM) */}

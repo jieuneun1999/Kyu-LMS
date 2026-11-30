@@ -372,7 +372,7 @@ async function withServiceFetch(run) {
   }
 }
 
-test("opening the workspace marks activity and pulls connections not synced in the last 20 seconds forward, never expired ones", async () => {
+test("opening the workspace marks activity and pulls connections not synced in the last minute forward, never expired ones", async () => {
   await withServiceFetch(async (requests, stub) => {
     stub(() => new Response(null, { status: 204 }));
     const user = randomUUID();
@@ -385,7 +385,7 @@ test("opening the workspace marks activity and pulls connections not synced in t
     const accounts = requests.find(r => r.path === "/rest/v1/connected_accounts");
     assert.deepEqual(accounts.query, {
       user_id: `eq.${user}`, connection_status: "in.(connected,read_only)", next_sync_at: "gt.2026-11-28T08:00:00.000Z",
-      or: "(last_sync_at.is.null,last_sync_at.lt.2026-11-28T07:59:40.000Z)",
+      or: "(last_sync_at.is.null,last_sync_at.lt.2026-11-28T07:59:00.000Z)",
     });
     assert.deepEqual(accounts.body, { next_sync_at: "2026-11-28T08:00:00.000Z" });
     requests.length = 0;

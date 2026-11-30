@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import { KyuMascot } from "@/components/mascot/kyu-mascot";
 
 import type { Provider } from "@/features/academic-items/types";
+import { announcementAccess } from "@/features/updates/announcements";
+import { AnnouncementAccessNotice } from "@/components/molecules/announcement-access-notice";
 
 interface CourseUpdatesFeedProps {
   courseId: string;
@@ -31,9 +33,10 @@ export function CourseUpdatesFeed({
   provider = "google_classroom",
   className,
 }: CourseUpdatesFeedProps) {
-  const { events, markEventRead, items } = useAcademicStore();
+  const { events, setEventsRead, items, courses } = useAcademicStore();
   const [filterMode, setFilterMode] = useState<"all" | "unread">("all");
 
+  const access = announcementAccess(courses.find((c) => c.id === courseId));
   const courseEvents = events.filter(
     (e) => e.courseId === courseId
   );
@@ -46,15 +49,11 @@ export function CourseUpdatesFeed({
       : courseEvents;
 
   const handleMarkAllRead = () => {
-    courseEvents.forEach((e) => markEventRead(e.id));
+    setEventsRead(courseEvents.map((e) => e.id), true);
   };
 
   const handleToggleRead = (id: string, currentRead: boolean) => {
-    useAcademicStore.setState({
-      events: events.map((e) =>
-        e.id === id ? { ...e, isRead: !currentRead } : e
-      ),
-    });
+    setEventsRead([id], !currentRead);
   };
 
   return (
@@ -126,6 +125,8 @@ export function CourseUpdatesFeed({
           </button>
         </div>
       </div>
+
+      <AnnouncementAccessNotice access={access} />
 
       {/* Feed List */}
       {displayedEvents.length > 0 ? (
@@ -203,7 +204,7 @@ export function CourseUpdatesFeed({
             );
           })}
         </div>
-      ) : (
+      ) : courseEvents.length === 0 && access !== "available" ? null : (
         <div className="rounded-2xl border border-border/70 bg-surface p-10 text-center space-y-2 shadow-2xs">
           <KyuMascot pose="bell" size={48} className="mx-auto" />
           <p className="text-xs font-semibold text-textPrimary">
@@ -214,7 +215,7 @@ export function CourseUpdatesFeed({
           <p className="text-[11px] text-muted max-w-sm mx-auto">
             {filterMode === "unread"
               ? "All synchronized broadcasts for this course have been marked as read."
-              : "Open the course in Classroom to read announcements."}
+              : "New announcements from your instructor will appear here."}
           </p>
         </div>
       )}

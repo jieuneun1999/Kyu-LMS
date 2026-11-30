@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useAcademicStore } from "@/stores/academic-store";
 import { createClient } from "@/lib/supabase/client";
+import { coalesce } from "@/lib/coalesce";
 export function AcademicDataBoundary({userId,children}:{userId:string;children:React.ReactNode}) {
   const ownerId=useAcademicStore(s=>s.ownerId);
   const status=useAcademicStore(s=>s.taskStatus);
@@ -14,20 +15,23 @@ export function AcademicDataBoundary({userId,children}:{userId:string;children:R
     ui.setSearchOpen(false);ui.setTaskSheetOpen(false);ui.openAIWithContext(null);ui.setAIDrawerOpen(false);ui.setActiveItemId(null);
     store.startSession(userId);
     try {localStorage.setItem("kyu-workspace-owner",userId);} catch {}
-    void store.loadTasks();
-    const refresh=()=>{if(!useAcademicStore.getState().pendingIds.length) void useAcademicStore.getState().loadTasks();};
+    let disposed=false;
+    // One request at a time: on a slow server, overlapping refreshes add load and keep replacing each other.
+    const load=coalesce(async()=>{if(!disposed) await useAcademicStore.getState().loadTasks();});
+    load();
+    const refresh=()=>{if(!useAcademicStore.getState().pendingIds.length) load();};
     const onStorage=(event:StorageEvent)=>{if(event.key==="kyu-workspace-owner" && event.newValue!==userId)useAcademicStore.getState().sessionChanged();else if(event.key==="kyu-task-refresh") refresh();};
     window.addEventListener("focus",refresh);
     window.addEventListener("storage",onStorage);
-    // Fallback: a visible tab re-reads its data every 30 s even if the live channel is unavailable.
-    const poll=window.setInterval(()=>{if(document.visibilityState==="visible") refresh();},30_000);
+    // Fallback: a visible tab re-reads its data every 60 s even if the live channel is unavailable.
+    const poll=window.setInterval(()=>{if(document.visibilityState==="visible") refresh();},60_000);
     // Watching tier: while the tab is visible, keep this student's accounts on the fast sync cadence.
     const beat=()=>{if(document.visibilityState==="visible") void fetch("/api/sync/heartbeat",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"X-Kyu-Student":userId}}).catch(()=>{});};
     beat();
-    const heartbeat=window.setInterval(beat,15_000);
+    const heartbeat=window.setInterval(beat,60_000);
     // Live: the server broadcasts on this student's private topic after each sync; refresh once per burst.
     const supabase=createClient();
-    let disposed=false,pending:number|undefined,channel:ReturnType<typeof supabase.channel>|undefined;
+    let pending:number|undefined,channel:ReturnType<typeof supabase.channel>|undefined;
     void supabase.realtime.setAuth().then(()=>{
       if(disposed) return;
       channel=supabase.channel("kyu-workspace:"+userId,{config:{private:true}})

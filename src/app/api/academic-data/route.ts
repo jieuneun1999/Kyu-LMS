@@ -1,11 +1,10 @@
 import { academicRequest, AcademicError } from "@/server/integrations/google-classroom/request";
 import { readWorkspaceSnapshot } from "@/server/academic-snapshot";
 import { visibleCatalogue } from "@/server/workspace-catalogue";
-import { recordWorkspaceActivity } from "@/server/sync/service";
 
 export async function GET(request: Request) {
   return academicRequest(request, false, async (ownerId, client) => {
-    void recordWorkspaceActivity(ownerId);
+    // Reading must not schedule a sync: each sync refreshes open tabs, which would read again. The heartbeat does it.
     const snapshot = await client.rpc("m3a_academic_snapshot");
     if (!snapshot.error) return readWorkspaceSnapshot(snapshot.data, ownerId, client, request.signal);
     if (snapshot.error.code !== "PGRST202") throw new AcademicError("UNAVAILABLE", "Your workspace could not be loaded. Saved data has been retained.");

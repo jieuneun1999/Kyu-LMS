@@ -6,6 +6,7 @@ import { GoogleClassroomLogo } from "@/components/atoms";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
+import { classroomUpgradeMode } from "@/features/updates/announcements";
 import { useAcademicStore } from "@/stores/academic-store";
 
 type Account = { id: string; displayName: string; status: string; syncedAt: string | null; syncState: string; attemptedAt: string | null };
@@ -157,8 +158,7 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [confirmDisconnect]);
-  const upgrade = connected && state?.pdfAccessRequired ? "drive"
-    : connected && state?.missingOptionalScopes.length ? "optional" : null;
+  const upgrade = connected && state ? classroomUpgradeMode(state) : null;
   const hasTwoPrimaryRowActions = Boolean(account) && !upgrade;
   const actionGridClass =
     upgrade

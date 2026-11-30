@@ -60,7 +60,7 @@ export const IDLE_SYNC_INTERVAL_MS = 15 * 60_000;
 export const ACTIVE_WINDOW_MS = 2 * 60 * 60_000;
 const ACTIVITY_THROTTLE_MS = 60_000;
 /** An open Kyu tab re-syncs its accounts once their last sync is this old (the "watching" tier). */
-export const WATCHING_SYNC_INTERVAL_MS = 20_000;
+export const WATCHING_SYNC_INTERVAL_MS = 60_000;
 
 /** Next sync after a success: about a minute for people using Kyu now, a quarter hour for quiet accounts. */
 export function successfulSyncDelayMs(lastSeenAt: string | null, nowMs = Date.now(), random: () => number = Math.random): number {

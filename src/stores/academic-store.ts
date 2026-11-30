@@ -4,6 +4,7 @@ import type { AcademicItem, PersonalProgress, ItemSource } from "@/features/acad
 import { isPersonalTask } from "@/features/academic-items/work-status";
 import type { AccountFreshness, Course, CourseTopic } from "@/features/courses/types";
 import type { ActivityEvent } from "@/features/updates/types";
+import { loadReadIds, saveReadIds } from "@/features/updates/announcements";
 import type { TaskDraft } from "@/features/personal-tasks/contract";
 import { parseSavedTask } from "@/features/personal-tasks/contract";
 import {
@@ -24,6 +25,8 @@ interface AcademicStore {
   items:AcademicItem[];
   courses:Course[];
   events:ActivityEvent[];
+  /** Announcements this student has read, kept in this browser. */
+  readEventIds:string[];
   /** Simulated Microsoft Teams materials with Kyu download routes. */
   materials:AcademicItem[];
   classroomMaterials:AcademicItem[];
@@ -48,14 +51,14 @@ interface AcademicStore {
   clearTaskError:()=>void;
   setFilter:<K extends keyof AcademicFilters>(key:K,value:AcademicFilters[K])=>void;
   setViewMode:(mode:"list"|"calendar")=>void;
-  markEventRead:(eventId:string)=>void;
+  setEventsRead:(eventIds:readonly string[],isRead:boolean)=>void;
 }
 function broadcast() {
   try { localStorage.setItem("kyu-task-refresh",crypto.randomUUID()); } catch {}
 }
 export const useAcademicStore=create<AcademicStore>((set,get)=> {
   function expireSession() {
-    set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],materials:[],classroomMaterials:[],topics:[],freshness:[],pendingIds:[],providerReady:true,filters:defaultFilters,taskStatus:"signed-out",taskError:"Your account changed or session expired. Reopen the workspace.",taskErrorCode:"SESSION_CHANGED"}));
+    set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],readEventIds:[],materials:[],classroomMaterials:[],topics:[],freshness:[],pendingIds:[],providerReady:true,filters:defaultFilters,taskStatus:"signed-out",taskError:"Your account changed or session expired. Reopen the workspace.",taskErrorCode:"SESSION_CHANGED"}));
   }
   async function writeTask(key:string,action:(ownerId:string)=>Promise<unknown>,remove=false):Promise<AcademicItem|null> {
     const {ownerId,epoch,pendingIds}=get();
@@ -82,18 +85,19 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
   }
   return {
     sessionChanged:expireSession,
-    ownerId:null,epoch:0,loadToken:0,items:[],courses:[],events:[],materials:[],classroomMaterials:[],topics:[],freshness:[],providerReady:true,filters:defaultFilters,viewMode:"list",taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[],
-    startSession:ownerId=>set(state=>({ownerId,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],materials:[],classroomMaterials:[],topics:[],freshness:[],providerReady:true,filters:defaultFilters,taskStatus:"loading",taskError:null,taskErrorCode:null,pendingIds:[]})),
-    resetSession:()=>set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],materials:[],classroomMaterials:[],topics:[],freshness:[],providerReady:true,filters:defaultFilters,taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[]})),
+    ownerId:null,epoch:0,loadToken:0,items:[],courses:[],events:[],readEventIds:[],materials:[],classroomMaterials:[],topics:[],freshness:[],providerReady:true,filters:defaultFilters,viewMode:"list",taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[],
+    startSession:ownerId=>set(state=>({ownerId,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],readEventIds:loadReadIds(ownerId),materials:[],classroomMaterials:[],topics:[],freshness:[],providerReady:true,filters:defaultFilters,taskStatus:"loading",taskError:null,taskErrorCode:null,pendingIds:[]})),
+    resetSession:()=>set(state=>({ownerId:null,epoch:state.epoch+1,loadToken:state.loadToken+1,items:[],courses:[],events:[],readEventIds:[],materials:[],classroomMaterials:[],topics:[],freshness:[],providerReady:true,filters:defaultFilters,taskStatus:"idle",taskError:null,taskErrorCode:null,pendingIds:[]})),
     loadTasks:async()=> {
       const {ownerId,epoch,taskStatus}=get();
       if(!ownerId) return;
       const token=get().loadToken+1;
-      set({loadToken:token,taskStatus:taskStatus==="ready" || taskStatus==="refreshing" ? "refreshing" : "loading"});
+      // "loading" replaces the whole app, so only the first load uses it. A retry after an error must not.
+      set({loadToken:token,taskStatus:taskStatus==="idle" || taskStatus==="loading" ? "loading" : "refreshing"});
       try {
         const snapshot=taskSnapshot(await workspaceApi(ownerId,"/api/academic-data"));
         if(get().ownerId!==ownerId || get().epoch!==epoch || get().loadToken!==token) return;
-        const readIds=new Set(get().events.filter(e=>e.isRead).map(e=>e.id));
+        const readIds=new Set(get().readEventIds);
         const liveEvents=snapshot.events.map(e=>readIds.has(e.id)?{...e,isRead:true}:e);
         set({materials:snapshot.materials,classroomMaterials:snapshot.classroomMaterials,topics:snapshot.topics,freshness:snapshot.freshness,events:liveEvents,items:snapshot.tasks,courses:snapshot.courses,providerReady:snapshot.providerReady,taskStatus:"ready",taskError:null,taskErrorCode:null});
       }catch(error){
@@ -137,6 +141,14 @@ export const useAcademicStore=create<AcademicStore>((set,get)=> {
     clearTaskError:()=>set({taskError:null,taskErrorCode:null}),
     setFilter:(key,value)=>set(state=>({filters:{...state.filters,[key]:value}})),
     setViewMode:viewMode=>set({viewMode}),
-    markEventRead:eventId=>set(state=>({events:state.events.map(event=>event.id===eventId?{...event,isRead:true}:event)})),
+    setEventsRead:(eventIds,isRead)=> {
+      const {ownerId,readEventIds}=get();
+      if(!ownerId) return;
+      const changed=new Set(eventIds);
+      const kept=readEventIds.filter(id=>!changed.has(id));
+      const next=isRead ? [...kept,...changed] : kept;
+      saveReadIds(ownerId,next);
+      set(state=>({readEventIds:next,events:state.events.map(event=>changed.has(event.id)?{...event,isRead}:event)}));
+    },
   };
 });
