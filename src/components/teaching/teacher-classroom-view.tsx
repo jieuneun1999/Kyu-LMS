@@ -28,10 +28,11 @@ import type { LectureListData } from "@/features/lectures/domain";
 import { cn } from "@/lib/utils";
 import {
   isManagedClassroom,
-  studentSubmissionsSyncState,
   teacherProviderUrl,
   teacherReviewLabel,
 } from "@/features/teaching/workspace-data";
+import { submittedSummary } from "@/features/teaching/submissions-client";
+import { readsClassroomSubmissions, useClassSubmissions } from "@/hooks/use-classroom-submissions";
 
 type ClassroomTab = "announcements" | "activities" | "lectures";
 
@@ -77,6 +78,7 @@ export function TeacherClassroomView({ courseId }: { courseId: string }) {
 
   const course = courses.find((c) => c.id === courseId && isManagedClassroom(c));
   const resolvedCourseId = course?.id;
+  const submissions = useClassSubmissions(course && activeTab === "activities" ? [course] : [], items, ownerId);
 
   useEffect(() => {
     if (!ownerId || !resolvedCourseId) return;
@@ -170,7 +172,8 @@ export function TeacherClassroomView({ courseId }: { courseId: string }) {
   const providerLabel = sourceLabel(course.provider, "Google Classroom");
   const providerHref = teacherProviderUrl(course);
   const canPost = course.classroomRole === "teacher" && !course.stale && !course.isDemo;
-  const subFamily = studentSubmissionsSyncState(course);
+  const readsSubmissions = readsClassroomSubmissions(course);
+  const overview = submissions.byCourse.get(course.id);
   const lectureCount = lectureView?.data?.lectures.length ?? null;
 
   const tabOrder: ClassroomTab[] = ["announcements", "activities", "lectures"];
@@ -472,15 +475,20 @@ export function TeacherClassroomView({ courseId }: { courseId: string }) {
                 )}
               </div>
 
-              {subFamily !== "complete" && (
+              {(!readsSubmissions || overview?.status === "error") && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface p-3.5 text-xs text-textSecondary shadow-2xs">
                   <SoftAlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-textTertiary" />
-                  <p className="leading-relaxed">
-                    Per-student submissions are reviewed directly in{" "}
-                    <span className="font-semibold text-textPrimary">{providerLabel}</span>. Use{" "}
-                    <span className="font-semibold text-textPrimary">View submissions</span> or the
-                    external link button below to open student submissions in {providerLabel}.
-                  </p>
+                  {overview?.status === "error" ? (
+                    <div className="space-y-2 leading-relaxed">
+                      <p role="alert">{overview.message}</p>
+                      <button type="button" onClick={submissions.refresh}
+                        className="inline-flex min-h-[38px] cursor-pointer items-center rounded-lg border border-border bg-canvas px-3 py-1.5 font-semibold text-textPrimary hover:bg-hover">
+                        Try again
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="leading-relaxed">Open an activity in {providerLabel} to see who submitted.</p>
+                  )}
                 </div>
               )}
 
@@ -534,9 +542,13 @@ export function TeacherClassroomView({ courseId }: { courseId: string }) {
                               : " · No due date"}
                             {typeof activity.maxPoints === "number" ? ` · ${activity.maxPoints} pts` : ""}
                             {" · "}
-                            {subFamily === "complete"
-                              ? "Submissions synced"
-                              : `Submissions in ${actProvider}`}
+                            {!readsSubmissions || overview?.status === "error"
+                              ? `Submissions in ${actProvider}`
+                              : !overview
+                                ? "Checking submissions…"
+                                : overview.complete
+                                  ? submittedSummary(overview.rows.filter((row) => row.itemId === activity.id))
+                                  : "Open to see submissions"}
                           </p>
                         </div>
 

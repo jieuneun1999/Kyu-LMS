@@ -136,20 +136,14 @@ test("submission summary refuses to fabricate zeroes when backend submission syn
   assert.equal(unsupported.familyStatus, "skipped");
   assert.equal(unsupported.submitted, null);
   assert.equal(unsupported.notSubmitted, null);
-  assert.equal(unsupported.graded, null);
   assert.equal(unsupported.assigned, null);
 });
 
-test("submission taxonomy separates Submitted, Not submitted, and Graded without double counting", () => {
-  assert.equal(normalizeTeacherSubmissionStatus("TURNED_IN", null), "submitted");
-  assert.equal(normalizeTeacherSubmissionStatus("RETURNED", 95), "graded");
-  assert.equal(normalizeTeacherSubmissionStatus("TURNED_IN", 88), "graded");
-  assert.equal(normalizeTeacherSubmissionStatus("CREATED", null), "not_submitted");
-  assert.equal(normalizeTeacherSubmissionStatus("RECLAIMED_BY_STUDENT", null), "not_submitted");
-  // Returned work without an assigned score is not Graded (feedback-only return); a score of zero is.
-  assert.equal(normalizeTeacherSubmissionStatus("RETURNED", null), "submitted");
-  assert.equal(normalizeTeacherSubmissionStatus("RETURNED", 0), "graded");
-  assert.equal(normalizeTeacherSubmissionStatus("returned", 0), "graded");
+test("submission taxonomy separates Submitted from Not submitted, and returned work stays Submitted", () => {
+  assert.equal(normalizeTeacherSubmissionStatus("TURNED_IN"), "submitted");
+  assert.equal(normalizeTeacherSubmissionStatus("RETURNED"), "submitted");
+  assert.equal(normalizeTeacherSubmissionStatus("CREATED"), "not_submitted");
+  assert.equal(normalizeTeacherSubmissionStatus("RECLAIMED_BY_STUDENT"), "not_submitted");
 
   const rows = [
     {
@@ -176,9 +170,7 @@ test("submission taxonomy separates Submitted, Not submitted, and Graded without
       studentName: "Bea Santos",
       provider: "google_classroom",
       rawState: "RETURNED",
-      status: "graded",
-      assignedGrade: 94,
-      maxPoints: 100,
+      status: "submitted",
       submittedAt: new Date("2026-11-28T07:00:00Z"),
       attachments: [],
     },
@@ -200,17 +192,16 @@ test("submission taxonomy separates Submitted, Not submitted, and Graded without
   const summary = summarizeActivitySubmissions(syncedTeacherCourse, rows);
   assert.equal(summary.syncSupported, true);
   assert.equal(summary.assigned, 3);
-  assert.equal(summary.submitted, 1);
-  assert.equal(summary.graded, 1);
+  assert.equal(summary.submitted, 2);
   assert.equal(summary.notSubmitted, 1);
   assert.equal(summary.hasRecentTimestamps, true);
 
   assert.deepEqual(
     filterTeacherSubmissions(rows, { status: "submitted" }).map((r) => r.studentName),
-    ["Alex Reyes"]
+    ["Alex Reyes", "Bea Santos"]
   );
   assert.deepEqual(
-    filterTeacherSubmissions(rows, { status: "graded", query: "bea" }).map((r) => r.studentName),
+    filterTeacherSubmissions(rows, { status: "submitted", query: "bea" }).map((r) => r.studentName),
     ["Bea Santos"]
   );
 });
@@ -262,13 +253,13 @@ test("teacherHomeSummary and teacherAttentionQueue stay truthful and prioritize 
     },
   ];
 
-  // When student_submissions sync is skipped and no rows exist, toReviewCount must be null (never fabricated 0)
+  // Until every class has loaded, submittedCount must be null (never fabricated 0)
   const skippedSummary = teacherHomeSummary([teacherCourse], [items[0]], now, []);
   assert.equal(skippedSummary.classCount, 1);
   assert.equal(skippedSummary.dueSoonCount, 0);
-  assert.equal(skippedSummary.toReviewCount, null);
+  assert.equal(skippedSummary.submittedCount, null);
 
-  // When synced submissions are provided, toReviewCount matches actual ungraded 'submitted' rows
+  // Once every class has loaded, submittedCount includes returned work
   const syncedSummary = teacherHomeSummary([teacherCourse, syncedTeacherCourse], items, now, [
     {
       id: "s1",
@@ -293,14 +284,13 @@ test("teacherHomeSummary and teacherAttentionQueue stay truthful and prioritize 
       studentName: "Bea Santos",
       provider: "google_classroom",
       rawState: "RETURNED",
-      status: "graded",
-      assignedGrade: 95,
+      status: "submitted",
       attachments: [],
     },
-  ]);
+  ], true);
   assert.equal(syncedSummary.classCount, 2);
   assert.equal(syncedSummary.dueSoonCount, 1);
-  assert.equal(syncedSummary.toReviewCount, 1);
+  assert.equal(syncedSummary.submittedCount, 2);
 
   assert.deepEqual(
     teacherDueSoonActivities(items, now, 7).map((i) => i.id),
@@ -341,8 +331,7 @@ test("teacherHomeSummary and teacherAttentionQueue stay truthful and prioritize 
       studentName: "Bea Santos",
       provider: "google_classroom",
       rawState: "RETURNED",
-      status: "graded",
-      assignedGrade: 95,
+      status: "submitted",
       submittedAt: new Date("2026-11-28T09:00:00Z"),
       attachments: [],
     },

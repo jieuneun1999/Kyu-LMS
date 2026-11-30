@@ -6,6 +6,7 @@ import { authenticatedStudent } from "@/server/auth/identity";
 import { apiError } from "@/server/http";
 import { googleConnection } from "@/server/integrations/google-classroom/connection";
 import { GoogleConnectionError, requireRequestOrigin, validateCallback } from "@/server/integrations/google-classroom/oauth";
+import { activityReturnPath } from "@/server/integrations/google-classroom/activity-return";
 import { connectionError, GOOGLE_RETURN_COOKIE, GOOGLE_STATE_COOKIE, googleResponseHeaders } from "@/server/integrations/google-classroom/http";
 import { siteUrl } from "@/lib/auth/site-url";
 import { classifySyncFailure, syncConnectedAccount } from "@/server/sync/service";
@@ -59,6 +60,8 @@ export async function GET(request: NextRequest) {
           outcome = error instanceof AcademicError && error.code === "CLASSROOM_JOIN_UNCONFIRMED"
             ? "class_join_unconfirmed" : "class_join_fallback";
         }
+      } else if (result.mode === "roster") {
+        outcome = "names_shared";
       } else if (result.purpose === "submission") {
         outcome = "submission_connected";
       } else {
@@ -91,8 +94,11 @@ export async function GET(request: NextRequest) {
   }
   if (request.headers.get("accept")?.includes("text/html")) {
     const toConnect = (enrollmentReturn ?? request.cookies.get(GOOGLE_RETURN_COOKIE)?.value) === "connect";
-    const destination = new URL(lectureCourseId ? `/teacher/classes/${lectureCourseId}` : joinedCourseId ? `/courses/${joinedCourseId}` : toConnect ? "/connect" : "/settings", siteUrl());
-    if (lectureCourseId) {
+    const activityPath = enrollmentReturn ? null : activityReturnPath(request.cookies.get(GOOGLE_RETURN_COOKIE)?.value);
+    const destination = new URL(activityPath ? activityPath : lectureCourseId ? `/teacher/classes/${lectureCourseId}` : joinedCourseId ? `/courses/${joinedCourseId}` : toConnect ? "/connect" : "/settings", siteUrl());
+    if (activityPath) {
+      destination.search = new URLSearchParams({ google: outcome }).toString();
+    } else if (lectureCourseId) {
       destination.search = new URLSearchParams({ tab: "lectures", meet: outcome.startsWith("meet_") ? outcome.slice(5) : outcome === "wrong_account" ? "wrong_account" : outcome === "reconnect_required" ? "not_granted" : "cancelled" }).toString();
     } else if (!joinedCourseId) {
       destination.search = new URLSearchParams(toConnect ? { google: outcome } : { tab: "account-connections", google: outcome }).toString();

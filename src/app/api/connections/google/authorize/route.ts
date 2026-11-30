@@ -4,6 +4,7 @@ import { apiError } from "@/server/http";
 import { googleConnection } from "@/server/integrations/google-classroom/connection";
 import { GoogleConnectionError, requireSameOrigin } from "@/server/integrations/google-classroom/oauth";
 import { GOOGLE_AUTH_MODES, type GoogleAuthMode } from "@/server/integrations/google-classroom/scopes";
+import { activityReturnValue } from "@/server/integrations/google-classroom/activity-return";
 import { connectionError, GOOGLE_RETURN_COOKIE, GOOGLE_STATE_COOKIE, googleResponseHeaders } from "@/server/integrations/google-classroom/http";
 import { taskOwnerMatches } from "@/features/personal-tasks/contract";
 
@@ -35,7 +36,9 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ ok: true, ownerId: student.id, data: { authorizationUrl: authorization.url } }, { headers: googleResponseHeaders });
     const cookie = { httpOnly: true, secure: connection.config.origin.startsWith("https:"), sameSite: "lax" as const, path: "/api/connections/google", maxAge: 600 };
     response.cookies.set(GOOGLE_STATE_COOKIE, authorization.state, cookie);
-    response.cookies.set(GOOGLE_RETURN_COOKIE, new URL(request.url).searchParams.get("return") === "connect" ? "connect" : "settings", cookie);
+    const { searchParams } = new URL(request.url);
+    const activity = activityReturnValue(searchParams.get("courseId"), searchParams.get("itemId"));
+    response.cookies.set(GOOGLE_RETURN_COOKIE, activity ?? (searchParams.get("return") === "connect" ? "connect" : "settings"), cookie);
     return response;
   } catch (error) {
     return connectionError(error);

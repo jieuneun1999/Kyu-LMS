@@ -189,7 +189,8 @@ export function TeacherAssignmentForm({ courses, defaultCourseId, onClose }: {
                 <div className="space-y-1.5 min-w-0">
                   <label htmlFor="teacher-assignment-points" className="block font-semibold text-ink text-xs">Points</label>
                   <input id="teacher-assignment-points" type="number" inputMode="numeric" min={0} max={ASSIGNMENT_POINTS_MAX} step={1}
-                    value={points} onChange={event => setPoints(event.target.value)} className={inputClass} placeholder="Ungraded" />
+                    value={points} onChange={event => setPoints(event.target.value)} className={inputClass} placeholder="Ungraded" aria-describedby="teacher-assignment-points-help" />
+                  <p id="teacher-assignment-points-help" className="text-[11px] text-muted">Give scores in Google Classroom.</p>
                 </div>
               </div>
               <p className="text-[11px] text-muted">Due times use Asia/Manila. Students turn in one PDF or DOCX up to 2 MB from Kyu, or any file in Classroom.</p>

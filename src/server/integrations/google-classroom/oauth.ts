@@ -6,6 +6,7 @@ import {
   CLASSROOM_ENROLL_SCOPE,
   CLASSROOM_OPTIONAL_READ_SCOPES,
   CLASSROOM_PDF_SCOPES,
+  CLASSROOM_ROSTER_READ_SCOPE,
   CLASSROOM_STUDENT_SUBMISSIONS_READ_SCOPE,
   CLASSROOM_STUDENT_WORK_READ_SCOPE,
   CLASSROOM_TEACHER_WORK_READ_SCOPE,
@@ -113,6 +114,8 @@ function scopesForAuthMode(mode: GoogleAuthMode, existingScopes: readonly string
       ];
     case "meet":
       return [GOOGLE_IDENTITY_BASE_SCOPE, MEET_SPACE_CREATE_SCOPE];
+    case "roster":
+      return [GOOGLE_IDENTITY_BASE_SCOPE, CLASSROOM_ROSTER_READ_SCOPE];
     case "drive":
       return [
         GOOGLE_IDENTITY_BASE_SCOPE,
@@ -144,7 +147,7 @@ export function authorizationRequest(
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: (mode === "meet" ? scopesForAuthMode(mode, []) : withPushScope(scopesForAuthMode(mode, options?.existingScopes ?? []))).join(" "),
+    scope: (mode === "meet" || mode === "roster" ? scopesForAuthMode(mode, []) : withPushScope(scopesForAuthMode(mode, options?.existingScopes ?? []))).join(" "),
     access_type: "offline",
     prompt: loginHint ? "consent" : "consent select_account",
     include_granted_scopes: "true",

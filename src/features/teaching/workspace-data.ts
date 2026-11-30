@@ -5,7 +5,7 @@ import { SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 import { manilaDay } from "@/features/academic-items/schedule";
 import type { ActivityEvent } from "@/features/updates/types";
 
-export type TeacherSubmissionStatus = "submitted" | "not_submitted" | "graded";
+export type TeacherSubmissionStatus = "submitted" | "not_submitted";
 
 export interface TeacherSubmissionRecord {
   id: string;
@@ -16,14 +16,11 @@ export interface TeacherSubmissionRecord {
   activityTitle: string;
   studentName: string;
   studentEmail?: string;
-  grading?: { studentId: string; expectedUpdatedAt: string };
   provider: Provider;
   rawState: string;
   status: TeacherSubmissionStatus;
   submittedAt?: Date;
   late?: boolean;
-  assignedGrade?: number | null;
-  maxPoints?: number;
   attachments: ClassroomAttachment[];
   reviewUrl?: string;
 }
@@ -34,7 +31,6 @@ export interface SubmissionCountsSummary {
   assigned: number | null;
   submitted: number | null;
   notSubmitted: number | null;
-  graded: number | null;
   /** True when timestamps allow "Recent Submissions"; otherwise render "Submission Overview". */
   hasRecentTimestamps: boolean;
 }
@@ -96,19 +92,10 @@ export function studentSubmissionsSyncState(course: Course | undefined): Resourc
   return course?.resourceFamilies?.student_submissions?.status ?? "unavailable";
 }
 
-/**
- * Normalizes provider submission state into Kyu's strict 3-bucket taxonomy:
- * Submitted, Graded or Not submitted. Graded needs an assigned score (zero counts); a returned submission
- * without one stays Submitted and is labelled "Returned without grade" where it is shown.
- */
-export function normalizeTeacherSubmissionStatus(
-  rawState: string,
-  assignedGrade?: number | null
-): TeacherSubmissionStatus {
+/** Returned work was submitted first, so it still counts. Grades stay in the source LMS. */
+export function normalizeTeacherSubmissionStatus(rawState: string): TeacherSubmissionStatus {
   const state = rawState.toUpperCase();
-  const hasGrade = typeof assignedGrade === "number" && Number.isFinite(assignedGrade);
-  if (state === "RETURNED" || state === "TURNED_IN") return hasGrade ? "graded" : "submitted";
-  return "not_submitted";
+  return state === "RETURNED" || state === "TURNED_IN" ? "submitted" : "not_submitted";
 }
 
 export function summarizeActivitySubmissions(
@@ -125,21 +112,17 @@ export function summarizeActivitySubmissions(
       assigned: null,
       submitted: null,
       notSubmitted: null,
-      graded: null,
       hasRecentTimestamps: false,
     };
   }
 
   let submitted = 0;
   let notSubmitted = 0;
-  let graded = 0;
   let hasRecentTimestamps = false;
 
   for (const row of submissions) {
     if (row.submittedAt) hasRecentTimestamps = true;
-    if (row.status === "graded") {
-      graded += 1;
-    } else if (row.status === "submitted") {
+    if (row.status === "submitted") {
       submitted += 1;
     } else {
       notSubmitted += 1;
@@ -152,7 +135,6 @@ export function summarizeActivitySubmissions(
     assigned: submissions.length,
     submitted,
     notSubmitted,
-    graded,
     hasRecentTimestamps,
   };
 }
@@ -203,8 +185,8 @@ export interface TeacherHomeSummary {
   classCount: number;
   activeCount: number;
   dueSoonCount: number;
-  /** Real count of ungraded submitted work when student_submissions sync is supported; null otherwise (never fabricated). */
-  toReviewCount: number | null;
+  /** Submitted work across every class; null until all of it has loaded (never fabricated). */
+  submittedCount: number | null;
 }
 
 export interface TeacherAttentionItem {
@@ -235,17 +217,14 @@ export function teacherHomeSummary(
   classes: readonly Course[],
   activities: readonly AcademicItem[],
   now: Date,
-  submissions: readonly TeacherSubmissionRecord[] = []
+  submissions: readonly TeacherSubmissionRecord[] = [],
+  submissionsComplete = false
 ): TeacherHomeSummary {
-  const hasCompleteSubmissionSync =
-    submissions.length > 0 &&
-    classes.some((cls) => studentSubmissionsSyncState(cls) === "complete");
-
   return {
     classCount: classes.length,
     activeCount: activities.length,
     dueSoonCount: teacherDueSoonActivities(activities, now, 7).length,
-    toReviewCount: hasCompleteSubmissionSync
+    submittedCount: submissionsComplete
       ? submissions.filter((row) => row.status === "submitted").length
       : null,
   };
@@ -290,7 +269,7 @@ export function teacherLatestSubmissionsList(
       (row) =>
         managedIds.has(row.courseId) &&
         validItems.has(row.itemId) &&
-        (row.status === "submitted" || row.status === "graded")
+        row.status === "submitted"
     )
     .sort((a, b) => {
       const aTime = a.submittedAt ? a.submittedAt.getTime() : 0;

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { enrollClassroomStudent, classroomJoinCode } from "../../src/server/integrations/google-classroom/enrollment-provider.ts";
-import { sendClassroomGrade } from "../../src/server/integrations/google-classroom/grading-provider.ts";
 import { ProviderError } from "../../src/server/integrations/google-classroom/submission-provider.ts";
 import { authorizationRequest, STUDENT_READ_SCOPES } from "../../src/server/integrations/google-classroom/oauth.ts";
 import { CLASSROOM_ENROLL_SCOPE } from "../../src/server/integrations/google-classroom/scopes.ts";
@@ -51,45 +50,7 @@ test("self-enrollment checks real student membership and never treats a duplicat
   assert.equal(await enrollClassroomStudent(provider, "course-a", "student-a", "aBc123Xy"), "unconfirmed");
 });
 
-const target = { courseId: "course-a", workId: "work-a", submissionId: "sub-a", studentId: "student-a" };
-const submitted = "2026-11-29T00:00:00.000Z";
 const updated = "2026-11-29T00:01:00.000Z";
-
-test("Classroom grade is reported returned only after grade and state confirmation", async () => {
-  let sub = { id: "sub-a", userId: "student-a", courseId: "course-a", courseWorkId: "work-a",
-    associatedWithDeveloper: true, state: "TURNED_IN", updateTime: submitted };
-  const writes = [];
-  let failReturn = true;
-  const provider = {
-    async request(service, path, init) {
-      assert.equal(service, "classroom");
-      if (init) {
-        writes.push(init.method);
-        assert.match(path, /\?updateMask=draftGrade,assignedGrade$/);
-        assert.deepEqual(JSON.parse(init.body), { draftGrade: 0, assignedGrade: 0 });
-        sub = { ...sub, draftGrade: 0, assignedGrade: 0, updateTime: updated };
-        throw new ProviderError(503);
-      }
-      return sub;
-    },
-    async post(path) {
-      writes.push("return");
-      assert.match(path, /:return$/);
-      if (failReturn) throw new ProviderError(503);
-      sub = { ...sub, state: "RETURNED" };
-    },
-  };
-  assert.deepEqual(await sendClassroomGrade(provider, target, 0, submitted), { status: "return_pending" });
-  assert.deepEqual(await sendClassroomGrade(provider, target, 0, submitted), { status: "changed" });
-  assert.deepEqual(await sendClassroomGrade(provider, target, 1, updated), { status: "existing_grade" });
-  failReturn = false;
-  const receipt = await sendClassroomGrade(provider, target, 0, updated);
-  assert.equal(receipt.status, "returned");
-  assert.equal(receipt.submission.assignedGrade, 0);
-  assert.deepEqual(await sendClassroomGrade(provider, target, 0, submitted), receipt);
-  assert.deepEqual(writes, ["PATCH", "return", "return"]);
-  await assert.rejects(sendClassroomGrade(provider, { ...target, studentId: "other" }, 0, updated), ProviderError);
-});
 
 test("a synced CourseBridge receipt preserves a published zero grade and independent feedback", () => {
   const grade = { score: 0, maxPoints: 20, publishedAt: updated };

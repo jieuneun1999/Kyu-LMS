@@ -29,16 +29,12 @@ import {
   teacherLatestSubmissionsList,
   teacherProviderUrl,
   teacherReviewLabel,
-  type TeacherSubmissionRecord,
 } from "@/features/teaching/workspace-data";
+import { useClassSubmissions } from "@/hooks/use-classroom-submissions";
 
 const HOME_SECTION_PAGE_SIZE = 4;
 
-export function TeacherHomeView({
-  initialSubmissions = [],
-}: {
-  initialSubmissions?: TeacherSubmissionRecord[];
-}) {
+export function TeacherHomeView() {
   const student = useStudent();
   const now = useStudentNow();
   const { courses, items, taskStatus } = useAcademicStore();
@@ -57,10 +53,11 @@ export function TeacherHomeView({
   const dayPose = hour < 12 ? "coffee" : hour < 18 ? "laptop" : hour < 22 ? "reading" : "sleep";
   const displayName = teacherGreetingName(student.fullName, student.firstName);
 
-  const summary = teacherHomeSummary(classes, activities, now, initialSubmissions);
+  const submissions = useClassSubmissions(classes, activities, student.id);
+  const summary = teacherHomeSummary(classes, activities, now, submissions.rows, submissions.complete);
   const prioritizedActivities = prioritizeTeacherActivitiesByDeadline(activities, now);
   const courseById = new Map(classes.map((c) => [c.id, c]));
-  const syncedSubmissions = teacherLatestSubmissionsList(classes, activities, initialSubmissions);
+  const syncedSubmissions = teacherLatestSubmissionsList(classes, activities, submissions.rows);
   const hasSyncedSubmissions = syncedSubmissions.length > 0;
   const pagedSubmissions = paginateSlice(syncedSubmissions, submissionPage, HOME_SECTION_PAGE_SIZE);
   const pagedFallbackActivities = paginateSlice(prioritizedActivities, submissionPage, HOME_SECTION_PAGE_SIZE);
@@ -180,17 +177,18 @@ export function TeacherHomeView({
                 <span className="w-1 h-7 rounded-full bg-course-2-dot shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-bold text-textPrimary group-hover/item:text-primary transition-colors truncate leading-tight">
-                    To review
+                    Submissions
                   </p>
                   <p className="text-[11px] text-textTertiary truncate">
-                    {summary.toReviewCount !== null
-                      ? "Awaiting review"
-                      : `${summary.activeCount} published ${summary.activeCount === 1 ? "activity" : "activities"}`}
+                    {summary.submittedCount !== null
+                      ? "Turned in on Classroom"
+                      : !submissions.available ? "No active Classroom classes"
+                      : submissions.loading ? "Checking Classroom…" : "Couldn't load every class"}
                   </p>
                 </div>
               </div>
               <span className="text-sm sm:text-base font-black text-textPrimary tabular-nums shrink-0">
-                {summary.toReviewCount !== null ? summary.toReviewCount : "In LMS"}
+                {summary.submittedCount ?? "—"}
               </span>
             </Link>
 
@@ -268,7 +266,7 @@ export function TeacherHomeView({
                             {record.studentName} · {record.activityTitle}
                           </Link>
                           <p className="mt-0.5 text-xs text-textSecondary truncate">
-                            {record.courseCode} · {record.status === "graded" ? "Graded" : "Submitted"}
+                            {record.courseCode} · {record.late ? "Submitted late" : "Submitted"}
                             {record.submittedAt
                               ? ` · ${academicDate(record.submittedAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
                               : ""}
@@ -323,6 +321,12 @@ export function TeacherHomeView({
                 {pagedFallbackActivities.items.map((activity) => {
                   const reviewUrl = teacherProviderUrl(activity);
                   const providerName = sourceLabel(activity.source, "Google Classroom");
+                  const overview = submissions.byCourse.get(activity.courseId);
+                  const status = overview?.status === "ready" && overview.complete
+                    ? "No submissions yet"
+                    : !overview && submissions.loading && activity.source === "google_classroom"
+                      ? "Checking submissions…"
+                      : `See submissions in ${providerName}`;
 
                   return (
                     <div
@@ -343,7 +347,7 @@ export function TeacherHomeView({
                             {activity.title}
                           </Link>
                           <p className="mt-0.5 text-xs text-textSecondary truncate">
-                            {activity.courseCode} · Submissions reviewed in {providerName}
+                            {activity.courseCode} · {status}
                           </p>
                         </div>
                       </div>

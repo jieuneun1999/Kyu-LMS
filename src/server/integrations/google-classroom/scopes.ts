@@ -39,6 +39,9 @@ export const CLASSROOM_PUSH_SCOPE = "https://www.googleapis.com/auth/classroom.p
 
 export const CLASSROOM_ENROLL_SCOPE = "https://www.googleapis.com/auth/classroom.rosters";
 
+/** Lets a professor see who submitted; requested only when they choose Show student names. */
+export const CLASSROOM_ROSTER_READ_SCOPE = "https://www.googleapis.com/auth/classroom.rosters.readonly";
+
 /** Lets a professor create Google Meet spaces from Add lecture; requested only when they choose Create Google Meet. */
 export const MEET_SPACE_CREATE_SCOPE = "https://www.googleapis.com/auth/meetings.space.created";
 
@@ -51,6 +54,7 @@ export const GOOGLE_AUTH_MODES = [
   "assignments",
   "enroll",
   "meet",
+  "roster",
 ] as const;
 export type GoogleAuthMode = typeof GOOGLE_AUTH_MODES[number];
 

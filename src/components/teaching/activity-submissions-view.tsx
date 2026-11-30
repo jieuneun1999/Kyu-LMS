@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { PageContainer } from "@/components/layouts/page-container";
 import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
@@ -16,12 +17,12 @@ import {
   SubmissionDetailDrawer,
   SubmissionStatusBadge,
 } from "@/components/teaching/submission-detail-drawer";
+import { StudentNamesNotice } from "@/components/teaching/student-names-notice";
 import { academicDate } from "@/features/academic-items/schedule";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 import {
   filterTeacherSubmissions,
   isManagedClassroom,
-  normalizeTeacherSubmissionStatus,
   summarizeActivitySubmissions,
   teacherProviderUrl,
   teacherReviewLabel,
@@ -30,56 +31,10 @@ import {
 } from "@/features/teaching/workspace-data";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useStudent } from "@/components/auth/student-provider";
-import { isObject } from "@/features/personal-tasks/contract";
-import { workspaceApi } from "@/features/personal-tasks/client";
-import { classroomSubmissionPage, returnedWithoutGrade, type ClassroomSubmissionPage } from "@/features/teaching/grades-client";
+import { useActivitySubmissions } from "@/hooks/use-classroom-submissions";
 import { cn } from "@/lib/utils";
 
 type StatusFilter = "all" | TeacherSubmissionStatus;
-type LiveRoster =
-  | { phase: "idle" | "loading" }
-  | { phase: "error"; message: string }
-  | ({ phase: "ready"; loadingMore: boolean } & ClassroomSubmissionPage);
-
-type RosterState = { key: string; token: number; roster: LiveRoster };
-
-async function fetchRosterPage(ownerId: string, key: string, pageToken: string | null) {
-  const context = JSON.parse(key) as Parameters<typeof classroomSubmissionPage>[1];
-  const query = new URLSearchParams({ itemId: context.itemId, ...(pageToken ? { pageToken } : {}) });
-  return classroomSubmissionPage(await workspaceApi(ownerId, `/api/teaching/grades?${query}`, "GET", undefined, 30000), context);
-}
-
-/** Reads Google Classroom submissions live from the teacher's own grant, one page of 50 at a time. */
-function useClassroomRoster(key: string, ownerId: string) {
-  const [token, setToken] = useState(0);
-  const [state, setState] = useState<RosterState>({ key: "", token: -1, roster: { phase: "idle" } });
-  useEffect(() => {
-    if (!key) return;
-    let active = true;
-    fetchRosterPage(ownerId, key, null).then(
-      (page) => { if (active) setState({ key, token, roster: { phase: "ready", loadingMore: false, ...page } }); },
-      (failure) => {
-        if (active) setState({ key, token, roster: {
-          phase: "error", message: failure instanceof Error ? failure.message : "Google Classroom submissions could not be loaded." } });
-      },
-    );
-    return () => { active = false; };
-  }, [key, ownerId, token]);
-
-  const roster: LiveRoster = !key ? { phase: "idle" } : state.key === key && state.token === token ? state.roster : { phase: "loading" };
-  async function loadMore() {
-    if (roster.phase !== "ready" || !roster.nextPageToken || roster.loadingMore) return;
-    setState({ key, token, roster: { ...roster, loadingMore: true } });
-    try {
-      const page = await fetchRosterPage(ownerId, key, roster.nextPageToken);
-      setState({ key, token, roster: { ...page, phase: "ready", loadingMore: false, rows: [...roster.rows, ...page.rows] } });
-    } catch (failure) {
-      setState({ key, token, roster: { phase: "error", message: failure instanceof Error ? failure.message : "More submissions could not be loaded." } });
-    }
-  }
-  return { roster, reload: () => setToken((value) => value + 1), loadMore };
-}
-
 export function ActivitySubmissionsView({
   courseId,
   itemId,
@@ -104,21 +59,8 @@ export function ActivitySubmissionsView({
   const liveSource = activity?.source === "google_classroom" && course ? {
     itemId, courseId, courseName: course.name, courseCode: course.code, activityTitle: activity.title,
   } : null;
-  const { roster, reload, loadMore } = useClassroomRoster(liveSource ? JSON.stringify(liveSource) : "", student.id);
-
-  async function sendGrade(row: TeacherSubmissionRecord, grade: number) {
-    if (!row.grading) throw new Error("This submission cannot be graded from Kyu.");
-    const result = await workspaceApi(student.id, "/api/teaching/grades", "POST", {
-      itemId, submissionId: row.id, studentId: row.grading.studentId, grade, expectedUpdatedAt: row.grading.expectedUpdatedAt,
-    }, 45000);
-    // The drawer shows Google's own readback; the list refreshes from Classroom separately.
-    const confirmed = isObject(result) && isObject(result.submission) ? result.submission : null;
-    if (confirmed && typeof confirmed.assignedGrade === "number" && typeof confirmed.state === "string") {
-      setSelectedSubmission({ ...row, rawState: confirmed.state, assignedGrade: confirmed.assignedGrade,
-        status: normalizeTeacherSubmissionStatus(confirmed.state, confirmed.assignedGrade), grading: undefined });
-    }
-    reload();
-  }
+  const { roster, refresh, loadMore } = useActivitySubmissions(liveSource, student.id);
+  const consent = useSearchParams()?.get("google") ?? null;
 
   if (!course || !activity) {
     return (
@@ -156,7 +98,6 @@ export function ActivitySubmissionsView({
     { id: "all", label: "All" },
     { id: "submitted", label: "Submitted" },
     { id: "not_submitted", label: "Not submitted" },
-    { id: "graded", label: "Graded" },
   ];
 
   return (
@@ -224,12 +165,6 @@ export function ActivitySubmissionsView({
             </strong>
           </span>
           <span>
-            Graded:{" "}
-            <strong className="text-textPrimary">
-              {summary.graded === null ? "—" : summary.graded}
-            </strong>
-          </span>
-          <span>
             Assigned:{" "}
             <strong className="text-textPrimary">
               {summary.assigned === null ? "—" : summary.assigned}
@@ -266,7 +201,20 @@ export function ActivitySubmissionsView({
             );
           })}
         </div>
+        {roster.phase === "ready" && (
+          <div className="flex items-center gap-2 text-xs">
+            {roster.refreshError && <span role="status" className="text-warning">Couldn&apos;t refresh. This list may be out of date.</span>}
+            <button type="button" onClick={refresh} disabled={roster.busy}
+              className="inline-flex min-h-[40px] cursor-pointer items-center rounded-xl border border-border bg-surface px-3.5 py-2 font-semibold text-textPrimary hover:bg-canvas disabled:opacity-50">
+              {roster.busy ? "Updating…" : "Refresh"}
+            </button>
+          </div>
+        )}
       </div>
+
+      {roster.phase === "ready" && rows.length > 0 && (
+        <StudentNamesNotice names={roster.names} ownerId={student.id} courseId={course.id} itemId={activity.id} consent={consent} />
+      )}
 
       {/* Submissions Table / Honest Sync Boundary */}
       {liveSource && (roster.phase === "loading" || roster.phase === "idle") ? (
@@ -277,7 +225,7 @@ export function ActivitySubmissionsView({
         <div role="alert" className="rounded-2xl border border-warning-border bg-warning-bg p-5 space-y-3 text-xs text-warning">
           <p>{roster.message}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={reload}
+            <button type="button" onClick={refresh}
               className="inline-flex min-h-[38px] items-center rounded-lg border border-border bg-surface px-3 py-1.5 font-semibold text-textPrimary hover:bg-canvas cursor-pointer">
               Try again
             </button>
@@ -294,14 +242,9 @@ export function ActivitySubmissionsView({
         <div className="rounded-2xl border border-border/80 bg-surface p-6 space-y-4 shadow-2xs">
           <KyuEmptyState
             pose="clipboard"
-            title={`Student submissions are reviewed in ${providerName}`}
+            title={`See submissions in ${providerName}`}
           >
-            <p>
-              Kyu currently syncs teacher-owned activities without downloading individual student
-              submission rows (sync family status:{" "}
-              <code className="font-mono text-[11px]">{summary.familyStatus}</code>). Open the
-              assignment in {providerName} to inspect turned-in work and record official grades.
-            </p>
+            <p>Kyu doesn&apos;t show this assignment&apos;s submissions. Open it in {providerName} to see who turned in their work.</p>
           </KyuEmptyState>
           {activityHref && (
             <div>
@@ -319,7 +262,7 @@ export function ActivitySubmissionsView({
         </div>
       ) : filteredRows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-surface p-6 text-xs text-textSecondary">
-          No student submissions match the selected status filter.
+          {rows.length === 0 ? "No one is assigned to this activity yet." : "No students match this filter."}
         </div>
       ) : (
         <div className="rounded-2xl border border-border/80 bg-surface overflow-hidden shadow-2xs">
@@ -343,7 +286,7 @@ export function ActivitySubmissionsView({
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <SubmissionStatusBadge status={row.status} />
-                      <SubmissionGradeNote row={row} />
+                      {row.late && <span className="ml-2 text-[11px] font-semibold text-warning">Late</span>}
                     </td>
                     <td className="py-3 px-4 text-textSecondary whitespace-nowrap">
                       {row.attachments.length > 0 ? (
@@ -395,7 +338,7 @@ export function ActivitySubmissionsView({
                   </div>
                   <div className="text-right">
                     <SubmissionStatusBadge status={row.status} />
-                    <SubmissionGradeNote row={row} />
+                    {row.late && <p className="mt-1 text-[11px] font-semibold text-warning">Late</p>}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -426,9 +369,9 @@ export function ActivitySubmissionsView({
 
       {roster.phase === "ready" && roster.nextPageToken && (
         <div className="flex justify-center">
-          <button type="button" onClick={() => void loadMore()} disabled={roster.loadingMore}
+          <button type="button" onClick={loadMore} disabled={roster.busy}
             className="inline-flex min-h-[40px] items-center rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-textPrimary hover:bg-canvas disabled:opacity-50 cursor-pointer">
-            {roster.loadingMore ? "Loading…" : `Load more submissions (${roster.rows.length} shown)`}
+            {roster.busy ? "Loading…" : `Load more submissions (${roster.rows.length} shown)`}
           </button>
         </div>
       )}
@@ -436,22 +379,7 @@ export function ActivitySubmissionsView({
       <SubmissionDetailDrawer
         submission={selectedSubmission}
         onClose={() => setSelectedSubmission(null)}
-        maxPoints={roster.phase === "ready" ? roster.maxPoints : null}
-        onSendGrade={selectedSubmission?.grading ? (grade) => sendGrade(selectedSubmission, grade) : undefined}
       />
     </PageContainer>
   );
-}
-
-function SubmissionGradeNote({ row }: { row: TeacherSubmissionRecord }) {
-  if (typeof row.assignedGrade === "number") {
-    return (
-      <p className="mt-1 text-[11px] font-semibold text-textPrimary">
-        {row.assignedGrade}
-        {typeof row.maxPoints === "number" ? ` / ${row.maxPoints}` : ""}
-      </p>
-    );
-  }
-  if (returnedWithoutGrade(row)) return <p className="mt-1 text-[11px] text-textTertiary">Returned without grade</p>;
-  return null;
 }

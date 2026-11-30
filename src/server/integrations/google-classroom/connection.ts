@@ -14,7 +14,7 @@ import {
   unseal,
   type GoogleTokens,
 } from "./oauth";
-import { CLASSROOM_ENROLL_SCOPE, CLASSROOM_TEACHER_WORK_WRITE_SCOPE, GOOGLE_AUTH_MODES, MEET_SPACE_CREATE_SCOPE, mergeGrantedScopes, type GoogleAuthMode } from "./scopes";
+import { CLASSROOM_ENROLL_SCOPE, CLASSROOM_ROSTER_READ_SCOPE, CLASSROOM_TEACHER_WORK_WRITE_SCOPE, GOOGLE_AUTH_MODES, MEET_SPACE_CREATE_SCOPE, mergeGrantedScopes, type GoogleAuthMode } from "./scopes";
 import { isUuid } from "@/features/personal-tasks/contract";
 import { parseLectureSchedule, type LectureScheduleInput } from "@/features/lectures/domain";
 import { STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
@@ -78,8 +78,8 @@ export function googleConnection() {
       if (mode === "submission" && !googleSubmissionsEnabled()) throw new GoogleConnectionError("UNAVAILABLE");
       const current = await storage.command(userId, { action: "read" }).catch(() => null);
       const existing = readExistingTokens(userId, current);
-      // Meet access is added to the professor's existing Google connection, never used to switch accounts.
-      if (mode === "meet" && !existing) throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      // Meet and class-list access are added to the professor's existing Google connection, never used to switch accounts.
+      if ((mode === "meet" || mode === "roster") && !existing) throw new GoogleConnectionError("RECONNECT_REQUIRED");
       const request = authorizationRequest(config, mode, { loginHint: existing?.loginHint, existingScopes: existing?.scopes });
       const result = await storage.command(userId, { action: "begin", args: {
         state_hash: hashState(request.state),
@@ -112,7 +112,7 @@ export function googleConnection() {
         enrollment = { joinCode, courseId: pending.courseId, returnTo: pending.returnTo };
       }
       const meet = mode === "meet" ? parseMeetContinuation(secret.meet) : undefined;
-      if (mode === "meet" && flow.expected_sub === null) throw new GoogleConnectionError("WRONG_ACCOUNT");
+      if ((mode === "meet" || mode === "roster") && flow.expected_sub === null) throw new GoogleConnectionError("WRONG_ACCOUNT");
       const current = flow.expected_sub !== null
         ? await storage.command(userId, { action: "read" }).catch(() => null)
         : null;
@@ -145,6 +145,9 @@ export function googleConnection() {
       }
       // Granted scopes come from Google's token response, not from what Kyu asked for.
       if (mode === "meet" && !grant.tokens.scopes.includes(MEET_SPACE_CREATE_SCOPE)) {
+        throw new GoogleConnectionError("RECONNECT_REQUIRED");
+      }
+      if (mode === "roster" && !grant.tokens.scopes.includes(CLASSROOM_ROSTER_READ_SCOPE)) {
         throw new GoogleConnectionError("RECONNECT_REQUIRED");
       }
       const loginHint = grant.identity.email ?? existing?.loginHint;
