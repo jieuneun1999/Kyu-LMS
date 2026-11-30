@@ -90,9 +90,11 @@ export function useActivitySubmissions(activity: ActivityContext | null, ownerId
   }, [key, load]);
   const refresh = useCallback(() => start(false), [start]);
   const loadMore = useCallback(() => start(true), [start]);
+  // Automatic refreshes swap in the new list without changing the buttons.
+  const refreshQuietly = useCallback(() => { void load(false); }, [load]);
 
   const roster: ActivityRoster = !key ? { phase: "idle" } : state.key === key ? state.roster : { phase: "loading" };
-  useVisibleRefresh(refresh, roster.phase === "ready" && !roster.busy, true);
+  useVisibleRefresh(refreshQuietly, roster.phase === "ready" && !roster.busy, true);
   return { roster, refresh, loadMore };
 }
 

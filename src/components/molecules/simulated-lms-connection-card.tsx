@@ -84,18 +84,20 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
     const timer = window.setInterval(() => { void load().catch(() => {}); }, 5000);
     return () => window.clearInterval(timer);
   }, [syncing, load]);
+  // Kyu syncs in the background every minute, so once there is data, only a sync the user starts shows as running.
+  const firstSync = account?.syncState === "syncing" && !account.syncedAt;
   const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
   const label = busy === "connect" ? "Opening Simulated Microsoft Teams" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
     : !state ? "Checking connection" : !state.available ? "Unavailable" : !account ? "Not connected" : !connected ? "Reconnect required"
     : interrupted || account.syncState === "failed" ? "Sync delayed — retrying"
-    : account.syncState === "syncing" || !account.syncedAt ? "Connected — synchronizing"
+    : !account.syncedAt ? "Connected — synchronizing"
     : hasNoClasses ? "Connected — no classes yet" : "Connected — synchronized";
 
   const statusTone =
     busy !== null ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
     : !state || !state.available || !account ? { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" }
     : !connected || interrupted || account.syncState === "failed" ? { pill: "bg-warning-bg text-warning border-warning-border", dot: "bg-warning" }
-    : account.syncState === "syncing" ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
+    : firstSync ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
     : account.syncedAt ? { pill: "bg-success-bg text-success border-success-border", dot: "bg-success" }
     : { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" };
 
@@ -173,7 +175,7 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
         </div>
       )}
       <p>Simulated Microsoft Teams syncs classes, deadlines, materials, and announcements. File turn-ins appear as “Simulation confirmed”.</p>
-      {connected && account.syncedAt && account.syncState !== "syncing" && hasNoClasses && !outcome && (
+      {connected && account.syncedAt && hasNoClasses && !outcome && (
         <p className="font-medium text-textPrimary">You’re connected. Join your first class using the code from your instructor.</p>
       )}
       {state && !state.available && <p>The simulated LMS is not configured on this Kyu server.</p>}

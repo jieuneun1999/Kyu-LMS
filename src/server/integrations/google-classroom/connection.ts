@@ -43,6 +43,29 @@ function normalizeMode(value: unknown): GoogleAuthMode {
     : "read";
 }
 
+/** Long enough for a short request to finish before the token expires. */
+const FRESH_TOKEN_MS = 45_000;
+
+/**
+ * The saved access token if it is still fresh, otherwise null. It never refreshes, locks or expires the connection,
+ * so it can run alongside a sync. A normal sync refreshes the token.
+ */
+export async function readCurrentGrant(
+  deps: {
+    read: (userId: string) => Promise<Record<string, unknown> | null>;
+    decrypt: (userId: string, purpose: string, ciphertext: unknown) => unknown;
+  },
+  userId: string,
+  nowMs = Date.now(),
+) {
+  const current = await deps.read(userId);
+  if (!current || typeof current.sub !== "string" || typeof current.account_id !== "string" || current.status === "expired" || !current.ciphertext) return null;
+  const tokens = parseStoredTokens(deps.decrypt(userId, current.sub, current.ciphertext));
+  return tokens.expiresAt > nowMs + FRESH_TOKEN_MS
+    ? { accessToken: tokens.accessToken, scopes: tokens.scopes, accountId: current.account_id }
+    : null;
+}
+
 export function googleConnection() {
   const config = googleConfig();
   const storage = new GoogleCredentialStorage(config);
@@ -173,6 +196,7 @@ export function googleConnection() {
         meet,
       };
     },
+    currentGrant: (userId: string) => readCurrentGrant({ read: (id) => storage.command(id, { action: "read" }), decrypt }, userId),
     async accessGrant(userId: string) {
       const current = await storage.command(userId, { action: "read" });
       if (!current || typeof current.sub !== "string" || typeof current.account_id !== "string" || typeof current.version !== "string" || current.status === "expired") throw new GoogleConnectionError("RECONNECT_REQUIRED");

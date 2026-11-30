@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { isUuid } from "@/features/personal-tasks/contract";
 
 export type SyncProvider = "google_classroom" | "simulated_lms";
@@ -10,6 +11,8 @@ export type SyncOptions = {
   signal?: AbortSignal;
   /** When the scheduler should sync this account again after a successful run. */
   nextSyncAt?: string;
+  /** Called with what the provider returned, once it has been saved. */
+  onSnapshot?: (snapshot: unknown) => void;
 };
 export type SyncFailureKind = "RECONNECT_REQUIRED" | "RATE_LIMITED" | "SYNC_BUSY" | "TRANSIENT" | "REJECTED";
 
@@ -407,16 +410,35 @@ async function resolveDefaultRunner(provider: SyncProvider): Promise<ProviderSyn
   return mod.syncSimulatedLms as ProviderSyncRunner;
 }
 
+/** These change without anything new to show: when Kyu last looked, and links that Google reissues. */
+const VOLATILE_KEYS = new Set(["observedAt", "thumbnailUrl"]);
+
+/** A short hash of what a sync returned, ignoring key order and volatile values. */
+export function snapshotFingerprint(snapshot: unknown): string {
+  const stable = JSON.stringify(snapshot, (key, value: unknown) => {
+    if (VOLATILE_KEYS.has(key)) return undefined;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  });
+  return createHash("sha256").update(stable ?? "").digest("base64url");
+}
+
+/** The last result this worker saved for each account. It is only in memory, so the first sync after a restart refreshes pages. */
+const savedFingerprints = new Map<string, string>();
+
 export async function syncConnectedAccount(params: SyncConnectedAccountParams): Promise<Record<string, unknown>> {
   const trigger: SyncTrigger = params.trigger ?? (params.claim ? "scheduled" : "manual");
   const runner = params.runners?.[params.provider] ?? (await resolveDefaultRunner(params.provider));
   const adapter = params.supabase ?? createDefaultSupabaseAdapter();
   const lastSeenAt = await adapter.lastSeenAt?.(params.userId, params.signal).catch(() => null) ?? null;
   const nextSyncAt = new Date(Date.now() + successfulSyncDelayMs(lastSeenAt)).toISOString();
+  const accountId = params.claim?.accountId;
+  let snapshot: unknown;
   try {
     const result = await runner(params.userId, {
       trigger,
       nextSyncAt,
+      onSnapshot: (value) => { snapshot = value; },
       ...(params.claim ? { claim: params.claim } : {}),
       ...(params.signal ? { signal: params.signal } : {}),
     });
@@ -425,10 +447,19 @@ export async function syncConnectedAccount(params: SyncConnectedAccountParams): 
         const { provisionLectureAccess } = await import("@/server/lectures/provisioning");
         await provisionLectureAccess(params.userId).catch(() => {});
       }
-      await notifyWorkspaceChanged(params.userId);
+      // Every refresh reloads the whole workspace in each open tab, so a quiet scheduled sync must not cause one.
+      // Open tabs still refresh every minute on their own. Manual and first-connection syncs always refresh.
+      const fingerprint = accountId && snapshot !== undefined ? snapshotFingerprint([result.status, snapshot]) : null;
+      const unchanged = accountId !== undefined && fingerprint !== null && savedFingerprints.get(accountId) === fingerprint;
+      if (accountId && fingerprint) savedFingerprints.set(accountId, fingerprint);
+      if (!unchanged) await notifyWorkspaceChanged(params.userId);
+      // Only the scheduler's log uses this.
+      if (accountId) return { ...result, refreshed: !unchanged };
     }
     return result;
   } catch (error) {
+    // After a failure, the next good sync must clear the page's out-of-date notice.
+    if (accountId) savedFingerprints.delete(accountId);
     const classified = classifySyncFailure(error);
     if (classified.kind === "SYNC_BUSY") throw error;
 

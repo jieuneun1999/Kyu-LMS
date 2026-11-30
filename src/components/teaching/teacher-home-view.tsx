@@ -30,6 +30,7 @@ import {
   teacherProviderUrl,
   teacherReviewLabel,
 } from "@/features/teaching/workspace-data";
+import { StudentNamesNotice } from "@/components/teaching/student-names-notice";
 import { useClassSubmissions } from "@/hooks/use-classroom-submissions";
 
 const HOME_SECTION_PAGE_SIZE = 4;
@@ -59,6 +60,9 @@ export function TeacherHomeView() {
   const courseById = new Map(classes.map((c) => [c.id, c]));
   const syncedSubmissions = teacherLatestSubmissionsList(classes, activities, submissions.rows);
   const hasSyncedSubmissions = syncedSubmissions.length > 0;
+  const hiddenNames = [...submissions.byCourse.values()].find((overview) =>
+    overview.status === "ready" && overview.names === "permission" && overview.rows.length > 0);
+  const hiddenNamesRow = hiddenNames?.status === "ready" ? hiddenNames.rows[0] : undefined;
   const pagedSubmissions = paginateSlice(syncedSubmissions, submissionPage, HOME_SECTION_PAGE_SIZE);
   const pagedFallbackActivities = paginateSlice(prioritizedActivities, submissionPage, HOME_SECTION_PAGE_SIZE);
   const pagedClasswork = paginateSlice(prioritizedActivities, classworkPage, HOME_SECTION_PAGE_SIZE);
@@ -227,6 +231,10 @@ export function TeacherHomeView() {
               <SoftArrowRightIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
+
+          {hiddenNamesRow && (
+            <StudentNamesNotice names="permission" ownerId={student.id} courseId={hiddenNamesRow.courseId} itemId={hiddenNamesRow.itemId} />
+          )}
 
           {classes.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-surface p-6 sm:p-8">

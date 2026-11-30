@@ -3,6 +3,7 @@ import { isObject } from "@/features/personal-tasks/contract";
 import type { createClient } from "@/lib/supabase/server";
 import { isHiddenCourse, isHiddenProviderItem } from "@/server/workspace-catalogue";
 import { googleConnection } from "./connection";
+import { kyuStudentNames, nameSubmissions } from "./kyu-student-names";
 import { GoogleConnectionError } from "./oauth";
 import { AcademicError } from "./request";
 import { CLASSROOM_ENROLL_SCOPE, CLASSROOM_ROSTER_READ_SCOPE, classroomCapabilities } from "./scopes";
@@ -51,14 +52,15 @@ async function requireNativeTeacher(provider: GoogleSubmissionProvider, courseId
   }
 }
 
+/** Only for a class Google has confirmed this professor teaches: Kyu's own names are added without a class-list grant. */
 async function withStudentNames<T extends { studentId: string }>(
   target: { canReadNames: boolean; provider: GoogleSubmissionProvider; courseId: string }, rows: T[],
 ) {
-  const names = target.canReadNames ? await classroomStudentNames(target.provider, target.courseId) : null;
-  return {
-    names: names ? "shared" as const : target.canReadNames ? "unavailable" as const : "permission" as const,
-    submissions: rows.map(row => ({ ...row, studentName: names?.get(row.studentId) ?? null })),
-  };
+  return nameSubmissions(rows, {
+    google: target.canReadNames ? await classroomStudentNames(target.provider, target.courseId) : null,
+    canReadNames: target.canReadNames,
+    kyu: missing => kyuStudentNames(target.courseId, missing),
+  });
 }
 
 async function teacherTarget(ownerId: string, client: Client, itemId: string) {

@@ -88,10 +88,12 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
     }
   }
 
+  // Kyu syncs in the background every minute, so once there is data, only a sync the user starts shows as running.
+  const firstSync = account?.syncState === "syncing" && !account.syncedAt;
   const interrupted = account?.syncState === "syncing" && account.attemptedAt && now.getTime() - Date.parse(account.attemptedAt) > 120000;
   const label = busy === "connect" ? "Awaiting Google authorization" : busy === "disconnect" ? "Disconnecting" : busy === "sync" ? "Synchronizing"
     : !state ? "Checking connection" : !account ? "Not connected" : !connected ? "Reconnect required"
-    : interrupted ? "Sync interrupted — retry" : account.syncState === "syncing" ? "Sync running — check again"
+    : interrupted ? "Sync interrupted — retry" : firstSync ? "Sync running — check again"
     : ["failed", "partial"].includes(account.syncState) ? "Sync incomplete — data may be stale"
     : account.syncedAt ? "Connected — synchronized" : "Connected — not yet synchronized";
 
@@ -99,7 +101,7 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
     busy !== null ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
     : !state || !account ? { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" }
     : !connected || interrupted || ["failed", "partial"].includes(account.syncState) ? { pill: "bg-warning-bg text-warning border-warning-border", dot: "bg-warning" }
-    : account.syncState === "syncing" ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
+    : firstSync ? { pill: "bg-info-bg text-info border-info-border", dot: "bg-info" }
     : account.syncedAt ? { pill: "bg-success-bg text-success border-success-border", dot: "bg-success" }
     : { pill: "bg-surface text-textSecondary border-border", dot: "bg-track-off" };
 

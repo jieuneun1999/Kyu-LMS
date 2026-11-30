@@ -20,6 +20,7 @@ export type GoogleSyncOptions = {
   claim?: GoogleSyncClaim;
   signal?: AbortSignal;
   nextSyncAt?: string;
+  onSnapshot?: (snapshot: unknown) => void;
 };
 
 type DiscoveredMaterialPayload = {
@@ -231,6 +232,8 @@ export async function syncGoogleClassroom(ownerId: string, options?: GoogleSyncO
       trigger,
       ...(options?.nextSyncAt ? { nextSyncAt: options.nextSyncAt } : {}),
     });
+
+    options?.onSnapshot?.(snapshot);
 
     await enrollment?.save().catch(() => console.error("Kyu Classroom enrollment registry refresh failed"));
     await registerCourseWorkChanges(accountId, grant.accessToken, grant.scopes, snapshot.courses.map(course => course.externalId))

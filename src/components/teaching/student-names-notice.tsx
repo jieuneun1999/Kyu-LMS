@@ -7,10 +7,10 @@ import { isObject } from "@/features/personal-tasks/contract";
 import type { StudentNames } from "@/features/teaching/submissions-client";
 
 /** Explains missing student names and, when the professor can fix it, starts Google's class-list consent. */
-export function StudentNamesNotice({ names, ownerId, courseId, itemId, consent }: {
+export function StudentNamesNotice({ names, ownerId, courseId, itemId, consent = null }: {
   names: StudentNames; ownerId: string; courseId: string; itemId: string;
   /** How Google's consent ended, when the professor has just come back from it. */
-  consent: string | null;
+  consent?: string | null;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,8 +39,8 @@ export function StudentNamesNotice({ names, ownerId, courseId, itemId, consent }
         <div className="space-y-1 leading-relaxed">
           {names === "permission" ? (
             <p>
-              <span className="font-semibold text-textPrimary">Student names are hidden.</span> Allow Kyu to view your class list so
-              you can see who submitted. Kyu can&apos;t change the list.
+              <span className="font-semibold text-textPrimary">Some student names are hidden.</span> Allow Kyu to view your class list
+              to see everyone who submitted. Kyu can&apos;t change the list.
             </p>
           ) : (
             <p>Google Classroom didn&apos;t return the class list, so some names are missing. Refresh to try again.</p>

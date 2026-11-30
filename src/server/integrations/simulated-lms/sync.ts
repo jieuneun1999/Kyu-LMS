@@ -125,6 +125,7 @@ export async function syncSimulatedLms(ownerId: string, options?: SyncOptions) {
         itemCount: snapshot.items.length,
       },
     });
+    options?.onSnapshot?.(snapshot);
     await discoverSimulatedMaterials(ownerId, accountId, connection.config.indexOrigin)
       .catch(() => console.error("Kyu course material discovery failed after sync"));
     return result;

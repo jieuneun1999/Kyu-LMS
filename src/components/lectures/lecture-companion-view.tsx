@@ -41,7 +41,8 @@ export function LectureCompanionView({
 }) {
   const course = useAcademicStore(state => state.courses.find(entry => entry.id === courseId));
   const owner = useAcademicStore(state => state.ownerId);
-  const ready = useAcademicStore(state => state.taskStatus === "ready");
+  // A background refresh is still ready, so only the first load may say it is loading.
+  const ready = useAcademicStore(state => state.taskStatus !== "idle" && state.taskStatus !== "loading");
   if (course && owner) return <LecturePanel key={owner + courseId + lectureId} course={course} owner={owner} lectureId={lectureId} courseBaseHref={courseBaseHref} />;
   return <PageContainer className="space-y-3 py-16 text-center">
     <p role="status">{ready ? "This course is unavailable in your workspace." : "Loading course workspace…"}</p>

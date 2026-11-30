@@ -1,0 +1,28 @@
+# Checks classes people have open for new Classroom posts.
+# Off switch: systemctl disable --now kyu-class-watch. The one-minute sync in kyu-academic-sync keeps running.
+[Unit]
+Description=Kyu class watch (quick check for new Classroom posts)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=kyu-kyu
+Group=kyu-kyu
+WorkingDirectory=/srv/kyu/workers-current
+EnvironmentFile=/etc/kyu/kyu-pages.env
+EnvironmentFile=-/etc/kyu/class-watch.env
+Environment=NODE_OPTIONS=--max-old-space-size=160
+ExecStart=/opt/kyu-staging/node/bin/node --experimental-strip-types --import ./tests/helpers/register-paths.mjs ./scripts/class-watch-worker.mjs $KYU_CLASS_WATCH_ARGS
+Restart=on-failure
+RestartSec=30
+MemoryMax=256M
+CPUQuota=25%
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

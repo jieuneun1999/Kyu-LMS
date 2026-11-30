@@ -32,6 +32,7 @@ import {
   teacherReviewLabel,
 } from "@/features/teaching/workspace-data";
 import { submittedSummary } from "@/features/teaching/submissions-client";
+import { StudentNamesNotice } from "@/components/teaching/student-names-notice";
 import { readsClassroomSubmissions, useClassSubmissions } from "@/hooks/use-classroom-submissions";
 
 type ClassroomTab = "announcements" | "activities" | "lectures";
@@ -490,6 +491,10 @@ export function TeacherClassroomView({ courseId }: { courseId: string }) {
                     <p className="leading-relaxed">Open an activity in {providerLabel} to see who submitted.</p>
                   )}
                 </div>
+              )}
+
+              {ownerId && overview?.status === "ready" && overview.rows.length > 0 && (
+                <StudentNamesNotice names={overview.names} ownerId={ownerId} courseId={course.id} itemId={overview.rows[0].itemId} />
               )}
 
               {filteredActivities.length === 0 ? (

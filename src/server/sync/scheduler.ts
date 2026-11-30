@@ -202,6 +202,7 @@ export async function runDueAccountSyncBatch(options?: {
         accountId: claim.accountId,
         runId: claim.runId,
         status,
+        ...(typeof result.refreshed === "boolean" ? { refreshed: result.refreshed } : {}),
         durationMs: Math.max(0, now() - accountStartedAt),
       });
     } catch (error) {
