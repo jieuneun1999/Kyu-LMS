@@ -33,13 +33,53 @@ export function LectureRow({
   const companionHref = `${courseBaseHref}/${lecture.courseId}/lectures/${lecture.id}`;
   const mobileTags = lecture.mobileTags ?? lecture.tags;
   const hasManageActions = Boolean(onEdit || onCancel);
+  const compactCompanionLabel = lecture.actionLabel === "Open companion" ? "Companion" : lecture.actionLabel;
+
+  const manageActionButtons = hasManageActions ? (
+    <div className="flex items-center gap-1.5 shrink-0">
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Edit ${lecture.title}`}
+          aria-expanded={editingActive}
+          title="Edit lecture"
+          className={cn(
+            "inline-flex h-[34px] w-[34px] items-center justify-center rounded-xl border shadow-2xs transition-colors cursor-pointer",
+            editingActive
+              ? "border-primary bg-primary/10 text-primary"
+              : "border-border/80 bg-surface text-textSecondary hover:border-divider-dash hover:bg-canvas hover:text-textPrimary"
+          )}
+        >
+          <SoftPencilIcon className="h-3.5 w-3.5" />
+        </button>
+      )}
+      {onCancel && (
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label={`Cancel ${lecture.title}`}
+          aria-expanded={cancellingActive}
+          title="Cancel lecture"
+          className={cn(
+            "inline-flex h-[34px] w-[34px] items-center justify-center rounded-xl border shadow-2xs transition-colors cursor-pointer",
+            cancellingActive
+              ? "border-warning/60 bg-warning/10 text-warning"
+              : "border-border/80 bg-surface text-textSecondary hover:border-warning/40 hover:bg-warning/5 hover:text-warning"
+          )}
+        >
+          <SoftCloseIcon className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  ) : null;
 
   return (
     <div
       className={cn(
-        "flex flex-col p-4 transition-colors hover:bg-canvas/60",
+        "@container/card flex flex-col p-4 transition-colors hover:bg-canvas/60",
         isUpcoming
-          ? "gap-2"
+          ? "gap-3 lg:gap-2"
           : "gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
       )}
     >
@@ -66,12 +106,12 @@ export function LectureRow({
             </p>
           )}
 
-          {/* Tags row — for upcoming lectures, aligns inline with the action buttons to eliminate wasted bottom whitespace */}
+          {/* Tags row — on desktop (lg+), aligns inline with action buttons; below lg, manage icons stay inline with tags while primary CTAs span full card width below */}
           <div
             className={cn(
               "mt-2",
               isUpcoming &&
-                "mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+                "mt-2.5 flex flex-wrap items-center justify-between gap-2"
             )}
           >
             {/* Desktop tags */}
@@ -98,50 +138,18 @@ export function LectureRow({
               ))}
             </div>
 
+            {isUpcoming && manageActionButtons && (
+              <div className="lg:hidden">{manageActionButtons}</div>
+            )}
+
+            {/* Desktop upcoming actions (>= 1024px): preserved inline on right */}
             {isUpcoming && (
-              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-                {hasManageActions && (
-                  <div className="flex w-full items-center gap-1.5 sm:w-auto">
-                    {onEdit && (
-                      <button
-                        type="button"
-                        onClick={onEdit}
-                        aria-label={`Edit ${lecture.title}`}
-                        aria-expanded={editingActive}
-                        title="Edit lecture"
-                        className={cn(
-                          "inline-flex h-[38px] flex-1 items-center justify-center rounded-xl border shadow-2xs transition-colors cursor-pointer sm:h-[34px] sm:w-[34px] sm:flex-initial",
-                          editingActive
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border/80 bg-surface text-textSecondary hover:border-divider-dash hover:bg-canvas hover:text-textPrimary"
-                        )}
-                      >
-                        <SoftPencilIcon className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    {onCancel && (
-                      <button
-                        type="button"
-                        onClick={onCancel}
-                        aria-label={`Cancel ${lecture.title}`}
-                        aria-expanded={cancellingActive}
-                        title="Cancel lecture"
-                        className={cn(
-                          "inline-flex h-[38px] flex-1 items-center justify-center rounded-xl border shadow-2xs transition-colors cursor-pointer sm:h-[34px] sm:w-[34px] sm:flex-initial",
-                          cancellingActive
-                            ? "border-warning/60 bg-warning/10 text-warning"
-                            : "border-border/80 bg-surface text-textSecondary hover:border-warning/40 hover:bg-warning/5 hover:text-warning"
-                        )}
-                      >
-                        <SoftCloseIcon className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                )}
-                <div className="flex w-full items-center gap-2 sm:w-auto">
+              <div className="hidden lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-2">
+                {manageActionButtons}
+                <div className="flex flex-nowrap items-center gap-2 shrink-0">
                   <Link
                     href={companionHref}
-                    className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl border border-border/80 bg-surface px-3.5 py-2 text-xs font-bold text-textPrimary shadow-2xs transition-colors hover:border-divider-dash hover:bg-canvas whitespace-nowrap sm:min-h-[34px] sm:py-1.5 sm:flex-initial"
+                    className="inline-flex h-[34px] min-h-[34px] items-center justify-center rounded-xl border border-border/80 bg-surface px-3.5 py-1.5 text-xs font-bold text-textPrimary shadow-2xs transition-colors hover:border-divider-dash hover:bg-canvas whitespace-nowrap"
                   >
                     {lecture.actionLabel}
                   </Link>
@@ -149,7 +157,7 @@ export function LectureRow({
                     label="Join Google Meet"
                     ariaLabel={`Join ${lecture.title} on Google Meet (opens in a new tab)`}
                     meetUrl={lecture.meetUrl}
-                    className="min-h-[40px] flex-1 sm:min-h-[34px] sm:flex-initial"
+                    className="h-[34px] min-h-[34px] py-1.5"
                   />
                 </div>
               </div>
@@ -157,6 +165,26 @@ export function LectureRow({
           </div>
         </div>
       </div>
+
+      {/* Tablet & Mobile upcoming actions (< 1024px): placed outside lecture info column, using full card width in 2 equal columns */}
+      {isUpcoming && (
+        <div className="grid w-full grid-cols-2 gap-2 lg:hidden">
+          <Link
+            href={companionHref}
+            className="inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border border-border/80 bg-surface px-1.5 text-center text-[11px] font-bold text-textPrimary shadow-2xs transition-colors hover:border-divider-dash hover:bg-canvas whitespace-nowrap @[294px]/card:min-h-[40px] sm:px-2.5 sm:text-xs"
+          >
+            <span className="@[294px]/card:hidden">{compactCompanionLabel}</span>
+            <span className="hidden @[294px]/card:inline">{lecture.actionLabel}</span>
+          </Link>
+          <JoinMeetButton
+            label="Join Google Meet"
+            compactLabel="Join Meet"
+            ariaLabel={`Join ${lecture.title} on Google Meet (opens in a new tab)`}
+            meetUrl={lecture.meetUrl}
+            className="min-h-[44px] sm:min-h-[44px] min-w-0 w-full gap-1 px-1.5 text-center text-[11px] @[294px]/card:min-h-[40px] @[294px]/card:sm:min-h-[40px] sm:gap-1.5 sm:px-2.5 sm:text-xs"
+          />
+        </div>
+      )}
 
       {!isUpcoming && (
         <div className="flex w-full shrink-0 lg:w-auto lg:items-center">

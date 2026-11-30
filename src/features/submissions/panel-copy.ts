@@ -81,7 +81,7 @@ export const SIMULATED_COPY: SubmissionCopy = {
   view: `View in ${SIMULATED_LABEL}`,
   unsubmit: "Unsubmit in the simulated LMS",
   open: `Open in ${SIMULATED_LABEL}`,
-  openShort: "Open in Simulated Microsoft Teams",
+  openShort: "Open in Teams",
   checkFallback: "Check the simulated LMS before trying again.",
   reconnectTitle: "Reconnect simulated LMS",
   reconnectBody: "Reconnect Simulated Microsoft Teams in Settings so Kyu can check and turn in this assignment.",

@@ -43,10 +43,11 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     outcome = error instanceof SimulatedLmsError ? error.code.toLowerCase() : "unavailable";
   }
-  const returnTo = request.cookies.get(SIMULATED_RETURN_COOKIE)?.value === "connect" ? "connect" : "settings";
+  const rawReturn = request.cookies.get(SIMULATED_RETURN_COOKIE)?.value;
+  const returnTo = rawReturn === "connect" ? "connect" : rawReturn === "courses" ? "courses" : "settings";
   logConnectEvent("callback", { outcome, returnTo });
-  const destination = new URL(returnTo === "connect" ? "/connect" : "/settings", siteUrl());
-  destination.search = new URLSearchParams(returnTo === "connect" ? { simulated: outcome } : { tab: "account-connections", simulated: outcome }).toString();
+  const destination = new URL(returnTo === "connect" ? "/connect" : returnTo === "courses" ? "/courses" : "/settings", siteUrl());
+  destination.search = new URLSearchParams(returnTo === "settings" ? { tab: "account-connections", simulated: outcome } : { simulated: outcome }).toString();
   const response = NextResponse.redirect(destination, { status: 303, headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
   response.cookies.set(SIMULATED_STATE_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/api/connections/simulated-lms", maxAge: 0 });
   response.cookies.set(SIMULATED_RETURN_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/api/connections/simulated-lms", maxAge: 0 });

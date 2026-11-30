@@ -112,12 +112,56 @@ export function SubmissionPanel({
   const openClassroom = () => window.open(classroomUrl, "_blank", "noopener,noreferrer");
   const providerLabel = live ? copy.provider : item.source === "google_classroom" ? "Google Classroom" : item.source === "microsoft_teams" ? "Microsoft Teams" : "Original LMS";
 
+  const statusPill = step === "09_checking" ? (
+    <span role="status" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
+      <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />Checking
+    </span>
+  ) : step === "05_receipt" ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
+      <span className="h-1.5 w-1.5 rounded-full bg-success" />
+      <span>{returned ? "Returned" : "Turned in"}</span>
+    </span>
+  ) : step === "06_attached_not_turned_in" ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
+      <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+      <span>Needs attention</span>
+    </span>
+  ) : step === "07_couldnt_confirm" ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
+      <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+      <span>Not confirmed</span>
+    </span>
+  ) : step === "08_not_eligible" ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-pressed px-2.5 py-0.5 text-xs font-medium text-textPrimary">
+      <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
+      <span>{reconnect ? copy.reconnectPill : "Submit in Classroom"}</span>
+    </span>
+  ) : step === "04_turning_in" ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
+      <span className="h-1.5 w-1.5 rounded-full bg-info animate-pulse" />
+      <span>Turning in</span>
+    </span>
+  ) : (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-xs font-medium text-textSecondary">
+      <span className="h-1.5 w-1.5 rounded-full bg-track-off" />
+      <span>Not submitted</span>
+    </span>
+  );
+
   return (
     <div className="space-y-4">
+      {/* Stacked / Mobile Embedded Section Header */}
+      <div className="xl:hidden border-t border-border/80 pt-6 flex flex-wrap items-center justify-between gap-2.5">
+        <h2 className="text-base sm:text-lg font-bold text-textPrimary tracking-tight">
+          Your submission
+        </h2>
+        {statusPill}
+      </div>
+
       {/* ============================================================== */}
       {/* 1. MAIN "DIRECTION A: LEDGER" CARD CONTAINER                   */}
       {/* ============================================================== */}
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-border/90 bg-surface p-4 sm:p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/40 transition-all">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-border/90 bg-surface p-3.5 min-[375px]:p-4 sm:p-5 xl:p-6 shadow-xl shadow-slate-200/60 dark:shadow-black/40 transition-all">
         {/* Top Header: Title, Provider context, and Status Pill */}
         <div className="flex flex-wrap items-start justify-between gap-2.5">
           <div className="min-w-0 flex-1">
@@ -138,46 +182,11 @@ export function SubmissionPanel({
             </p>
           </div>
 
-          {/* Dynamic Solid Status Pill per Reference PDF */}
-          {step === "09_checking" ? (
-            <span role="status" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
-              <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />Checking
-            </span>
-          ) : step === "05_receipt" ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-medium text-success">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              <span>{returned ? "Returned" : "Turned in"}</span>
-            </span>
-          ) : step === "06_attached_not_turned_in" ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
-              <span className="h-1.5 w-1.5 rounded-full bg-warning" />
-              <span>Needs attention</span>
-            </span>
-          ) : step === "07_couldnt_confirm" ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning">
-              <span className="h-1.5 w-1.5 rounded-full bg-warning" />
-              <span>Not confirmed</span>
-            </span>
-          ) : step === "08_not_eligible" ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-pressed px-2.5 py-0.5 text-xs font-medium text-textPrimary">
-              <span className="h-1.5 w-1.5 rounded-full bg-textSecondary" />
-              <span>{reconnect ? copy.reconnectPill : "Submit in Classroom"}</span>
-            </span>
-          ) : step === "04_turning_in" ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-bg px-2.5 py-0.5 text-xs font-medium text-info">
-              <span className="h-1.5 w-1.5 rounded-full bg-info animate-pulse" />
-              <span>Turning in</span>
-            </span>
-          ) : (
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-button-secondary px-2.5 py-0.5 text-xs font-medium text-textSecondary">
-              <span className="h-1.5 w-1.5 rounded-full bg-track-off" />
-              <span>Not submitted</span>
-            </span>
-          )}
+          <div className="hidden xl:inline-flex shrink-0">{statusPill}</div>
         </div>
 
-        {/* Assignment Info Banner (Directly under header) */}
-        <div className="mt-4 rounded-xl bg-canvas/80 p-3.5 flex items-center justify-between gap-3">
+        {/* Assignment Info Banner (Desktop sticky right-rail only) */}
+        <div className="mt-4 hidden xl:flex items-center justify-between gap-3 rounded-xl bg-canvas/80 p-3.5">
           <div className="min-w-0">
             <h4 className="text-xs font-semibold text-textPrimary truncate">
               {item.title}
@@ -265,7 +274,7 @@ export function SubmissionPanel({
         {/* ============================================================== */}
         {step === "01_ready" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
-            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border/90 bg-canvas/50 p-7 text-center hover:bg-canvas transition-colors cursor-pointer group">
+            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border/90 bg-canvas/50 p-5 min-[375px]:p-6 sm:p-7 text-center hover:bg-canvas transition-colors cursor-pointer group">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-today-band text-link group-hover:scale-105 transition-transform mb-2">
                 <Upload className="h-4.5 w-4.5" />
               </div>
@@ -286,7 +295,7 @@ export function SubmissionPanel({
             <button
               type="button"
               disabled
-              className="w-full rounded-xl bg-button-secondary py-3 px-4 text-xs sm:text-sm font-semibold text-textTertiary cursor-not-allowed text-center transition-all"
+              className="inline-flex min-h-[44px] md:min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-button-secondary px-3 text-[11px] sm:text-xs font-semibold text-textTertiary cursor-not-allowed text-center transition-all"
             >
               {copy.submit}
             </button>
@@ -300,7 +309,7 @@ export function SubmissionPanel({
         {step === "02_file_selected" && (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ease-out">
             {/* File Container Row */}
-            <div className="flex items-center justify-between rounded-xl bg-canvas p-3.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-canvas p-3 min-[375px]:p-3.5 shadow-2xs">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger font-extrabold text-[10px] tracking-wider uppercase">
                   {fileName?.toLowerCase().endsWith(".docx") ? "DOCX" : fileName?.toLowerCase().endsWith(".pptx") ? "PPTX" : "PDF"}
@@ -318,8 +327,9 @@ export function SubmissionPanel({
               {!!live?.file && <button
                 type="button"
                 onClick={handleRemoveFile}
-                className="rounded-lg p-1.5 text-textTertiary hover:bg-pressed/60 hover:text-textSecondary transition-colors cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] md:min-h-[32px] md:min-w-[32px] shrink-0 items-center justify-center rounded-lg p-1.5 text-textTertiary hover:bg-pressed/60 hover:text-textSecondary transition-colors cursor-pointer"
                 title="Remove file"
+                aria-label="Remove file"
               >
                 <X className="h-4 w-4" />
               </button>}
@@ -334,7 +344,7 @@ export function SubmissionPanel({
                 type="button"
                 disabled={fileTooLarge}
                 onClick={() => setReviewing(true)}
-                className="w-full rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                className="inline-flex min-h-[44px] md:min-h-[42px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-primary hover:bg-primary-hover text-primary-text px-3 text-[11px] sm:text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 {copy.submit}
               </button>
@@ -356,21 +366,21 @@ export function SubmissionPanel({
 
             {/* Summary List */}
             <div className="rounded-xl bg-canvas/80 p-3.5 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-textSecondary font-normal">File</span>
-                <span className="font-semibold text-textPrimary truncate max-w-[200px]">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-textSecondary font-normal shrink-0">File</span>
+                <span className="font-semibold text-textPrimary truncate min-w-0 text-right">
                   {fileName}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-textSecondary font-normal">Goes to</span>
-                <span className="font-semibold text-textPrimary">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-textSecondary font-normal shrink-0">Goes to</span>
+                <span className="font-semibold text-textPrimary truncate min-w-0 text-right">
                   {copy.provider}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-textSecondary font-normal">Account</span>
-                <span className="font-mono text-[11px] text-textPrimary font-normal">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-textSecondary font-normal shrink-0">Account</span>
+                <span className="font-mono text-[11px] text-textPrimary font-normal truncate min-w-0 text-right">
                   {copy.account}
                 </span>
               </div>
@@ -385,21 +395,23 @@ export function SubmissionPanel({
             </div>
 
             {/* Action Buttons: Back + Turn in now */}
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setReviewing(false)}
-                className="w-1/3 rounded-xl bg-button-secondary hover:bg-pressed text-textSecondary py-2.5 px-3 text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer text-center"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={handleStartTurnIn}
-                className="flex-1 rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
-              >
-                Turn in now
-              </button>
+            <div className="@container/sub-actions w-full pt-1">
+              <div className="grid grid-cols-1 gap-2 @[240px]/sub-actions:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewing(false)}
+                  className="inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-button-secondary hover:bg-pressed text-textSecondary px-3 text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer text-center"
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStartTurnIn}
+                  className="inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-primary hover:bg-primary-hover text-primary-text px-3 text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                >
+                  Turn in now
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -525,9 +537,9 @@ export function SubmissionPanel({
             <button
               type="button"
               disabled
-              className="w-full rounded-xl bg-button-secondary text-textTertiary py-3 px-4 text-xs font-medium cursor-not-allowed flex items-center justify-center gap-2"
+              className="inline-flex min-h-[44px] md:min-h-[42px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-button-secondary text-textTertiary px-3 text-xs font-medium cursor-not-allowed"
             >
-              <Loader2 className="h-4 w-4 animate-spin text-textTertiary" />
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-textTertiary" />
               <span>Turning in…</span>
             </button>
           </div>
@@ -553,27 +565,27 @@ export function SubmissionPanel({
 
             {/* Tabular Ledger Record */}
             <div className="divide-y divide-border rounded-xl bg-canvas/80 p-3.5 text-xs">
-              <div className="flex items-center justify-between py-1.5">
-                <span className="text-textSecondary font-normal">Verified</span>
-                <span className="font-semibold text-textPrimary">
+              <div className="flex items-center justify-between gap-3 py-1.5">
+                <span className="text-textSecondary font-normal shrink-0">Verified</span>
+                <span className="font-semibold text-textPrimary min-w-0 truncate text-right">
                   {verifiedAt && academicDate(verifiedAt, { dateStyle: "medium", timeStyle: "short" })}
                 </span>
               </div>
-              {submittedAt && <div className="flex items-center justify-between gap-2 py-1.5">
-                <span className="text-textSecondary font-normal">Submitted</span>
-                <span className="font-normal text-textPrimary text-right">{academicDate(submittedAt, { dateStyle: "medium", timeStyle: "short" })}</span>
+              {submittedAt && <div className="flex items-center justify-between gap-3 py-1.5">
+                <span className="text-textSecondary font-normal shrink-0">Submitted</span>
+                <span className="font-normal text-textPrimary min-w-0 truncate text-right">{academicDate(submittedAt, { dateStyle: "medium", timeStyle: "short" })}</span>
               </div>}
-              {late !== undefined && <div className="flex items-center justify-between py-1.5">
-                <span className="text-textSecondary font-normal">Timing</span>
+              {late !== undefined && <div className="flex items-center justify-between gap-3 py-1.5">
+                <span className="text-textSecondary font-normal shrink-0">Timing</span>
                 <span className="font-normal text-textPrimary">{late ? "Late" : "On time"}</span>
               </div>}
-              {typeof grade === "number" && <div className="flex items-center justify-between py-1.5">
-                <span className="text-textSecondary font-normal">Grade</span>
+              {typeof grade === "number" && <div className="flex items-center justify-between gap-3 py-1.5">
+                <span className="text-textSecondary font-normal shrink-0">Grade</span>
                 <span className="font-normal text-textPrimary">{grade}{typeof gradeMaximum === "number" ? ` / ${gradeMaximum}` : ""}</span>
               </div>}
-              {providerFile?.state === "attached" && <div className="flex items-center justify-between py-1.5">
-                <span className="text-textSecondary font-normal">File</span>
-                <span className="font-normal text-textPrimary truncate max-w-[190px]">
+              {providerFile?.state === "attached" && <div className="flex items-center justify-between gap-3 py-1.5">
+                <span className="text-textSecondary font-normal shrink-0">File</span>
+                <span className="font-normal text-textPrimary min-w-0 truncate text-right">
                   {providerFile?.name}
                 </span>
               </div>}
@@ -589,14 +601,14 @@ export function SubmissionPanel({
               </div>
             )}
 
-            {/* Action Button: View in Google Classroom */}
+            {/* Action Button: View in LMS */}
             <button
               type="button"
               onClick={openClassroom}
-              className="w-full rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs font-medium shadow-2xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary px-3 text-[11px] sm:text-xs font-medium shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
             >
               <span>{copy.view}</span>
-              <ExternalLink className="h-3.5 w-3.5 text-textTertiary" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-textTertiary" />
             </button>
 
             {/* Footnote Link */}
@@ -605,7 +617,7 @@ export function SubmissionPanel({
               <button
                 type="button"
                 onClick={openClassroom}
-                className="text-textSecondary underline hover:text-textPrimary cursor-pointer font-normal"
+                className="inline-flex min-h-[44px] md:min-h-0 -my-2 md:my-0 items-center text-textSecondary underline hover:text-textPrimary cursor-pointer font-normal"
               >
                 {copy.unsubmit}
               </button>
@@ -633,19 +645,19 @@ export function SubmissionPanel({
               </div>
             </div>
 
-            {/* Action Buttons: Try turning in again & Open in Classroom */}
+            {/* Action Buttons: Try turning in again & Open in LMS */}
             <div className="space-y-2 pt-1">
               <button
                 type="button"
                 onClick={() => setReviewing(true)}
-                className="w-full rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                className="inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-primary hover:bg-primary-hover text-primary-text px-3 text-[11px] sm:text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
               >
                 Review and turn in
               </button>
               <button
                 type="button"
                 onClick={openClassroom}
-                className="w-full rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer text-center"
+                className="inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary px-3 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer text-center"
               >
                 {copy.open}
               </button>
@@ -673,22 +685,24 @@ export function SubmissionPanel({
               </div>
             </div>
 
-            {/* Action Buttons: Check now + Open LMS side by side on a single line */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => void live?.perform("refresh")}
-                className="flex-1 min-w-[100px] whitespace-nowrap rounded-xl bg-primary hover:bg-primary-hover text-primary-text py-2.5 px-3 text-[11px] font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
-              >
-                Check now
-              </button>
-              <button
-                type="button"
-                onClick={openClassroom}
-                className="flex-1 min-w-[132px] whitespace-nowrap rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary py-2.5 px-2.5 text-[11px] font-medium transition-colors cursor-pointer text-center"
-              >
-                {copy.openShort}
-              </button>
+            {/* Action Buttons: Check now + Open LMS equal width, single line; stack on narrow screens */}
+            <div className="@container/sub-actions w-full pt-1">
+              <div className="grid grid-cols-1 gap-2 @[276px]/sub-actions:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => void live?.perform("refresh")}
+                  className="inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-primary hover:bg-primary-hover text-primary-text px-3 text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer text-center"
+                >
+                  Check now
+                </button>
+                <button
+                  type="button"
+                  onClick={openClassroom}
+                  className="inline-flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-border bg-surface hover:bg-canvas text-textPrimary px-3 text-xs font-semibold transition-colors cursor-pointer text-center"
+                >
+                  {copy.openShort}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -713,10 +727,10 @@ export function SubmissionPanel({
             <button
               type="button"
               onClick={reconnect && live ? () => void live.perform("reconnect") : openClassroom}
-              className="w-full rounded-xl bg-ink hover:bg-ink/90 text-surface py-3 px-4 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="inline-flex min-h-[44px] md:min-h-[42px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-ink hover:bg-ink/90 text-surface px-3 text-[11px] sm:text-xs font-semibold shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
             >
               <span>{reconnect ? copy.reconnectTitle : "Open in " + providerLabel}</span>
-              <ExternalLink className="h-3.5 w-3.5 text-surface/70" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-surface/70" />
             </button>
 
             <p className="text-center text-xs text-textTertiary font-normal">
@@ -727,7 +741,7 @@ export function SubmissionPanel({
       </div>
 
       {/* 2. Source Details Card (Clean, Flat & Borderless) */}
-      <div className="min-w-0 rounded-xl bg-canvas p-4 sm:p-5 space-y-3">
+      <div className="min-w-0 rounded-xl bg-canvas p-3.5 min-[375px]:p-4 xl:p-5 space-y-2.5 sm:space-y-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-textTertiary">
           Source Details
         </h4>

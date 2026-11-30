@@ -5,7 +5,6 @@ import { useStudentNow } from "@/components/auth/student-provider";
 import { academicDate, manilaDay, manilaWeek } from "@/features/academic-items/schedule";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { KyuPeek } from "@/components/mascot/kyu-mascot";
 import type { AcademicItem } from "@/features/academic-items/types";
 import { isWorkItemDone } from "@/features/academic-items/work-status";
 import { useAcademicStore } from "@/stores/academic-store";
@@ -264,7 +263,6 @@ export function ThisWeekSection({ items, className }: ThisWeekSectionProps) {
 
         {/* Right Column: Weekly Momentum Card (Exact match to Reference Image 1 & Image 3 Box 4) */}
         <div className="relative lg:col-span-4 2xl:col-span-3 rounded-3xl bg-surface border border-border shadow-sm p-6 flex flex-col justify-between transition-colors duration-300">
-          <KyuPeek pose={dueTasks === 0 ? "star" : "alarm"} size={64} side="left" inset={150} flip={false} />
           {/* Card Header */}
           <span className="text-[11px] font-mono font-bold text-textTertiary uppercase tracking-widest block transition-colors duration-300">
             WEEKLY MOMENTUM

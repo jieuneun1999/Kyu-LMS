@@ -519,7 +519,6 @@ function StudyConversation({
               key={m.id}
               className={cn("flex flex-col min-w-0", isUser ? "items-end" : "items-start")}
             >
-              {m.id === "m-welcome" && <KyuMascot pose="wave" size={60} className="kyu-hop -mb-1.5 ml-3" />}
               {isUser && m.contextTag && (
                 <span className="mb-1 text-[10px] text-faint flex items-center gap-1">
                   <SoftPinIcon className="h-2.5 w-2.5" />

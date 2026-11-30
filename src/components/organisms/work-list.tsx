@@ -28,7 +28,7 @@ import {
 } from "@/components/molecules/personal-task-row-actions";
 import { UniversalPagination } from "@/components/ui/UniversalPagination";
 import { cn } from "@/lib/utils";
-import { KyuEmptyState, KyuPeek } from "@/components/mascot/kyu-mascot";
+import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -298,10 +298,6 @@ export function WorkList() {
       </div>
 
       {/* Main Table Container: Responsive Table-to-Card Architecture */}
-      {/* Zero-height anchor at the table card's top edge: Kyu sits behind it. */}
-      <div className="relative h-0" aria-hidden="true">
-        <KyuPeek pose="gaze" size={70} side="left" inset="44%" flip />
-      </div>
       <div className="relative rounded-xl lg:rounded-2xl border border-border lg:border-border/70 bg-surface overflow-hidden shadow-xs lg:shadow-2xs">
         <table className="block w-full lg:table lg:table-auto border-collapse">
           {/* Desktop Table Header */}
@@ -425,15 +421,32 @@ export function WorkList() {
                               )}
                             </div>
 
-                            {/* Row 1, Col 2: Task title */}
+                            {/* Row 1, Col 2: Task title (Personal Tasks show source icon inline beside title) */}
                             <div className="min-w-0">
-                              <Link
-                                href={`/work/${item.id}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="block font-bold text-textPrimary group-hover:text-link transition-colors text-[13px] sm:text-sm leading-5 line-clamp-2 break-words"
-                              >
-                                {item.title}
-                              </Link>
+                              {isPersonal ? (
+                                <div className="flex items-start gap-2 min-w-0">
+                                  <SourceBrandBadge
+                                    source={item.source}
+                                    size="sm"
+                                    className="w-5 h-5 p-0.5 rounded-md shrink-0"
+                                  />
+                                  <Link
+                                    href={`/work/${item.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="block min-w-0 flex-1 font-bold text-textPrimary group-hover:text-link transition-colors text-[13px] sm:text-sm leading-5 line-clamp-2 break-words"
+                                  >
+                                    {item.title}
+                                  </Link>
+                                </div>
+                              ) : (
+                                <Link
+                                  href={`/work/${item.id}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="block font-bold text-textPrimary group-hover:text-link transition-colors text-[13px] sm:text-sm leading-5 line-clamp-2 break-words"
+                                >
+                                  {item.title}
+                                </Link>
+                              )}
                             </div>
 
                             {/* Row 1, Col 3: Course pill */}
@@ -444,17 +457,6 @@ export function WorkList() {
                                 className="block max-w-[110px] truncate"
                               />
                             </div>
-
-                            {/* Row 2, Col 1: Source icon (Personal tasks only; LMS items show logo in Row 1) */}
-                            {isPersonal && (
-                              <div className="w-6 flex items-center justify-center self-center">
-                                <SourceBrandBadge
-                                  source={item.source}
-                                  size="sm"
-                                  className="w-5 h-5 p-0.5 rounded-md shrink-0"
-                                />
-                              </div>
-                            )}
 
                             {/* Row 2, Col 2: Source label + concise LMS status hint */}
                             <div className="col-start-2 min-w-0 self-center">

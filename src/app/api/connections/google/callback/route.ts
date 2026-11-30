@@ -24,7 +24,7 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   let response: NextResponse;
   let outcome = "connected";
-  let enrollmentReturn: "connect" | "settings" | undefined;
+  let enrollmentReturn: "connect" | "settings" | "courses" | undefined;
   let joinedCourseId: string | null = null;
   let lectureCourseId = lectureReturn(request.cookies.get(GOOGLE_RETURN_COOKIE)?.value);
   try {
@@ -93,15 +93,24 @@ export async function GET(request: NextRequest) {
     response = connectionError(error);
   }
   if (request.headers.get("accept")?.includes("text/html")) {
-    const toConnect = (enrollmentReturn ?? request.cookies.get(GOOGLE_RETURN_COOKIE)?.value) === "connect";
-    const activityPath = enrollmentReturn ? null : activityReturnPath(request.cookies.get(GOOGLE_RETURN_COOKIE)?.value);
-    const destination = new URL(activityPath ? activityPath : lectureCourseId ? `/teacher/classes/${lectureCourseId}` : joinedCourseId ? `/courses/${joinedCourseId}` : toConnect ? "/connect" : "/settings", siteUrl());
+    const rawReturn = enrollmentReturn ?? request.cookies.get(GOOGLE_RETURN_COOKIE)?.value;
+    const activityPath = activityReturnPath(rawReturn);
+    const returnTarget = rawReturn === "connect" ? "connect" : rawReturn === "courses" ? "courses" : "settings";
+    const destination = new URL(
+      activityPath ? activityPath
+      : lectureCourseId ? `/teacher/classes/${lectureCourseId}`
+      : joinedCourseId ? `/courses/${joinedCourseId}`
+      : returnTarget === "connect" ? "/connect"
+      : returnTarget === "courses" ? "/courses"
+      : "/settings",
+      siteUrl(),
+    );
     if (activityPath) {
       destination.search = new URLSearchParams({ google: outcome }).toString();
     } else if (lectureCourseId) {
       destination.search = new URLSearchParams({ tab: "lectures", meet: outcome.startsWith("meet_") ? outcome.slice(5) : outcome === "wrong_account" ? "wrong_account" : outcome === "reconnect_required" ? "not_granted" : "cancelled" }).toString();
     } else if (!joinedCourseId) {
-      destination.search = new URLSearchParams(toConnect ? { google: outcome } : { tab: "account-connections", google: outcome }).toString();
+      destination.search = new URLSearchParams(returnTarget === "settings" ? { tab: "account-connections", google: outcome } : { google: outcome }).toString();
     }
     response = NextResponse.redirect(destination, { status: 303, headers: googleResponseHeaders });
   }

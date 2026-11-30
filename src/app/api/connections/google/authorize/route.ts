@@ -38,7 +38,9 @@ export async function POST(request: Request) {
     response.cookies.set(GOOGLE_STATE_COOKIE, authorization.state, cookie);
     const { searchParams } = new URL(request.url);
     const activity = activityReturnValue(searchParams.get("courseId"), searchParams.get("itemId"));
-    response.cookies.set(GOOGLE_RETURN_COOKIE, activity ?? (searchParams.get("return") === "connect" ? "connect" : "settings"), cookie);
+    const rawReturn = searchParams.get("return");
+    const returnTo = rawReturn === "connect" || rawReturn === "courses" ? rawReturn : "settings";
+    response.cookies.set(GOOGLE_RETURN_COOKIE, activity ?? returnTo, cookie);
     return response;
   } catch (error) {
     return connectionError(error);

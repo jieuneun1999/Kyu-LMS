@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { SoftArrowRightIcon, SoftDocumentIcon } from "@/components/atoms";
+import {
+  SoftArrowRightIcon,
+  SoftChevronLeftIcon,
+  SoftChevronRightIcon,
+  SoftDocumentIcon,
+} from "@/components/atoms";
 import { cn } from "@/lib/utils";
 import { sourceLabel } from "@/features/academic-items/provider-label";
 import type { ActivityEvent } from "@/features/updates/types";
@@ -13,6 +18,24 @@ import { KyuEmptyState } from "@/components/mascot/kyu-mascot";
 import { useAcademicStore } from "@/stores/academic-store";
 import { useThemeStore } from "@/stores/theme-store";
 import { resolveCourseVisuals, useResolvedDarkMode } from "@/lib/course-pastels";
+
+function subscribeViewport(callback: () => void) {
+  const xl = window.matchMedia("(min-width: 1280px)");
+  const md = window.matchMedia("(min-width: 768px)");
+  xl.addEventListener("change", callback);
+  md.addEventListener("change", callback);
+  return () => {
+    xl.removeEventListener("change", callback);
+    md.removeEventListener("change", callback);
+  };
+}
+
+function getVisibleColumns() {
+  if (typeof window === "undefined") return 3;
+  if (window.matchMedia("(min-width: 1280px)").matches) return 3;
+  if (window.matchMedia("(min-width: 768px)").matches) return 2;
+  return 1;
+}
 
 interface LatestUpdatesProps {
   events: ActivityEvent[];
@@ -34,15 +57,20 @@ export function LatestUpdates({
   courseHrefBuilder,
 }: LatestUpdatesProps) {
   const [filter, setFilter] = useState<"unread" | "all">("unread");
+  const [currentIndex, setCurrentIndex] = useState(0);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
   const setEventsRead = useAcademicStore((s) => s.setEventsRead);
   const courseColors = useThemeStore((s) => s.courseColors);
   const customCourseColors = useThemeStore((s) => s.customCourseColors);
   const workspaceTheme = useThemeStore((s) => s.workspaceTheme);
   const workspaceFrame = useThemeStore((s) => s.workspaceFrame);
   const isDark = useResolvedDarkMode();
+  const visibleColumns = useSyncExternalStore(subscribeViewport, getVisibleColumns, () => 3);
 
   const toggleExpand = (id: string, e?: React.MouseEvent) => {
+    if (swipedRef.current) return;
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -56,6 +84,9 @@ export function LatestUpdates({
   // Opening a card marks it read; keep it in the Unread list until it is closed.
   const displayedEvents =
     filter === "unread" ? events.filter((e) => !e.isRead || expandedIds[e.id]) : events;
+  const maxIndex = Math.max(0, displayedEvents.length - visibleColumns);
+  const safeIndex = Math.min(currentIndex, maxIndex);
+  const showCarouselControls = displayedEvents.length > visibleColumns;
 
   return (
     <section className={className}>
@@ -70,12 +101,15 @@ export function LatestUpdates({
           </p>
         </div>
 
-        {/* Filter Pills + Link to Updates Page */}
+        {/* Filter Pills + Link to Updates Page + Compact Carousel Navigation */}
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-x-3 gap-y-2 min-w-0">
           <div className="inline-flex max-w-full items-center rounded-full bg-segment p-1 border border-border text-xs transition-colors duration-300 shrink-0">
             <button
               type="button"
-              onClick={() => setFilter("unread")}
+              onClick={() => {
+                setFilter("unread");
+                setCurrentIndex(0);
+              }}
               className={cn(
                 "flex min-h-[36px] md:min-h-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
                 filter === "unread"
@@ -99,7 +133,10 @@ export function LatestUpdates({
             </button>
             <button
               type="button"
-              onClick={() => setFilter("all")}
+              onClick={() => {
+                setFilter("all");
+                setCurrentIndex(0);
+              }}
               className={cn(
                 "min-h-[36px] md:min-h-0 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
                 filter === "all"
@@ -111,13 +148,38 @@ export function LatestUpdates({
             </button>
           </div>
 
-          <Link
-            href={viewAllHref}
-            className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0 group transition-colors duration-300"
-          >
-            <span>View course updates</span>
-            <SoftArrowRightIcon className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
-          </Link>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href={viewAllHref}
+              className="inline-flex min-h-[44px] md:min-h-0 items-center gap-1 text-xs font-semibold text-link hover:underline shrink-0 group transition-colors duration-300"
+            >
+              <span>View course updates</span>
+              <SoftArrowRightIcon className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+
+            {showCarouselControls && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCurrentIndex(Math.max(0, safeIndex - 1))}
+                  disabled={safeIndex <= 0}
+                  aria-label="Previous update"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-textSecondary shadow-2xs transition-colors hover:bg-canvas hover:text-textPrimary disabled:opacity-35 disabled:pointer-events-none cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  <SoftChevronLeftIcon className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentIndex(Math.min(maxIndex, safeIndex + 1))}
+                  disabled={safeIndex >= maxIndex}
+                  aria-label="Next update"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-textSecondary shadow-2xs transition-colors hover:bg-canvas hover:text-textPrimary disabled:opacity-35 disabled:pointer-events-none cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  <SoftChevronRightIcon className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -132,9 +194,40 @@ export function LatestUpdates({
         )}
       </div>
 
-      {/* 3-Column Updates Folder-Type Cards Grid with Solid Pastel Wash Binding */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3 pt-1 w-full transition-all duration-300 ease-in-out">
-        {displayedEvents.map((event) => {
+      {/* Responsive Updates Carousel (1 col mobile, 2 cols tablet, max 3 cols desktop) */}
+      {displayedEvents.length > 0 && (
+        <div
+          className="w-full overflow-x-clip pt-2 pb-5 -mt-1 -mb-5 [--lu-cols:1] [--lu-gap:16px] sm:[--lu-gap:24px] md:[--lu-cols:2] xl:[--lu-cols:3] touch-pan-y"
+          onTouchStart={(e) => {
+            const touch = e.changedTouches[0];
+            if (touch) touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStartRef.current;
+            touchStartRef.current = null;
+            const touch = e.changedTouches[0];
+            if (!start || !touch) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              swipedRef.current = true;
+              window.setTimeout(() => {
+                swipedRef.current = false;
+              }, 160);
+              setCurrentIndex(
+                dx < 0 ? Math.min(maxIndex, safeIndex + 1) : Math.max(0, safeIndex - 1)
+              );
+            }
+          }}
+        >
+          <div
+            className="flex w-full gap-[var(--lu-gap)] transition-transform duration-300 ease-out motion-reduce:transition-none will-change-transform"
+            style={{
+              transform: `translate3d(calc(-1 * ${safeIndex} * ((100% + var(--lu-gap)) / var(--lu-cols))), 0, 0)`,
+            }}
+          >
+            {displayedEvents.map((event, index) => {
+              const isCardVisible = index >= safeIndex && index < safeIndex + visibleColumns;
           const isNet = event.courseCode === "NET101";
           const isDSA = event.courseCode === "DSA" || event.courseCode === "DSA301";
           const isIM = event.courseCode === "IM201" || event.courseCode.toLowerCase().includes("info");
@@ -189,7 +282,8 @@ export function LatestUpdates({
               key={event.id}
               onClick={() => toggleExpand(event.id)}
               role="button"
-              tabIndex={0}
+              tabIndex={isCardVisible ? 0 : -1}
+              aria-hidden={!isCardVisible}
               onKeyDown={(e) => {
                 // Enter on the Next link must follow the link, not toggle the card.
                 if (e.target !== e.currentTarget) return;
@@ -199,12 +293,13 @@ export function LatestUpdates({
                 }
               }}
               style={{
+                width: "calc((100% - (var(--lu-cols) - 1) * var(--lu-gap)) / var(--lu-cols))",
                 ["--custom-front" as string]: visuals.folderPocketBg,
                 ["--custom-back" as string]: visuals.folderBackBg,
                 ["--f-title" as string]: visuals.titleHex,
                 ["--f-copy" as string]: visuals.copyHex,
               }}
-              className="group relative block min-w-0 transition-all duration-300 hover:-translate-y-1 cursor-pointer select-none"
+              className="group relative flex-none block min-w-0 transition-all duration-300 hover:-translate-y-1 cursor-pointer select-none"
               aria-expanded={isExpanded}
             >
               {/* 1. Top-Left Seamless Physical Folder Tab (zero bottom border/radius) */}
@@ -276,6 +371,7 @@ export function LatestUpdates({
                     onClick={(e) => {
                       e.stopPropagation();
                     }}
+                    tabIndex={isCardVisible ? undefined : -1}
                     style={{
                       backgroundColor: visuals.badgeBgHex,
                       color: visuals.badgeTextHex,
@@ -292,7 +388,9 @@ export function LatestUpdates({
             </div>
           );
         })}
-      </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SimulatedLmsJoinDialog } from "./simulated-lms-join-dialog";
 import { GoogleClassroomLogo } from "@/components/atoms";
 import { useStudent, useStudentNow } from "@/components/auth/student-provider";
 import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
@@ -47,7 +46,6 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
-  const [joining, setJoining] = useState(false);
   const [optIn, setOptIn] = useState<boolean | null>(null);
   const [savingOptIn, setSavingOptIn] = useState(false);
   const alive = useRef(true), operation = useRef(false);
@@ -215,7 +213,6 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
           {busy === "disconnect" ? "Disconnecting…" : confirmDisconnect ? "Are you sure?" : "Disconnect"}
         </button>
       )}
-      <button type="button" disabled={!!busy || !state} onClick={() => setJoining(true)} className={secondaryButton}>Join a class</button>
     </div>
     {connected && optIn !== null && (
       <label className="flex min-h-[44px] items-center gap-2 border-t border-border/70 pt-3 text-xs text-textSecondary">
@@ -223,6 +220,5 @@ export function GoogleConnectionCard({ returnTo = "settings" }: { returnTo?: "se
         Let students join your Google Classroom classes in Kyu with a class code
       </label>
     )}
-    {joining && <SimulatedLmsJoinDialog initialProvider="google" returnTo={returnTo} onClose={() => setJoining(false)} />}
   </section>;
 }
