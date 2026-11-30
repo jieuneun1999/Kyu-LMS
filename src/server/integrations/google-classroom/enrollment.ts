@@ -12,7 +12,7 @@ import { CLASSROOM_ENROLL_SCOPE } from "./scopes";
 import { GoogleSubmissionProvider, providerId } from "./submission-provider";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
-type ReturnTo = "connect" | "settings";
+type ReturnTo = "connect" | "settings" | "courses";
 type JoinRequest = { joinCode: string; returnTo: ReturnTo; courseId?: string; accountId?: string };
 
 function fallback() {

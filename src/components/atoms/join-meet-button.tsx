@@ -10,22 +10,35 @@ import { cn } from "@/lib/utils";
 
 interface JoinMeetButtonProps {
   label: string;
+  compactLabel?: string;
   ariaLabel?: string;
   meetUrl: string | null;
   disabledReasonId?: string;
   className?: string;
+  labelSwitchClassName?: string;
 }
 
 export function JoinMeetButton({
   label,
+  compactLabel,
   ariaLabel,
   meetUrl,
   disabledReasonId,
   className,
+  labelSwitchClassName = "@[294px]/card",
 }: JoinMeetButtonProps) {
   const verifiedUrl = safeMeetUrl(meetUrl);
   const baseClass =
-    "inline-flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring";
+    "inline-flex min-h-[44px] sm:min-h-[34px] max-w-full min-w-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring";
+
+  const textNode = compactLabel ? (
+    <>
+      <span className={`${labelSwitchClassName}:hidden`}>{compactLabel}</span>
+      <span className={`hidden ${labelSwitchClassName}:inline`}>{label}</span>
+    </>
+  ) : (
+    <span>{label}</span>
+  );
 
   if (verifiedUrl) {
     return (
@@ -40,9 +53,9 @@ export function JoinMeetButton({
           className
         )}
       >
-        <SoftVideoIcon className="h-3.5 w-3.5" />
-        <span>{label}</span>
-        <SoftExternalLinkIcon className="h-3 w-3" />
+        <SoftVideoIcon className="h-3.5 w-3.5 shrink-0" />
+        {textNode}
+        <SoftExternalLinkIcon className="h-3 w-3 shrink-0" />
       </a>
     );
   }
@@ -58,7 +71,7 @@ export function JoinMeetButton({
         className
       )}
     >
-      <SoftVideoOffIcon className="h-3.5 w-3.5" />
+      <SoftVideoOffIcon className="h-3.5 w-3.5 shrink-0" />
       <span>Join unavailable</span>
     </button>
   );

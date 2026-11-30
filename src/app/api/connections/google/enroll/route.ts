@@ -7,14 +7,14 @@ import { isObject } from "@/features/personal-tasks/contract";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  let consent: { state: string; secure: boolean; returnTo: "connect" | "settings" } | undefined;
+  let consent: { state: string; secure: boolean; returnTo: "connect" | "settings" | "courses" } | undefined;
   const response = await academicRequest(request, true, async (ownerId, client) => {
     const input: unknown = await request.json().catch(() => null);
     const joinCode = isObject(input) ? classroomJoinCode(input.joinCode) : null;
     if (!isObject(input) || !joinCode) {
       throw new AcademicError("INVALID_CLASS_CODE", "Enter the Google Classroom code from your instructor.", 400);
     }
-    const returnTo = input.returnTo === "connect" ? "connect" : "settings";
+    const returnTo = input.returnTo === "connect" || input.returnTo === "courses" ? input.returnTo : "settings";
     const result = await joinGoogleClass(ownerId, client, { joinCode, returnTo });
     if (result.status !== "consent") return result;
     consent = { state: result.authorization.state, secure: result.secure, returnTo };

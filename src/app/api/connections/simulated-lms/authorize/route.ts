@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   let secure = false;
   const params = new URL(request.url).searchParams;
   const screen = params.get("screen") === "create_account" ? "create_account" : "sign_in";
-  const returnTo = params.get("return") === "connect" ? "connect" : "settings";
+  const rawReturn = params.get("return");
+  const returnTo = rawReturn === "connect" || rawReturn === "courses" ? rawReturn : "settings";
   const response = await academicRequest(request, true, async (ownerId) => {
     const connection = simulatedLmsConnection();
     const flow = await connection.begin(ownerId, screen);

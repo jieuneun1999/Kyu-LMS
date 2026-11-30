@@ -8,7 +8,6 @@ import { TaskApiError, workspaceApi } from "@/features/personal-tasks/client";
 import { isObject, isUuid } from "@/features/personal-tasks/contract";
 import { SIMULATED_DISCLAIMER, SIMULATED_LABEL } from "@/features/simulated-lms/contract";
 import { useAcademicStore } from "@/stores/academic-store";
-import { PENDING_JOIN_KEY, SimulatedLmsJoinDialog } from "./simulated-lms-join-dialog";
 
 type Account = { id: string; displayName: string; status: string; syncedAt: string | null; syncState: string; attemptedAt: string | null; error: string | null };
 export function simulatedLmsConnectionState(value: unknown) {
@@ -45,7 +44,6 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
   const [outcome, setOutcome] = useState<string | null>(null);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [joining, setJoining] = useState<{ code: string } | null>(null);
   const alive = useRef(true), operation = useRef(false);
   const load = useCallback(async () => {
     const result = simulatedLmsConnectionState(await workspaceApi(student.id, "/api/connections/simulated-lms"));
@@ -68,9 +66,6 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
       window.history.replaceState(null, "", url);
       if (!outcome.startsWith("connected")) return;
       await useAcademicStore.getState().loadTasks();
-      let pendingCode: string | null = null;
-      try { pendingCode = sessionStorage.getItem(PENDING_JOIN_KEY); sessionStorage.removeItem(PENDING_JOIN_KEY); } catch {}
-      if (alive.current && pendingCode) setJoining({ code: pendingCode });
     }).catch(fail);
     const refresh = () => { void load().catch(fail); };
     window.addEventListener("focus", refresh);
@@ -203,10 +198,9 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
         <button type="button" disabled={!!busy} onClick={() => setChoosing(false)} className="min-h-[44px] sm:min-h-0 text-xs font-semibold text-textSecondary hover:text-textPrimary cursor-pointer">Cancel</button>
       </div>
     ) : (
-    <div className={connected ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3 sm:grid-cols-3" : account ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3" : "grid grid-cols-1 gap-2.5 border-t border-border/70 pt-3"}>
+    <div className={account ? "grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3" : "grid grid-cols-1 gap-2.5 border-t border-border/70 pt-3"}>
       {!connected && <button type="button" disabled={!!busy || !state?.available} onClick={() => account ? void perform("connect") : setChoosing(true)} className={primaryButton}>{account ? "Reconnect Simulated Microsoft Teams" : "Connect Simulated Microsoft Teams"}</button>}
-      {connected && <button type="button" disabled={!!busy} onClick={() => setJoining({ code: "" })} className={`${primaryButton} col-span-2 sm:col-span-1`}>Join a class</button>}
-      {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={secondaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
+      {connected && <button type="button" disabled={!!busy} onClick={() => void perform("sync")} className={primaryButton}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
       {account && (
         <button
           ref={disconnectBtnRef}
@@ -222,13 +216,6 @@ export function SimulatedLmsConnectionCard({ returnTo = "settings" }: { returnTo
         </button>
       )}
     </div>
-    )}
-    {joining && connected && (
-      <SimulatedLmsJoinDialog initialCode={joining.code} returnTo={returnTo} onClose={() => setJoining(null)} onAllow={(code) => {
-        try { if (code) sessionStorage.setItem(PENDING_JOIN_KEY, code); } catch {}
-        setJoining(null);
-        void perform("connect");
-      }} />
     )}
   </section>;
 }

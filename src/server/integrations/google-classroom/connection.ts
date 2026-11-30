@@ -21,7 +21,7 @@ import { STUDENT_WRITE_SCOPES } from "@/features/submissions/google-pilot";
 
 import { classroomJoinCode } from "./enrollment-provider";
 
-type EnrollmentContinuation = { joinCode: string; courseId: string; returnTo: "connect" | "settings" };
+type EnrollmentContinuation = { joinCode: string; courseId: string; returnTo: "connect" | "settings" | "courses" };
 /** A validated Add lecture draft that resumes publishing once Meet access is granted. It lives only in the sealed, one-time OAuth flow. */
 export type MeetContinuation = { courseId: string; requestId: string; draft: LectureScheduleInput };
 type Continuation = { enrollment?: EnrollmentContinuation; meet?: MeetContinuation };
@@ -106,7 +106,7 @@ export function googleConnection() {
         const pending = object(secret.enrollment);
         const joinCode = classroomJoinCode(pending.joinCode);
         if (!joinCode || typeof pending.courseId !== "string" ||
-          (pending.returnTo !== "connect" && pending.returnTo !== "settings")) {
+          (pending.returnTo !== "connect" && pending.returnTo !== "settings" && pending.returnTo !== "courses")) {
           throw new GoogleConnectionError("INVALID_INPUT");
         }
         enrollment = { joinCode, courseId: pending.courseId, returnTo: pending.returnTo };

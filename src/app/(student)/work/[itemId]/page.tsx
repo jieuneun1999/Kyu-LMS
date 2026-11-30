@@ -1,7 +1,6 @@
 "use client";
 
 import { use, Suspense, useEffect, useRef, useState } from "react";
-import { useIsDesktop } from "@/hooks/use-media-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useGoogleSubmission } from "@/hooks/use-google-submission";
@@ -350,9 +349,6 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
   const isDark = useResolvedDarkMode();
   const { openAIWithContext } = useUIStore();
   const assistantEnabled = useUIStore(state => state.assistantEnabled);
-  const mobileSheet = useRef<HTMLDialogElement>(null);
-  const isDesktop = useIsDesktop();
-  useEffect(() => { if (isDesktop) mobileSheet.current?.close(); }, [isDesktop]);
   const isLiveClassroom = item.source === "google_classroom";
   const submission = useGoogleSubmission(isLiveClassroom ? item.id : null);
   const isSimulated = item.source === "simulated_lms";
@@ -382,9 +378,9 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
     : "No deadline provided";
 
   return (
-    <PageContainer className="space-y-6 pt-2 pb-20 md:pb-16">
-      {/* 1. Top Breadcrumb & Environment Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs min-w-0">
+    <PageContainer className="space-y-6 pt-2 pb-6 md:pb-16">
+      {/* 1. Top Breadcrumb & Provider Connection Badge */}
+      <div className="flex flex-col items-start gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3 text-xs min-w-0">
         {/* Breadcrumb Navigation Trail */}
         <nav aria-label="Breadcrumbs" className="flex flex-wrap items-center gap-1.5 text-textSecondary min-w-0 max-w-full">
           <Link
@@ -406,25 +402,13 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
           </span>
         </nav>
 
-        {/* Top Right Actions: Sandbox Pill Badge & Mobile Submit Trigger */}
-        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-          <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1.5 text-[11px] font-medium text-warning shadow-2xs">
-            <span className="truncate">
-              {isLiveClassroom ? "Google Classroom · connected"
-                : item.source === "simulated_lms" ? "Simulated Microsoft Teams"
-                : providerLabel}
-            </span>
-          </div>
-
-          {/* Fixed / Upper-Right Mobile Action Button */}
-          <button
-            type="button"
-            onClick={() => mobileSheet.current?.showModal()}
-            className="lg:hidden inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-text shadow-sm hover:bg-primary-hover active:scale-95 transition-all cursor-pointer shrink-0"
-          >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span>{live?.result?.capability === "eligible" ? "Submit" : "Submission details"}</span>
-          </button>
+        {/* Provider connection status pill */}
+        <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-warning-bg border border-warning-border/60 px-3 py-1.5 text-[11px] font-medium text-warning shadow-2xs">
+          <span className="truncate">
+            {isLiveClassroom ? "Google Classroom · connected"
+              : item.source === "simulated_lms" ? "Simulated Microsoft Teams"
+              : providerLabel}
+          </span>
         </div>
       </div>
 
@@ -475,9 +459,9 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
                   href={sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] md:min-h-0 items-center justify-center gap-1.5 rounded-full border border-border/90 bg-surface px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-textSecondary shadow-2xs hover:bg-canvas hover:text-textPrimary hover:border-divider-dash transition-all cursor-pointer"
+                  className="inline-flex min-h-[44px] md:min-h-0 max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border/90 bg-surface px-3 min-[375px]:px-3.5 py-2 sm:py-1.5 text-[11px] min-[375px]:text-xs font-semibold text-textSecondary shadow-2xs hover:bg-canvas hover:text-textPrimary hover:border-divider-dash transition-all cursor-pointer"
                 >
-                  <span>{`Open in ${providerLabel}`}</span>
+                  <span className="truncate">{`Open in ${providerLabel}`}</span>
                   <ExternalLink className="h-3 w-3 shrink-0 text-textTertiary" />
                 </a>
               )}
@@ -525,50 +509,13 @@ function AssignmentDetail({ item }: { item: AcademicItem }) {
 
         </div>
 
-        {/* RIGHT COLUMN: Submission Engine (xl: 360px sticky rail, lg: full-width below instructions, <lg: bottom sheet) */}
-        <div className="hidden lg:block min-w-0">
+        {/* SUBMISSION COLUMN: Embedded directly inline below instructions (<xl) or sticky right rail (xl+) */}
+        <section aria-label="Your submission" className="min-w-0">
           <div className="xl:sticky xl:top-6">
             <SubmissionPanel key={item.id} item={item} live={live} copy={panelCopy} />
           </div>
-        </div>
+        </section>
       </div>
-
-      {/* Mobile Submission Flow: Sliding Bottom Sheet Modal */}
-      <dialog
-        ref={mobileSheet}
-        aria-label="Submission panel"
-        className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none flex-col justify-end bg-transparent p-0 open:flex backdrop:bg-black/60 backdrop:backdrop-blur-xs lg:hidden"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) mobileSheet.current?.close();
-        }}
-      >
-          {/* Sliding sheet container with rounded-t-3xl and cubic-bezier transition */}
-          <div className="relative flex w-full max-h-[90dvh] flex-col overflow-hidden rounded-t-3xl bg-surface border-t border-border shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] animate-in slide-in-from-bottom">
-            <div className="shrink-0 px-4 pt-4 sm:px-5">
-              {/* Small drag-handle indicator at top */}
-              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
-
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60">
-                <span className="text-xs font-bold text-textPrimary tracking-tight truncate">
-                  Coursework Submission Engine
-                </span>
-                <button
-                  type="button"
-                  onClick={() => mobileSheet.current?.close()}
-                  className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg p-1.5 text-textSecondary hover:bg-canvas hover:text-textPrimary transition-colors cursor-pointer text-sm"
-                  aria-label="Close sheet"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            {/* Submission State Machine UI inside Sheet */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-4 sm:p-5 pb-8 sm:pb-12">
-              <SubmissionPanel key={`mobile-${item.id}`} item={item} live={live} copy={panelCopy} />
-            </div>
-          </div>
-      </dialog>
     </PageContainer>
   );
 }

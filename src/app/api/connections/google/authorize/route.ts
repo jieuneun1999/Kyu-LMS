@@ -35,7 +35,9 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ ok: true, ownerId: student.id, data: { authorizationUrl: authorization.url } }, { headers: googleResponseHeaders });
     const cookie = { httpOnly: true, secure: connection.config.origin.startsWith("https:"), sameSite: "lax" as const, path: "/api/connections/google", maxAge: 600 };
     response.cookies.set(GOOGLE_STATE_COOKIE, authorization.state, cookie);
-    response.cookies.set(GOOGLE_RETURN_COOKIE, new URL(request.url).searchParams.get("return") === "connect" ? "connect" : "settings", cookie);
+    const rawReturn = new URL(request.url).searchParams.get("return");
+    const returnTo = rawReturn === "connect" || rawReturn === "courses" ? rawReturn : "settings";
+    response.cookies.set(GOOGLE_RETURN_COOKIE, returnTo, cookie);
     return response;
   } catch (error) {
     return connectionError(error);
