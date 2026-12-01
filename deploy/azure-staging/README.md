@@ -24,6 +24,12 @@ The private n8n workflow has authenticated Plan, study and embedding webhooks. P
 
 Use `nvidia/nemotron-3.5-embed-1b` with 2,048 dimensions for both Kyu and the worker. Verify query and passage vectors through the authorized n8n webhook before switching either service. Apply the additive knowledge migration first. Pause the scheduled worker during the switch, then run the new worker once with `--once --sync-first --enqueue-embedding-backfill` and resume the timer. It reuses saved chunks for authorized, unchanged PDFs and queues only sources missing the replacement space. Check current model coverage before retiring the old relay route. Keep previous indexes available for rollback while the rollout is under test. If the embedding relay is unavailable, Learn and Practice can search the current authorized indexed text by keyword. New PDFs still require successful embeddings.
 
+## Verify the current production VM after a move
+
+Production uses `/srv/kyu/workers-current` and `ai-ingest.mjs --once`. On `vm-kyu`, install the [production worker drop-in](../final-core/98-production-knowledge.conf) in `/etc/systemd/system/kyu-knowledge-worker.service.d/`. Check that `/etc/kyu/tutor-model.env` is the worker's final environment file, after the app environment. The drop-in clears the worker's old pilot filters. The database claim and provider file fetch still enforce current course and document access.
+
+Reload systemd after installing the drop-in. Run `systemctl show kyu-knowledge-worker.service -p EnvironmentFiles -p UnsetEnvironment` after a release. Confirm that the timer is enabled and runs the service, and that an authorized PDF can activate an index. If transcription is enabled, verify `ffmpeg` runs with the Kyu app user's service `PATH`. The VM bootstrap installs that decoder. Test WebM audio because canonical PCM WAV can take a different code path. See the [production recovery record](../../docs/acceptance/KYU_PDF_INGESTION_PRODUCTION_RECOVERY.md).
+
 ## Roll back or stop
 
 To roll back an app, point its `current` link to the previous compatible release under `/srv/kyu/<app>/releases/`, restore its matching environment file if it changed, restart only that unit, and verify health. To recover n8n, stop the new service before restoring its matching database and encryption key. Leave the hosted Supabase data in place.
